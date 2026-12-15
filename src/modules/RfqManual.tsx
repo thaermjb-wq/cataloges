@@ -1,0 +1,187 @@
+// Build an RFQ by hand: the key details in slots with drop-down lists, item by item. From them the
+// catalog engine gives part numbers with reasons, and the whole inquiry gets a BOM, a drawing sheet per
+// item generated from the 3D model, and 3D assembly / disassembly to learn from.
+// Everything stays in this browser.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { FAC, FACILITIES, ITEMS, LOC_TX, type It } from '../content/facilities'
+import { PRODUCTS, type Material } from '../content/products3d'
+import { TRAY_DEFAULT, quoteEx, quoteTray, type Line, type Quote, type Site, type TraySpec } from '../content/quoteCatalog'
+import { setHandoff } from '../lib/handoff'
+import { goLab } from '../lib/nav'
+import { openTraySystem, isSteelTray } from '../lib/trayLink'
+import { saveMap, type MapNode } from '../lib/maps'
+import type { ItemMap } from '../lib/rfqReview'
+import QuotePanel, { tsv } from './QuotePanel'
+import PartsDrawing from './PartsDrawing'
+import Icon from './Icon'
+import type { Family } from './RfqSite'
+
+type Kind = 'st' | 'exd' | 'db' | 'sg' | 'tray' | It
+type Item = { id: string; tag: string; kind: Kind; qty: number; variant: number; material: Material; tray: TraySpec }
+type Head = { fac: string; area: string; zone: string; gas: string; tclass: string; taMax: string; ip: string; offshore: boolean; note: string }
+type State = { head: Head; items: Item[] }
+const KEY = 'exa.manualRfq.v1'
+const OTHER: It[] = ['light', 'flood', 'emlt', 'sock', 'jb', 'ijb', 'gland', 'beacon', 'mac', 'fgd', 'cctv', 'motor', 'ht']
+const KINDS: Record<Family, Kind[]> = { eto: ['st', 'exd', 'db', 'sg'], tray: ['tray'], ex: OTHER }
+const ICON: Record<string, string> = { st: 'lcs', exd: 'cs', db: 'db', sg: 'mcc', tray: 'tray' }
+const blankHead: Head = { fac: '', area: '', zone: '1', gas: 'IIB', tclass: '4', taMax: '55', ip: '66', offshore: false, note: '' }
+const load = (f: Family): State => { try { const s = JSON.parse(localStorage.getItem(KEY + ':' + f) ?? 'null'); if (s?.head && Array.isArray(s.items)) return s } catch { /* none */ } return { head: blankHead, items: [] } }
+let n = 0
+const nid = () => 'i' + Date.now().toString(36) + (n++)
+
+const TX = {
+  en: {
+    title: 'Build the RFQ manually', intro: 'Fill the key details from the inquiry in the slots below, item by item. Part numbers, checks, the BOM, drawings and the 3D update as you choose.',
+    site: '1. Site and conditions (apply to every item)', fac: 'Facility', area: 'Area / skid', any: '— choose —', zone: 'Zone', gas: 'Gas group', tclass: 'T-class', ta: 'Max ambient (°C)', ip: 'IP rating', off: 'Offshore / coastal (316L, salt air)', note: 'Internal note (stays in this browser)',
+    fromArea: 'Filled from the area', items: '2. Items in the inquiry', add: 'Add item', product: 'Product', tag: 'Tag / item no.', qty: 'Quantity', cfg: 'Configuration', mat: 'Enclosure material', grp: 'GRP', ss: 'Stainless 316L', del: 'Remove',
+    noEngine: 'No manufacturer catalog for this product is loaded yet, so no part number is proposed. The typical marking is shown; add the catalog in the AI Intelligence Centre.', typical: 'Typical marking',
+    pkg: '3. The whole inquiry', bom: 'Bill of materials', copy: 'Copy BOM for Excel', csv: 'Download CSV', copied: 'Copied', drawings: 'Drawings', drawNote: 'One sheet per item, generated from the same 3D model: front and side elevations, exploded view in assembly order, balloons and parts list.',
+    svg: 'Download SVG', print: 'Print all drawings', learn: 'Learn it in 3D', open3d: 'Open in 3D', asm: '▶ Assembly', dis: '◀ Disassembly', route: 'Build the whole tray route in 3D', onSite: 'Show the inquiry on the facility', save: 'Save lessons to My Maps (private)', saved: 'Saved',
+    empty: 'Add the first item to start.', clear: 'Clear the inquiry', sure: 'Clear everything?', none: 'No line', confirm: 'confirm', cat: 'catalog rule',
+  },
+  ar: {
+    title: 'ابنِ طلب العرض يدويًا', intro: 'املأ التفاصيل الأساسية من الطلب في الخانات أدناه بندًا بندًا. تتحدث أرقام القطع والفحوص وقائمة المواد والمخططات والعرض ثلاثي الأبعاد مع اختياراتك.',
+    site: '1. الموقع والظروف (تنطبق على كل البنود)', fac: 'المنشأة', area: 'المنطقة / الوحدة', any: '— اختر —', zone: 'المنطقة', gas: 'مجموعة الغاز', tclass: 'فئة الحرارة', ta: 'أعلى حرارة محيطة (°م)', ip: 'درجة IP', off: 'بحري / ساحلي (316L، هواء مالح)', note: 'ملاحظة داخلية (تبقى في هذا المتصفح)',
+    fromArea: 'مُعبأ من المنطقة', items: '2. بنود الطلب', add: 'أضف بندًا', product: 'المنتج', tag: 'الوسم / رقم البند', qty: 'الكمية', cfg: 'التهيئة', mat: 'مادة الغلاف', grp: 'GRP', ss: 'ستانلس 316L', del: 'احذف',
+    noEngine: 'لم يُحمّل بعد كتالوج مصنّع لهذا المنتج، لذا لا يُقترح رقم قطعة. تظهر العلامة النموذجية؛ أضف الكتالوج في مركز الذكاء الاصطناعي.', typical: 'العلامة النموذجية',
+    pkg: '3. الطلب كاملًا', bom: 'قائمة المواد', copy: 'انسخ القائمة إلى Excel', csv: 'نزّل CSV', copied: 'تم النسخ', drawings: 'المخططات', drawNote: 'لوحة لكل بند مولّدة من النموذج ثلاثي الأبعاد نفسه: المسقط الأمامي والجانبي، والمنظر المفكك بترتيب التجميع، والأرقام وقائمة القطع.',
+    svg: 'نزّل SVG', print: 'اطبع كل المخططات', learn: 'تعلّمه ثلاثيًا', open3d: 'افتح ثلاثيًا', asm: '▶ التجميع', dis: '◀ التفكيك', route: 'ابنِ مسار الحوامل كاملًا ثلاثيًا', onSite: 'اعرض الطلب على المنشأة', save: 'احفظ الدروس في خرائطي (خاص)', saved: 'حُفظ',
+    empty: 'أضف البند الأول للبدء.', clear: 'امسح الطلب', sure: 'مسح كل شيء؟', none: 'لا بند', confirm: 'يحتاج تأكيدًا', cat: 'قاعدة الكتالوج',
+  },
+}
+
+function siteOf(h: Head): Site {
+  return { zone: h.zone === '' || h.zone === 'safe' ? undefined : +h.zone, gas: (h.gas || undefined) as Site['gas'], tclass: h.tclass ? +h.tclass : undefined, taMax: h.taMax ? +h.taMax : undefined, ip: h.ip ? +h.ip : undefined, offshore: h.offshore || undefined }
+}
+function quoteOf(it: Item, h: Head): Quote | null {
+  if (it.kind === 'tray') return quoteTray(it.tray)
+  if (it.kind === 'st' || it.kind === 'exd' || it.kind === 'db' || it.kind === 'sg') {
+    const q = quoteEx(it.kind, { ...siteOf(h), offshore: h.offshore || it.material === 'ss' || undefined }, it.qty)
+    return q && { ...q, variant: it.variant }
+  }
+  return null
+}
+const prodOf = (it: Item, q: Quote | null) => (it.kind === 'tray' ? (q ? { key: 'ct', variant: q.variant } : null) : ['st', 'exd', 'db', 'sg'].includes(it.kind) ? { key: it.kind, variant: it.variant } : null)
+
+function download(blob: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000) }
+
+export default function RfqManual({ family, lang }: { family: Family; lang: 'en' | 'ar' }) {
+  const t = TX[lang], T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
+  const [st, setSt] = useState<State>(() => load(family))
+  const [copied, setCopied] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [sure, setSure] = useState(false)
+  const svgs = useRef<Record<string, SVGSVGElement | null>>({})
+  useEffect(() => { try { localStorage.setItem(KEY + ':' + family, JSON.stringify(st)) } catch { /* full */ } }, [st, family])
+  const h = st.head
+  const setH = (p: Partial<Head>) => setSt(s => ({ ...s, head: { ...s.head, ...p } }))
+  const setI = (id: string, p: Partial<Item>) => setSt(s => ({ ...s, items: s.items.map(x => (x.id === id ? { ...x, ...p } : x)) }))
+  const add = () => setSt(s => ({ ...s, items: [...s.items, { id: nid(), tag: '', kind: KINDS[family][0], qty: 1, variant: 0, material: h.offshore ? 'ss' : 'grp', tray: { ...TRAY_DEFAULT } }] }))
+  const kindName = (k: Kind) => (k === 'tray' ? (lang === 'ar' ? 'حوامل / سلالم الكابلات' : 'Cable tray / ladder') : (PRODUCTS.find(p => p.key === k)?.name ?? T(ITEMS[k as It].n)))
+  const fac = h.fac ? FAC[h.fac] : null
+  const pickArea = (id: string) => {
+    const s = fac?.skids.find(x => x.id === id)
+    if (!s || !fac) { setH({ area: id }); return }
+    const gas = (s.gas ?? fac.gas)
+    setH({ area: id, zone: s.zone === 'safe' ? 'safe' : s.zone === '0' || s.zone === '1' || s.zone === '2' ? s.zone : h.zone, gas: ['IIA', 'IIB', 'IIC'].includes(gas) ? gas : h.gas, tclass: /T(\d)/.exec(s.t ?? fac.t)?.[1] ?? h.tclass, offshore: fac.id === 'offshore' || fac.id === 'jetty' || h.offshore })
+  }
+  const rows = useMemo(() => st.items.map(it => ({ it, q: quoteOf(it, h) })), [st.items, h])
+  const label = (it: Item, i: number) => (it.tag || `${t.product} ${i + 1}`) + ' — ' + kindName(it.kind)
+  const allTsv = () => tsv(rows.filter(r => r.q).map((r, i) => ({ item: label(r.it, i), q: r.q! })))
+  const explain = (it: Item, q: Quote | null, play?: 'assemble' | 'disassemble') => {
+    const p = prodOf(it, q)
+    if (!p) return
+    const notes: Record<string, string> = {}
+    q?.lines.forEach((l: Line) => { if (l.node) notes[l.node] = (notes[l.node] ? notes[l.node] + ' · ' : '') + (l.pn.length > 26 ? l.pn.split(/[ ,]/)[0] : l.pn) })
+    const name = (it.tag ? it.tag + ' — ' : '') + kindName(it.kind)
+    const question = lang === 'ar' ? `اشرح لي "${name}" على النموذج: كل قطعة ووظيفتها وترتيب ${play === 'disassemble' ? 'التفكيك' : 'التجميع'} ورقم القطعة إن وُجد، وما الذي يجب تأكيده قبل التسعير.` : `Teach me the "${name}" on the model: each part and what it does, the ${play === 'disassemble' ? 'disassembly' : 'assembly'} order, its part number where there is one, and what to confirm before pricing.`
+    setHandoff({ view: { product: p.key, variant: p.variant, focus: [], explode: play ? 0 : 0.5, cut: 0, notes, play }, question, context: JSON.stringify({ site: siteOf(h), item: { tag: it.tag, qty: it.qty }, lines: q?.lines.map(l => `${l.qty} ${l.unit} ${l.pn} — ${l.desc}`) }).slice(0, 8000) })
+    goLab(p.key)
+  }
+  const saveMaps = () => {
+    const root: MapNode = { id: 'r', t: (lang === 'ar' ? 'طلب يدوي ' : 'Manual RFQ ') + new Date().toLocaleDateString(lang), src: 'rfq', kids: [
+      ...(fac ? [{ id: 'site', t: T(fac.n), icon: fac.skids[0]?.shape, src: 'rfq', d: [h.zone === 'safe' ? 'safe area' : 'Zone ' + h.zone, h.gas, 'T' + h.tclass, 'Ta ' + h.taMax + ' °C', 'IP' + h.ip].join(' · ') }] : []),
+      ...rows.map(({ it, q }, i) => ({ id: 'i' + i, t: label(it, i).slice(0, 70), icon: ICON[it.kind] ?? it.kind, src: 'rfq', kids: (q?.lines ?? []).slice(0, 12).map((l, j) => ({ id: `i${i}.${j}`, t: `${l.qty} × ${l.desc.slice(0, 50)}`, pn: l.pn, d: l.why, src: 'rfq' })) })),
+    ] }
+    saveMap(root.t, root, 'rfq'); setSaved(true)
+  }
+  const siteHash = `#og/facilities?${h.fac ? 'f=' + h.fac + '&' : ''}${h.area ? 's=' + h.area + '&' : ''}i=${[...new Set(st.items.map(i => (i.kind === 'st' ? 'lcs' : i.kind === 'exd' ? 'cs' : i.kind === 'sg' ? 'mcc' : i.kind)))].join(',')}&z=1`
+  const printAll = () => {
+    const stl = document.createElement('style'); stl.textContent = '@page { size: A3 landscape; margin: 8mm }'
+    document.head.appendChild(stl); document.body.classList.add('pdraw')
+    const done = () => { document.body.classList.remove('pdraw'); stl.remove(); removeEventListener('afterprint', done) }
+    addEventListener('afterprint', done); print(); setTimeout(done, 60000)
+  }
+
+  return <div className="rfqman">
+    <h2>{t.title}</h2>
+    <p className="note">{t.intro}</p>
+    <section className="card"><h3>{t.site}</h3>
+      <div className="qform">
+        <label>{t.fac}<select value={h.fac} onChange={e => setH({ fac: e.target.value, area: '' })}><option value="">{t.any}</option>{FACILITIES.map(f => <option key={f.id} value={f.id}>{T(f.n)}</option>)}</select></label>
+        <label>{t.area}<select value={h.area} disabled={!fac} onChange={e => pickArea(e.target.value)}><option value="">{t.any}</option>{fac?.skids.map(s => <option key={s.id} value={s.id}>{T(s.n)} · {T(LOC_TX[s.loc])}</option>)}</select></label>
+        <label>{t.zone}<select value={h.zone} onChange={e => setH({ zone: e.target.value })}><option value="0">Zone 0</option><option value="1">Zone 1</option><option value="2">Zone 2</option><option value="safe">{lang === 'ar' ? 'منطقة آمنة' : 'Safe area'}</option></select></label>
+        <label>{t.gas}<select value={h.gas} onChange={e => setH({ gas: e.target.value })}>{['IIA', 'IIB', 'IIC'].map(g => <option key={g}>{g}</option>)}</select></label>
+        <label>{t.tclass}<select value={h.tclass} onChange={e => setH({ tclass: e.target.value })}>{[1, 2, 3, 4, 5, 6].map(x => <option key={x} value={x}>T{x}</option>)}</select></label>
+        <label>{t.ta}<select value={h.taMax} onChange={e => setH({ taMax: e.target.value })}>{['40', '45', '50', '55', '60'].map(x => <option key={x} value={x}>+{x} °C</option>)}</select></label>
+        <label>{t.ip}<select value={h.ip} onChange={e => setH({ ip: e.target.value })}>{['54', '55', '65', '66', '67'].map(x => <option key={x} value={x}>IP{x}</option>)}</select></label>
+        <label className="ck"><input type="checkbox" checked={h.offshore} onChange={e => setH({ offshore: e.target.checked })} /> {t.off}</label>
+        <label className="wide">{t.note}<input value={h.note} onChange={e => setH({ note: e.target.value })} /></label>
+      </div>
+      {h.area && <p className="note">{t.fromArea}: {fac?.skids.find(s => s.id === h.area) && T(fac.skids.find(s => s.id === h.area)!.n)}</p>}
+    </section>
+
+    <section className="card"><h3>{t.items}</h3>
+      {!st.items.length && <p className="note">{t.empty}</p>}
+      {rows.map(({ it, q }, i) => {
+        const P = PRODUCTS.find(p => p.key === it.kind)
+        const m: ItemMap = { id: it.id, engine: it.kind === 'tray' ? 'tray' : (['st', 'exd', 'db', 'sg'].includes(it.kind) ? it.kind : 'none') as ItemMap['engine'], qty: it.qty, tray: it.tray, site: siteOf(h), assumptions: [] }
+        return <div key={it.id} className="mitem">
+          <div className="qform">
+            <label>{t.product}<select value={it.kind} onChange={e => setI(it.id, { kind: e.target.value as Kind, variant: 0 })}>{KINDS[family].map(k => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
+            <label>{t.tag}<input value={it.tag} placeholder="e.g. LCS-101" onChange={e => setI(it.id, { tag: e.target.value })} /></label>
+            {it.kind !== 'tray' && <label>{t.qty}<input type="number" min={1} value={it.qty} onChange={e => setI(it.id, { qty: Math.max(1, +e.target.value) })} /></label>}
+            {P && P.variants && P.key !== 'ct' && <label>{t.cfg}<select value={it.variant} onChange={e => setI(it.id, { variant: +e.target.value })}>{P.variants.map((v, j) => <option key={j} value={j}>{v}</option>)}</select></label>}
+            {P?.materials && <label>{t.mat}<select value={it.material} onChange={e => setI(it.id, { material: e.target.value as Material })}><option value="grp">{t.grp}</option><option value="ss">{t.ss}</option></select></label>}
+            <button className="del" onClick={() => setSt(s => ({ ...s, items: s.items.filter(x => x.id !== it.id) }))}>{t.del}</button>
+          </div>
+          {it.kind === 'tray' ? <QuotePanel m={m} lang={lang} label={label(it, i)} openInputs onChange={x => setI(it.id, { tray: x.tray })} />
+            : q ? <QuotePanel m={m} lang={lang} label={label(it, i)} onChange={x => { setI(it.id, { qty: x.qty }); const s = x.site; setH({ zone: s.zone == null ? h.zone : String(s.zone), gas: s.gas ?? h.gas, tclass: s.tclass ? String(s.tclass) : h.tclass, taMax: s.taMax != null ? String(s.taMax) : h.taMax, ip: s.ip ? String(s.ip) : h.ip, offshore: !!s.offshore }) }} />
+            : <div className="callout"><p><Icon k={it.kind} size={24} /> <b>{kindName(it.kind)}</b> — {t.typical}: {ITEMS[it.kind as It]?.ex}</p><p className="note">{t.noEngine}</p></div>}
+        </div>
+      })}
+      <div className="row"><button className="primary" onClick={add}>+ {t.add}</button>
+        {st.items.length > 0 && <button onClick={() => { if (sure) { setSt({ head: blankHead, items: [] }); setSure(false); setSaved(false) } else { setSure(true); setTimeout(() => setSure(false), 3000) } }}>{sure ? t.sure : t.clear}</button>}</div>
+    </section>
+
+    {rows.length > 0 && <section className="card pkg"><h3>{t.pkg}</h3>
+      <h4>{t.bom}</h4>
+      <div className="qtab"><table><thead><tr><th>#</th><th>{t.tag}</th><th>{lang === 'ar' ? 'رقم القطعة' : 'Part number'}</th><th>{t.qty}</th><th>{lang === 'ar' ? 'الوصف' : 'Description'}</th><th>{lang === 'ar' ? 'الحالة' : 'Status'}</th></tr></thead>
+        <tbody>{rows.flatMap(({ it, q }, i) => (q?.lines.length ? q.lines : [null]).map((l, j) => <tr key={it.id + j}>
+          <td>{j === 0 ? i + 1 : ''}</td><td>{j === 0 ? (it.tag || '—') : ''}</td>
+          <td>{l ? <code className="pn">{l.pn}</code> : <i>{t.none}</i>}</td><td className="num">{l ? `${l.qty} ${l.unit}` : it.qty}</td>
+          <td>{l ? l.desc : kindName(it.kind)}</td><td>{l ? <span className={'lst ' + l.status}>{l.status === 'cat' ? t.cat : t.confirm}</span> : <span className="lst confirm">{t.confirm}</span>}</td></tr>))}</tbody></table></div>
+      <div className="row">
+        <button onClick={async () => { try { await navigator.clipboard.writeText(allTsv()); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* blocked */ } }}>{copied ? t.copied : t.copy}</button>
+        <button onClick={() => download(new Blob(['﻿' + allTsv().split('\n').map(r => r.split('\t').map(c => '"' + c.replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv' }), 'rfq-bom.csv')}>{t.csv}</button>
+        <a className="btn" href={siteHash}>{t.onSite} →</a>
+        <button onClick={saveMaps} disabled={saved}>{saved ? '✓ ' + t.saved : t.save}</button>
+      </div>
+
+      <h4>{t.learn}</h4>
+      <ul className="learn3d">{rows.map(({ it, q }, i) => { const p = prodOf(it, q); return <li key={it.id}><Icon k={ICON[it.kind] ?? it.kind} size={22} /> <b>{label(it, i)}</b>
+        {p ? <span className="row"><button onClick={() => explain(it, q)}>{t.open3d}</button><button onClick={() => explain(it, q, 'assemble')}>{t.asm}</button><button onClick={() => explain(it, q, 'disassemble')}>{t.dis}</button>
+          {it.kind === 'tray' && q && isSteelTray(q) && <button className="primary" onClick={() => openTraySystem(it.tray, q, lang)}>{t.route} →</button>}</span> : <span className="note"> — {t.noEngine}</span>}</li> })}</ul>
+
+      <h4>{t.drawings}</h4>
+      <p className="note">{t.drawNote}</p>
+      <div className="row"><button onClick={printAll}>⎙ {t.print}</button></div>
+      <div className="drawings">{rows.map(({ it, q }, i) => { const p = prodOf(it, q); if (!p) return null
+        const pns: Record<string, string> = {}; q?.lines.forEach(l => { if (l.node && !pns[l.node]) pns[l.node] = l.pn })
+        return <figure key={it.id} className="drawing">
+          <PartsDrawing ref={el => { svgs.current[it.id] = el }} product={p.key} variant={p.variant} material={it.material} lang={lang} title={kindName(it.kind)} tag={it.tag || String(i + 1)} sheet={`${i + 1} / ${rows.filter(r => prodOf(r.it, r.q)).length}`} pns={pns} />
+          <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button></figcaption>
+        </figure> })}</div>
+    </section>}
+  </div>
+}

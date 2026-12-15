@@ -713,3 +713,19 @@ td.warn{color:#c92a2a;font-weight:700}
 .upd{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .upd ul{padding-inline-start:18px}.upd li{margin:4px 0}
 .agent ul{margin:6px 0 0;padding-inline-start:18px;font-size:14px}
+/* ---------- manual RFQ ---------- */
+.rfqmode{margin:0 0 12px}.rfqmode button{min-height:40px}
+.rfqman{display:grid;gap:12px}.rfqman h2{margin:0}
+.rfqman .qform{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px;align-items:end}
+.rfqman .qform label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
+.rfqman .qform input:not([type=checkbox]){min-height:44px;font-size:16px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.rfqman .qform .ck{flex-direction:row;align-items:center;gap:8px}
+.rfqman .qform .wide{grid-column:1/-1}
+.mitem{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--s1)}
+.mitem .del{justify-self:start}
+.learn3d{list-style:none;padding:0;display:grid;gap:8px}.learn3d li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.drawings{display:grid;gap:14px}
+.drawing{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.drawing figcaption{padding:6px 10px;border-top:1px solid var(--line);background:var(--card)}
+.drawsvg{display:block}
+@media print{body.pdraw *{visibility:hidden}body.pdraw .drawings,body.pdraw .drawings *{visibility:visible}body.pdraw .drawings{position:absolute;inset:0}body.pdraw .drawing{break-after:page;border:0}body.pdraw figcaption{display:none}}

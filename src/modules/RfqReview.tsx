@@ -18,6 +18,7 @@ import { cleanMap, mapPrompt, quoteBrief, type ItemMap } from '../lib/rfqReview'
 import { linesToFocus, type Quote } from '../content/quoteCatalog'
 import { learnQuoteEdit, logInquiry, quoteLessonsFor } from '../lib/memory'
 import RfqSite, { RfqHead, type Family } from './RfqSite'
+import RfqManual from './RfqManual'
 
 const TX = {
   en: {
@@ -225,10 +226,17 @@ export default function RfqReview({ family = 'eto' }: { family?: Family }) {
 
   const busy = phase === 'reading' || phase === 'extract' || phase === 'review'
   const ex = st.extract, g = st.general
+  const [mode, setMode] = useState<'manual' | 'upload'>(() => (saved?.extract ? 'upload' : 'manual'))
+  const tabs = <div className="hubtabs rfqmode" role="tablist">
+    <button role="tab" aria-selected={mode === 'manual'} className={mode === 'manual' ? 'on' : ''} onClick={() => setMode('manual')}>{lang === 'ar' ? '✎ ابنِ الطلب يدويًا' : '✎ Build the RFQ manually'}</button>
+    <button role="tab" aria-selected={mode === 'upload'} className={mode === 'upload' ? 'on' : ''} onClick={() => setMode('upload')}>{lang === 'ar' ? '⤒ ارفع ملفات الطلب' : '⤒ Upload RFQ files'}</button>
+  </div>
+  if (mode === 'manual') return <div className="rfq"><RfqHead family={family} lang={lang} step={1} />{tabs}<RfqManual family={family} lang={lang} /></div>
 
   return (
     <div className="rfq">
       <RfqHead family={family} lang={lang} step={!ex ? 0 : phase === 'done' ? 7 : st.maps.length ? 3 : 2} />
+      {tabs}
       {ai === 'none' && <p className="card note">{t.noAI}</p>}
       {ai === 'off' && <p className="card note">{t.off}</p>}
 

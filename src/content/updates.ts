@@ -15,6 +15,16 @@ export const KIND_TX: Record<Kind, [string, string]> = {
 // Newest first
 export const UPDATES: Update[] = [
   {
+    id: 'u2026-12-15b', date: '2026-12-15', status: 'published',
+    summary: ['Manual RFQ builder in every product family: drop-down slots, part numbers, BOM, drawings and 3D assembly for the whole inquiry.', 'باني طلب العرض اليدوي في كل عائلة منتجات: خانات بقوائم منسدلة، أرقام القطع، قائمة المواد، المخططات، والتجميع ثلاثي الأبعاد للطلب كاملًا.'],
+    changes: [
+      { s: 'eto', sub: 'rfq', k: 'product', t: ['Build the RFQ manually: site and conditions from facility and area drop-downs, items with configuration and material, part numbers and checks.', 'ابنِ الطلب يدويًا: الموقع والظروف من قوائم المنشأة والمنطقة، والبنود بالتهيئة والمادة، وأرقام القطع والفحوص.'], link: '#eto/rfq' },
+      { s: 'eto', sub: 'rfq', k: 'model3d', t: ['A drawing sheet per item generated from the 3D model: front and side elevations, exploded view, balloons and parts list.', 'لوحة مخطط لكل بند مولّدة من النموذج ثلاثي الأبعاد: المسقطان الأمامي والجانبي، المنظر المفكك، الأرقام وقائمة القطع.'], link: '#eto/rfq' },
+      { s: 'tray', sub: 'rfq', k: 'product', t: ['Manual tray RFQ with all inputs, catalog part numbers, drawing sheet and the whole route in 3D.', 'طلب حوامل يدوي بكل المدخلات وأرقام الكتالوج ولوحة المخطط والمسار كاملًا ثلاثيًا.'], link: '#tray/rfq' },
+      { s: 'ex', sub: 'rfq', k: 'product', t: ['Manual RFQ for other Ex products (typical marking; part numbers once catalogs are loaded).', 'طلب يدوي لمنتجات Ex الأخرى (العلامة النموذجية؛ أرقام القطع عند تحميل الكتالوجات).'], link: '#ex/rfq' },
+    ],
+  },
+  {
     id: 'u2026-12-15', date: '2026-12-15', version: '1797330119-a3c7', status: 'published',
     summary: ['Four-section academy: facilities in 3D, My Maps, RFQ inside every product family, AI Intelligence Centre.', 'أكاديمية بأربعة أقسام: المنشآت ثلاثية الأبعاد، خرائطي، طلبات العروض داخل كل عائلة منتجات، مركز الذكاء الاصطناعي.'],
     changes: [
