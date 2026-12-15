@@ -1,0 +1,253 @@
+// The academy's memory: what it learns from every question, correction, quote edit,
+// RFQ and added document. Kept in the artifact's shared database when the page runs
+// in Claude (so the whole team's academy learns), otherwise in this browser.
+// Everything learned joins the teacher's and the RFQ review's first-tier sources.
+import { useSyncExternalStore } from 'react'
+import { setLearned, tokens, type Chunk } from '../content/knowledge'
+import { getCapability } from './teacher'
+
+/* ---------- the db capability, as far as this file uses it ---------- */
+type Snap = { exists: boolean; id: string; data(): Record<string, unknown> | undefined }
+type QSnap = { docs: Snap[]; metadata: { fromCache: boolean } }
+type Query = {
+  orderBy(f: string, d?: 'asc' | 'desc'): Query; limit(n: number): Query
+  get(): Promise<QSnap>; onSnapshot(n: (s: QSnap) => void, e?: (e: { code: string }) => void): () => void
+}
+type DocRef = { get(): Promise<Snap>; set(d: object): Promise<void>; delete(): Promise<void>; collection(p: string): ColRef }
+type ColRef = Query & { doc(id?: string): DocRef }
+type DB = { doc(p: string): DocRef; collection(p: string): ColRef }
+
+/* ---------- what is remembered ---------- */
+export type Src = { url: string; title: string }
+export type QA = { id: string; q: string; a: string; product: string; lang: 'en' | 'ar'; tiers: string[]; sources: Src[]; at: number; asks: number; up: number; down: number; fix?: string; fixAt?: number }
+export type QuoteLesson = { id: string; item: string; engine: string; field: string; from: string; to: string; at: number; times: number }
+export type Resource = { id: string; title: string; kind: string; lang: 'en' | 'ar'; at: number; chars: number; pages: number; product?: string; summary?: string; facts?: string[]; topics?: string[] }
+export type Inquiry = { id: string; at: number; lang: 'en' | 'ar'; items: { title: string; engine: string }[] }
+type Piece = { h: string; t: string }
+
+export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; err?: string; stale?: boolean }
+
+const COL = { qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq' } as const
+type Kind = keyof typeof COL
+const LS = 'exmem:'
+const LEARN_KEY = 'exmem-learn', VOTED_KEY = 'exmem-voted'
+
+let st: MemState = { mode: 'loading', qa: [], ql: [], res: [], inq: [] }
+const subs = new Set<() => void>()
+const emit = (p: Partial<MemState>) => { st = { ...st, ...p }; subs.forEach(f => f()) }
+export const useMemory = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => st)
+export const memory = () => st
+
+let db: DB | null = null
+const pages = new Map<string, Piece[]>() // resource id → its text pieces
+let readyResolve!: () => void
+const ready = new Promise<void>(r => { readyResolve = r })
+
+/* ---------- small helpers ---------- */
+const S = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '')
+const N = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : 0)
+const L = (v: unknown): 'en' | 'ar' => (v === 'ar' ? 'ar' : 'en')
+const arr = <T,>(v: unknown, f: (x: unknown) => T | null, n: number) => (Array.isArray(v) ? v.map(f).filter((x): x is T => x != null).slice(0, n) : [])
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) }
+export const qKey = (q: string) => [...new Set(tokens(q))].sort().join(' ')
+
+const clean: { [K in Kind]: (id: string, d: Record<string, unknown>) => MemState[K][number] } = {
+  qa: (id, d) => ({ id, q: S(d.q, 400), a: S(d.a, 2400), product: S(d.product, 20), lang: L(d.lang), tiers: arr(d.tiers, x => (typeof x === 'string' ? x : null), 3), sources: arr(d.sources, x => { const o = x as Src; return o && /^https:\/\//.test(String(o.url)) ? { url: String(o.url), title: S(o.title, 160) || String(o.url) } : null }, 8), at: N(d.at), asks: N(d.asks) || 1, up: N(d.up), down: N(d.down), fix: S(d.fix, 3000) || undefined, fixAt: N(d.fixAt) || undefined }),
+  ql: (id, d) => ({ id, item: S(d.item, 240), engine: S(d.engine, 8), field: S(d.field, 30), from: S(d.from, 40), to: S(d.to, 40), at: N(d.at), times: N(d.times) || 1 }),
+  res: (id, d) => ({ id, title: S(d.title, 160), kind: S(d.kind, 10), lang: L(d.lang), at: N(d.at), chars: N(d.chars), pages: Math.min(400, N(d.pages)), product: S(d.product, 20) || undefined, summary: S(d.summary, 2000) || undefined, facts: arr(d.facts, x => (typeof x === 'string' ? x.slice(0, 300) : null), 40), topics: arr(d.topics, x => (typeof x === 'string' ? x.slice(0, 40) : null), 12) }),
+  inq: (id, d) => ({ id, at: N(d.at), lang: L(d.lang), items: arr(d.items, x => { const o = x as { title?: unknown; engine?: unknown }; return o ? { title: S(o.title, 160), engine: S(o.engine, 8) } : null }, 60) }),
+}
+
+/* ---------- start: the shared database if Claude grants it, else this browser ---------- */
+let started = false
+export function startMemory() {
+  if (started) return
+  started = true
+  const local = () => { loadLocal(); emit({ mode: 'local' }); readyResolve() }
+  const slow = setTimeout(() => { if (st.mode === 'loading') local() }, 15000)
+  getCapability<DB>('db').then(d => {
+    if (st.mode !== 'loading') return // already fell back to this browser
+    clearTimeout(slow)
+    if (!d) return local()
+    db = d
+    emit({ mode: 'shared' })
+    readyResolve()
+    subscribe()
+  })
+}
+
+function subscribe() {
+  const stale = setTimeout(() => emit({ stale: true }), 10000)
+  const watch = (k: Kind, q: Query) => q.onSnapshot(s => {
+    if (!s.metadata.fromCache) { clearTimeout(stale); if (st.stale) emit({ stale: false }) }
+    const rows = s.docs.filter(x => x.exists).map(x => clean[k](x.id, x.data() ?? {}))
+    emit({ [k]: rows } as Partial<MemState>)
+    if (k === 'res') loadPages(rows as Resource[]).then(rebuild); else if (k === 'qa') rebuild()
+  }, e => { clearTimeout(stale); emit({ err: e.code }) })
+  const c = (k: Kind) => db!.collection(COL[k]).orderBy('at', 'desc')
+  watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200))
+}
+
+async function loadPages(rs: Resource[]) {
+  for (const r of rs) {
+    if (pages.has(r.id)) continue
+    const out: Piece[] = []
+    for (let n = 0; n < r.pages; n++) {
+      try {
+        const s = db ? await db.doc(`${COL.res}/${r.id}/pages/${n}`).get() : null
+        const d = db ? (s?.exists ? s.data() : undefined) : JSON.parse(localStorage.getItem(`${LS}page:${r.id}:${n}`) ?? 'null')
+        for (const p of arr(d?.pieces, x => { const o = x as Piece; return o && typeof o.t === 'string' ? { h: S(o.h, 120), t: S(o.t, 4000) } : null }, 200)) out.push(p)
+      } catch { /* a missing page leaves a gap, not an error */ }
+    }
+    pages.set(r.id, out)
+  }
+  for (const id of [...pages.keys()]) if (!rs.some(r => r.id === id)) pages.delete(id)
+}
+
+function loadLocal() {
+  const get = (k: Kind) => { try { return (JSON.parse(localStorage.getItem(LS + k) ?? '[]') as Record<string, unknown>[]).map(d => clean[k](String(d.id), d)) } catch { return [] } }
+  const res = get('res') as Resource[]
+  emit({ qa: get('qa') as QA[], ql: get('ql') as QuoteLesson[], res, inq: get('inq') as Inquiry[] })
+  loadPages(res).then(rebuild)
+}
+
+/* ---------- writing: one row at a time ---------- */
+async function put<K extends Kind>(k: K, row: MemState[K][number]) {
+  await ready
+  const list = (st[k] as { id: string }[]).filter(x => x.id !== row.id)
+  emit({ [k]: [row, ...list].sort((a, b) => N((b as { at?: number }).at) - N((a as { at?: number }).at)) } as Partial<MemState>)
+  try {
+    if (db) await db.doc(`${COL[k]}/${row.id}`).set(JSON.parse(JSON.stringify(row)))
+    else localStorage.setItem(LS + k, JSON.stringify(st[k]))
+  } catch (e) { emit({ err: (e as { code?: string }).code ?? 'storage' }) }
+  if (k === 'qa') rebuild()
+}
+async function drop(k: Kind, id: string) {
+  await ready
+  emit({ [k]: (st[k] as { id: string }[]).filter(x => x.id !== id) } as Partial<MemState>)
+  try {
+    if (db) await db.doc(`${COL[k]}/${id}`).delete()
+    else localStorage.setItem(LS + k, JSON.stringify(st[k]))
+  } catch (e) { emit({ err: (e as { code?: string }).code ?? 'storage' }) }
+}
+
+/* ---------- learning from questions ---------- */
+export const learning = () => { try { return localStorage.getItem(LEARN_KEY) !== 'off' } catch { return true } }
+export const setLearning = (on: boolean) => { try { localStorage.setItem(LEARN_KEY, on ? 'on' : 'off') } catch { /* blocked */ } emit({}) }
+
+// Saves an answered question (merging repeats of the same question) and returns its id.
+export async function learnQA(x: { q: string; a: string; product: string; lang: 'en' | 'ar'; tiers: string[]; sources: Src[] }): Promise<string | null> {
+  if (!learning() || !x.a.trim()) return null
+  await ready
+  const key = qKey(x.q)
+  const old = st.qa.find(r => r.product === x.product && qKey(r.q) === key)
+  const row: QA = { ...(old ?? { up: 0, down: 0, asks: 0 }), id: old?.id ?? 'q' + uid(), q: x.q.slice(0, 400), a: x.a.slice(0, 2400), product: x.product, lang: x.lang, tiers: x.tiers, sources: x.sources.slice(0, 8), at: Date.now(), asks: (old?.asks ?? 0) + 1 }
+  await put('qa', row)
+  return row.id
+}
+const voted = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(VOTED_KEY) ?? '{}') } catch { return {} } }
+export const myVote = (id: string) => voted()[id] ?? 0
+export async function vote(id: string, v: 1 | -1) {
+  const r = st.qa.find(x => x.id === id); if (!r) return
+  const was = myVote(id); if (was === v) return
+  const row = { ...r, up: r.up + (v === 1 ? 1 : 0) - (was === 1 ? 1 : 0), down: r.down + (v === -1 ? 1 : 0) - (was === -1 ? 1 : 0) }
+  try { localStorage.setItem(VOTED_KEY, JSON.stringify({ ...voted(), [id]: v })) } catch { /* blocked */ }
+  await put('qa', row)
+}
+export async function correct(id: string, fix: string) {
+  const r = st.qa.find(x => x.id === id); if (!r) return
+  await put('qa', { ...r, fix: fix.trim().slice(0, 3000) || undefined, fixAt: fix.trim() ? Date.now() : undefined })
+}
+export const forgetQA = (id: string) => drop('qa', id).then(rebuild)
+
+// Questions asked here before: the most asked, well rated ones first.
+export function askedBefore(product: string, n = 4): string[] {
+  return st.qa.filter(r => r.product === product && r.up >= r.down).sort((a, b) => b.asks + b.up * 2 - (a.asks + a.up * 2)).slice(0, n).map(r => r.q)
+}
+
+/* ---------- learning from quotes and RFQs ---------- */
+// The estimator changed an engine input: remember it for similar items.
+export async function learnQuoteEdit(item: string, engine: string, field: string, from: string, to: string) {
+  if (!learning() || from === to) return
+  await ready
+  const id = 'l' + hash(qKey(item) + '|' + engine + '|' + field)
+  const old = st.ql.find(r => r.id === id)
+  if (old && old.to === to) return
+  await put('ql', { id, item: item.slice(0, 240), engine, field, from, to, at: Date.now(), times: (old?.times ?? 0) + 1 })
+}
+export const forgetQuoteLesson = (id: string) => drop('ql', id)
+
+// The lessons most like these items, as lines for the mapping prompt.
+export function quoteLessonsFor(text: string, n = 14): string[] {
+  const qt = new Set(tokens(text))
+  return st.ql.map(r => ({ r, s: tokens(r.item).filter(w => qt.has(w)).length + r.times * 0.3 }))
+    .filter(x => x.s >= 1).sort((a, b) => b.s - a.s).slice(0, n)
+    .map(({ r }) => `For an item like "${r.item}" (${r.engine}), the estimator changed ${r.field} from ${r.from} to ${r.to}${r.times > 1 ? ` (${r.times} times)` : ''}.`)
+}
+export async function logInquiry(items: { title: string; engine: string }[], lang: 'en' | 'ar') {
+  if (!learning() || !items.length) return
+  await put('inq', { id: 'i' + uid(), at: Date.now(), lang, items: items.slice(0, 60).map(i => ({ title: i.title.slice(0, 160), engine: i.engine })) })
+}
+export const forgetInquiry = (id: string) => drop('inq', id)
+
+/* ---------- learning from new resources ---------- */
+// Cuts text into pieces of about 1,200 characters on paragraph breaks, each with a heading.
+export function cut(text: string): Piece[] {
+  const paras = text.replace(/\r/g, '').split(/\n\s*\n|(?=\n#{1,3} )|(?=\n--- )/).map(p => p.trim()).filter(Boolean)
+  const out: Piece[] = []
+  let buf = ''
+  const flush = () => { const t = buf.trim(); if (t) out.push({ h: t.split('\n')[0].replace(/^[#\-\s]+/, '').slice(0, 90), t }); buf = '' }
+  for (const p of paras) {
+    if (p.length > 1600) { flush(); for (let i = 0; i < p.length; i += 1300) { buf = p.slice(i, i + 1300); flush() } continue }
+    if (buf.length + p.length > 1300) flush()
+    buf += (buf ? '\n\n' : '') + p
+  }
+  flush()
+  return out
+}
+export const MAX_RES_CHARS = 600000
+
+export async function addResource(x: { title: string; kind: string; lang: 'en' | 'ar'; text: string; product?: string; summary?: string; facts?: string[]; topics?: string[] }): Promise<string> {
+  await ready
+  const pieces = cut(x.text.slice(0, MAX_RES_CHARS))
+  const id = 'r' + uid()
+  const per = 40, n = Math.ceil(pieces.length / per)
+  for (let i = 0; i < n; i++) {
+    const d = { pieces: pieces.slice(i * per, (i + 1) * per) }
+    if (db) await db.doc(`${COL.res}/${id}/pages/${i}`).set(d)
+    else localStorage.setItem(`${LS}page:${id}:${i}`, JSON.stringify(d))
+  }
+  pages.set(id, pieces)
+  // the description goes last, so other viewers never see a resource without its pages
+  await put('res', { id, title: x.title.slice(0, 160), kind: x.kind, lang: x.lang, at: Date.now(), chars: x.text.length, pages: n, product: x.product, summary: x.summary, facts: x.facts, topics: x.topics })
+  rebuild()
+  return id
+}
+export async function updateResource(id: string, p: Partial<Pick<Resource, 'summary' | 'facts' | 'topics' | 'product' | 'title'>>) {
+  const r = st.res.find(x => x.id === id); if (!r) return
+  await put('res', { ...r, ...p }); rebuild()
+}
+export const resourceText = (id: string) => (pages.get(id) ?? []).map(p => p.t).join('\n\n')
+export async function forgetResource(id: string) {
+  const r = st.res.find(x => x.id === id); if (!r) return
+  await drop('res', id)
+  for (let i = 0; i < r.pages; i++) {
+    try { if (db) await db.doc(`${COL.res}/${id}/pages/${i}`).delete(); else localStorage.removeItem(`${LS}page:${id}:${i}`) } catch { /* already gone */ }
+  }
+  pages.delete(id); rebuild()
+}
+
+/* ---------- everything learned → the teacher's first-tier sources ---------- */
+function rebuild() {
+  const cs: Chunk[] = []
+  for (const r of st.res) {
+    if (r.summary || r.facts?.length) cs.push({ id: `res-${r.id}-sum`, title: `Added resource: ${r.title} (summary and key facts)`, text: [r.summary, ...(r.facts ?? []).map(f => '- ' + f)].filter(Boolean).join('\n'), product: r.product, lang: r.lang, learned: 'res' })
+    ;(pages.get(r.id) ?? []).forEach((p, i) => cs.push({ id: `res-${r.id}-${i}`, title: `Added resource: ${r.title} — ${p.h}`, text: p.t, product: r.product, lang: r.lang, learned: 'res' }))
+  }
+  for (const r of st.qa) {
+    if (r.fix) cs.push({ id: `fix-${r.id}`, title: `Expert correction (trusted, from the team) to the question "${r.q}"`, text: r.fix, product: r.product, lang: r.lang, learned: 'fix' })
+    else if (r.up >= r.down && r.tiers.length) cs.push({ id: `qa-${r.id}`, title: `Learned answer to an earlier question "${r.q}"${r.up ? ` (rated helpful ${r.up}×)` : ''}${r.sources.length ? ' — web sources: ' + r.sources.slice(0, 3).map(s => s.url).join(' ') : ''}`, text: r.a, product: r.product, lang: r.lang, learned: 'qa' })
+  }
+  setLearned(cs)
+}

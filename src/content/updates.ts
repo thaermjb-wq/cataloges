@@ -1,0 +1,63 @@
+// The academy's update log. Every update cycle (planned every three days) appends one entry here,
+// listing what changed in each section. The app uses it for "What's new", the New badges in the
+// navigation, and the release history. Master maps regenerate from the content itself, so their
+// new branches are found by comparing with the nodes the learner has already seen.
+export type Section = 'og' | 'eto' | 'tray' | 'ex' | 'maps' | 'ai'
+export type Kind = 'lecture' | 'product' | 'model3d' | 'images' | 'catalog' | 'map' | 'fix' | 'missing'
+export type Change = { s: Section; sub?: string; k: Kind; t: [string, string]; link?: string }
+export type Update = { id: string; date: string; version?: string; status: 'published' | 'pending approval'; summary: [string, string]; changes: Change[] }
+
+export const KIND_TX: Record<Kind, [string, string]> = {
+  lecture: ['Lecture', 'محاضرة'], product: ['Product engineering', 'هندسة المنتجات'], model3d: ['3D / drawing', 'ثلاثي الأبعاد / رسم'],
+  images: ['Pictures', 'صور'], catalog: ['Catalog', 'كتالوج'], map: ['Mind map', 'خريطة ذهنية'], fix: ['Correction', 'تصحيح'], missing: ['Gap closed', 'سدّ فجوة'],
+}
+
+// Newest first
+export const UPDATES: Update[] = [
+  {
+    id: 'u2026-12-15', date: '2026-12-15', version: '1797330119-a3c7', status: 'published',
+    summary: ['Four-section academy: facilities in 3D, My Maps, RFQ inside every product family, AI Intelligence Centre.', 'أكاديمية بأربعة أقسام: المنشآت ثلاثية الأبعاد، خرائطي، طلبات العروض داخل كل عائلة منتجات، مركز الذكاء الاصطناعي.'],
+    changes: [
+      { s: 'og', sub: 'facilities', k: 'lecture', t: ['New long lecture on 12 facilities, upstream to downstream, skid by skid (266 steps).', 'محاضرة طويلة جديدة عن 12 منشأة من المنبع إلى المصب، وحدة بوحدة (266 خطوة).'], link: '#og/facilities' },
+      { s: 'og', sub: 'facilities', k: 'model3d', t: ['Facility explorer in 3D: value chain, inside each facility, zones overlay, electrical items.', 'مستكشف المنشآت ثلاثي الأبعاد: سلسلة القيمة، داخل كل منشأة، طبقة المناطق، المعدات الكهربائية.'], link: '#og/facilities' },
+      { s: 'og', sub: 'opp', k: 'lecture', t: ['Opportunities table: typical item quantities per facility.', 'جدول الفرص: الكميات النموذجية لكل منشأة.'], link: '#og/opp' },
+      { s: 'eto', sub: 'rfq', k: 'product', t: ['Practical RFQ inside ETO products, with the site locator.', 'طلب عرض عملي داخل منتجات ETO مع تحديد الموقع.'], link: '#eto/rfq' },
+      { s: 'tray', sub: 'rfq', k: 'product', t: ['Practical RFQ inside cable tray.', 'طلب عرض عملي داخل حوامل الكابلات.'], link: '#tray/rfq' },
+      { s: 'ex', sub: 'products', k: 'missing', t: ['New family: other Ex products (lighting, sockets, JBs, glands, detectors) with lecture and teacher.', 'عائلة جديدة: منتجات Ex الأخرى (الإنارة والمقابس وصناديق التوصيل والجلندات والكواشف) مع محاضرة ومعلم.'], link: '#ex/products' },
+      { s: 'maps', sub: 'master', k: 'map', t: ['Six master maps generated from all content; ask & generate; cheat sheets with export.', 'ست خرائط رئيسية مولّدة من كل المحتوى؛ اسأل وولّد؛ ملخصات مع التصدير.'], link: '#maps/master' },
+      { s: 'ai', sub: 'centre', k: 'product', t: ['AI Intelligence Centre with agents, coverage, gaps and history.', 'مركز الذكاء الاصطناعي مع الوكلاء والتغطية والفجوات والسجل.'], link: '#ai/centre' },
+      { s: 'ai', sub: 'updates', k: 'product', t: ['Update cycle defined: every three days, all sections, mind maps included.', 'تحديد دورة التحديث: كل ثلاثة أيام، لكل الأقسام بما فيها الخرائط الذهنية.'], link: '#ai/updates' },
+    ],
+  },
+  {
+    id: 'u2026-12-01', date: '2026-12', version: '1797322904-dd46', status: 'published',
+    summary: ['Cable tray hub: B-Line catalog register, project builder in 3D, ETO and tray hubs.', 'مركز حوامل الكابلات: سجل كتالوج B-Line، باني المشروع ثلاثي الأبعاد، مركزا ETO والحوامل.'],
+    changes: [
+      { s: 'tray', sub: 'catalog', k: 'catalog', t: ['B-Line catalog register: 493 families with catalog numbers as printed and our IDs.', 'سجل كتالوج B-Line: 493 عائلة بأرقامها كما طُبعت ومعرفاتنا.'], link: '#tray/catalog' },
+      { s: 'tray', sub: 'project', k: 'model3d', t: ['Whole tray project built in 3D from an inquiry, down to every bolt.', 'مشروع الحوامل كاملًا ثلاثي الأبعاد من الاستفسار حتى كل مسمار.'], link: '#tray/project' },
+    ],
+  },
+]
+
+export const LATEST = UPDATES[0]
+const SEEN = 'exa.seenUpdate'
+export const seenUpdate = () => { try { return localStorage.getItem(SEEN) ?? '' } catch { return '' } }
+export const markSeen = () => { try { localStorage.setItem(SEEN, LATEST.id) } catch { /* blocked */ } }
+// Sections changed in updates the learner has not seen yet
+export function unseenSections(): Set<Section> {
+  const seen = seenUpdate()
+  const out = new Set<Section>()
+  for (const u of UPDATES) { if (u.id === seen) break; u.changes.forEach(c => out.add(c.s)) }
+  return out
+}
+
+// Map nodes the learner has seen, per master map: anything else is shown as new
+const NODES = 'exa.seenNodes.v1'
+function loadNodes(): Record<string, string[]> { try { return JSON.parse(localStorage.getItem(NODES) ?? '{}') } catch { return {} } }
+export function newNodes(key: string, all: string[]): Set<string> {
+  const m = loadNodes()
+  if (!m[key]) { m[key] = all; try { localStorage.setItem(NODES, JSON.stringify(m)) } catch { /* blocked */ } return new Set() } // first visit: nothing is "new"
+  const s = new Set(m[key])
+  return new Set(all.filter(id => !s.has(id)))
+}
+export function markNodesSeen(key: string, all: string[]) { const m = loadNodes(); m[key] = all; try { localStorage.setItem(NODES, JSON.stringify(m)) } catch { /* blocked */ } }

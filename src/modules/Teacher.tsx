@@ -1,0 +1,338 @@
+// The AI teacher under the 3D model. It gives a standard lecture built from the catalog data,
+// then answers questions: course resources first, then the web, then general knowledge,
+// and moves the 3D model (highlight, explode, cut, switch product) while it explains.
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import Marked from './Marked'
+import { askedBefore, correct, learnQA, myVote, useMemory, vote } from '../lib/memory'
+import { QUOTE_TOOLS } from '../lib/quoteTools'
+import { HANDOFF_EVENT, takeHandoff, type Handoff } from '../lib/handoff'
+import { useLang } from '../i18n'
+import {
+  parseAnswer, plain, getCapability,
+  type AnyView, type Dictation, type SampleFn, type Seg, type Tier, type Tts, type Turn,
+} from '../lib/teacher'
+
+export const TX = {
+  en: {
+    title: 'AI teacher', lecture: 'Start the lecture', resume: 'Play', pause: 'Pause', prev: 'Previous', next: 'Next', voice: 'Voice',
+    stepOf: (a: number, b: number) => `${a} / ${b}`,
+    lecIntro: 'This is the', lecReal: 'A real product of this kind:',
+    lecStep: (k: number, n: number) => `Assembly step ${k} of ${n}.`,
+    lecInside: 'Now the cutaway. The enclosure is sliced open so you can see how the inside parts sit, how cables enter and where the earth connections are.',
+    lecEnd: (n: number) => `That is the whole product in ${n} assembly steps. Watch it go together once more, then ask me anything about it: a part, a rating, a standard, or how to specify it.`,
+    ask: 'Ask the teacher', askPh: 'Ask about this product, a part, a standard, a rating…', send: 'Ask', stop: 'Stop', mic: 'Speak your question', micOn: 'Listening… click to stop',
+    web: 'Search the web when the course resources do not cover it',
+    thinking: 'Thinking…', searching: 'Not in the course resources. Searching the web…', from: 'Answered from:',
+    tiers: { resources: 'course resources (catalogs)', web: 'web', training: 'general knowledge' } as Record<Tier, string>,
+    marks: { R: 'From the course resources', W: 'From the web', G: 'From general knowledge' } as Record<string, string>,
+    sources: 'Web sources', show: 'Show on the model', noAI: 'The AI teacher answers questions when this app is opened in Claude. The lecture works everywhere.',
+    off: 'Claude is not allowed for this page in your account, so questions are off. The lecture still works.',
+    errs: { rate_limited: 'Too many questions at once or your usage limit is reached. Try again later.', session_expired: 'Please sign in to Claude again.', refused: 'The teacher could not answer that. Try asking it another way.', other: 'The answer was interrupted. Ask again.' } as Record<string, string>,
+    suggest: 'Try asking:', askedHere: 'Asked here before:',
+    fb: { learned: 'Saved to the academy memory', good: 'Helpful', bad: 'Not right', fix: 'Correct it', fixPh: 'Write the correct answer or the fact that was wrong. The academy will use your correction first from now on.', save: 'Save correction', cancel: 'Cancel', thanks: 'Thanks: the academy learned this.', fixed: 'Your correction is saved and will be used first.' },
+    legend: 'Markers: [R] course resources, [W] web, [G] general knowledge.',
+    history: 'Earlier questions',
+  },
+  ar: {
+    title: 'المعلم الذكي', lecture: 'ابدأ المحاضرة', resume: 'تشغيل', pause: 'إيقاف مؤقت', prev: 'السابق', next: 'التالي', voice: 'الصوت',
+    stepOf: (a: number, b: number) => `${a} / ${b}`,
+    lecIntro: 'هذا هو', lecReal: 'منتج حقيقي من هذا النوع:',
+    lecStep: (k: number, n: number) => `خطوة التجميع ${k} من ${n}.`,
+    lecInside: 'والآن المقطع. نقطع الغلاف لنرى كيف تجلس الأجزاء الداخلية، وكيف تدخل الكابلات، وأين توصيلات التأريض.',
+    lecEnd: (n: number) => `هذا هو المنتج كاملاً في ${n} خطوات تجميع. شاهده يُجمَّع مرة أخرى، ثم اسألني عن أي شيء: جزء، أو تصنيف، أو مواصفة، أو كيفية تحديده في الطلب.`,
+    ask: 'اسأل المعلم', askPh: 'اسأل عن هذا المنتج أو جزء منه أو مواصفة أو تصنيف…', send: 'اسأل', stop: 'إيقاف', mic: 'قل سؤالك بالصوت', micOn: 'أستمع… انقر للإيقاف',
+    web: 'ابحث في الويب إذا لم تغطِّ مصادر الدورة السؤال',
+    thinking: 'يفكر…', searching: 'غير موجود في مصادر الدورة. جارٍ البحث في الويب…', from: 'مصدر الإجابة:',
+    tiers: { resources: 'مصادر الدورة (الكتالوجات)', web: 'الويب', training: 'المعرفة العامة' } as Record<Tier, string>,
+    marks: { R: 'من مصادر الدورة', W: 'من الويب', G: 'من المعرفة العامة' } as Record<string, string>,
+    sources: 'مصادر الويب', show: 'اعرضها على النموذج', noAI: 'يجيب المعلم الذكي عن الأسئلة عند فتح التطبيق داخل Claude. المحاضرة تعمل في كل مكان.',
+    off: 'استخدام Claude غير مسموح لهذه الصفحة في حسابك، لذا الأسئلة متوقفة. المحاضرة ما زالت تعمل.',
+    errs: { rate_limited: 'أسئلة كثيرة في وقت واحد أو بلغت حد الاستخدام. حاول لاحقاً.', session_expired: 'يرجى تسجيل الدخول إلى Claude مرة أخرى.', refused: 'لم يتمكن المعلم من الإجابة. جرّب صياغة أخرى.', other: 'انقطعت الإجابة. اسأل مرة أخرى.' } as Record<string, string>,
+    suggest: 'جرّب أن تسأل:', askedHere: 'سُئل هنا من قبل:',
+    fb: { learned: 'حُفظ في ذاكرة الأكاديمية', good: 'مفيد', bad: 'غير صحيح', fix: 'صحّحه', fixPh: 'اكتب الإجابة الصحيحة أو المعلومة الخاطئة. ستستخدم الأكاديمية تصحيحك أولاً من الآن.', save: 'احفظ التصحيح', cancel: 'إلغاء', thanks: 'شكراً: تعلّمت الأكاديمية ذلك.', fixed: 'حُفظ تصحيحك وسيُستخدم أولاً.' },
+    legend: 'العلامات: [R] مصادر الدورة، [W] الويب، [G] المعرفة العامة.',
+    history: 'أسئلة سابقة',
+  },
+}
+
+export const SUGGEST: Record<string, { en: string[]; ar: string[] }> = {
+  st: { en: ['Why can an Ex e box carry Ex d pushbuttons?', 'What sets the T-class of this station?', 'How do I size the cable glands?'],
+    ar: ['لماذا يمكن لغلاف Ex e أن يحمل أزرار Ex d؟', 'ما الذي يحدد فئة الحرارة لهذه المحطة؟', 'كيف أختار مقاس جلب الكابلات؟'] },
+  exd: { en: ['How does a flamepath stop an explosion?', 'Why must I never paint the flamepath?', 'When should I choose Ex d over Ex de?'],
+    ar: ['كيف يوقف مسار اللهب الانفجار؟', 'لماذا لا يجوز طلاء مسار اللهب؟', 'متى أختار Ex d بدلاً من Ex de؟'] },
+  db: { en: ['Why put Ex d breakers inside an Ex e board?', 'How is the heat dissipation checked?', 'What earth-leakage rating suits heat tracing?'],
+    ar: ['لماذا توضع قواطع Ex d داخل لوحة Ex e؟', 'كيف يُتحقق من الحرارة المبددة؟', 'ما تيار التسرب الأرضي المناسب للتسخين الكهربائي؟'] },
+  sg: { en: ['What does form 4 segregation mean?', 'Why is the internal arc test important?', 'Can this switchgear go in a Zone 2 area?'],
+    ar: ['ماذا يعني الفصل من الشكل 4؟', 'لماذا اختبار القوس الداخلي مهم؟', 'هل يمكن تركيب هذه اللوحة في المنطقة 2؟'] },
+  ct: { en: ['What support spacing does this tray need?', 'Why choose GRP tray offshore?', 'How is the tray bonded to earth?'],
+    ar: ['ما المسافة بين الدعامات التي يحتاجها هذا المجرى؟', 'لماذا نختار مجاري GRP في المنشآت البحرية؟', 'كيف يُوصل المجرى بالأرض؟'] },
+}
+
+type Entry = { id: number; q: string; segs: Seg[]; tiers: Tier[]; sources: { url: string; title: string }[]; status: 'thinking' | 'web' | 'writing' | 'done' | 'error'; err?: string; next?: string[]; mem?: string }
+type Pres = { id: number; kind: 'lecture' | 'answer'; segs: Seg[] }
+
+export type TurnsFn = (q: string, step: 'local' | 'web', allowWebNext: boolean, history: Turn[], extra?: string) => { role: 'user' | 'assistant'; content: string }[]
+// The same teacher serves the 3D lab and every illustrated lesson: the caller says how to build
+// the lecture and the prompt, how to read a view, and how to show it.
+export type TeacherProps = {
+  ctxKey: string                 // memory key: product key or lesson id
+  resetKey: string               // a change ends the running lecture (unless the teacher caused it)
+  lecture: () => Seg[]
+  turns: TurnsFn
+  clean?: (v: unknown) => AnyView | undefined
+  onView: (v: AnyView) => void
+  willReset?: (v: AnyView) => boolean
+  onSubtitle: (s: string) => void
+  onSeg?: (i: number, kind: 'lecture' | 'answer') => void
+  suggest: string[]
+  tools?: boolean
+  handoffProduct?: string        // the lab takes RFQ and quote handoffs for this product
+  barHost?: HTMLElement | null   // the transport bar sits next to the illustration
+  lectureLabel?: string
+  askPh?: string
+}
+
+let nextId = 1
+
+export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onView, willReset, onSubtitle, onSeg, suggest, tools = true, handoffProduct, barHost, lectureLabel, askPh }: TeacherProps) {
+  const { lang } = useLang()
+  const t = TX[lang]
+  const [sample, setSample] = useState<SampleFn | null>(null)
+  const [aiState, setAiState] = useState<'loading' | 'on' | 'none' | 'off'>('loading')
+  const [webOK, setWebOK] = useState(false)
+  const [toolsOK, setToolsOK] = useState(false)
+  const [useWeb, setUseWeb] = useState(true)
+  const [tts, setTts] = useState<Tts | null>(null)
+  const [dict, setDict] = useState<Dictation | null>(null)
+  const [voice, setVoice] = useState(true)
+  const [listening, setListening] = useState(false)
+  const [partial, setPartial] = useState('')
+
+  const [pres, setPres] = useState<Pres | null>(null)
+  const [idx, setIdx] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [chat, setChat] = useState<Entry[]>([])
+  const [q, setQ] = useState('')
+  const busy = useRef<AbortController | null>(null)
+  const history = useRef<Turn[]>([])
+  const onViewRef = useRef(onView); onViewRef.current = onView
+
+  // Capabilities from the Claude artifact runtime (absent when the page runs elsewhere)
+  useEffect(() => {
+    let live = true
+    ;(async () => {
+      const s = await getCapability<SampleFn>('sample')
+      if (!live) return
+      setSample(() => s); setAiState(s ? 'on' : 'none')
+      if (s) { const l = await s.limits().catch(() => null); if (live) { setWebOK(!!l?.webSearch); setToolsOK(!!l?.tools) } }
+    })()
+    getCapability<Tts>('tts').then(x => { if (live) setTts(x) })
+    getCapability<Dictation>('dictation').then(d => {
+      if (!live || !d) return
+      setDict(d)
+      d.onPartial(({ text }) => setPartial(text))
+      d.onFinal(({ text }) => { setPartial(''); setQ(v => (v ? v + ' ' : '') + text) })
+      d.onState(({ state }) => setListening(state === 'listening'))
+    })
+    return () => { live = false }
+  }, [])
+
+  // A new product or configuration ends the current presentation
+  const selfMove = useRef(false)
+  useEffect(() => {
+    if (selfMove.current) { selfMove.current = false; return } // the teacher switched it
+    setPlaying(false); tts?.stop(); setPres(p => (p?.kind === 'lecture' ? null : p)); onSubtitle('')
+  }, [resetKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // An RFQ item sent from the RFQ review: show its model, then ask about it
+  const handoff = useRef<Handoff | null>(null)
+  const [hTick, setHTick] = useState(0)
+  useEffect(() => {
+    if (handoffProduct == null) return
+    const grab = () => { const h = takeHandoff(); if (h) { handoff.current = h; showView(h.view); setHTick(x => x + 1) } }
+    grab()
+    addEventListener(HANDOFF_EVENT, grab)
+    return () => removeEventListener(HANDOFF_EVENT, grab)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const h = handoff.current
+    if (!h || aiState === 'loading') return
+    if (h.view.product && h.view.product !== handoffProduct) return
+    handoff.current = null
+    if (aiState === 'on') ask(h.question, h.context)
+  }, [aiState, handoffProduct, resetKey, hTick]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Move the model when the presentation moves to another paragraph
+  const seg = pres?.segs[idx]
+  const viewKey = pres ? `${pres.id}:${idx}:${seg?.view ? 1 : 0}` : ''
+  const showView = (v: AnyView) => {
+    if (willReset?.(v)) selfMove.current = true
+    onViewRef.current(v)
+  }
+  useEffect(() => { if (seg?.view) showView(seg.view) }, [viewKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onSubtitle(seg ? firstSentence(plain(seg.text)) : '') }, [seg?.text]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pres && seg) onSeg?.(idx, pres.kind) }, [viewKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Play: speak each paragraph (or wait a reading time), then go on
+  useEffect(() => {
+    if (!playing || !pres || !seg) return
+    let gone = false, timer = 0
+    const next = () => { if (gone) return; if (idx + 1 < pres.segs.length) setIdx(idx + 1); else setPlaying(false) }
+    const words = plain(seg.text)
+    if (voice && tts) tts.speak(words.slice(0, 2000), { language: lang }).then(next, (e: { code?: string }) => { if (!gone && e?.code !== 'cancelled') setPlaying(false) })
+    else timer = window.setTimeout(next, Math.max(4500, words.length * 55))
+    return () => { gone = true; clearTimeout(timer) }
+  }, [playing, pres?.id, idx, pres?.segs.length]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pause = () => { setPlaying(false); tts?.stop() }
+  const go = (i: number) => { tts?.stop(); setIdx(i) }
+
+  const startLecture = () => {
+    stopAsk()
+    const segs = lecture()
+    setPres({ id: nextId++, kind: 'lecture', segs }); setIdx(0); setPlaying(true)
+  }
+
+  const stopAsk = () => { busy.current?.abort(); busy.current = null }
+
+  const patch = (id: number, f: Partial<Entry>) => setChat(c => c.map(e => (e.id === id ? { ...e, ...f } : e)))
+
+  async function ask(question: string, extra?: string) {
+    question = question.trim()
+    if (!question || !sample || busy.current) return
+    pause()
+    const id = nextId++
+    setChat(c => [{ id, q: question, segs: [], tiers: [], sources: [], status: 'thinking' }, ...c])
+    setPres({ id, kind: 'answer', segs: [] }); setIdx(0); setQ('')
+    const web = webOK && useWeb
+
+    const run = async (step: 'local' | 'web') => {
+      const ctl = new AbortController(); busy.current = ctl
+      const input = turns(question, step, web, history.current, extra)
+      let needWeb = false
+      const onText = ({ text }: { text: string }) => {
+        if (step === 'local' && web && text.trimStart().startsWith('@@NEED')) { needWeb = true; ctl.abort(); return }
+        const r = parseAnswer(text, false, clean)
+        patch(id, { status: 'writing', segs: r.segs, tiers: r.tiers })
+        if (r.segs.length) { setPres({ id, kind: 'answer', segs: r.segs }); setIdx(r.segs.length - 1) }
+      }
+      try {
+        const res = await sample(input, { onText, signal: ctl.signal, cache: false, ...(step === 'web' ? { webSearch: true } : toolsOK && tools ? { tools: QUOTE_TOOLS } : {}) })
+        const r = parseAnswer(res.text, true, clean)
+        if (r.needWeb && step === 'local' && web) return 'web' as const
+        const sources = (res.sources ?? []).filter(s => typeof s?.url === 'string' && /^https:\/\//.test(s.url)).map(s => ({ url: s.url, title: String(s.title || s.url) }))
+        const tiers = r.tiers.length ? r.tiers : (['training'] as Tier[])
+        if (sources.length && !tiers.includes('web')) tiers.push('web')
+        patch(id, { status: 'done', segs: r.segs, tiers, sources, next: r.next })
+        if (r.segs.length) learnQA({ q: question, a: r.segs.map(s => plain(s.text)).join('\n\n'), product: ctxKey, lang, tiers, sources }).then(mem => { if (mem) patch(id, { mem }) }).catch(() => {})
+        history.current = [...history.current, { q: question, a: r.segs.map(s => plain(s.text)).join('\n') }].slice(-6)
+        setPres({ id, kind: 'answer', segs: r.segs }); setIdx(0); setPlaying(true)
+        return 'done' as const
+      } catch (e) {
+        const err = e as { code?: string; text?: string }
+        if (needWeb && err.code === 'cancelled') return 'web' as const
+        if (err.code === 'cancelled') { patch(id, { status: 'done' }); return 'done' as const }
+        if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(err.code ?? '')) setAiState('off')
+        patch(id, { status: 'error', err: t.errs[err.code ?? ''] ?? t.errs.other })
+        return 'done' as const
+      } finally { if (busy.current === ctl) busy.current = null }
+    }
+
+    if ((await run('local')) === 'web') { patch(id, { status: 'web', segs: [] }); await run('web') }
+  }
+
+  const micClick = () => {
+    if (!dict) return
+    if (listening) { dict.stop().catch(() => {}); return }
+    tts?.stop(); setPlaying(false)
+    dict.start().catch(() => setListening(false))
+  }
+
+  useMemory()
+  const asked = askedBefore(ctxKey).filter(x => !chat.some(e => e.q === x))
+  const cur = chat.find(e => e.id === pres?.id)
+  const thinking = chat.some(e => e.status === 'thinking' || e.status === 'web' || e.status === 'writing')
+
+  return (
+    <section className="teach" aria-label={t.title}>
+      {(() => { const bar = <div className="teach-bar">
+        <b>{t.title}</b>
+        <button className="on" onClick={startLecture}>▶ {lectureLabel ?? t.lecture}</button>
+        {pres && pres.segs.length > 0 && <>
+          <button onClick={() => go(Math.max(0, idx - 1))} disabled={idx === 0} aria-label={t.prev}>‹</button>
+          {playing ? <button onClick={pause}>❚❚ {t.pause}</button> : <button onClick={() => setPlaying(true)}>▶ {t.resume}</button>}
+          <button onClick={() => go(Math.min(pres.segs.length - 1, idx + 1))} disabled={idx >= pres.segs.length - 1} aria-label={t.next}>›</button>
+          <span className="step-n">{t.stepOf(idx + 1, pres.segs.length)}</span>
+        </>}
+        {tts && <label className="chk"><input type="checkbox" checked={voice} onChange={e => { setVoice(e.target.checked); if (!e.target.checked) tts.stop() }} /> {t.voice}</label>}
+      </div>
+        return barHost ? createPortal(bar, barHost) : bar })()}
+
+      {pres && (
+        <ol className="board">
+          {pres.kind === 'answer' && cur && <li className="qline">{cur.q}</li>}
+          {cur?.status === 'thinking' && <li className="wait">{t.thinking}</li>}
+          {cur?.status === 'web' && <li className="wait">{t.searching}</li>}
+          {pres.segs.map((s, i) => (
+            <li key={i}><button className={'seg' + (i === idx ? ' cur' : '')} onClick={() => { go(i); if (i === idx && s.view) showView(s.view) }} aria-current={i === idx}>
+              <Marked text={s.text} tip={t.marks} /></button></li>))}
+          {pres.kind === 'answer' && cur?.status === 'done' && cur.tiers.length > 0 && <li className="tiers">{t.from} {cur.tiers.map(x => <span key={x} className={'tier t-' + x}>{t.tiers[x]}</span>)}</li>}
+          {pres.kind === 'answer' && cur?.err && <li className="err">{cur.err}</li>}
+          {pres.kind === 'answer' && cur?.mem && <li><Feedback id={cur.mem} t={t.fb} /></li>}
+          {pres.kind === 'answer' && cur && cur.sources.length > 0 && <li className="srcs">{t.sources}: {cur.sources.map((s, i) => <a key={i} href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a>)}</li>}
+        </ol>
+      )}
+
+      <div className="askbox">
+        <label htmlFor="askq">{t.ask}</label>
+        {aiState === 'none' && <p className="note">{t.noAI}</p>}
+        {aiState === 'off' && <p className="note">{t.off}</p>}
+        <form onSubmit={e => { e.preventDefault(); ask(q) }}>
+          <textarea id="askq" rows={2} value={partial ? (q ? q + ' ' : '') + partial : q} placeholder={askPh ?? t.askPh} disabled={aiState !== 'on'}
+            onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q) } }} />
+          <div className="row">
+            {dict && aiState === 'on' && <button type="button" className={listening ? 'on' : ''} onClick={micClick} aria-label={listening ? t.micOn : t.mic} title={listening ? t.micOn : t.mic}>🎤</button>}
+            {thinking ? <button type="button" onClick={stopAsk}>{t.stop}</button> : <button type="submit" className="on" disabled={aiState !== 'on' || !q.trim()}>{t.send}</button>}
+          </div>
+        </form>
+        {webOK && <label className="chk"><input type="checkbox" checked={useWeb} onChange={e => setUseWeb(e.target.checked)} /> {t.web}</label>}
+        {aiState === 'on' && <div className="sugg"><span>{t.suggest}</span>{(chat[0]?.next?.length ? chat[0].next : suggest).map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
+        {aiState === 'on' && asked.length > 0 && <div className="sugg"><span>{t.askedHere}</span>{asked.map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
+        <p className="note">{t.legend}</p>
+      </div>
+
+      {chat.length > 1 && <details className="hist"><summary>{t.history} ({chat.length - 1})</summary>
+        <ul>{chat.filter(e => e.id !== pres?.id).map(e => <li key={e.id}><button onClick={() => { pause(); setPres({ id: e.id, kind: 'answer', segs: e.segs }); setIdx(0) }}>{e.q}</button></li>)}</ul>
+      </details>}
+    </section>
+  )
+}
+
+function firstSentence(s: string) {
+  const m = /^(.{40,220}?[.!?؟])\s/.exec(s + ' ')
+  return m ? m[1] : s.length > 220 ? s.slice(0, 217) + '…' : s
+}
+
+type FbText = { learned: string; good: string; bad: string; fix: string; fixPh: string; save: string; cancel: string; thanks: string; fixed: string }
+// Under each answer: rate it or correct it. The academy uses this from the next question on.
+function Feedback({ id, t }: { id: string; t: FbText }) {
+  const mem = useMemory()
+  const r = mem.qa.find(x => x.id === id)
+  const [open, setOpen] = useState(false)
+  const [txt, setTxt] = useState('')
+  const [msg, setMsg] = useState('')
+  if (!r) return null
+  const v = myVote(id)
+  return <div className="fb">
+    <span className="fb-l">✓ {t.learned}</span>
+    <button type="button" className={v === 1 ? 'on' : ''} aria-pressed={v === 1} onClick={() => { vote(id, 1); setMsg(t.thanks) }}>👍 {t.good}{r.up ? ` ${r.up}` : ''}</button>
+    <button type="button" className={v === -1 ? 'on' : ''} aria-pressed={v === -1} onClick={() => { vote(id, -1); setOpen(true); setTxt(r.fix ?? '') }}>👎 {t.bad}</button>
+    <button type="button" onClick={() => { setOpen(o => !o); setTxt(r.fix ?? '') }}>✎ {t.fix}</button>
+    {msg && !open && <span className="fb-m" role="status">{msg}</span>}
+    {open && <form className="fb-fix" onSubmit={e => { e.preventDefault(); correct(id, txt); setOpen(false); setMsg(t.fixed) }}>
+      <textarea rows={3} value={txt} placeholder={t.fixPh} aria-label={t.fix} onChange={e => setTxt(e.target.value)} />
+      <div className="row"><button type="submit" className="on" disabled={!txt.trim()}>{t.save}</button><button type="button" onClick={() => setOpen(false)}>{t.cancel}</button></div>
+    </form>}
+  </div>
+}

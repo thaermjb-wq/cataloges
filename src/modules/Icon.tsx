@@ -1,0 +1,75 @@
+import { ITEMS } from '../content/facilities'
+
+// Visual memory anchors: one small drawing per thing the academy teaches. The same drawing and colour are
+// used in the facility 3D (marker colour), the lectures and every My Maps node, so an LCS always looks like an LCS.
+const G: Record<string, (c: string) => JSX.Element> = {
+  lcs: c => <><rect x="9" y="3" width="14" height="18" rx="2" fill={c} /><circle cx="13" cy="9" r="2.2" fill="#1e8e4a" /><circle cx="19" cy="9" r="2.2" fill="#d23b2f" /><rect x="14.5" y="21" width="3" height="9" fill="#868e96" /></>,
+  esd: c => <><rect x="8" y="6" width="16" height="16" rx="2" fill="#ffd43b" /><circle cx="16" cy="14" r="6" fill={c} /><rect x="14.5" y="22" width="3" height="8" fill="#868e96" /></>,
+  cs: c => <><rect x="5" y="4" width="22" height="20" rx="2" fill={c} />{[9, 14, 19, 24].map(x => <circle key={x} cx={x - 1} cy="10" r="1.8" fill="#fff" />)}<rect x="8" y="15" width="16" height="5" rx="1" fill="#fff" opacity=".7" /></>,
+  jb: c => <><rect x="6" y="8" width="20" height="16" rx="2" fill={c} /><path d="M10 24v5M16 24v5M22 24v5" stroke="#495057" strokeWidth="2" /><path d="M9 12h14M9 16h14" stroke="#fff" strokeWidth="1.5" opacity=".7" /></>,
+  ijb: c => <><rect x="6" y="8" width="20" height="16" rx="2" fill={c} /><path d="M10 24v5M14 24v5M18 24v5M22 24v5" stroke="#1c7ed6" strokeWidth="1.6" /></>,
+  db: c => <><rect x="7" y="3" width="18" height="26" rx="2" fill={c} />{[8, 13, 18, 23].map(y => <rect key={y} x="10" y={y} width="12" height="3" rx="1" fill="#fff" opacity=".8" />)}</>,
+  ldb: c => <><rect x="7" y="3" width="18" height="26" rx="1" fill={c} /><rect x="10" y="7" width="12" height="18" fill="#fff" opacity=".5" /></>,
+  sock: c => <><rect x="7" y="6" width="18" height="18" rx="3" fill={c} /><circle cx="16" cy="15" r="5.5" fill="#fff" /><circle cx="14" cy="14" r="1" fill={c} /><circle cx="18" cy="14" r="1" fill={c} /><circle cx="16" cy="17.5" r="1" fill={c} /></>,
+  light: c => <><rect x="15" y="12" width="2.5" height="18" fill="#868e96" /><rect x="7" y="6" width="18" height="7" rx="3" fill={c} /><path d="M9 13l-3 5M16 13v6M23 13l3 5" stroke={c} strokeWidth="1.5" opacity=".7" /></>,
+  flood: c => <><rect x="15" y="10" width="2.5" height="20" fill="#868e96" /><path d="M6 4h20l-3 8H9z" fill={c} /></>,
+  emlt: c => <><rect x="6" y="9" width="20" height="10" rx="3" fill={c} /><path d="M12 14h8M17 11l3 3-3 3" stroke="#1e8e4a" strokeWidth="2" fill="none" /></>,
+  htp: c => <><rect x="6" y="4" width="20" height="24" rx="2" fill={c} /><path d="M10 12q3-4 6 0t6 0M10 18q3-4 6 0t6 0" stroke="#fff" strokeWidth="1.8" fill="none" /></>,
+  ht: c => <><path d="M3 16h26" stroke="#868e96" strokeWidth="6" /><path d="M3 16q3-5 6 0t6 0 6 0 6 0 6 0" stroke={c} strokeWidth="2" fill="none" /></>,
+  tray: c => <><path d="M3 12h26M3 22h26" stroke={c} strokeWidth="3" />{[6, 11, 16, 21, 26].map(x => <path key={x} d={`M${x} 12v10`} stroke={c} strokeWidth="2" />)}</>,
+  motor: c => <><rect x="5" y="9" width="16" height="14" rx="3" fill={c} /><rect x="21" y="13" width="7" height="6" fill="#868e96" /><path d="M8 9v14M12 9v14M16 9v14" stroke="#fff" opacity=".3" /></>,
+  mcc: c => <><rect x="3" y="4" width="26" height="24" rx="1" fill={c} />{[0, 1, 2].map(i => [0, 1, 2, 3].map(j => <rect key={i + '-' + j} x={5 + i * 8} y={6 + j * 5.5} width="6.5" height="4.5" fill="#fff" opacity=".55" />))}</>,
+  swg: c => <><rect x="3" y="4" width="26" height="24" rx="1" fill={c} />{[5, 14, 23].map(x => <rect key={x} x={x} y="8" width="5" height="16" fill="#fff" opacity=".5" />)}</>,
+  vsd: c => <><rect x="8" y="3" width="16" height="26" rx="2" fill={c} /><rect x="11" y="6" width="10" height="6" fill="#8ce99a" /><path d="M11 20q2.5-5 5 0t5 0" stroke="#fff" fill="none" strokeWidth="1.6" /></>,
+  ups: c => <><rect x="7" y="5" width="18" height="22" rx="2" fill={c} /><path d="M17 9l-4 8h4l-2 6 6-9h-4l2-5z" fill="#ffd43b" /></>,
+  gland: c => <><path d="M10 6h12l-2 6h-8z" fill={c} /><rect x="11" y="12" width="10" height="6" fill="#868e96" /><rect x="13" y="18" width="6" height="11" fill="#212529" /></>,
+  fgd: c => <><circle cx="16" cy="14" r="9" fill={c} /><circle cx="16" cy="14" r="4" fill="#fff" /><rect x="14.5" y="23" width="3" height="7" fill="#868e96" /></>,
+  mac: c => <><rect x="8" y="6" width="16" height="18" rx="2" fill={c} /><rect x="11" y="10" width="10" height="8" fill="#fff" opacity=".8" /></>,
+  beacon: c => <><path d="M10 26h12v-4H10z" fill="#495057" /><path d="M11 22a5 9 0 0 1 10 0z" fill={c} /><path d="M6 10l3 2M26 10l-3 2M16 3v4" stroke={c} strokeWidth="2" /></>,
+  pa: c => <><path d="M6 12h5l8-6v20l-8-6H6z" fill={c} /><path d="M23 11q3 5 0 10" stroke={c} strokeWidth="2" fill="none" /></>,
+  cctv: c => <><rect x="5" y="9" width="18" height="9" rx="2" fill={c} transform="rotate(12 14 13)" /><rect x="15" y="20" width="2.5" height="10" fill="#868e96" /></>,
+  tr: c => <><rect x="6" y="8" width="20" height="18" rx="2" fill={c} />{[9, 13, 17, 21].map(x => <path key={x} d={`M${x} 8v18`} stroke="#fff" opacity=".35" />)}<circle cx="11" cy="5" r="2" fill={c} /><circle cx="21" cy="5" r="2" fill={c} /></>,
+  cp: c => <><rect x="7" y="6" width="18" height="16" rx="2" fill={c} /><path d="M12 14h8M16 10v8" stroke="#fff" strokeWidth="2" /></>,
+  heater: c => <><rect x="6" y="8" width="20" height="14" rx="3" fill={c} /><path d="M10 26q2-3 0-5M16 26q2-3 0-5M22 26q2-3 0-5" stroke="#fa5252" fill="none" /></>,
+  // facilities and skids
+  wellhead: () => <><rect x="13" y="4" width="6" height="22" fill="#5b646d" /><rect x="8" y="10" width="16" height="4" fill="#d23b2f" /><rect x="8" y="17" width="16" height="4" fill="#d23b2f" /><rect x="6" y="26" width="20" height="4" fill="#868e96" /></>,
+  pumpjack: () => <><path d="M4 12l20-5" stroke="#495057" strokeWidth="3" /><path d="M14 10l-4 18M14 10l4 18" stroke="#868e96" strokeWidth="2" /><path d="M5 12a3 4 0 0 0 0 8" stroke="#495057" strokeWidth="3" fill="none" /><rect x="20" y="20" width="8" height="8" fill="#e8590c" /></>,
+  hsep: () => <><rect x="3" y="10" width="26" height="12" rx="6" fill="#adb5bd" /><path d="M8 22v6M24 22v6" stroke="#495057" strokeWidth="2" /></>,
+  vsep: () => <><rect x="10" y="2" width="12" height="28" rx="6" fill="#adb5bd" /></>,
+  column: () => <><rect x="12" y="1" width="8" height="30" rx="3" fill="#adb5bd" />{[7, 13, 19, 25].map(y => <path key={y} d={`M10 ${y}h12`} stroke="#fab005" strokeWidth="1.5" />)}</>,
+  furnace: () => <><rect x="5" y="12" width="22" height="18" fill="#868e96" /><rect x="13" y="2" width="6" height="10" fill="#495057" /><path d="M10 26q2-6 4 0M18 26q2-6 4 0" stroke="#fa5252" strokeWidth="2" fill="none" /></>,
+  pumps: () => <><rect x="3" y="18" width="26" height="4" fill="#868e96" />{[5, 17].map(x => <g key={x}><circle cx={x + 4} cy="14" r="4" fill="#1c7ed6" /><rect x={x + 7} y="11" width="5" height="6" fill="#495057" /></g>)}</>,
+  comp: () => <><rect x="3" y="12" width="12" height="12" rx="2" fill="#5c7cfa" /><rect x="15" y="15" width="4" height="5" fill="#868e96" /><rect x="19" y="10" width="10" height="16" rx="2" fill="#495057" /></>,
+  aircool: () => <><rect x="2" y="8" width="28" height="6" fill="#adb5bd" /><circle cx="9" cy="11" r="3" fill="#fff" /><circle cx="23" cy="11" r="3" fill="#fff" /><path d="M4 14v14M28 14v14M16 14v14" stroke="#495057" strokeWidth="2" /></>,
+  tank: () => <><rect x="4" y="10" width="24" height="18" fill="#dee2e6" stroke="#868e96" /><ellipse cx="16" cy="10" rx="12" ry="3" fill="#ced4da" stroke="#868e96" /></>,
+  sphere: () => <><circle cx="16" cy="14" r="11" fill="#dee2e6" stroke="#868e96" /><path d="M8 24l-2 6M24 24l2 6" stroke="#495057" strokeWidth="2" /></>,
+  flare: () => <><path d="M15 30V8h2v22z" fill="#868e96" /><path d="M16 1q5 4 0 8q-5-4 0-8z" fill="#fa5252" /></>,
+  bldg: () => <><rect x="4" y="10" width="24" height="18" fill="#e9ecef" stroke="#495057" /><path d="M2 10l14-7 14 7" fill="#adb5bd" /><rect x="13" y="19" width="6" height="9" fill="#495057" /></>,
+  shelter: () => <><path d="M3 10h26l-3-5H6z" fill="#adb5bd" /><path d="M6 10v18M26 10v18" stroke="#495057" strokeWidth="2" /><rect x="10" y="16" width="12" height="12" fill="#1c7ed6" opacity=".7" /></>,
+  meter: () => <><path d="M2 18h28" stroke="#868e96" strokeWidth="5" /><circle cx="16" cy="12" r="5" fill="#fab005" /></>,
+  pig: () => <><rect x="2" y="13" width="18" height="8" fill="#868e96" /><rect x="20" y="10" width="10" height="14" rx="2" fill="#495057" /></>,
+  valve: () => <><path d="M3 16h26" stroke="#868e96" strokeWidth="5" /><path d="M11 11l10 10M21 11L11 21" stroke="#d23b2f" strokeWidth="3" /><rect x="13" y="2" width="6" height="7" fill="#495057" /></>,
+  manifold: () => <>{[8, 14, 20, 26].map(x => <path key={x} d={`M${x} 4v16`} stroke="#868e96" strokeWidth="3" />)}<path d="M4 22h26" stroke="#495057" strokeWidth="5" /></>,
+  loading: () => <><path d="M3 8h26l-2-4H5z" fill="#adb5bd" /><path d="M6 8v20M26 8v20" stroke="#495057" strokeWidth="2" /><rect x="9" y="18" width="16" height="8" rx="3" fill="#e9ecef" stroke="#495057" /></>,
+  jetty: () => <><path d="M2 24h28" stroke="#1c7ed6" strokeWidth="4" /><path d="M8 24V8l10 4" stroke="#495057" strokeWidth="2.5" fill="none" /></>,
+  cooltower: () => <><path d="M8 28q4-12 0-24h16q-4 12 0 24z" fill="#ced4da" stroke="#868e96" /></>,
+  gt: () => <><rect x="2" y="10" width="28" height="14" rx="2" fill="#5c7cfa" /><rect x="22" y="4" width="5" height="6" fill="#868e96" /></>,
+  lngtank: () => <><rect x="4" y="12" width="24" height="16" fill="#f1f3f5" stroke="#868e96" /><path d="M4 12q12-9 24 0" fill="#e9ecef" stroke="#868e96" /></>,
+  coldbox: () => <><rect x="9" y="2" width="14" height="28" fill="#d0ebff" stroke="#1c7ed6" /><path d="M12 8q4 3 8 0M12 15q4 3 8 0M12 22q4 3 8 0" stroke="#1c7ed6" fill="none" /></>,
+  reactor: () => <><rect x="11" y="2" width="10" height="26" rx="5" fill="#adb5bd" /><path d="M8 28h16" stroke="#495057" strokeWidth="3" /></>,
+  silo: () => <><rect x="9" y="4" width="14" height="18" fill="#e9ecef" stroke="#868e96" /><path d="M9 22l7 7 7-7" fill="#ced4da" stroke="#868e96" /></>,
+  skid: () => <><rect x="3" y="22" width="26" height="4" fill="#868e96" /><rect x="6" y="12" width="10" height="10" fill="#adb5bd" /><rect x="18" y="14" width="8" height="8" rx="4" fill="#1c7ed6" /></>,
+  esp: () => <><rect x="14" y="2" width="4" height="28" fill="#495057" /><rect x="12" y="18" width="8" height="10" fill="#1c7ed6" /></>,
+  // topics
+  zone: () => <><circle cx="16" cy="16" r="13" fill="#ffe066" opacity=".7" /><circle cx="16" cy="16" r="7" fill="#ff8787" /><circle cx="16" cy="16" r="2.5" fill="#c92a2a" /></>,
+  market: () => <><path d="M4 28V18h5v10zM13 28V10h5v18zM22 28V4h5v24z" fill="#1c7ed6" /></>,
+  rfq: () => <><rect x="7" y="3" width="18" height="26" rx="2" fill="#fff" stroke="#495057" /><path d="M11 10h10M11 15h10M11 20h6" stroke="#495057" strokeWidth="1.6" /></>,
+  book: () => <><path d="M4 6h10q2 0 2 2v20q0-2-2-2H4zM28 6H18q-2 0-2 2v20q0-2 2-2h10z" fill="#e8590c" /></>,
+  ai: () => <><circle cx="16" cy="16" r="11" fill="#7048e8" /><path d="M11 18l3-8 3 8M12 16h4M20 10v8" stroke="#fff" strokeWidth="1.8" fill="none" /></>,
+}
+export default function Icon({ k, size = 28, title, x, y }: { k?: string; size?: number; title?: string; x?: number; y?: number }) {
+  if (!k || !G[k]) return null
+  const c = (ITEMS as Record<string, { c: string }>)[k]?.c ?? '#495057'
+  return <svg x={x} y={y} width={size} height={size} viewBox="0 0 32 32" aria-hidden={title ? undefined : true} role={title ? 'img' : undefined} className="icon">{title && <title>{title}</title>}{G[k](c)}</svg>
+}
+export const hasIcon = (k?: string) => !!k && !!G[k]

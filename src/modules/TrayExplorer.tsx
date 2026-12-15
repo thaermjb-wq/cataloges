@@ -1,0 +1,417 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { ContactShadows, Html, Line, OrbitControls } from '@react-three/drei'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { OrbitControls as OrbitImpl } from 'three-stdlib'
+import { buildSystem, bbox, GROUPS, MATS, partFor, specFromQuote, SYS_DEFAULT, type Grp, type Kid, type Prim, type SysPart, type SysSpec, type Tx, type V3 } from '../content/traySystem'
+import { SERIES } from '../content/trayDesign'
+import type { Quote } from '../content/quoteCatalog'
+import { useLang } from '../i18n'
+import { useTheme } from '../lib/theme'
+import { useProgress } from '../lib/progress'
+import { setHandoff, takeTrayHandoff, TRAY_EVENT } from '../lib/handoff'
+import type { AnyView, Seg } from '../lib/teacher'
+import { sysTurns, TOUR } from '../lib/trayPrompt'
+import Teacher from './Teacher'
+
+const MM = 0.001
+const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const PNTAIL = /[,،]\s*[0-9A-Z][\w./ +-]*\d[\w./-]*\)?$/
+const GCOL = Object.fromEntries(GROUPS.map(g => [g.id, g.c])) as Record<Grp, string>
+
+/* ---------- meshes: one merged geometry per material per sub-part ---------- */
+type BKid = { kid: Kid; g: THREE.Group; box: THREE.Box3; mats: THREE.MeshStandardMaterial[] }
+type BPart = { part: SysPart; g: THREE.Group; kids: BKid[]; also: THREE.Group | null; alsoMats: THREE.MeshStandardMaterial[]; box: THREE.Box3 }
+function geoOf(p: Prim) {
+  const g = p.t === 'b' ? new THREE.BoxGeometry(...p.s) : new THREE.CylinderGeometry(p.r2 ?? p.r, p.r, p.h, p.r > 20 ? 22 : p.r > 6 ? 12 : 8)
+  g.applyMatrix4(p.m)
+  return g
+}
+function meshes(prims: Prim[], tag: Record<string, string>) {
+  const g = new THREE.Group(), mats: THREE.MeshStandardMaterial[] = []
+  const by = new Map<string, Prim[]>()
+  for (const p of prims) { const a = by.get(p.k) ?? []; a.push(p); by.set(p.k, a) }
+  for (const [k, ps] of by) {
+    const geos = ps.map(geoOf), merged = mergeGeometries(geos)
+    geos.forEach(x => x.dispose())
+    if (!merged) continue
+    const m = MATS[k as keyof typeof MATS]
+    const mat = new THREE.MeshStandardMaterial({ color: m.c, metalness: m.m ?? 0.05, roughness: m.r ?? 0.6, side: THREE.DoubleSide })
+    mats.push(mat)
+    const mesh = new THREE.Mesh(merged, mat)
+    mesh.userData = tag
+    g.add(mesh)
+  }
+  return { g, mats }
+}
+function buildAll(parts: SysPart[]): BPart[] {
+  return parts.map(part => {
+    const g = new THREE.Group()
+    const kids = part.kids.map(kid => {
+      const m = meshes(kid.g, { part: part.id, kid: kid.id })
+      g.add(m.g)
+      return { kid, g: m.g, box: bbox(kid.g), mats: m.mats }
+    })
+    let also: THREE.Group | null = null, alsoMats: THREE.MeshStandardMaterial[] = []
+    if (part.also?.length) { const m = meshes(part.also, { part: part.id, kid: '' }); also = m.g; alsoMats = m.mats; g.add(also) }
+    const box = new THREE.Box3()
+    kids.filter(k => !k.kid.drillOnly).forEach(k => box.union(k.box))
+    return { part, g, kids, also, alsoMats, box }
+  })
+}
+type Look = 'norm' | 'hi' | 'dim' | 'ghost' | 'soft'
+function look(mats: THREE.MeshStandardMaterial[], l: Look) {
+  for (const m of mats) {
+    m.emissive.setHex(l === 'hi' ? 0x5a2600 : 0)
+    const op = l === 'ghost' ? 0.07 : l === 'dim' ? 0.14 : l === 'soft' ? 0.4 : 1
+    m.opacity = op; m.transparent = op < 1; m.depthWrite = op >= 1; m.needsUpdate = true
+  }
+}
+
+/* ---------- view state ---------- */
+type St = { drill: string | null; kid: string | null; focus: string[] }
+const kidBoxAt = (b: BKid, e: number) => b.box.clone().translate(new THREE.Vector3(...b.kid.ex).multiplyScalar(e))
+
+function Model({ built, st, hidden, sysEx, onPick, labels, notes, quoted, lang, rules, checks, onCheck }: {
+  built: BPart[]; st: St; hidden: Set<Grp>; sysEx: number; onPick: (part: string, kid: string | null) => void; labels: boolean
+  notes: Record<string, string>; quoted: Record<string, string>; lang: 'en' | 'ar'; rules: boolean; checks: ReturnType<typeof buildSystem>['checks']; onCheck: (p: string) => void
+}) {
+  const drillE = useRef<Record<string, number>>({}), sysE = useRef(0)
+  const L = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
+  // looks
+  useEffect(() => {
+    const hero = st.drill ? built.find(b => b.part.id === st.drill) : null
+    const near = hero ? hero.box.clone().expandByScalar(700) : null
+    for (const b of built) {
+      const isD = st.drill === b.part.id, inFocus = st.focus.includes(b.part.id)
+      const ctx = !hero || isD || (!!near && near.intersectsBox(b.box) && b.box.min.y < hero.box.max.y + 250)
+      const base: Look = st.drill ? (isD ? 'norm' : 'ghost') : st.focus.length ? (inFocus ? 'hi' : 'dim') : 'norm'
+      for (const k of b.kids) look(k.mats, isD && st.kid ? (k.kid.id === st.kid ? 'hi' : 'soft') : base)
+      look(b.alsoMats, isD ? 'soft' : base)
+      b.g.visible = (!hidden.has(b.part.grp) || isD || inFocus) && ctx
+      for (const k of b.kids) k.g.visible = !k.kid.drillOnly || isD
+    }
+  }, [built, st, hidden])
+  useFrame((_, dt) => {
+    const a = RM ? 1 : 1 - Math.exp(-dt * 4)
+    sysE.current += (sysEx - sysE.current) * a
+    for (const b of built) {
+      const id = b.part.id, goal = st.drill === id ? 1 : 0
+      const cur = (drillE.current[id] ?? 0) + (goal - (drillE.current[id] ?? 0)) * a
+      drillE.current[id] = Math.abs(goal - cur) < 1e-3 ? goal : cur
+      const se = b.part.sysEx ?? [0, 0, 0]
+      b.g.position.set(se[0] * sysE.current, se[1] * sysE.current, se[2] * sysE.current)
+      for (const k of b.kids) k.g.position.set(k.kid.ex[0] * cur, k.kid.ex[1] * cur, k.kid.ex[2] * cur)
+    }
+  })
+  const click = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 6) return
+    const shown = (o: THREE.Object3D | null) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true }
+    const hits = e.intersections.filter(h => shown(h.object) && (h.object.userData as { part?: string }).part)
+    if (!hits.length) return
+    e.stopPropagation()
+    const solid = hits.find(h => { const m = (h.object as THREE.Mesh).material as THREE.MeshStandardMaterial; return m.opacity > 0.2 }) ?? hits[0]
+    const u = solid.object.userData as { part: string; kid: string }
+    onPick(u.part, u.kid || null)
+  }
+  const drilled = st.drill ? built.find(b => b.part.id === st.drill) : null
+  return <group scale={MM} onClick={click}>
+    {built.map(b => <primitive key={b.part.id} object={b.g} />)}
+    {/* part labels at system level */}
+    {!drilled && built.filter(b => ((labels && !rules) || st.focus.includes(b.part.id) || notes[b.part.id] || quoted[b.part.id]) && !hidden.has(b.part.grp) && !b.box.isEmpty()).map(b => {
+      const c = b.box.getCenter(new THREE.Vector3()), top: V3 = [c.x, b.box.max.y + 60, c.z]
+      const nt = notes[b.part.id] || quoted[b.part.id]
+      const pri = st.focus.includes(b.part.id) ? 1 : nt ? 2 : 50 + GROUPS.findIndex(g => g.id === b.part.grp)
+      return <Html key={b.part.id} position={top} center zIndexRange={[20, 0]}>
+        <button className={'lb sys' + (nt ? ' call' : '')} data-pri={pri} style={{ borderInlineStartColor: GCOL[b.part.grp] }} onClick={() => onPick(b.part.id, null)}>
+          {L(b.part.n).replace(PNTAIL, '')}{nt && <code>{nt}</code>}</button>
+      </Html>
+    })}
+    {drilled && drilled.kids.map(k => {
+      const bx = kidBoxAt(k, 1), c = bx.getCenter(new THREE.Vector3())
+      return <Html key={k.kid.id} position={[c.x, bx.max.y + 40, c.z]} center zIndexRange={[20, 0]}>
+        <button className={'lb' + (st.kid === k.kid.id ? ' on' : '')} data-pri={st.kid === k.kid.id ? 0 : 5} onClick={() => onPick(drilled.part.id, k.kid.id)}>{L(k.kid.n)}</button>
+      </Html>
+    })}
+    {rules && !drilled && checks.map(c => {
+      const mid: V3 = [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2]
+      const col = c.ok === false ? '#d64545' : c.ok ? '#2f9e5a' : '#d08a17'
+      return <group key={c.id}>
+        <Line points={[c.a, c.b]} color={col} lineWidth={3} dashed={c.ok === null} dashSize={60} gapSize={40} />
+        {[c.a, c.b].map((p, i) => <mesh key={i} position={p}><sphereGeometry args={[22, 12, 8]} /><meshBasicMaterial color={col} /></mesh>)}
+        <Html position={mid} center zIndexRange={[30, 10]}>
+          <button className={'chkb ' + (c.ok === false ? 'bad' : c.ok ? 'ok' : 'info')} data-pri={c.ok === false ? 0 : 3} onClick={() => onCheck(c.part)}>
+            <i>{c.ok === false ? '✕' : c.ok ? '✓' : 'i'}</i>{L(c.t)}</button>
+        </Html>
+      </group>
+    })}
+    {drilled?.part.route && <Pulse route={drilled.part.route} />}
+  </group>
+}
+
+// Light travelling along a cable: shows where it comes from and where it goes
+function Pulse({ route }: { route: V3[] }) {
+  const refs = useRef<(THREE.Mesh | null)[]>([])
+  const { pts, cum, total } = useMemo(() => {
+    const pts = route.map(p => new THREE.Vector3(...p)), cum = [0]
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]))
+    return { pts, cum, total: cum[cum.length - 1] }
+  }, [route])
+  useFrame(({ clock }) => {
+    refs.current.forEach((m, j) => {
+      if (!m) return
+      const d = ((clock.elapsedTime * 2600 + j * total / 4) % total)
+      let i = cum.findIndex(c => c >= d); if (i < 1) i = 1
+      const u = (d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])
+      m.position.lerpVectors(pts[i - 1], pts[i], u)
+    })
+  })
+  return <>{[0, 1, 2, 3].map(j => <mesh key={j} ref={el => { refs.current[j] = el }}><sphereGeometry args={[45, 16, 12]} /><meshBasicMaterial color="#ffb020" transparent opacity={0.85} /></mesh>)}</>
+}
+
+function Cam({ built, st, fitKey }: { built: BPart[]; st: St; fitKey: number }) {
+  const { camera, size } = useThree()
+  const controls = useThree(s => s.controls) as unknown as OrbitImpl | null
+  const goal = useRef<{ t: THREE.Vector3; p: THREE.Vector3; t0: number } | null>(null)
+  const first = useRef(true)
+  const key = `${st.drill}|${st.kid}|${st.focus.join(',')}|${fitKey}`
+  useEffect(() => {
+    if (!controls) return
+    const box = new THREE.Box3()
+    const d = st.drill ? built.find(b => b.part.id === st.drill) : null
+    if (d) { const only = d.kids.filter(k => k.kid.drillOnly); (st.kid ? d.kids.filter(k => k.kid.id === st.kid) : only.length ? only : d.kids).forEach(k => box.union(kidBoxAt(k, 1))) }
+    else if (st.focus.length) built.filter(b => st.focus.includes(b.part.id)).forEach(b => box.union(b.box))
+    if (box.isEmpty()) built.filter(b => b.part.grp !== 'struct' || b.part.id === 'rack').forEach(b => box.union(b.box))
+    const c = box.getCenter(new THREE.Vector3()).multiplyScalar(MM)
+    const r = Math.max(box.getSize(new THREE.Vector3()).length() * MM / 2, 0.35)
+    const cam = camera as THREE.PerspectiveCamera
+    const dist = r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, size.width / size.height * 1.05) * (st.drill || st.focus.length ? 1.0 : 0.74)
+    const dir = first.current || (!st.drill && !st.focus.length) ? new THREE.Vector3(0.95, 0.55, 1).normalize() : cam.position.clone().sub(controls.target).normalize()
+    if (dir.y < 0.15) dir.y = 0.25
+    dir.normalize()
+    const p = c.clone().add(dir.multiplyScalar(dist))
+    cam.near = 0.02; cam.far = 200; cam.updateProjectionMatrix()
+    if (first.current) { controls.target.copy(c); cam.position.copy(p); controls.update(); first.current = false; goal.current = null }
+    else goal.current = { t: c, p, t0: performance.now() }
+  }, [key, controls, built]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!controls) return
+    const off = () => { goal.current = null }
+    controls.addEventListener('start', off)
+    return () => controls.removeEventListener('start', off)
+  }, [controls])
+  useFrame((_, dt) => {
+    const g = goal.current
+    if (!g || !controls) return
+    const k = RM ? 1 : 1 - Math.exp(-dt * 3)
+    controls.target.lerp(g.t, k); camera.position.lerp(g.p, k); controls.update()
+    if (performance.now() - g.t0 > 2600) goal.current = null
+  })
+  return null
+}
+
+function Env() {
+  const { gl, scene } = useThree()
+  const light = useTheme() === 'light'
+  useEffect(() => {
+    const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environment = env; scene.environmentIntensity = light ? 0.75 : 0.55
+    return () => { scene.environment = null; env.dispose(); pm.dispose() }
+  }, [gl, scene, light])
+  return null
+}
+
+/* ---------- texts ---------- */
+const TT = {
+  en: {
+    sys: 'Tray system', overview: 'B-Line ladder route on a pipe rack', overviewD: 'A complete route as it is built on a plant: from the trench up a riser, along the rack with every kind of joint, a tee to a motor branch, a bend on trapezes, an instrument tier above. Tap any part to open it; tap again inside it to go deeper.',
+    tapHint: 'Tap any part of the route to open it.', back: 'Back', explode: 'Lift layers', rules: 'Rule check', labels: 'Labels', layers: 'Show', reset: 'Reset view',
+    width: 'Width', series: 'Series (rail)', rung: 'Rungs', finish: 'Finish', cover: 'Cover (power tier)', radius: 'Fitting radius', hdg: 'HDG after fabrication (G)', pre: 'Pre-galvanized (P)',
+    none: 'None', solid: 'Solid', vent: 'Ventilated', facts: 'Facts', rulesH: 'Rules and why', kids: 'Inside this part: tap to go deeper', ask: 'Ask the teacher about this', askQ: (n: string) => `Explain the ${n} on this route: what it does, how it is specified and installed, and what goes wrong if it is missing.`,
+    src: { cat: 'From the catalog', approx: 'Shape estimated from catalog drawings', confirm: 'Code to confirm with Eaton' }, pn: 'Part no.', also: 'The same part is used in other places on the route (shown lighter).',
+    bom: 'Parts of the route', quote: 'Your quote on the model', notOn: 'not drawn', open: 'Open', clearQ: 'Clear quote', fromQ: 'Built from your quote inputs', cfg: 'Build the route', tour: 'Walk the route', ph: 'Ask about this tray system: the teacher explains on the model…',
+    checksH: 'Checks on this layout', pass: 'pass', fail: 'fail', info: 'info', modelNote: 'Sections are drawn shorter than their catalog length so every kind of joint fits in one view.',
+  },
+  ar: {
+    sys: 'منظومة الحوامل', overview: 'مسار سلّم B-Line على حامل أنابيب', overviewD: 'مسار كامل كما يُبنى في المصنع: من الخندق صعوداً بالصاعد، على الحامل مع كل أنواع الوصلات، ووصلة T إلى فرع محرك، وانحناء على أراجيح، وطابق أجهزة في الأعلى. انقر أي جزء لفتحه، ثم انقر داخله للتعمق.',
+    tapHint: 'انقر أي جزء من المسار لفتحه.', back: 'رجوع', explode: 'رفع الطبقات', rules: 'فحص القواعد', labels: 'التسميات', layers: 'إظهار', reset: 'إعادة العرض',
+    width: 'العرض', series: 'السلسلة (القضيب)', rung: 'الدرجات', finish: 'التشطيب', cover: 'الغطاء (طابق القوى)', radius: 'نصف قطر القطع', hdg: 'غمس ساخن بعد التصنيع (G)', pre: 'مجلفن مسبقاً (P)',
+    none: 'بلا', solid: 'مصمت', vent: 'مهوّى', facts: 'معلومات', rulesH: 'القواعد وأسبابها', kids: 'داخل هذه القطعة: انقر للتعمق', ask: 'اسأل المعلم عن هذا', askQ: (n: string) => `اشرح ${n} في هذا المسار: ماذا يفعل، وكيف يُحدَّد ويُركَّب، وما الذي يحدث إن غاب.`,
+    src: { cat: 'من الكتالوج', approx: 'الشكل تقديري من رسومات الكتالوج', confirm: 'رمز يجب تأكيده مع Eaton' }, pn: 'رقم القطعة', also: 'تُستخدم القطعة نفسها في مواضع أخرى من المسار (تظهر أفتح).',
+    bom: 'أجزاء المسار', quote: 'عرض السعر على النموذج', notOn: 'غير مرسوم', open: 'افتح', clearQ: 'إزالة العرض', fromQ: 'مبني من مدخلات عرض السعر', cfg: 'ابنِ المسار', tour: 'جولة في المسار', ph: 'اسأل عن منظومة الحوامل: يشرح المعلم على النموذج…',
+    checksH: 'فحوصات هذا التخطيط', pass: 'ناجح', fail: 'غير مطابق', info: 'معلومة', modelNote: 'المقاطع مرسومة أقصر من طولها في الكتالوج لتظهر كل أنواع الوصلات في مشهد واحد.',
+  },
+}
+
+export default function TrayExplorer() {
+  const { lang } = useLang()
+  const t = TT[lang], L = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
+  const theme = useTheme()
+  const { explorePart } = useProgress()
+  const [spec, setSpec] = useState<SysSpec>(SYS_DEFAULT)
+  const sys = useMemo(() => buildSystem(spec), [spec])
+  const built = useMemo(() => buildAll(sys.parts), [sys])
+  useEffect(() => () => built.forEach(b => b.g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } })), [built])
+  const [st, setSt] = useState<St>({ drill: null, kid: null, focus: [] })
+  const [hidden, setHidden] = useState<Set<Grp>>(new Set())
+  const [sysEx, setSysEx] = useState(0)
+  const [rules, setRules] = useState(false)
+  const [labels, setLabels] = useState(() => innerWidth >= 700)
+  const [notes, setNotes] = useState<Record<string, string>>({})
+  const [fitKey, setFitKey] = useState(0)
+  const [quote, setQuote] = useState<Quote | null>(null)
+  const [subtitle, setSubtitle] = useState('')
+  const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
+  const v3d = useRef<HTMLDivElement>(null)
+  const byId = useMemo(() => Object.fromEntries(sys.parts.map(p => [p.id, p])), [sys])
+
+  // a quote sent from the RFQ review or the lab
+  useEffect(() => {
+    const grab = () => { const h = takeTrayHandoff(); if (!h) return; setSpec(specFromQuote(h.spec, h.quote)); setQuote(h.quote); setRules(false) }
+    grab(); addEventListener(TRAY_EVENT, grab); return () => removeEventListener(TRAY_EVENT, grab)
+  }, [])
+  const qmap = useMemo(() => {
+    const m: Record<string, string> = {}
+    for (const l of quote?.lines ?? []) { const p = partFor(l.pn); if (p && byId[p]) m[p] = (m[p] ? m[p] + ' · ' : '') + (l.pn.length > 24 ? l.pn.split(/[ ,]/)[0] : l.pn) }
+    return m
+  }, [quote, byId])
+
+  // de-overlap labels, priority first (as in the lab)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const box = v3d.current
+      if (!box) return
+      const els = Array.from(box.querySelectorAll<HTMLElement>('.lb,.chkb'))
+      els.sort((a, b) => Number(a.dataset.pri ?? 99) - Number(b.dataset.pri ?? 99))
+      const shown: DOMRect[] = []
+      for (const el of els) {
+        el.style.visibility = ''
+        const r = el.getBoundingClientRect()
+        if (shown.some(o => r.left < o.right + 3 && r.right > o.left - 3 && r.top < o.bottom + 2 && r.bottom > o.top - 2)) el.style.visibility = 'hidden'; else shown.push(r)
+      }
+    }, 300)
+    return () => clearInterval(id)
+  }, [])
+
+  const pick = useCallback((part: string, kid: string | null) => {
+    setSt(s => {
+      if (s.drill === part) return { drill: part, kid: kid && kid !== s.kid ? kid : null, focus: [] }
+      return { drill: part, kid: null, focus: [] }
+    })
+    explorePart('ctsys', part)
+  }, [explorePart])
+  const back = () => setSt(s => (s.kid ? { ...s, kid: null } : { drill: null, kid: null, focus: [] }))
+  const applyView = useCallback((v: AnyView) => {
+    const f = (v.focus ?? []).filter(x => byId[x.split('.')[0]])
+    setNotes(v.notes ?? {})
+    if (v.explode != null) setSysEx(v.explode)
+    if (f.length === 1) { const [p, k] = f[0].split('.'); setSt({ drill: p, kid: k && byId[p].kids.some(x => x.id === k) ? k : null, focus: [] }) }
+    else setSt({ drill: null, kid: null, focus: f.map(x => x.split('.')[0]) })
+  }, [byId])
+  const clean = useCallback((v: unknown): AnyView | undefined => {
+    if (!v || typeof v !== 'object') return undefined
+    const o = v as Record<string, unknown>, r: AnyView = {}
+    if (Array.isArray(o.focus)) r.focus = o.focus.filter((x): x is string => typeof x === 'string' && !!byId[x.split('.')[0]]).slice(0, 10)
+    if (o.notes && typeof o.notes === 'object') r.notes = Object.fromEntries(Object.entries(o.notes as Record<string, unknown>).filter(([k, x]) => typeof x === 'string' && byId[k]).slice(0, 10).map(([k, x]) => [k, (x as string).slice(0, 60)]))
+    if (typeof o.explode === 'number' && isFinite(o.explode)) r.explode = Math.min(1, Math.max(0, o.explode))
+    return r
+  }, [byId])
+
+  const lecture = (): Seg[] => TOUR.map(s => ({ text: s[lang], view: { focus: s.f, notes: Object.fromEntries(Object.entries(s.n ?? {}).map(([k, x]) => [k, L(x)])), explode: s.x ?? 0 } }))
+  const turns = (q: string, step: 'local' | 'web', web: boolean, history: { q: string; a: string }[], extra?: string) =>
+    sysTurns({ sys, lang, q, step, web, history, extra, drill: st.drill, kid: st.kid, quote })
+
+  const D = st.drill ? byId[st.drill] : null
+  const K = D && st.kid ? D.kids.find(k => k.id === st.kid) ?? null : null
+  const ask = (name: string, id: string) => setHandoff({ view: { product: 'ctsys', focus: [id] }, question: t.askQ(name), context: JSON.stringify({ part: name, spec }) })
+  const set = <K2 extends keyof SysSpec>(k: K2, val: SysSpec[K2]) => { setSpec(s => ({ ...s, [k]: val })); setQuote(null) }
+  const counts = useMemo(() => ({ ok: sys.checks.filter(c => c.ok).length, bad: sys.checks.filter(c => c.ok === false).length }), [sys])
+  const steel = SERIES.filter(s => s.rail === 4 || s.rail === 6 || s.rail === 5 || s.rail === 7)
+
+  return (
+    <div className="tx">
+      <div className="tx-main">
+        <details className="prodbar tx-cfg" open={innerWidth >= 900}>
+          <summary>{t.cfg}{quote && <em> · {t.fromQ}</em>} <code>{`${spec.series}${spec.finish}${String(spec.rung).padStart(2, '0')}-${String(spec.w).padStart(2, '0')}`}</code></summary>
+          <div className="tx-sels">
+            <label className="pb-sel"><span>{t.width}</span><select value={spec.w} onChange={e => set('w', +e.target.value)}>{[12, 18, 24, 30, 36].map(w => <option key={w} value={w}>{w} in ({Math.round(w * 25.4)} mm)</option>)}</select></label>
+            <label className="pb-sel"><span>{t.series}</span><select value={spec.series} onChange={e => { const s = SERIES.find(x => x.id === e.target.value)!; setSpec(p => ({ ...p, series: s.id, rail: s.rail })); setQuote(null) }}>{steel.map(s => <option key={s.id} value={s.id}>{s.id} ({s.rail} in, {s.gauge} ga)</option>)}</select></label>
+            <label className="pb-sel"><span>{t.rung}</span><select value={spec.rung} onChange={e => set('rung', +e.target.value)}>{[6, 9, 12].map(x => <option key={x} value={x}>{x} in</option>)}</select></label>
+            <label className="pb-sel"><span>{t.finish}</span><select value={spec.finish} onChange={e => set('finish', e.target.value as 'G' | 'P')}><option value="G">{t.hdg}</option><option value="P">{t.pre}</option></select></label>
+            <label className="pb-sel"><span>{t.cover}</span><select value={spec.cover} onChange={e => set('cover', e.target.value as SysSpec['cover'])}><option value="ventilated">{t.vent}</option><option value="solid">{t.solid}</option><option value="none">{t.none}</option></select></label>
+            <label className="pb-sel"><span>{t.radius}</span><select value={spec.rad} onChange={e => set('rad', +e.target.value)}>{[12, 24, 36, 48].map(x => <option key={x} value={x}>{x} in ({Math.round(x * 25.4)} mm)</option>)}</select></label>
+          </div>
+        </details>
+        <div className="stagewrap">
+          <div className="v3d tx-v3d" ref={v3d}>
+            <Canvas camera={{ fov: 36, position: [8, 7, 12] }} dpr={[1, 2]} gl={{ antialias: true }} onPointerMissed={e => { if (!(e.target as HTMLElement)?.closest?.('.lb,.chkb')) { if (st.drill) back() } }}>
+              <hemisphereLight args={['#ffffff', theme === 'light' ? '#8b949c' : '#3a4046', theme === 'light' ? 0.75 : 0.55]} />
+              <directionalLight position={[6, 12, 8]} intensity={1.35} />
+              <directionalLight position={[-8, 4, -6]} intensity={0.45} color="#ffe2c4" />
+              <Env />
+              <Model built={built} st={st} hidden={hidden} sysEx={sysEx} onPick={pick} labels={labels} notes={notes} quoted={qmap} lang={lang} rules={rules} checks={sys.checks} onCheck={p => setSt({ drill: null, kid: null, focus: [p] })} />
+              <ContactShadows position={[3, -0.005, 0.4]} scale={16} far={5} blur={2.2} opacity={theme === 'light' ? 0.32 : 0.5} resolution={1024} color={theme === 'light' ? '#1c2833' : '#000'} />
+              <mesh rotation-x={-Math.PI / 2} position={[3, -0.01, 0.4]}><planeGeometry args={[160, 160]} /><meshStandardMaterial color={theme === 'light' ? '#e7e3da' : '#2a2e33'} roughness={1} /></mesh>
+              <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI * 0.495} />
+              <Cam built={built} st={st} fitKey={fitKey} />
+            </Canvas>
+            <nav className="crumbs" aria-label="breadcrumb">
+              <button onClick={() => setSt({ drill: null, kid: null, focus: [] })} className={!D ? 'on' : ''}>{t.sys}</button>
+              {D && <><span>›</span><button className={!K ? 'on' : ''} onClick={() => setSt({ drill: D.id, kid: null, focus: [] })}>{L(D.n).replace(PNTAIL, '')}</button></>}
+              {K && <><span>›</span><button className="on">{L(K.n)}</button></>}
+            </nav>
+            {subtitle ? <div className="subtitle">{subtitle}</div> : !D && <div className="tx-hint">{t.tapHint}</div>}
+          </div>
+          <div className="vtools">
+            <button onClick={back} disabled={!D} title={t.back}>{lang === 'ar' ? '→' : '←'} {t.back}</button>
+            <label className="vt-r"><span>{t.explode}</span><input type="range" min={0} max={100} value={Math.round(sysEx * 100)} onChange={e => setSysEx(+e.target.value / 100)} /></label>
+            <button className={rules ? 'on' : ''} aria-pressed={rules} onClick={() => { setRules(!rules); setSt({ drill: null, kid: null, focus: [] }) }}>{t.rules} <span className="cnt ok">✓{counts.ok}</span>{counts.bad > 0 && <span className="cnt bad">✕{counts.bad}</span>}</button>
+            <button className={labels ? 'on' : ''} aria-pressed={labels} onClick={() => setLabels(!labels)}>{t.labels}</button>
+            <button onClick={() => { setSt({ drill: null, kid: null, focus: [] }); setSysEx(0); setFitKey(k => k + 1) }} title={t.reset} aria-label={t.reset}>⟲</button>
+          </div>
+          <div className="vtools layers" role="group" aria-label={t.layers}>
+            {GROUPS.map(g => <button key={g.id} className={hidden.has(g.id) ? '' : 'on'} aria-pressed={!hidden.has(g.id)} style={{ ['--gc' as string]: g.c }}
+              onClick={() => setHidden(h => { const n = new Set(h); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n })}><i />{L(g.n)}</button>)}
+          </div>
+          <div className="tbar" ref={setBarHost} />
+        </div>
+      </div>
+      <aside className="tx-side">
+        <div className="dcard" aria-live="polite">
+          {!D && <>
+            <h3>{t.overview}</h3>
+            <p>{t.overviewD}</p>
+            <p className="note">{t.modelNote}</p>
+            {quote && <div className="tx-quote">
+              <h4>{t.quote}: {quote.title} <button className="ghost" onClick={() => setQuote(null)}>{t.clearQ}</button></h4>
+              <ul>{quote.lines.map((l, i) => { const p = partFor(l.pn); return <li key={i}>
+                <button disabled={!p || !byId[p]} onClick={() => p && pick(p, null)}><b>{l.qty} {l.unit}</b> <code>{l.pn}</code> <span>{p && byId[p] ? L(byId[p].n).replace(PNTAIL, '') : t.notOn}</span></button></li> })}</ul>
+            </div>}
+            {rules && <div className="tx-checks"><h4>{t.checksH}</h4><ul>{sys.checks.map(c => <li key={c.id} className={c.ok === false ? 'bad' : c.ok ? 'ok' : 'info'}><button onClick={() => setSt({ drill: null, kid: null, focus: [c.part] })}><i>{c.ok === false ? '✕' : c.ok ? '✓' : 'i'}</i>{L(c.t)}</button></li>)}</ul></div>}
+            <h4>{t.bom}</h4>
+            {GROUPS.map(g => { const ps = sys.parts.filter(p => p.grp === g.id); return ps.length ? <div key={g.id} className="bomg"><h5 style={{ color: g.c }}>{L(g.n)}</h5><ul>{ps.map(p => <li key={p.id}><button onClick={() => pick(p.id, null)}>{L(p.n).replace(PNTAIL, '')}{p.pn && <code>{p.pn}</code>}</button></li>)}</ul></div> : null })}
+          </>}
+          {D && <>
+            <p className="grp" style={{ color: GCOL[D.grp] }}>{L(GROUPS.find(g => g.id === D.grp)!.n)}</p>
+            <h3>{K ? L(K.n) : L(D.n)}</h3>
+            {(K?.pn ?? D.pn) && <p className="pn">{t.pn} <code>{K?.pn ?? D.pn}</code></p>}
+            {K ? <p>{L(K.d)}</p> : <p>{L(D.d)}</p>}
+            {!K && <p className={'src ' + D.src}>{t.src[D.src]}</p>}
+            {D.facts && <><h4>{t.facts}</h4><table className="facts"><tbody>{D.facts.map(([en, ar, val]) => <tr key={en}><th>{lang === 'ar' ? ar : en}</th><td>{val}</td></tr>)}</tbody></table></>}
+            {D.rules && <><h4>{t.rulesH}</h4><ul className="rules">{D.rules.map((r, i) => <li key={i}>{L(r)}</li>)}</ul></>}
+            {D.kids.length > 1 && <><h4>{t.kids}</h4><div className="kids">{D.kids.map(k => <button key={k.id} className={k.id === st.kid ? 'on' : ''} onClick={() => pick(D.id, k.id)}>{L(k.n)}</button>)}</div></>}
+            {D.also && <p className="note">{t.also}</p>}
+            <div className="row"><button onClick={back}>{lang === 'ar' ? '→' : '←'} {t.back}</button><button className="primary" onClick={() => ask(K ? L(K.n) : L(D.n), K ? `${D.id}.${K.id}` : D.id)}>{t.ask}</button></div>
+          </>}
+        </div>
+        <Teacher ctxKey="tray3d" resetKey={JSON.stringify(spec)} handoffProduct="ctsys" barHost={barHost} lecture={lecture} turns={turns} clean={clean}
+          onView={applyView} onSubtitle={setSubtitle} lectureLabel={t.tour} askPh={t.ph}
+          suggest={lang === 'ar'
+            ? ['لماذا تكون الوصلة عند ربع البحر؟', 'أين أضع الدعامات حول الانحناء الأفقي؟', 'كيف أختار نصف قطر القطع الخاصة؟', 'لماذا نحتاج وصلات ربط عند وصلة التمدد؟']
+            : ['Why is the splice at a quarter of the span?', 'Where do the supports go around a horizontal bend?', 'How do I choose the fitting radius?', 'Why does an expansion joint need bonding jumpers?']} />
+      </aside>
+    </div>
+  )
+}

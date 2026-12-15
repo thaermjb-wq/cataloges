@@ -1,0 +1,99 @@
+<svg viewBox="0 150 800 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Animated oil and gas value chain">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0f0"/><stop offset="1" stop-color="#fbeed5"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8fb8"/><stop offset="1" stop-color="#174a66"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f3"/><stop offset="1" stop-color="#a9b2b9"/></linearGradient>
+<clipPath id="under"><rect x="0" y="332" width="3150" height="268"/></clipPath>
+<pattern id="hatch" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#ff6a13" opacity=".18"/><line x1="0" y1="0" x2="0" y2="16" stroke="#ff6a13" stroke-width="6" opacity=".45"/></pattern>
+</defs>
+<rect x="0" y="0" width="3600" height="330" fill="url(#sky)"/>
+<circle cx="3300" cy="90" r="40" fill="#fff4cf"/>
+<rect x="0" y="330" width="3150" height="22" fill="#e6c891"/>
+<rect x="0" y="352" width="3150" height="60" fill="#cfa86c"/>
+<rect x="0" y="412" width="3150" height="60" fill="#b48a52"/>
+<rect x="0" y="472" width="3150" height="60" fill="#94703f"/>
+<rect x="0" y="532" width="3150" height="68" fill="#735534"/>
+<path d="M450 560 Q1050 410 1650 560" fill="none" stroke="#4d3b28" stroke-width="16"/>
+<path d="M520 566 Q1050 440 1580 566 Z" fill="#2a2018"/>
+<path d="M790 505 Q1050 448 1310 505 Z" fill="#f2d27c"/>
+<path d="M520 566 L1580 566 L1600 590 L500 590 Z" fill="#3c6f86"/>
+<text x="1050" y="492" text-anchor="middle" font-size="15" fill="#3a2a10" font-weight="700">Gas cap</text>
+<text x="1050" y="540" text-anchor="middle" font-size="15" fill="#f4e7cf" font-weight="700">Oil in porous rock</text>
+<text x="1050" y="584" text-anchor="middle" font-size="13" fill="#e8f3f8">Water</text>
+<text x="1720" y="470" font-size="14" fill="#fff" font-weight="600">Cap rock seals the trap</text>
+<!-- seismic -->
+<g clip-path="url(#under)">
+<circle cx="270" cy="336" r="10" fill="none" stroke="#fff" stroke-width="3"><animate attributeName="r" values="10;320" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="3s" repeatCount="indefinite"/></circle>
+<circle cx="270" cy="336" r="10" fill="none" stroke="#fff" stroke-width="3"><animate attributeName="r" values="10;320" dur="3s" begin="1.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="3s" begin="1.5s" repeatCount="indefinite"/></circle>
+</g>
+<g><rect x="200" y="296" width="90" height="28" rx="4" fill="#e1561b"/><rect x="290" y="304" width="34" height="20" rx="3" fill="#b94313"/><rect x="296" y="307" width="20" height="9" fill="#cfe9f5"/><circle cx="222" cy="326" r="8" fill="#222"/><circle cx="270" cy="326" r="8" fill="#222"/><circle cx="310" cy="326" r="8" fill="#222"/><rect x="236" y="324" width="28" height="8" fill="#555"/></g>
+<text x="250" y="284" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2125">Seismic survey truck</text>
+<text x="120" y="440" font-size="14" fill="#fff" font-weight="600">Sound waves reflect off rock layers</text>
+<!-- rig -->
+<g stroke="#5a6168" stroke-width="3" fill="none"><path d="M808 330 L850 160 L892 330 M818 290 L882 290 M826 250 L874 250 M834 210 L866 210 M818 290 L874 250 M826 250 L866 210"/></g>
+<rect x="796" y="318" width="108" height="12" fill="#444b52"/>
+<line x1="850" y1="330" x2="850" y2="515" stroke="#ddd" stroke-width="4" stroke-dasharray="10 6"><animate attributeName="stroke-dashoffset" values="0;-32" dur="1s" repeatCount="indefinite"/></line>
+<text x="850" y="150" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2125">Drilling rig</text>
+<!-- pumpjack -->
+<g><rect x="1090" y="320" width="150" height="10" fill="#555"/><path d="M1150 320 L1140 250 L1160 250 L1170 320 Z" fill="#6b737a"/>
+<g><animateTransform attributeName="transform" type="rotate" values="-9 1150 252;9 1150 252;-9 1150 252" dur="3s" repeatCount="indefinite"/>
+<rect x="1075" y="246" width="135" height="12" rx="3" fill="#e1561b"/><path d="M1068 240 Q1056 252 1068 274 L1080 274 L1080 240 Z" fill="#b94313"/></g>
+<line x1="1072" y1="274" x2="1072" y2="320" stroke="#333" stroke-width="2"/><circle cx="1210" cy="300" r="16" fill="#3b4249"/></g>
+<text x="1150" y="232" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2125">Pumpjack (artificial lift)</text>
+<line x1="1072" y1="330" x2="1072" y2="530" stroke="#ccc" stroke-width="3"/>
+<!-- wellhead -->
+<g><rect x="1340" y="300" width="20" height="30" fill="#c0262d"/><rect x="1330" y="286" width="40" height="12" fill="#8e1c21"/><rect x="1343" y="266" width="14" height="22" fill="#c0262d"/><rect x="1360" y="300" width="20" height="10" fill="#8e1c21"/></g>
+<text x="1350" y="256" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2125">Wellhead</text>
+<!-- flowline to GOSP -->
+<path id="pipe1" d="M1380 305 L1590 305" stroke="#7d868d" stroke-width="10"/>
+<path d="M1380 305 L1590 305" stroke="#2a2018" stroke-width="4" stroke-dasharray="14 12"><animate attributeName="stroke-dashoffset" values="0;-52" dur="1s" repeatCount="indefinite"/></path>
+<!-- GOSP -->
+<rect x="1600" y="262" width="230" height="56" rx="28" fill="url(#steel)" stroke="#7d868d"/><rect x="1630" y="316" width="14" height="14" fill="#555"/><rect x="1790" y="316" width="14" height="14" fill="#555"/>
+<text x="1715" y="250" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2125">3-phase separator (oil, gas, water)</text>
+<rect x="1870" y="200" width="40" height="130" rx="18" fill="url(#steel)" stroke="#7d868d"/>
+<text x="1890" y="190" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2125">Scrubber</text>
+<!-- pipe rack -->
+<g fill="#6b737a"><rect x="1950" y="240" width="8" height="90"/><rect x="2050" y="240" width="8" height="90"/><rect x="2150" y="240" width="8" height="90"/><rect x="1945" y="240" width="220" height="7"/><rect x="1945" y="275" width="220" height="6"/></g>
+<rect x="1945" y="232" width="220" height="6" fill="#ff6a13"/>
+<g stroke="#9aa3ab" stroke-width="5"><line x1="1945" y1="270" x2="2165" y2="270"/><line x1="1945" y1="262" x2="2165" y2="262"/></g>
+<text x="2055" y="222" text-anchor="middle" font-size="14" font-weight="700" fill="#1d2125">Pipe rack, cable tray on top tier</text>
+<!-- flare -->
+<rect x="2225" y="130" width="10" height="200" fill="#6b737a"/>
+<path d="M2230 128 Q2214 104 2230 74 Q2246 104 2230 128 Z" fill="#ff8a1e"><animateTransform attributeName="transform" type="scale" additive="sum" values="1 1;1 1.12;1 .94;1 1" dur=".8s" repeatCount="indefinite"/></path>
+<text x="2260" y="140" font-size="14" font-weight="700" fill="#1d2125">Flare</text>
+<!-- substation -->
+<rect x="2330" y="270" width="110" height="60" fill="#d9d4c7" stroke="#8b8577"/><rect x="2340" y="282" width="90" height="10" fill="#8b8577"/><rect x="2370" y="300" width="28" height="30" fill="#5d6870"/>
+<text x="2385" y="258" text-anchor="middle" font-size="14" font-weight="700" fill="#1d2125">Substation</text>
+<!-- tanks -->
+<g><rect x="2480" y="250" width="150" height="80" fill="url(#steel)" stroke="#7d868d"/><path d="M2480 250 Q2555 232 2630 250" fill="#dfe4e7" stroke="#7d868d"/>
+<rect x="2650" y="262" width="120" height="68" fill="url(#steel)" stroke="#7d868d"/><path d="M2650 262 Q2710 248 2770 262" fill="#dfe4e7" stroke="#7d868d"/></g>
+<text x="2625" y="226" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2125">Crude storage tanks</text>
+<path d="M2440 318 L2480 318 M2630 318 L2650 318 M2770 318 L2900 318" stroke="#7d868d" stroke-width="8"/>
+<path d="M2770 318 L2900 318" stroke="#2a2018" stroke-width="3" stroke-dasharray="12 10"><animate attributeName="stroke-dashoffset" values="0;-44" dur="1s" repeatCount="indefinite"/></path>
+<text x="2830" y="306" text-anchor="middle" font-size="13" font-weight="600" fill="#1d2125">Pipeline</text>
+<!-- refinery -->
+<g fill="url(#steel)" stroke="#7d868d"><rect x="2920" y="140" width="34" height="190" rx="10"/><rect x="2975" y="180" width="30" height="150" rx="10"/><rect x="3022" y="210" width="26" height="120" rx="8"/></g>
+<g stroke="#5a6168" stroke-width="2"><line x1="2914" y1="190" x2="2960" y2="190"/><line x1="2914" y1="250" x2="2960" y2="250"/><line x1="2970" y1="230" x2="3010" y2="230"/></g>
+<text x="2985" y="128" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2125">Refinery columns</text>
+<circle cx="3095" cy="300" r="30" fill="url(#steel)" stroke="#7d868d"/><rect x="3080" y="326" width="6" height="6" fill="#555"/><rect x="3104" y="326" width="6" height="6" fill="#555"/>
+<text x="3095" y="258" text-anchor="middle" font-size="13" font-weight="600" fill="#1d2125">LPG sphere</text>
+<!-- sea -->
+<rect x="3150" y="330" width="450" height="270" fill="url(#sea)"/>
+<rect x="3140" y="318" width="120" height="8" fill="#6b737a"/><rect x="3240" y="318" width="6" height="40" fill="#6b737a"/>
+<g><animateTransform attributeName="transform" type="translate" values="0 0;0 3;0 0" dur="2.6s" repeatCount="indefinite"/>
+<path d="M3270 318 L3560 318 L3540 350 L3290 350 Z" fill="#7a2b24"/><rect x="3270" y="310" width="290" height="10" fill="#c0262d"/><rect x="3500" y="282" width="40" height="30" fill="#f1f2f3"/><rect x="3510" y="268" width="8" height="14" fill="#333"/></g>
+<text x="3410" y="270" text-anchor="middle" font-size="15" font-weight="700" fill="#1d2125">Export tanker</text>
+<!-- Ex overlay -->
+<g id="exm" opacity="0" font-size="40" font-weight="700" fill="#1d2125">
+<ellipse cx="1300" cy="300" rx="120" ry="60" fill="url(#hatch)"/>
+<ellipse cx="1715" cy="290" rx="190" ry="70" fill="url(#hatch)"/>
+<ellipse cx="2555" cy="270" rx="150" ry="70" fill="url(#hatch)"/>
+<ellipse cx="2985" cy="250" rx="140" ry="110" fill="url(#hatch)"/>
+<circle cx="1300" cy="300" r="14" fill="#ff6a13"/><text x="1060" y="420" fill="#fff">LCS, Ex d boxes · Zone 1</text>
+<circle cx="1715" cy="290" r="14" fill="#ff6a13"/><text x="1500" y="110">Control stations, Ex de DBs</text>
+<circle cx="2055" cy="234" r="14" fill="#ff6a13"/><text x="1920" y="60">Cable tray</text>
+<circle cx="2385" cy="300" r="14" fill="#2b7bd8"/><text x="2200" y="420" fill="#fff">LV switchgear · safe area</text>
+<circle cx="2555" cy="270" r="14" fill="#ff6a13"/><text x="2440" y="170">Zone 0 in tanks</text>
+<circle cx="2985" cy="250" r="14" fill="#ff6a13"/><text x="2860" y="500" fill="#fff">Ex DBs, LCS at pumps</text>
+</g>
+</svg>
