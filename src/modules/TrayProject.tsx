@@ -4,8 +4,9 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { OrbitControls as OrbitImpl } from 'three-stdlib'
-import { quoteTray, type Quote, type TraySpec } from '../content/quoteCatalog'
-import { buildProject, SAMPLE, type Project } from '../lib/trayLayout'
+import { quoteTray, type TraySpec } from '../content/quoteCatalog'
+import { buildSite, LARGE_SAMPLE, SAMPLE, type Project, type TraySys } from '../lib/trayLayout'
+import TrayPartDrawing from './TrayPartDrawing'
 import { IDENTS, KMATS, type Ident, type ItemDef, type Kind, type Mat, type Piece, type Tx } from '../lib/trayKit'
 import { lookup } from '../lib/blineLookup'
 import { projCounts, projLecture, projTurns, KIND_NAMES } from '../lib/trayPrompt'
@@ -80,8 +81,8 @@ const instBox = (b: Built, p: Project, ix: number) => (b.boxes.get(p.insts[ix].i
 
 /* ---------- the scene ---------- */
 type ViewSt = { sel: Sel; drill: number | null; cur: number | null; isolate: boolean; hide: Set<Kind> }
-function Scene({ proj, built, vs, onPick, onDrillPick, dpiece, labels, lang }: {
-  proj: Project; built: Built; vs: ViewSt; onPick: (key: string, piece: string, ix: number) => void; onDrillPick: (piece: string) => void; dpiece: string | null; labels: number[]; lang: 'en' | 'ar'
+function Scene({ proj, built, vs, onPick, onDrillPick, dpiece, labels, lang, onSys }: {
+  onSys: (i: number) => void; proj: Project; built: Built; vs: ViewSt; onPick: (key: string, piece: string, ix: number) => void; onDrillPick: (piece: string) => void; dpiece: string | null; labels: number[]; lang: 'en' | 'ar'
 }) {
   const ex = useRef(0)
   const drillG = useRef<THREE.Group>(null)
@@ -155,6 +156,8 @@ function Scene({ proj, built, vs, onPick, onDrillPick, dpiece, labels, lang }: {
         return <Html key={m.pc.id + 'l'} position={[c.x + e[0] * 2.2, c.y + e[1] * 2.2 + 30, c.z + e[2] * 2.2]} center zIndexRange={[20, 0]}>
           <button className={'lb tp-lb' + (dpiece === m.pc.id ? ' on' : '')} onClick={() => onDrillPick(m.pc.id)}>{L(m.pc.n)}{m.pc.q > 1 ? ` ×${m.pc.q}` : ''}</button></Html> })}
     </group>}
+    {vs.drill == null && vs.sel.t === 'none' && (proj.systems?.length ?? 0) > 1 && proj.systems!.map((s, i) => <Html key={'sys' + i} position={[s.at.x, s.at.y + 2500, s.at.z]} center zIndexRange={[14, 0]}>
+      <button className="lb tp-sys" onClick={() => onSys(i)}>{i + 1}. {L(s.n)}</button></Html>)}
     {vs.drill == null && labels.map((ix, k) => { const b = instBox(built, proj, ix); const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y + 120
       return <Html key={ix} position={c.toArray()} center zIndexRange={[15, 0]}><span className={'tp-dot' + (ix === vs.cur ? ' on' : '')}>{k + 1}</span></Html> })}
   </group>
@@ -241,6 +244,7 @@ const TT = {
     src: { cat: 'Dimensions from the catalog', approx: 'Shape from the catalog drawing, some sizes approximate', confirm: 'Code to confirm with Eaton' },
     pieces: 'Its pieces: tap one to see every one of them in the project', search: 'Find a part number, our number or name…', noHit: 'Not on this project', notes: 'Notes', tour: 'Walk me through the project', ph: 'Ask about this project: the teacher explains on the model…',
     more: 'more', fewer: 'fewer', regName: 'Catalog name', thisOne: 'This one',
+    systems: 'Tray systems in this inquiry', addSys: '+ Add a system', delSys: 'Remove this system', big: 'Large inquiry sample (4 systems)', sysName: 'System name', drawing: 'Drawing of this part', dlSvg: 'Download drawing (SVG)', large: 'Open large', small: 'Close', len: 'route', editQty: 'Change the quantity: the 3D route rebuilds', newSys: 'New system', ofSys: 'System',
   },
   ar: {
     inquiry: 'الاستفسار', sample: 'مشروع نموذجي', fromQuote: 'من عرض السعر', rebuild: 'ابنه', run: 'طول المسار المستقيم (م)', levels: 'الطوابق', width: 'العرض', rung: 'الدرجات', finish: 'التشطيب', span: 'بحر الدعامات (م)', cover: 'الغطاء', radius: 'نصف قطر القطع', load: 'حمل الكابلات (كغ/م)', tmax: 'أقصى حرارة للمعدن (°م)',
@@ -253,6 +257,7 @@ const TT = {
     src: { cat: 'الأبعاد من الكتالوج', approx: 'الشكل من رسم الكتالوج وبعض المقاسات تقريبية', confirm: 'رمز يجب تأكيده مع Eaton' },
     pieces: 'أجزاؤه: انقر أحدها لترى كل مثيلاته في المشروع', search: 'ابحث برقم القطعة أو رقمنا أو الاسم…', noHit: 'غير موجود في هذا المشروع', notes: 'ملاحظات', tour: 'اشرح لي المشروع', ph: 'اسأل عن هذا المشروع: يشرح المعلم على النموذج…',
     more: 'أكثر', fewer: 'أقل', regName: 'الاسم في الكتالوج', thisOne: 'هذه القطعة',
+    systems: 'أنظمة الحوامل في هذا الاستفسار', addSys: '+ أضف نظامًا', delSys: 'احذف هذا النظام', big: 'استفسار كبير نموذجي (4 أنظمة)', sysName: 'اسم النظام', drawing: 'مخطط هذه القطعة', dlSvg: 'نزّل المخطط (SVG)', large: 'كبّر', small: 'أغلق', len: 'مسار', editQty: 'غيّر الكمية: يعاد بناء المسار ثلاثي الأبعاد', newSys: 'نظام جديد', ofSys: 'النظام',
   },
 }
 const FITS = ['hb90', 'hb45', 'vo90', 'vi90', 'vo45', 'vi45', 'ht', 'hx', 'sr'] as const
@@ -262,10 +267,17 @@ export default function TrayProject() {
   const { lang } = useLang()
   const t = TT[lang], L = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
   const theme = useTheme()
-  const [spec, setSpec] = useState<TraySpec>(SAMPLE)
-  const [quote, setQuote] = useState<Quote | null>(null)
+  const [sys, setSys] = useState<TraySys[]>([{ n: ['Main tray system', 'نظام الحوامل الرئيسي'], spec: SAMPLE }])
+  const [edit, setEdit] = useState(0)
+  const ed = Math.min(edit, sys.length - 1)
+  const spec = sys[ed].spec, quote = sys[ed].quote ?? null
   const [draft, setDraft] = useState<TraySpec>(SAMPLE)
-  const proj = useMemo(() => buildProject(spec, quote), [spec, quote])
+  useEffect(() => { setDraft(sys[Math.min(edit, sys.length - 1)].spec) }, [edit, sys])
+  const proj = useMemo(() => buildSite(sys), [sys])
+  const sysOf = useCallback((ix: number) => Math.max(0, proj.systems?.findIndex(s => ix >= s.from && ix < s.to) ?? 0), [proj])
+  const [sysFocus, setSysFocus] = useState<number | null>(null)
+  const drawRef = useRef<SVGSVGElement | null>(null)
+  const [bigDraw, setBigDraw] = useState(false)
   const built = useMemo(() => buildScene(proj), [proj])
   useEffect(() => () => { built.entries.forEach(e => { e.base.dispose(); e.hi.dispose() }); Object.values(built.mats).forEach(m => m.dispose()); built.hiMat.dispose() }, [built])
   useEffect(() => () => { proj.items.forEach(d => d.pieces.forEach(p => p.geo.dispose())) }, [proj])
@@ -280,10 +292,10 @@ export default function TrayProject() {
 
   // an inquiry sent from the RFQ review or the lab
   useEffect(() => {
-    const grab = () => { const h = takeTrayHandoff(); if (!h) return; setSpec(h.spec); setDraft(h.spec); setQuote(h.quote); setVs(v => ({ ...v, sel: NONE, drill: null, cur: null })) }
+    const grab = () => { const h = takeTrayHandoff(); if (!h) return; setSys(h.systems?.length ? h.systems : [{ n: [h.quote.title, h.quote.title], spec: h.spec, quote: h.quote }]); setEdit(0); setVs(v => ({ ...v, sel: NONE, drill: null, cur: null })) }
     grab(); addEventListener(TRAY_EVENT, grab); return () => removeEventListener(TRAY_EVENT, grab)
   }, [])
-  useEffect(() => { setVs(v => ({ ...v, sel: NONE, drill: null, cur: null })); setWalk(false) }, [proj])
+  useEffect(() => { setVs(v => ({ ...v, sel: NONE, drill: null, cur: null })); setWalk(false); setSysFocus(null) }, [proj])
 
   // the instances that match the selection, in route order
   const matched = useMemo(() => {
@@ -304,26 +316,28 @@ export default function TrayProject() {
     if (walk) return { box: null, key: 'walk', walk: true }
     if (vs.drill != null) { const b = instBox(built, proj, vs.drill); return { box: b.expandByScalar(250), key: 'd' + vs.drill, walk: false } }
     if (vs.cur != null) { const b = instBox(built, proj, vs.cur); return { box: b.expandByScalar(1400), key: 'c' + vs.cur, walk: false } }
+    if (sysFocus != null && proj.systems?.[sysFocus]) { const s = proj.systems[sysFocus], b = new THREE.Box3(); for (let i = s.from; i < s.to; i++) b.expandByPoint(new THREE.Vector3().setFromMatrixPosition(proj.insts[i].m)); return { box: b.expandByScalar(1500), key: 'sys' + sysFocus, walk: false } }
     if (matched.length) { const b = new THREE.Box3(); matched.slice(0, 4000).forEach(i => b.expandByPoint(new THREE.Vector3().setFromMatrixPosition(proj.insts[i].m))); return { box: b.expandByScalar(1500), key: 's' + selKey(vs.sel), walk: false } }
     return { box: null, key: 'all' + goalKey, walk: false }
-  }, [walk, vs.drill, vs.cur, vs.sel, matched, built, proj, goalKey])
+  }, [walk, vs.drill, vs.cur, vs.sel, matched, built, proj, goalKey, sysFocus])
 
   const pick = useCallback((key: string, pieceId: string, ix: number) => {
     setWalk(false)
     const d = proj.items.get(key)!, pc = d.pieces.find(p => p.id === pieceId)!
     const sel: Sel = pc.ident !== 'item' ? { t: 'id', id: pc.ident } : { t: 'pn', pn: d.pn }
+    setEdit(sysOf(ix)); setSysFocus(null)
     setVs(v => {
       if (selKey(v.sel) === selKey(sel) && v.cur === ix) { setDpiece(pc.ident !== 'item' ? pc.id : null); return { ...v, drill: ix } }
       return { ...v, sel, cur: ix, drill: null }
     })
-  }, [proj])
+  }, [proj, sysOf])
   const drillPick = (pieceId: string) => {
     setDpiece(pieceId)
     const d = proj.items.get(proj.insts[vs.drill!].item)!, pc = d.pieces.find(p => p.id === pieceId)!
     setVs(v => ({ ...v, sel: pc.ident !== 'item' ? { t: 'id', id: pc.ident } : { t: 'pn', pn: d.pn } }))
   }
-  const choose = (sel: Sel) => { setWalk(false); setDpiece(null); setVs(v => ({ ...v, sel, drill: null, cur: null })) }
-  const clear = () => { setWalk(false); setDpiece(null); setVs(v => ({ ...v, sel: NONE, drill: null, cur: null, isolate: false })); setGoalKey(k => k + 1) }
+  const choose = (sel: Sel) => { setWalk(false); setSysFocus(null); setDpiece(null); setVs(v => ({ ...v, sel, drill: null, cur: null })) }
+  const clear = () => { setWalk(false); setSysFocus(null); setDpiece(null); setVs(v => ({ ...v, sel: NONE, drill: null, cur: null, isolate: false })); setGoalKey(k => k + 1) }
   const back = () => { if (vs.drill != null) setVs(v => ({ ...v, drill: null })); else if (vs.cur != null) setVs(v => ({ ...v, cur: null })); else clear() }
   const step = (d: number) => { if (!matched.length) return; const at = vs.cur == null ? -1 : matched.indexOf(vs.cur); const n = matched[(at + d + matched.length) % matched.length]; setVs(v => ({ ...v, cur: n, drill: null })) }
 
@@ -380,8 +394,25 @@ export default function TrayProject() {
     if (id && built.entries.some(e => e.piece.ident === id)) choose({ t: 'id', id })
   }
   const setD = <K2 extends keyof TraySpec>(k: K2, v: TraySpec[K2]) => setDraft(d => ({ ...d, [k]: v }))
-  const apply = (next: TraySpec) => { setQuote(null); setSpec(next); setDraft(next) }
+  const apply = (next: TraySpec, at = ed) => { setSys(ss => ss.map((x, i) => (i === at ? { ...x, spec: next, quote: null } : x))); setDraft(next) }
   const bump = (k: keyof TraySpec, d: number) => apply({ ...spec, [k]: Math.max(0, ((spec[k] as number) || 0) + d) })
+  // BOM → 3D: change a line's quantity and the route rebuilds with it
+  const fitKey = (pn: string) => (pn.match(/(\d{2})(HB|VO|VI)/) ? ({ HB: 'hb', VO: 'vo', VI: 'vi' } as Record<string, string>)[pn.match(/(HB|VO|VI)/)![1]] + pn.match(/(\d{2})(HB|VO|VI)/)![1] : /HT/.test(pn) ? 'ht' : /HX/.test(pn) ? 'hx' : /SR/.test(pn) ? 'sr' : '') as keyof TraySpec | ''
+  const bomEdit = (pn: string, kind: Kind, d: number) => {
+    const ix = proj.insts.findIndex(i => proj.items.get(i.item)?.pn === pn)
+    if (ix < 0) return
+    const at = sysOf(ix), sp = sys[at].spec
+    if (kind === 'str') { const secM = (proj.items.get(proj.insts[ix].item)?.len ?? 6096) / 1000; apply({ ...sp, runM: Math.max(6, Math.round(sp.runM + d * secM)) }, at); return }
+    const k = fitKey(pn)
+    if (k && FITS.includes(k as typeof FITS[number])) apply({ ...sp, [k]: Math.max(0, ((sp[k] as number) || 0) + d) }, at)
+  }
+  const canEdit = (pn: string, kind: Kind) => kind === 'str' || (kind === 'fit' && !!fitKey(pn))
+  const dlDrawing = () => { const el = drawRef.current; if (!el) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' })); a.download = `drawing-${(info?.pn || 'part').replace(/[^\w-]+/g, '_')}.svg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }
+  const drawPieces = useMemo(() => {
+    if (!info) return null
+    if (vs.sel.t === 'id') { const id = vs.sel.id; const e = built.entries.find(x => x.piece.ident === id); return e ? { pcs: [e.piece], note: e.piece.q > 1 ? [`Shown as fitted on ${e.def.pn}: ${e.piece.q} of them`, `معروضة كما تركب على ${e.def.pn}: عددها ${e.piece.q}`] as Tx : undefined } : null }
+    return info.def ? { pcs: info.def.pieces, note: undefined } : null
+  }, [info, vs.sel, built])
   const ask = (name: string) => setHandoff({ view: { product: 'ctproj' }, question: t.askQ(name), context: JSON.stringify({ project: proj.quote.title, selected: name }) })
 
   // the teacher drives the model with kind:, pn: and id: focus items
@@ -423,6 +454,13 @@ export default function TrayProject() {
       <div className="tx-main">
         <details className="prodbar tx-cfg tp-inq" open={false}>
           <summary>{t.inquiry}: <b>{quote ? `${t.fromQuote} · ${proj.quote.title}` : `${t.sample} · ${proj.quote.title}`}</b></summary>
+          <div className="tp-systabs" role="tablist" aria-label={t.systems}>
+            {sys.map((x, i) => <button key={i} role="tab" aria-selected={i === ed} className={i === ed ? 'on' : ''} onClick={() => setEdit(i)}>{i + 1}. {L(x.n)}</button>)}
+            <button onClick={() => { setSys(ss => [...ss, { n: [`${t.newSys} ${ss.length + 1}`, `${TT.ar.newSys} ${ss.length + 1}`], spec: { ...SAMPLE, widthIn: 12, runM: 60, levels: 1, hb90: 2, hb45: 0, vo90: 2, vi90: 1, vo45: 0, vi45: 0, ht: 1, hx: 0, sr: 0, radiusIn: 12 } }]); setEdit(sys.length) }}>{t.addSys}</button>
+            <button onClick={() => { setSys(LARGE_SAMPLE); setEdit(0) }}>{t.big}</button>
+            {sys.length > 1 && <button className="ghost" onClick={() => { setSys(ss => ss.filter((_, i) => i !== ed)); setEdit(0) }}>{t.delSys}</button>}
+          </div>
+          {sys.length > 1 && <label className="pb-sel tp-sysname"><span>{t.sysName}</span><input value={L(sys[ed].n)} onChange={e => { const v = e.target.value; setSys(ss => ss.map((x, i) => (i === ed ? { ...x, n: lang === 'ar' ? [x.n[0], v] : [v, x.n[1]] } : x))) }} /></label>}
           <div className="tx-sels">
             {num('runM', t.run, 6, 3000, 6)}{num('levels', t.levels, 1, 4)}
             <label className="pb-sel"><span>{t.width}</span><select value={draft.widthIn} onChange={e => setD('widthIn', +e.target.value)}>{[6, 9, 12, 18, 24, 30, 36].map(w => <option key={w} value={w}>{w} in</option>)}</select></label>
@@ -432,7 +470,7 @@ export default function TrayProject() {
             {num('spanM', t.span, 1.5, 7.3, 0.1)}{num('loadKgM', t.load, 5, 600, 5)}
             {FITS.map(k => <span key={k}>{num(k, t[k], 0, 60)}</span>)}
           </div>
-          <div className="row"><button className="primary" onClick={() => apply(draft)}>{t.rebuild}</button>{quote && <button className="ghost" onClick={() => { setQuote(null); setSpec(SAMPLE); setDraft(SAMPLE) }}>{t.sample}</button>}</div>
+          <div className="row"><button className="primary" onClick={() => apply(draft)}>{t.rebuild}</button>{(quote || sys.length > 1) && <button className="ghost" onClick={() => { setSys([{ n: ['Main tray system', 'نظام الحوامل الرئيسي'], spec: SAMPLE }]); setEdit(0) }}>{t.sample}</button>}</div>
         </details>
         <div className="stagewrap">
           <div className="v3d tx-v3d tp-v3d">
@@ -442,7 +480,7 @@ export default function TrayProject() {
               <directionalLight position={[40, 80, 30]} intensity={1.3} />
               <directionalLight position={[-30, 20, -20]} intensity={0.45} color="#ffe2c4" />
               <Env />
-              <Scene proj={proj} built={built} vs={vs} onPick={pick} onDrillPick={drillPick} dpiece={dpiece} labels={labels} lang={lang} />
+              <Scene onSys={i => { setVs(v => ({ ...v, sel: NONE, drill: null, cur: null })); setEdit(i); setSysFocus(i) }} proj={proj} built={built} vs={vs} onPick={pick} onDrillPick={drillPick} dpiece={dpiece} labels={labels} lang={lang} />
               <mesh rotation-x={-Math.PI / 2} position={[proj.box.getCenter(new THREE.Vector3()).x * MM, -0.01, proj.box.getCenter(new THREE.Vector3()).z * MM]}><planeGeometry args={[Math.max(120, proj.box.getSize(new THREE.Vector3()).length() * MM * 1.6), Math.max(120, proj.box.getSize(new THREE.Vector3()).length() * MM * 1.6)]} /><meshStandardMaterial color={theme === 'light' ? '#e2ded4' : '#2a2e33'} roughness={1} /></mesh>
               <gridHelper args={[Math.ceil(Math.max(120, proj.box.getSize(new THREE.Vector3()).length() * MM * 1.6) / 6) * 6, Math.ceil(Math.max(120, proj.box.getSize(new THREE.Vector3()).length() * MM * 1.6) / 6), theme === 'light' ? '#cfc9bc' : '#3a3f45', theme === 'light' ? '#d9d4c8' : '#33383e']} position={[proj.box.getCenter(new THREE.Vector3()).x * MM, 0, proj.box.getCenter(new THREE.Vector3()).z * MM]} />
               <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI * 0.495} />
@@ -483,6 +521,9 @@ export default function TrayProject() {
               <div><b>{(stats.c.hd ?? 0) + (stats.c.gd ?? 0) + (stats.c.trap ?? 0) + (stats.c.post ?? 0)}</b><span>{t.sups}</span></div>
               <div><b>{stats.bolts.toLocaleString()}</b><span>{t.hw}</span></div>
             </div>
+            {(proj.systems?.length ?? 0) > 1 && <><h4>{t.systems}</h4><table className="facts tp-systbl"><tbody>{proj.systems!.map((s, i) => <tr key={i} className={sysFocus === i ? 'on' : ''}>
+              <th><button className="linkish" onClick={() => { setEdit(i); setSysFocus(i); setVs(v => ({ ...v, sel: NONE, drill: null, cur: null })) }}>{i + 1}. {L(s.n)}</button></th>
+              <td>{s.ks.w} in · {s.ks.series} · {s.lenM} m {t.len}</td></tr>)}</tbody></table></>}
             {proj.notes.map((n, i) => <p key={i} className="note">{L(n)}</p>)}
             <h4>{t.recon}</h4>
             <table className="facts tp-recon"><thead><tr><th>{t.cat}</th><th>{t.quoted}</th><th>{t.built}</th></tr></thead><tbody>
@@ -492,7 +533,8 @@ export default function TrayProject() {
             </tbody></table>
             <h4>{t.bom} <button className="ghost" onClick={csv}>{t.csv}</button></h4>
             <ul className="tp-bom">{bom.map(b => <li key={b.pn}><button onClick={() => { const def = [...proj.items.values()].find(d => d.pn === b.pn); if (def) choose({ t: 'pn', pn: b.pn }); else { const id = (Object.keys(IDENTS) as Exclude<Ident, 'item'>[]).find(i => IDENTS[i].pn(fin) === b.pn); if (id) choose({ t: 'id', id }) } }}>
-              <b>{b.q.toLocaleString()}</b><span>{L(b.n)}</span><code>{b.pn}</code><small>{b.ours}{b.page && ` · ${b.page}`}</small></button></li>)}</ul>
+              <b>{b.q.toLocaleString()}</b><span>{L(b.n)}</span><code>{b.pn}</code><small>{b.ours}{b.page && ` · ${b.page}`}</small></button>
+              {canEdit(b.pn, b.kind) && <span className="tp-qty" title={t.editQty}><button aria-label={`− ${b.pn}`} onClick={() => bomEdit(b.pn, b.kind, -1)}>−</button><button aria-label={`+ ${b.pn}`} onClick={() => bomEdit(b.pn, b.kind, 1)}>+</button></span>}</li>)}</ul>
           </>}
           {info && <>
             <h3>{L(info.n)}</h3>
@@ -502,6 +544,9 @@ export default function TrayProject() {
               {info.hit && <tr><th>{t.regName}</th><td>{info.hit.fam.n}</td></tr>}
               {info.page && <tr><th>{t.page}</th><td>{info.page}</td></tr>}
             </tbody></table>}
+            {drawPieces && info.pn && <details className={'tp-draw' + (bigDraw ? ' big' : '')} open><summary>{t.drawing}</summary>
+              <TrayPartDrawing ref={drawRef} pieces={drawPieces.pcs} note={drawPieces.note} name={info.n} pn={info.pn} ours={info.hit?.ours} page={info.page} src={info.src} lang={lang} />
+              <div className="row"><button className="ghost" onClick={() => setBigDraw(b => !b)}>{bigDraw ? '✕ ' + t.small : '⤢ ' + t.large}</button><button className="ghost" onClick={dlDrawing}>{t.dlSvg}</button></div></details>}
             <p className="tp-count"><b>{count.toLocaleString()}</b> {t.inProj} {t.runs} {runsOf.length} {lang === 'ar' ? 'مسار' : runsOf.length === 1 ? 'run' : 'runs'}{vs.cur != null && <> · {t.thisOne}: <em>{proj.insts[vs.cur].tag}</em></>}</p>
             <div className="row tp-nav">
               <button onClick={() => step(-1)} disabled={!matched.length}>‹ {t.prev}</button>

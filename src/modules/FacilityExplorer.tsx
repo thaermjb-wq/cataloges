@@ -15,6 +15,7 @@ import { hashQuery, productHash } from '../lib/nav'
 import type { AnyView } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
+import { analyse } from '../content/facilities/analysis'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -343,6 +344,7 @@ export default function FacilityExplorer() {
   const [subtitle, setSubtitle] = useState('')
   const [saved, setSaved] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
+  const [open20, setOpen20] = useState(false)
   const [photoOn, setPhotoOn] = useState(false)
   const f = fac ? FAC[fac] : null
   const L = useMemo(() => (f ? layout(f) : null), [f])
@@ -449,6 +451,11 @@ export default function FacilityExplorer() {
           {s.x && <p className="tp-count"><b>{t.x}:</b> {T(s.x)}</p>}
           <h4>{t.needs}</h4>
           <ul className="fx-items">{IT_ORDER.filter(k => s.items[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{s.items[k]}</b><span>{itemName(k, lang, s.zone === 'safe')}<small>{ITEMS[k].ex}</small></span></button>{prodLink(k) && <a className="fx-go" href={prodLink(k)!}>{t.learn} →</a>}</li>)}</ul>
+          <details className="fx-20" open={open20} onToggle={e => setOpen20((e.target as HTMLDetailsElement).open)}>
+            <summary>{lang === 'ar' ? 'التحليل الكامل: 20 نقطة' : 'Full analysis: the 20 points'}</summary>
+            <ol className="fx-20l">{analyse(f, s).map(p => <li key={p.k}><b>{T(p.h)}</b><span>{T(p.v)}</span></li>)}</ol>
+            <button onClick={() => { const pts = analyse(f, s); saveMap(`${T(s.n)} · ${T(f.n)}`, { id: 'r', t: T(s.n), icon: s.shape, d: T(f.n), src: 'og', kids: pts.map(p => ({ id: 'p' + p.k, t: `${p.k}. ${T(p.h)}`, d: T(p.v), src: 'og' })) }, 'Oil & Gas Academy'); setSaved(T(s.n)) }}>{saved === T(s.n) ? '✓ ' + t.saved : (lang === 'ar' ? 'احفظ التحليل في خرائطي' : 'Save the 20 points to My Maps')}</button>
+          </details>
           <p className="note">{t.remark}: {lang === 'ar' ? 'للتعليم؛ مخططات المشروع وصحائف بياناته هي المرجع.' : 'for teaching; the project\'s drawings and datasheets decide.'}</p>
           <div className="row"><button onClick={() => setSkid(null)}>{lang === 'ar' ? '→' : '←'} {t.back}</button><button className="primary" onClick={() => ask(lang === 'ar' ? `اشرح ${T(s.n)} في ${T(f.n)}: ما وظيفتها، وأين المناطق الخطرة حولها، وما المعدات الكهربائية التي تحتاجها ولماذا؟` : `Explain the ${T(s.n)} in the ${T(f.n)}: what it does, where the hazardous zones are around it, and which electrical items it needs and why.`)}>{t.ask}</button></div>
         </>}

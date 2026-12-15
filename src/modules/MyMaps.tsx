@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import { MASTER_KEYS, MASTER_TITLE, masterMap, type MasterKey } from '../content/masterMap'
 import { retrieve } from '../content/knowledge'
+import { structMap } from '../lib/structMap'
 import { combine, countNodes, deleteMap, fingerprint, ids, saveMap, updateMap, useMaps, type MapNode, type SavedMap } from '../lib/maps'
 import { getCapability, type SampleFn } from '../lib/teacher'
 import { useMemory } from '../lib/memory'
@@ -17,9 +18,9 @@ const TX = {
     customer: 'Customer-facing export (leaves out personal notes and RFQ lessons)', save: 'Save as my cheat sheet', saved: 'Saved to Cheat sheets', open: 'Open',
     expandAll: 'Expand all', collapse: 'Collapse', reveal: 'Tap a node to reveal its explanation.', revealed: (a: number, b: number) => `${a} of ${b} revealed`,
     ask: 'Ask anything the academy teaches: a facility, a product, a market, a standard, a comparison…', gen: 'Make the map', genning: 'Building the map…',
-    noAi: 'Claude is not available here, so the map is built from the academy\'s own content by keyword match (shallower than an AI summary).',
+    noAi: 'Claude is not available here: name facilities or skids (for example "compare a GOSP and a refinery", "crude export pumps") and the map is built from the academy\'s facility knowledge and 20-point analysis; other questions fall back to a keyword match.',
     fromAi: 'Built by the AI from the academy\'s resources first. [R] academy resources, [G] general knowledge. Check before you rely on it.',
-    fromLocal: 'Built from the academy\'s own content by keyword match.', empty: 'Nothing in the academy matches that yet. Try other words.',
+    fromLocal: 'Built from the academy\'s own content: its facility knowledge where you name facilities or skids, otherwise a keyword match.', empty: 'Nothing in the academy matches that yet. Try other words.',
     sheets: 'My cheat sheets', none: 'No cheat sheets yet. Save any master map, lecture map or generated map, then add your own notes here.',
     nodes: 'nodes', rev: 'rev', del: 'Delete', delSure: 'Delete for good?', rename: 'Rename', combine: 'Combine the selected into one sheet', combineName: 'Customer visit summary',
     note: 'My note on this node', notePh: 'Your own words: what to remember, a customer\'s question, a part number…', hide: 'Hide this branch', unhide: 'Show this branch', star: 'Mark important', unstar: 'Unmark',
@@ -34,7 +35,7 @@ const TX = {
     customer: 'تصدير للعميل (بدون ملاحظاتي الشخصية ودروس طلبات العروض)', save: 'احفظها في ملخصاتي', saved: 'حُفظت في الملخصات', open: 'افتح',
     expandAll: 'افتح الكل', collapse: 'اطوِ', reveal: 'انقر أي عقدة لكشف شرحها.', revealed: (a: number, b: number) => `كُشف ${a} من ${b}`,
     ask: 'اسأل عن أي شيء تدرّسه الأكاديمية: منشأة، منتج، سوق، مواصفة، مقارنة…', gen: 'اصنع الخريطة', genning: 'جارٍ بناء الخريطة…',
-    noAi: 'Claude غير متاح هنا، لذا تُبنى الخريطة من محتوى الأكاديمية بمطابقة الكلمات (أقل عمقًا من تلخيص الذكاء الاصطناعي).',
+    noAi: 'Claude غير متاح هنا: اذكر منشآت أو وحدات (مثل "قارن معمل فصل الغاز بالمصفاة" أو "مضخات تصدير الخام") فتبنى الخريطة من معرفة المنشآت والتحليل ذي العشرين نقطة؛ والأسئلة الأخرى تبنى بمطابقة الكلمات.',
     fromAi: 'بناها الذكاء الاصطناعي من مصادر الأكاديمية أولًا. [R] مصادر الأكاديمية، [G] معرفة عامة. راجعها قبل الاعتماد عليها.',
     fromLocal: 'بُنيت من محتوى الأكاديمية بمطابقة الكلمات.', empty: 'لا شيء في الأكاديمية يطابق ذلك بعد. جرّب كلمات أخرى.',
     sheets: 'ملخصاتي', none: 'لا ملخصات بعد. احفظ أي خريطة رئيسية أو خريطة محاضرة أو خريطة مولّدة، ثم أضف ملاحظاتك هنا.',
@@ -278,7 +279,7 @@ QUESTION: ${qq}`
         const v = cleanMapJson(await sample.json(prompt, { modelTier: 'default' }))
         if (v) { setMap({ root: ids({ ...v, id: 'r' }), ai: true }); return }
       }
-      const l = localMap(qq, lang)
+      const l = structMap(qq, lang) ?? localMap(qq, lang)
       if (l) setMap({ root: l, ai: false }); else setErr(t.empty)
     } catch {
       const l = localMap(qq, lang)
@@ -320,7 +321,10 @@ export function CheatSheets() {
   const outdated = !!(m && fresh && m.base && fingerprint(fresh) !== m.base)
   const node = m && sel ? findNode(m.root, sel) : null
   useEffect(() => { setSel(null); setSure(false); setMsg('') }, [cur])
-  if (!maps.length) return <p className="lead">{t.none}</p>
+  if (!maps.length) return <div><p className="lead">{t.none}</p>
+    <h4>{lang === 'ar' ? 'ابدأ بورقة جاهزة' : 'Start from a ready sheet'}</h4>
+    <p className="note">{lang === 'ar' ? 'انسخ خريطة رئيسية إلى أوراقك، ثم أخفِ الفروع وأضف ملاحظاتك وصدّرها.' : 'Copy a master map into your sheets, then hide branches, add your notes and export it.'}</p>
+    <div className="kids">{MASTER_KEYS.map(k => <button key={k} onClick={() => saveMap(MASTER_TITLE[k][lang === 'ar' ? 1 : 0], masterMap(k, lang), 'master:' + k + ':' + lang)}>+ {MASTER_TITLE[k][lang === 'ar' ? 1 : 0]}</button>)}</div></div>
   return <div className="mymaps sheets">
     <div className="sheetlist">
       <h3>{t.sheets}</h3>

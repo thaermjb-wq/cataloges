@@ -97,6 +97,7 @@ const en = {
   realExamplesNote: "Eaton examples, with links to Eaton's own pages and photos. Check the current datasheet and certificate. This app is not affiliated with Eaton.",
   checksTitle: 'Design checks before you release a drawing', docsTitle: 'Documents the client expects',
   // quiz
+  courseQuiz: 'Course check (16 core questions)',
   score: (r: number, a: number, n: number) => `${r} correct of ${a} answered · ${n} questions`,
   correct: 'Correct. ', notQuite: 'Not quite. ',
   // build
@@ -188,6 +189,7 @@ const ar: typeof en = {
   realExamples: 'أمثلة من منتجات حقيقية',
   realExamplesNote: 'أمثلة من إيتون مع روابط لصفحاتها وصورها. تحقق من صحيفة البيانات والشهادة الحالية. هذا التطبيق غير تابع لإيتون.',
   checksTitle: 'فحوصات التصميم قبل إصدار المخطط', docsTitle: 'الوثائق التي يتوقعها العميل',
+  courseQuiz: 'اختبار الدورة (16 سؤالًا أساسيًا)',
   score: (r, a, n) => `${r} صحيحة من ${a} مُجابة · ${n} أسئلة`,
   correct: 'صحيح. ', notQuite: 'ليس تماماً. ',
   whyTitle: 'لماذا ينجح كل أسلوب', whyHead: ['الأسلوب', 'الأثر التعليمي', 'كيف يُبنى'],

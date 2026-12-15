@@ -8,7 +8,7 @@ import { PRODUCTS, type Material } from '../content/products3d'
 import { TRAY_DEFAULT, quoteEx, quoteTray, type Line, type Quote, type Site, type TraySpec } from '../content/quoteCatalog'
 import { setHandoff } from '../lib/handoff'
 import { goLab } from '../lib/nav'
-import { openTraySystem, isSteelTray } from '../lib/trayLink'
+import { openTraySystem, openTraySystems, isSteelTray } from '../lib/trayLink'
 import { saveMap, type MapNode } from '../lib/maps'
 import type { ItemMap } from '../lib/rfqReview'
 import QuotePanel, { tsv } from './QuotePanel'
@@ -105,6 +105,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
     ] }
     saveMap(root.t, root, 'rfq'); setSaved(true)
   }
+  const trayRows = rows.filter(({ it, q }) => it.kind === 'tray' && q && isSteelTray(q))
   const siteHash = `#og/facilities?${h.fac ? 'f=' + h.fac + '&' : ''}${h.area ? 's=' + h.area + '&' : ''}i=${[...new Set(st.items.map(i => (i.kind === 'st' ? 'lcs' : i.kind === 'exd' ? 'cs' : i.kind === 'sg' ? 'mcc' : i.kind)))].join(',')}&z=1`
   const printAll = () => {
     const stl = document.createElement('style'); stl.textContent = '@page { size: A3 landscape; margin: 8mm }'
@@ -165,6 +166,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
         <button onClick={async () => { try { await navigator.clipboard.writeText(allTsv()); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* blocked */ } }}>{copied ? t.copied : t.copy}</button>
         <button onClick={() => download(new Blob(['﻿' + allTsv().split('\n').map(r => r.split('\t').map(c => '"' + c.replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv' }), 'rfq-bom.csv')}>{t.csv}</button>
         <a className="btn" href={siteHash}>{t.onSite} →</a>
+        {trayRows.length > 1 && <button className="primary" onClick={() => openTraySystems(trayRows.map(({ it, q }) => ({ name: (it.tag ? it.tag + ' · ' : '') + `${it.tray.widthIn} in, ${it.tray.runM} m`, spec: it.tray, quote: q! })), lang)}>{lang === 'ar' ? `ابنِ أنظمة الحوامل الـ${trayRows.length} في مشروع ثلاثي واحد` : `Build all ${trayRows.length} tray systems as one 3D project`} →</button>}
         <button onClick={saveMaps} disabled={saved}>{saved ? '✓ ' + t.saved : t.save}</button>
       </div>
 

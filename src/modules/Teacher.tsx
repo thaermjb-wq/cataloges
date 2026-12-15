@@ -8,6 +8,9 @@ import { askedBefore, correct, learnQA, myVote, useMemory, vote } from '../lib/m
 import { QUOTE_TOOLS } from '../lib/quoteTools'
 import { HANDOFF_EVENT, takeHandoff, type Handoff } from '../lib/handoff'
 import { useLang } from '../i18n'
+import { retrieve } from '../content/knowledge'
+import { analyse } from '../content/facilities/analysis'
+import { findFacilities, findSkid } from '../lib/structMap'
 import {
   parseAnswer, plain, getCapability,
   type AnyView, type Dictation, type SampleFn, type Seg, type Tier, type Tts, type Turn,
@@ -26,7 +29,7 @@ export const TX = {
     thinking: 'Thinking…', searching: 'Not in the course resources. Searching the web…', from: 'Answered from:',
     tiers: { resources: 'course resources (catalogs)', web: 'web', training: 'general knowledge' } as Record<Tier, string>,
     marks: { R: 'From the course resources', W: 'From the web', G: 'From general knowledge' } as Record<string, string>,
-    sources: 'Web sources', show: 'Show on the model', noAI: 'The AI teacher answers questions when this app is opened in Claude. The lecture works everywhere.',
+    sources: 'Web sources', show: 'Show on the model', noAI: 'Outside Claude the teacher answers from the academy\'s own resources, quoting them with their titles. Opened in Claude, it explains in its own words, with web search if you allow it.',
     off: 'Claude is not allowed for this page in your account, so questions are off. The lecture still works.',
     errs: { rate_limited: 'Too many questions at once or your usage limit is reached. Try again later.', session_expired: 'Please sign in to Claude again.', refused: 'The teacher could not answer that. Try asking it another way.', other: 'The answer was interrupted. Ask again.' } as Record<string, string>,
     suggest: 'Try asking:', askedHere: 'Asked here before:',
@@ -46,7 +49,7 @@ export const TX = {
     thinking: 'يفكر…', searching: 'غير موجود في مصادر الدورة. جارٍ البحث في الويب…', from: 'مصدر الإجابة:',
     tiers: { resources: 'مصادر الدورة (الكتالوجات)', web: 'الويب', training: 'المعرفة العامة' } as Record<Tier, string>,
     marks: { R: 'من مصادر الدورة', W: 'من الويب', G: 'من المعرفة العامة' } as Record<string, string>,
-    sources: 'مصادر الويب', show: 'اعرضها على النموذج', noAI: 'يجيب المعلم الذكي عن الأسئلة عند فتح التطبيق داخل Claude. المحاضرة تعمل في كل مكان.',
+    sources: 'مصادر الويب', show: 'اعرضها على النموذج', noAI: 'خارج Claude يجيب المعلم من موارد الأكاديمية نفسها مقتبسًا إياها مع عناوينها. وعند فتح التطبيق في Claude يشرح بكلماته، مع البحث في الويب إن سمحت.',
     off: 'استخدام Claude غير مسموح لهذه الصفحة في حسابك، لذا الأسئلة متوقفة. المحاضرة ما زالت تعمل.',
     errs: { rate_limited: 'أسئلة كثيرة في وقت واحد أو بلغت حد الاستخدام. حاول لاحقاً.', session_expired: 'يرجى تسجيل الدخول إلى Claude مرة أخرى.', refused: 'لم يتمكن المعلم من الإجابة. جرّب صياغة أخرى.', other: 'انقطعت الإجابة. اسأل مرة أخرى.' } as Record<string, string>,
     suggest: 'جرّب أن تسأل:', askedHere: 'سُئل هنا من قبل:',
@@ -200,7 +203,8 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
 
   async function ask(question: string, extra?: string) {
     question = question.trim()
-    if (!question || !sample || busy.current) return
+    if (!question || busy.current) return
+    if (!sample) { offline(question); return }
     pause()
     const id = nextId++
     setChat(c => [{ id, q: question, segs: [], tiers: [], sources: [], status: 'thinking' }, ...c])
@@ -240,6 +244,34 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
     }
 
     if ((await run('local')) === 'web') { patch(id, { status: 'web', segs: [] }); await run('web') }
+  }
+
+  // Without Claude: answer from the academy's own resources, quoting the best-matching sentences and naming each source
+  function offline(question: string) {
+    pause()
+    const id = nextId++
+    const qt = new Set(question.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2))
+    const cs = retrieve(question, { product: ctxKey, variant: -1, lang, budget: 8000 }).filter(c => c.lang === lang).slice(0, 4)
+    const STOP = new Set(['the', 'and', 'what', 'how', 'many', 'they', 'need', 'does', 'for', 'with', 'are', 'this', 'that', 'which', 'apply', 'why', 'where', 'who', 'its', 'من', 'في', 'ما', 'كم', 'على', 'إلى', 'هل'])
+    const sc = (x: string) => new Set(x.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => qt.has(w) && !STOP.has(w))).size
+    // which of the 20 points the question is about
+    const HINT: [RegExp, number][] = [[/standard|code|api|iec|معيار|معايير/i, 17], [/lcs|control|station|push|تحكم|محطة/i, 12], [/zone|hazard|ex |gas group|t-class|منطقة|خطر/i, 14], [/power|motor|kw|load|قدرة|محرك/i, 11],
+      [/mainten|replace|صيانة|استبدال/i, 19], [/opportunit|sell|product|quote|فرص|منتج/i, 18], [/material|corros|316|grp|salt|تآكل|مادة/i, 15], [/install|gland|cable|tray|تركيب|كابل/i, 16], [/instrument|signal|jb|أجهزة|إشارة/i, 13],
+      [/layout|where|تخطيط|أين/i, 6], [/flow|process|مسار|عملية/i, 4], [/input|output|مدخل|مخرج/i, 3], [/brownfield|greenfield|retrofit|upgrade|قائمة|جديدة/i, 20], [/indoor|outdoor|shelter|داخل|خارج/i, 7]]
+    const hinted = new Set(HINT.filter(([r]) => r.test(question)).map(([, k]) => k))
+    // a named skid or facility: answer from its 20-point analysis first
+    const fs = findFacilities(question), sk = findSkid(question, fs)
+    const fromSkid: Seg[] = sk ? analyse(sk.f, sk.s).map(p => ({ p, n: (hinted.has(p.k) ? 10 : 0) + sc(lang === 'ar' ? p.h[1] : p.h[0]) * 3 + sc(lang === 'ar' ? p.v[1] : p.v[0]) }))
+      .sort((a, b) => b.n - a.n || a.p.k - b.p.k).slice(0, Math.max(2, Math.min(4, hinted.size))).filter(x => x.n > 0).map(({ p }) => ({ text: `**${lang === 'ar' ? sk.s.n[1] : sk.s.n[0]} — ${lang === 'ar' ? p.h[1] : p.h[0]}**: ${lang === 'ar' ? p.v[1] : p.v[0]}` })) : []
+    const segs: Seg[] = [...fromSkid, ...cs.slice(0, fromSkid.length ? 1 : 4).map(c => {
+      const sents = c.text.split(/(?<=[.!?؟])\s+/).filter(x => x.length > 30)
+      const best = sents.map((x, i) => ({ x, i, sc: x.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => qt.has(w)).length })).sort((a, b) => b.sc - a.sc || a.i - b.i).slice(0, 3).sort((a, b) => a.i - b.i)
+      return { text: `**${c.title.replace(/\s*\[id [^\]]+\]/, '')}**: ${best.map(b => b.x).join(' ')}` }
+    }).filter(x => x.text.length > 40)]
+    const empty = lang === 'ar' ? 'لم أجد هذا في موارد الأكاديمية بعد. جرّب كلمات أخرى أو افتح الصفحة في Claude.' : 'I could not find this in the academy\'s resources yet. Try other words, or open the page in Claude.'
+    const out = segs.length ? segs : [{ text: empty }]
+    setChat(c => [{ id, q: question, segs: out, tiers: segs.length ? ['resources'] : [], sources: [], status: 'done' }, ...c])
+    setPres({ id, kind: 'answer', segs: out }); setIdx(0); setQ(''); if (segs.length) setPlaying(true)
   }
 
   const micClick = () => {
@@ -289,15 +321,15 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
         {aiState === 'none' && <p className="note">{t.noAI}</p>}
         {aiState === 'off' && <p className="note">{t.off}</p>}
         <form onSubmit={e => { e.preventDefault(); ask(q) }}>
-          <textarea id="askq" rows={2} value={partial ? (q ? q + ' ' : '') + partial : q} placeholder={askPh ?? t.askPh} disabled={aiState !== 'on'}
+          <textarea id="askq" rows={2} value={partial ? (q ? q + ' ' : '') + partial : q} placeholder={askPh ?? t.askPh} disabled={aiState === 'loading'}
             onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q) } }} />
           <div className="row">
             {dict && aiState === 'on' && <button type="button" className={listening ? 'on' : ''} onClick={micClick} aria-label={listening ? t.micOn : t.mic} title={listening ? t.micOn : t.mic}>🎤</button>}
-            {thinking ? <button type="button" onClick={stopAsk}>{t.stop}</button> : <button type="submit" className="on" disabled={aiState !== 'on' || !q.trim()}>{t.send}</button>}
+            {thinking ? <button type="button" onClick={stopAsk}>{t.stop}</button> : <button type="submit" className="on" disabled={aiState === 'loading' || !q.trim()}>{t.send}</button>}
           </div>
         </form>
         {webOK && <label className="chk"><input type="checkbox" checked={useWeb} onChange={e => setUseWeb(e.target.checked)} /> {t.web}</label>}
-        {aiState === 'on' && <div className="sugg"><span>{t.suggest}</span>{(chat[0]?.next?.length ? chat[0].next : suggest).map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
+        {aiState !== 'loading' && <div className="sugg"><span>{t.suggest}</span>{(chat[0]?.next?.length ? chat[0].next : suggest).map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
         {aiState === 'on' && asked.length > 0 && <div className="sugg"><span>{t.askedHere}</span>{asked.map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
         <p className="note">{t.legend}</p>
       </div>

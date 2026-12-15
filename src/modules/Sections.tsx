@@ -1,3 +1,4 @@
+import Practice from './Practice'
 import { useState } from 'react'
 import { useLang } from '../i18n'
 import { useProgress } from '../lib/progress'
@@ -120,6 +121,8 @@ export function Quiz() {
   const done = Object.keys(p.quiz).length
   const right = L.QUIZ.filter((q, i) => p.quiz[i] === q[2]).length
   return <>
+    <Practice />
+    <h3>{t.courseQuiz}</h3>
     <p className="lead"><b>{t.score(right, done, L.QUIZ.length)}</b></p>
     {L.QUIZ.map(([q, opts, ok, ex], i) => {
       const a = p.quiz[i]

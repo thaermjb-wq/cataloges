@@ -12,7 +12,10 @@ import * as K from './trayKit'
 export type Inst = { item: string; m: THREE.Matrix4; tag: string; run: string }
 export type Run = { id: string; n: K.Tx; pts: THREE.Vector3[] }
 export type Recon = { pn: string; n: K.Tx; quoted: number | null; built: number; unit: string; note: K.Tx }
-export type Project = { spec: TraySpec; quote: Quote; ks: K.Spec; items: Map<string, K.ItemDef>; insts: Inst[]; runs: Run[]; recon: Recon[]; notes: K.Tx[]; box: THREE.Box3; walk: THREE.Vector3[] }
+export type SysInfo = { n: K.Tx; spec: TraySpec; quote: Quote; ks: K.Spec; recon: Recon[]; from: number; to: number; at: THREE.Vector3; lenM: number }
+export type Project = { spec: TraySpec; quote: Quote; ks: K.Spec; items: Map<string, K.ItemDef>; insts: Inst[]; runs: Run[]; recon: Recon[]; notes: K.Tx[]; box: THREE.Box3; walk: THREE.Vector3[]; systems?: SysInfo[] }
+// One system of a larger inquiry: its own tray size and series, its own quote
+export type TraySys = { n: K.Tx; spec: TraySpec; quote?: Quote | null }
 
 export const SAMPLE: TraySpec = { ...TRAY_DEFAULT, runM: 150, levels: 2, widthIn: 24, rung: 9, spanM: 3.7, loadKgM: 70, cover: 'ventilated', hb90: 6, hb45: 2, vo90: 4, vi90: 3, vo45: 1, vi45: 1, ht: 2, hx: 1, sr: 1, radiusIn: 24, redToIn: 18, tMax: 85, tMin: 5 }
 
@@ -427,3 +430,58 @@ function reconcile(q: Quote, items: Map<string, K.ItemDef>, insts: Inst[]): Reco
   }
   return out
 }
+
+/* ---- a whole inquiry with several tray systems (power, control, instrument, lighting …) ---- */
+// Each system is laid out as its own route by buildProject, then placed beside the previous one on the plot, with a
+// clear corridor between them; parts that are the same catalog item share one model, so a big inquiry stays fast.
+export function buildSite(list: TraySys[]): Project {
+  if (list.length === 1) {
+    const p = buildProject(list[0].spec, list[0].quote)
+    return { ...p, systems: [sysInfo(list[0], p, 0, p.insts.length, new THREE.Vector3())] }
+  }
+  const parts = list.map(s => buildProject(s.spec, s.quote))
+  const items = new Map<string, K.ItemDef>(), insts: Inst[] = [], runs: Run[] = [], notes: K.Tx[] = [], systems: SysInfo[] = []
+  const box = new THREE.Box3(), walk: THREE.Vector3[] = []
+  let z = 0
+  parts.forEach((p, i) => {
+    const s = list[i]
+    const dz = i === 0 ? 0 : z - p.box.min.z + 9000
+    const off = new THREE.Matrix4().makeTranslation(0, 0, dz)
+    for (const [k, d] of p.items) { if (!items.has(k)) items.set(k, d); else if (items.get(k) !== d) d.pieces.forEach(pc => pc.geo.dispose()) }
+    const from = insts.length
+    const tagN = s.n[0]
+    for (const it of p.insts) insts.push({ item: it.item, m: off.clone().multiply(it.m), tag: `${tagN} · ${it.tag}`, run: `s${i + 1}:${it.run}` })
+    for (const r of p.runs) runs.push({ id: `s${i + 1}:${r.id}`, n: [`${s.n[0]}: ${r.n[0]}`, `${s.n[1]}: ${r.n[1]}`], pts: r.pts.map(q => q.clone().add(new THREE.Vector3(0, 0, dz))) })
+    p.notes.forEach(n => notes.push([`${s.n[0]}: ${n[0]}`, `${s.n[1]}: ${n[1]}`]))
+    const b = p.box.clone().translate(new THREE.Vector3(0, 0, dz))
+    box.union(b); z = b.max.z
+    if (i === 0) walk.push(...p.walk)
+    systems.push(sysInfo(s, p, from, insts.length, new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y, (b.min.z + b.max.z) / 2)))
+  })
+  // the quote against the route, summed over every system
+  const rm = new Map<string, Recon>()
+  for (const p of parts) for (const r of p.recon) {
+    const e = rm.get(r.pn)
+    if (!e) { rm.set(r.pn, { ...r }); continue }
+    e.built += r.built
+    e.quoted = e.quoted == null && r.quoted == null ? null : (e.quoted ?? 0) + (r.quoted ?? 0)
+    const qd = e.quoted
+    e.note = qd == null ? r.note : e.built === qd ? ['Matches the quote (all systems).', 'مطابق للعرض (كل الأنظمة).'] : e.built > qd ? [`The routes need ${e.built - qd} more than quoted.`, `المسارات تحتاج ${e.built - qd} أكثر من العرض.`] : [`The quote has ${qd - e.built} more than the routes use.`, `العرض فيه ${qd - e.built} أكثر مما تستخدمه المسارات.`]
+  }
+  const title = `${list.length} tray systems: ${list.map(s => s.n[0]).join(', ')}`
+  const quote: Quote = { ...parts[0].quote, title, lines: parts.flatMap(p => p.quote.lines) }
+  return { spec: parts[0].spec, quote, ks: parts[0].ks, items, insts, runs, recon: [...rm.values()], notes, box, walk, systems }
+}
+function sysInfo(s: TraySys, p: Project, from: number, to: number, at: THREE.Vector3): SysInfo {
+  let len = 0
+  for (const i of p.insts) { const d = p.items.get(i.item)!; if (d.kind === 'str' || d.kind === 'fit') len += d.len }
+  return { n: s.n, spec: s.spec, quote: p.quote, ks: p.ks, recon: p.recon, from, to, at, lenM: Math.round(len / 1000) }
+}
+
+// A typical large inquiry for a process plant: separate systems for power, control, instrument and lighting cables
+export const LARGE_SAMPLE: TraySys[] = [
+  { n: ['Power cables, 30 in ladder', 'كابلات القدرة، سلم 30 بوصة'], spec: { ...SAMPLE, widthIn: 30, runM: 240, levels: 2, hb90: 8, hb45: 2, vo90: 5, vi90: 3, ht: 3, hx: 1, sr: 1, redToIn: 18, cover: 'ventilated' } },
+  { n: ['Control cables, 18 in ladder', 'كابلات التحكم، سلم 18 بوصة'], spec: { ...SAMPLE, widthIn: 18, runM: 180, levels: 1, hb90: 6, hb45: 2, vo90: 4, vi90: 2, ht: 3, hx: 0, sr: 0, cover: 'solid' } },
+  { n: ['Instrument cables, 12 in ladder', 'كابلات الأجهزة، سلم 12 بوصة'], spec: { ...SAMPLE, widthIn: 12, rung: 6, runM: 150, levels: 1, hb90: 5, hb45: 0, vo90: 4, vi90: 2, ht: 4, hx: 0, sr: 0, cover: 'solid', radiusIn: 12 } },
+  { n: ['Lighting and small power, 6 in ladder', 'الإنارة والقدرة الصغيرة، سلم 6 بوصة'], spec: { ...SAMPLE, widthIn: 6, rung: 9, runM: 90, levels: 1, hb90: 4, hb45: 0, vo90: 3, vi90: 1, ht: 2, hx: 0, sr: 0, cover: 'none', radiusIn: 12 } },
+]

@@ -268,7 +268,7 @@ button.primary{background:var(--acc);border-color:var(--acc);color:#1b0d03}
 button:disabled{opacity:.5;cursor:default}
 .wait-t{color:var(--mut);font-style:italic}
 .err-t{color:light-dark(#a42a10,#ffb4a0)}
-.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0 0 8px}.kv dt{color:var(--mut)}.kv dd{margin:0}
+dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0 0 8px}.kv dt{color:var(--mut)}.kv dd{margin:0}
 .rq{width:100%;border-collapse:collapse;font-size:15px}
 .rq td:nth-child(3){white-space:nowrap}
 @media(max-width:700px){.rq thead{display:none}.rq tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.rq td{display:block;border:0;padding:2px 0}}
@@ -749,3 +749,30 @@ td.warn{color:#c92a2a;font-weight:700}
 .ph-over .ph-cap .ph-credit a { color: #9cc7ff; }
 .ph-over .ph-close { position: absolute; top: 10px; inset-inline-end: 10px; background: #000a; color: #fff; border: 1px solid #fff5; border-radius: 8px; padding: 6px 10px; }
 .excard .ex-thumb { width: 100%; height: 92px; object-fit: cover; border-radius: 8px; }
+
+/* tray project: systems, drawing, BOM edits */
+.tp-systabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tp-systabs button{font-size:.82rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.tp-systabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tp-sysname input{min-width:260px}
+.lb.tp-sys{background:#1a202c;color:#fff;border:0;border-radius:6px;padding:4px 10px;font-weight:600;white-space:nowrap;cursor:pointer}
+.tp-systbl tr.on th,.tp-systbl tr.on td{background:rgba(255,106,19,.1)}
+.tp-draw{margin:8px 0;border:1px solid var(--line);border-radius:8px;padding:6px}
+.tp-draw summary{cursor:pointer;font-weight:600}
+.tp-draw svg.tpd{width:100%;height:auto;display:block;margin:6px 0;border-radius:4px}
+.tp-bom li{position:relative}
+.tp-qty{position:absolute;right:4px;top:4px;display:flex;gap:2px}
+[dir=rtl] .tp-qty{right:auto;left:4px}
+.tp-qty button{width:24px;height:22px;padding:0;font-weight:700;border:1px solid var(--line);border-radius:4px;background:var(--card);cursor:pointer}
+.tp-draw.big{position:fixed;inset:4vh 4vw;z-index:60;background:var(--card);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);padding:14px}
+.tp-draw.big svg.tpd{max-width:1200px;margin:8px auto}
+.tp-draw.big summary{font-size:1.05rem}
+.fx-20{margin:10px 0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--s1)}
+.fx-20 summary{cursor:pointer;font-weight:700}
+.fx-20l{margin:8px 0 0;padding-inline-start:22px;display:grid;gap:8px}
+.fx-20l li b{display:block;font-size:.86rem}
+.fx-20l li span{font-size:.86rem;line-height:1.45;color:var(--mut)}
+table.kv{width:100%;border-collapse:collapse;table-layout:fixed}table.kv td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.practice .chips{margin:8px 0}.practice .chip.on{background:var(--ink);color:var(--bg)}.pr-stats{font-size:.9rem;color:var(--mut)}.practice .q{margin-top:10px}
+.practice .q>b{display:block;margin:4px 0 8px}
+.covm td{font-size:.8rem;vertical-align:top}.covm .cv-y b{color:#1e8e4a}.covm .cv-p b{color:#d08700}.covm .cv-n b{color:#b42318}.covm th{font-size:.82rem;text-align:start}

@@ -8,7 +8,8 @@ import { PRODUCTS, type Material, type Part } from './products3d'
 import { localizeProduct } from './products3d.ar'
 import { REFS as RefsEn } from './references'
 import { REFS as RefsAr } from './references.ar'
-import { facilityChunks } from './facilities'
+import { FACILITIES, facilityChunks } from './facilities'
+import { analyse } from './facilities/analysis'
 import { TRAY, SERIES, B22, B22A, ATR, B409, FRP, FRP_TEMP, TRUNKING, T32, CLEAT, CLEAT_D } from './trayDesign'
 
 // learned: 'res' = a resource the team added, 'qa' = an earlier answer, 'fix' = an expert correction
@@ -54,6 +55,11 @@ function build(): Chunk[] {
     // Lessons
     L.CHAPTERS.forEach(c => add({ lang, title: `Oil and gas 101: ${c.t}`, text: c.c }))
     for (const c of facilityChunks(lang)) add({ lang, product: 'fac', title: c.title, text: c.text })
+    for (const f of FACILITIES) for (const sk of f.skids) {
+      const pts = analyse(f, sk), T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
+      for (const [g, ks] of [['process', [1, 2, 3, 4, 5, 6]], ['equipment', [7, 8, 9, 10]], ['electrical', [11, 12, 13, 14, 15, 16, 17]], ['business', [18, 19, 20]]] as const)
+        add({ lang, product: 'fac', title: `${sk.n[0]} in ${f.n[0]}: analysis (${g}) [id ${f.id}/${sk.id}]`, text: pts.filter(p => (ks as readonly number[]).includes(p.k)).map(p => `${p.k}. ${T(p.h)}: ${T(p.v)}`).join('\n') })
+    }
     add({ lang, title: 'Middle East: countries and buyers', text: flat(L.ME_COUNTRIES) })
     add({ lang, title: 'Middle East: oil production, million barrels a day', text: L.PRODUCTION.map(([c, v]) => `${c}: ${v}`).join(', ') })
     L.MINDMAP.forEach(([t, d, kids]) => add({ lang, title: `Mind map: ${t}`, text: `${d}\n${kids.map(k => `${k[0]}: ${k[1]}`).join('\n')}` }))

@@ -187,3 +187,27 @@ Ordered by gain per effort. Gains are estimates of the overall score.
 ## Honest status statement
 
 Everything listed in this report as missing is missing. Pages that describe agents, the teacher or catalogue photos describe the design, not a running feature, unless stated as "live" above.
+
+## Round 1 of fixes (2026-12-15)
+
+What changed, tested in the browser (no page errors on any of the 27 pages):
+
+| Plan item | Done | Still open |
+|---|---|---|
+| 1. Large-inquiry generator | Several tray systems (sizes, covers, fittings) in one 3D project, one route each, labelled; 4-system sample; RFQ review and manual RFQ build every tray item together | Systems sit side by side, not yet stacked on one shared rack; only B-Line steel ladder |
+| 2. Part sheet on click | Plan / elevation / end view drawn from the part's model, overall dimensions, title block, SVG download, enlarge | Catalog photos (rights) |
+| 3. Category panel | Already in place (isolate, hide, counts) | — |
+| 4. Two-way sync | BOM line +/− rebuilds the 3D for straights and fittings | Deleting a part in 3D |
+| 6. 20-point analysis | All 87 skids, about 700 words each, EN and AR; saved to My Maps; in the teacher's knowledge | Facility-level 20-point summary |
+| 12. Teacher outside Claude | Answers from the 20-point analysis and resources, quoted with titles | No voice-over yet |
+| 13. Ask & generate, cheat sheets | Facility/skid questions build structured maps offline; starter sheets | Node pictures |
+| 15. Quiz bank | 348 questions with spaced repetition | — |
+| 11. Coverage register | In the AI Centre dashboard | — |
+| 17. eto/rules overflow | Fixed | Mobile pass on every page |
+
+Not started in this round, and still blocked or waiting on approval:
+- photo-built equipment models (need reference photos);
+- ETO and other-Ex catalogues (need catalogues);
+- daily agent task (needs approval to create the schedule);
+- Middle East depth;
+- long-form Oil and gas 101.

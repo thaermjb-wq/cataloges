@@ -5,7 +5,7 @@ import { goLab } from '../lib/nav'
 import { useEffect, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import { setHandoff } from '../lib/handoff'
-import { isSteelTray, openTraySystem } from '../lib/trayLink'
+import { isSteelTray, openTraySystem, openTraySystems } from '../lib/trayLink'
 import { readRfqFile, type ReadFile } from '../lib/rfqRead'
 import {
   cleanExtract, cleanGeneral, cleanItems, extractPrompt, generalPrompt, itemsPrompt, labQuestion, modelName,
@@ -293,6 +293,7 @@ export default function RfqReview({ family = 'eto' }: { family?: Family }) {
             <tbody>{allQuotes.map(({ m, it, q }) => <tr key={m.id}><td>{it!.tag ? <code>{it!.tag}</code> : null} {it!.title}</td><td>{q!.title}</td>
               <td>{q!.lines.slice(0, 4).map((l, i) => <div key={i}><code className="pn">{l.pn}</code> × {l.qty}</div>)}{q!.lines.length > 4 && <small>+{q!.lines.length - 4}</small>}</td>
               <td>{q!.checks.some(c => c.ok === false) ? <span className="stc st-gap">{t.st.gap}</span> : q!.lines.some(l => l.status === 'confirm') ? <span className="stc st-check">{t.st.check}</span> : <span className="stc st-ok">{t.st.ok}</span>}</td></tr>)}</tbody></table></div>
+          {allQuotes.filter(x => x.m.engine === 'tray' && isSteelTray(x.q!)).length > 1 && <button className="primary" onClick={() => openTraySystems(allQuotes.filter(x => x.m.engine === 'tray' && isSteelTray(x.q!)).map(({ m, it, q }) => ({ name: (it!.tag ? it!.tag + ' · ' : '') + it!.title.slice(0, 40), spec: m.tray, quote: q! })), lang)}>{lang === 'ar' ? 'ابنِ كل أنظمة الحوامل في مشروع ثلاثي واحد' : 'Build every tray system as one 3D project'} →</button>}
           <button onClick={async () => { try { await navigator.clipboard.writeText(tsv(allQuotes.map(({ it, q }) => ({ item: (it!.tag ? it!.tag + ' ' : '') + it!.title, q: q! })))); setCopiedAll(true); setTimeout(() => setCopiedAll(false), 2000) } catch { /* blocked */ } }}>{copiedAll ? t.copied : t.copyAll}</button>
         </section>}
 

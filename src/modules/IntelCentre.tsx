@@ -9,6 +9,8 @@ import { useMemory } from '../lib/memory'
 import { useMaps } from '../lib/maps'
 import { PRODUCTS } from '../content/products3d'
 import { UPDATES } from '../content/updates'
+import { PHOTOS, prodPhoto } from './Photo'
+import { EQUIPMENT } from '../content/equipment3d'
 
 type St = 'live' | 'manual' | 'off'
 type Agent = { n: [string, string]; does: [string, string]; st: St; how: [string, string] }
@@ -67,6 +69,26 @@ const TX = {
   },
 }
 
+type Cell = ['y' | 'p' | 'n', [string, string]]
+const COLS: [string, string][] = [['Exact names', 'الأسماء الدقيقة'], ['Part numbers', 'أرقام القطع'], ['Photos', 'الصور'], ['Drawings', 'المخططات'], ['3D model', 'النموذج ثلاثي الأبعاد'], ['Lecture', 'المحاضرة'], ['Practical RFQ', 'طلب السعر العملي']]
+const nPh = (pre: string) => Object.keys(PHOTOS).filter(k => k.startsWith(pre)).length
+function coverage(fams: number, pns: number): { n: [string, string]; c: Cell[] }[] {
+  const eto = (k: string, n: [string, string]) => ({ n, c: [
+    ['p', ['Series names', 'أسماء السلاسل']], ['p', ['Series level, codes to confirm', 'على مستوى السلسلة، الرموز للتأكيد']],
+    prodPhoto(k) ? ['y', ['Credited real example', 'مثال حقيقي موثق']] : ['n', ['None with cleared rights', 'لا صور بحقوق مؤكدة']],
+    ['p', ['Drawn from the teaching model', 'مرسومة من النموذج التعليمي']], ['p', ['Teaching model, approximate sizes', 'نموذج تعليمي بمقاسات تقريبية']], ['y', ['Lecture and design rules', 'محاضرة وقواعد تصميم']], ['y', ['Slots and upload', 'خانات ورفع ملفات']],
+  ] as Cell[] })
+  return [
+    { n: ['Cable tray (Eaton B-Line)', 'حوامل الكابلات (Eaton B-Line)'], c: [['y', [`${fams} families from the catalog`, `${fams} عائلة من الكتالوج`]], ['y', [`${pns.toLocaleString()} catalog numbers`, `${pns.toLocaleString()} رقمًا`]], ['n', ['Catalog photos not shown (rights)', 'صور الكتالوج غير معروضة (الحقوق)']],
+      ['p', ['Drawn from the catalog-size models', 'مرسومة من نماذج بمقاسات الكتالوج']], ['y', ['Catalog sizes; some approximate', 'مقاسات الكتالوج؛ بعضها تقريبي']], ['y', ['Design, sizing, route', 'التصميم والتحجيم والمسار']], ['y', ['Multi-system inquiry → 3D', 'استفسار متعدد الأنظمة ← ثلاثي الأبعاد']]] },
+    { n: ['Other cable tray brands (ABB, Legrand, Metsec …)', 'علامات حوامل أخرى (ABB وLegrand وMetsec …)'], c: [['p', ['Named in lectures', 'مذكورة في المحاضرات']], ['n', ['Not extracted', 'غير مستخرجة']], ['n', ['None', 'لا يوجد']], ['n', ['None', 'لا يوجد']], ['n', ['None', 'لا يوجد']], ['p', ['Design rules quoted', 'قواعد تصميم مقتبسة']], ['n', ['B-Line only', 'B-Line فقط']]] },
+    eto('st', ['Control stations / LCS', 'محطات التحكم المحلية']), eto('exd', ['Ex d stations', 'محطات Ex d']), eto('db', ['Ex distribution boards', 'لوحات توزيع Ex']), eto('sg', ['LV switchgear / MCC', 'لوحات الجهد المنخفض ومراكز التحكم']),
+    { n: ['Other Ex products (lighting, sockets, JBs, glands …)', 'منتجات Ex أخرى (إنارة ومقابس وصناديق وجلندات …)'], c: [['p', ['Generic names', 'أسماء عامة']], ['n', ['No catalogs yet', 'لا كتالوجات بعد']], [nPh('i_') ? 'p' : 'n', [`${nPh('i_')} credited photos`, `${nPh('i_')} صورة موثقة`]], ['n', ['None', 'لا يوجد']], ['n', ['None', 'لا يوجد']], ['p', ['Item cards and lecture', 'بطاقات ومحاضرة']], ['p', ['Slots, no part numbers', 'خانات بلا أرقام قطع']]] },
+    { n: ['Oil & gas facilities and skids', 'منشآت النفط والغاز ووحداتها'], c: [['y', ['12 facilities, 87 skids', '12 منشأة و87 وحدة']], ['n', ['Not applicable', 'لا ينطبق']], [nPh('f_') + nPh('k_') ? 'p' : 'n', [`${nPh('f_') + nPh('k_') + nPh('s_')} credited photos`, `${nPh('f_') + nPh('k_') + nPh('s_')} صورة موثقة`]], ['n', ['No plot plans', 'لا مخططات مواقع']],
+      ['p', [`Typical models; ${EQUIPMENT.length} rebuilt from a photo`, `نماذج نموذجية؛ ${EQUIPMENT.length} مبني من صورة`]], ['y', ['Lecture + 20-point analysis per skid', 'محاضرة وتحليل من 20 نقطة لكل وحدة']], ['p', ['RFQ placed on the facility', 'الطلب معروض على المنشأة']]] },
+  ]
+}
+
 export default function IntelCentre() {
   const { lang } = useLang()
   const t = TX[lang], T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
@@ -99,6 +121,11 @@ export default function IntelCentre() {
       <table className="rq"><thead><tr><th>{t.sys}</th><th>{t.fams}</th><th>{t.pns}</th><th>{t.nopn}</th></tr></thead>
         <tbody>{cov.map(c => <tr key={c.k}><td>{c.n}</td><td>{c.fams}</td><td>{fmt(c.pns)}</td><td className={c.nopn ? 'warn' : ''}>{c.nopn}</td></tr>)}</tbody></table>
       <p className="note"><b>{t.val}:</b> {t.valTxt}</p>
+    </section>
+    <section className="card"><h2>{lang === 'ar' ? 'سجل التغطية: ما الموجود وما الناقص لكل عائلة' : 'Coverage register: what exists and what is missing, per family'}</h2>
+      <div className="qtab"><table className="rq covm"><thead><tr><th>{lang === 'ar' ? 'العائلة' : 'Family'}</th>{COLS.map(c => <th key={c[0]}>{T(c)}</th>)}</tr></thead>
+        <tbody>{coverage(cov.reduce((a, c) => a + c.fams, 0), cov.reduce((a, c) => a + c.pns, 0)).map(r => <tr key={r.n[0]}><th>{T(r.n)}</th>{r.c.map((x, i) => <td key={i} className={'cv-' + x[0]} title={T(x[1])}><b>{x[0] === 'y' ? '●' : x[0] === 'p' ? '◐' : '○'}</b> <small>{T(x[1])}</small></td>)}</tr>)}</tbody></table></div>
+      <p className="note">{lang === 'ar' ? '● موجود · ◐ جزئي أو نموذج تعليمي · ○ غير موجود بعد. يُحسب من بيانات التطبيق نفسه.' : '● in place · ◐ partial or a teaching model · ○ not yet. Computed from the app\'s own data.'}</p>
     </section>
     <section className="card"><h2>{t.gaps}</h2><ol>{gaps.map(g => <li key={g}>{g}</li>)}</ol>
       <p className="note">{lang === 'ar' ? 'منتجات بلا كتالوج: ' : 'Items with no academy product yet: '}{IT_ORDER.filter(k => !ITEMS[k].ours).map(k => T(ITEMS[k].n)).join(' · ')}</p></section>
