@@ -3,6 +3,7 @@ import { setTheme, useTheme } from './lib/theme'
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react'
 import { CHAPTERS, QUIZ } from './content/lessons'
 import { PRODUCTS } from './content/products3d'
+import { EQUIP_KEYS } from './content/equipment3d'
 import { useLang } from './i18n'
 import { useProgress, type Progress } from './lib/progress'
 import { unseenSections, type Section } from './content/updates'
@@ -28,6 +29,7 @@ const CheatSheets = lazy(() => import('./modules/MyMaps').then(m => ({ default: 
 const ETO_KEYS = PRODUCTS.filter(x => x.key !== 'ct').map(x => x.key)
 const EtoLab = () => <Lab3D only={ETO_KEYS} />
 const TrayParts = () => <Lab3D only={['ct']} />
+const EquipLab = () => <Lab3D only={EQUIP_KEYS} />
 // One shared RFQ engine, opened from each product family
 const RfqEto = () => <RfqReview family="eto" />
 const RfqTray = () => <RfqReview family="tray" />
@@ -40,6 +42,7 @@ const visited = (id: string) => (p: Progress) => (p.visited[id] ? 1 : 0)
 const avg = (subs: Sub[]) => (p: Progress) => subs.reduce((n, s) => n + Math.min(1, s.done(p)), 0) / subs.length
 const OG: Sub[] = [
   { id: 'facilities', t: 'facx', C: FacilityExplorer, done: visited('og/facilities') },
+  { id: 'equip', t: 'equip3d', C: EquipLab, done: p => EQUIP_KEYS.filter(k => (p.parts[k]?.length ?? 0) > 0).length / EQUIP_KEYS.length },
   { id: 'value', t: 'og101', C: Explainer, done: p => p.chapters.length / CHAPTERS.length },
   { id: 'haz', t: 'haz', C: Hazards, done: visited('og/haz') },
   { id: 'opp', t: 'opp', C: Opportunities, done: visited('og/opp') },

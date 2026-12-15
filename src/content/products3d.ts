@@ -13,6 +13,8 @@ export type Prim =
   | { t: 'box'; s: V3; p: V3; mat: Mat; rz?: number; ry?: number }
   | { t: 'cyl'; r: number; h: number; r2?: number; ax: 'x' | 'y' | 'z'; p: V3; mat: Mat; seg?: number }
   | { t: 'sph'; r: number; p: V3; mat: Mat }
+  // a straight member from point a to point b (braces, pipes, rails, boom chords); p is its midpoint
+  | { t: 'rod'; a: V3; b: V3; r: number; p: V3; mat: Mat; seg?: number; sq?: boolean }
 export type Part = {
   node: string // stable id; also the GLB node name
   name: string
@@ -26,6 +28,8 @@ export type Part = {
 }
 export type Material = 'grp' | 'ss'
 export type BuildOpts = { variant: number; material: Material }
+// What was read off a reference photograph to build a model: the photo (a key in photos.json) and the features seen
+export type Ref = { photo: string; seen: [string, string][] }
 export type Product = {
   key: string
   short: string
@@ -33,6 +37,8 @@ export type Product = {
   sum: string
   variants?: string[]
   materials?: boolean
+  ref?: Ref
+  seg?: 'up' | 'mid' | 'down' | 'util' // equipment models: where in the chain
   glb?: string // path under public/: models/x.glb, or models/x.glb.json (base64-wrapped GLB)
   build: (o: BuildOpts) => Part[]
 }
@@ -217,6 +223,7 @@ export const PRODUCTS: Product[] = [
 
 /* ---------- geometry helpers used by the lab and the GLB export ---------- */
 export function primBounds(p: Prim): [V3, V3] {
+  if (p.t === 'rod') return [[Math.min(p.a[0], p.b[0]) - p.r, Math.min(p.a[1], p.b[1]) - p.r, Math.min(p.a[2], p.b[2]) - p.r], [Math.max(p.a[0], p.b[0]) + p.r, Math.max(p.a[1], p.b[1]) + p.r, Math.max(p.a[2], p.b[2]) + p.r]]
   const e: V3 = p.t === 'box' ? [p.s[0] / 2, p.s[1] / 2, p.s[2] / 2] : p.t === 'sph' ? [p.r, p.r, p.r]
     : (() => { const r = Math.max(p.r, p.r2 ?? 0), hh = p.h / 2; return (p.ax === 'x' ? [hh, r, r] : p.ax === 'y' ? [r, hh, r] : [r, r, hh]) as V3 })()
   return [[p.p[0] - e[0], p.p[1] - e[1], p.p[2] - e[2]], [p.p[0] + e[0], p.p[1] + e[1], p.p[2] + e[2]]]

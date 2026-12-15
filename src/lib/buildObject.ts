@@ -53,7 +53,16 @@ export function finish(tx: string | undefined, c: string): THREE.Texture | null 
 }
 function luminance(hex: string) { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
 
+const UP = new THREE.Vector3(0, 1, 0)
 export function primMesh(p: Prim): THREE.Mesh {
+  if (p.t === 'rod') {
+    const a = new THREE.Vector3(...p.a), b = new THREE.Vector3(...p.b), d = b.clone().sub(a), L = d.length()
+    const geo = p.sq ? new THREE.BoxGeometry(p.r * 2, L, p.r * 2) : new THREE.CylinderGeometry(p.r, p.r, L, p.seg ?? 12)
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: p.mat.c, metalness: p.mat.m ?? 0.05, roughness: p.mat.r ?? 0.6, map: finish(p.mat.tx, p.mat.c), transparent: p.mat.op != null, opacity: p.mat.op ?? 1, side: THREE.DoubleSide }))
+    m.position.copy(a).add(b).multiplyScalar(0.5)
+    if (L > 0) m.quaternion.setFromUnitVectors(UP, d.normalize())
+    return m
+  }
   const geo = p.t === 'box' ? (p.mat.tx?.startsWith('txt:') ? new THREE.BoxGeometry(...p.s) : boxGeo(p.s))
     : p.t === 'sph' ? new THREE.SphereGeometry(p.r, 24, 16)
     : new THREE.CylinderGeometry(p.r2 ?? p.r, p.r, p.h, p.seg ?? 32)

@@ -1,6 +1,7 @@
 // الترجمة العربية لبيانات المنتجات ثلاثية الأبعاد، مفهرسة بمفتاح المنتج ومعرّف الجزء (node).
 // الهندسة والإزاحات وترتيب التجميع تبقى في products3d.ts.
 import type { Part, Product } from './products3d'
+import { EQUIP_AR } from './equipment3d'
 
 type T = { short: string; name: string; sum: string; variants?: string[]; parts: Record<string, [string, string]> }
 
@@ -188,6 +189,7 @@ export const PRODUCTS_AR: Record<string, T> = {
 }
 
 // Returns the product's text and parts in Arabic; geometry is untouched.
+Object.assign(PRODUCTS_AR, EQUIP_AR)
 export function localizeProduct(p: Product, parts: Part[], material: string) {
   const t = PRODUCTS_AR[p.key]
   if (!t) return { name: p.name, sum: p.sum, short: p.short, variants: p.variants, parts }

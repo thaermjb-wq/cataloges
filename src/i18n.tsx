@@ -15,6 +15,7 @@ const en = {
   foot: "For learning only. Always design to the project's area classification, the client's specifications and the current editions of IEC 60079, IEC 61439 and IEC 61537. Market figures are approximate.",
   mods: {
     oghub: ['Oil & Gas Academy', 'The industry first: every facility from the well to the refinery, what is inside it, where the hazardous areas are, which electrical products each area needs, and where the business is.'],
+    equip3d: ['Assemble the equipment', 'Real oil and gas equipment rebuilt from reference photos as parts you can assemble and take apart, in the order it is built. Each model lists what was read off its photo; sizes are estimated from the photo.'],
     facx: ['Facilities in 3D', 'Go inside twelve representative facilities across upstream, midstream and downstream. Tap a facility, then any skid or building, to see what it does, its zone and the electrical items it needs. Start the lecture for the full guided tour; questions are for clarifying.'],
     opp: ['Opportunities', 'Where the electrical products are, facility by facility: typical quantities of every item type in the example facilities, and what to look for when you meet one.'],
     exhub: ['Other Ex products', 'Lighting, emergency lighting, plugs and sockets, junction boxes, glands, alarm and detection devices: what they are, their marking, where they are installed, and an RFQ workspace.'],
@@ -113,6 +114,7 @@ const ar: typeof en = {
   foot: 'للتعلم فقط. صمّم دائماً وفق تصنيف المناطق في المشروع ومواصفات العميل وأحدث إصدارات IEC 60079 وIEC 61439 وIEC 61537. أرقام السوق تقريبية.',
   mods: {
     oghub: ['أكاديمية النفط والغاز', 'الصناعة أولًا: كل منشأة من البئر إلى المصفاة، وما بداخلها، وأين المناطق الخطرة، وما المنتجات الكهربائية التي تحتاجها كل منطقة، وأين الأعمال.'],
+    equip3d: ['ركّب المعدات', 'معدات نفط وغاز حقيقية أعيد بناؤها من صور مرجعية أجزاءً تركّبها وتفككها بترتيب بنائها. كل نموذج يذكر ما قُرئ من صورته؛ والمقاسات مقدّرة من الصورة.'],
     facx: ['المنشآت ثلاثية الأبعاد', 'ادخل اثنتي عشرة منشأة تمثيلية في القطاعات الثلاثة. انقر منشأة ثم أي وحدة أو مبنى لترى وظيفتها ومنطقتها والمعدات الكهربائية التي تحتاجها. ابدأ المحاضرة للجولة الكاملة؛ والأسئلة للتوضيح.'],
     opp: ['الفرص', 'أين توجد المنتجات الكهربائية منشأة بمنشأة: الكميات النموذجية لكل نوع في المنشآت النموذجية، وما الذي تبحث عنه عندما تواجه واحدة منها.'],
     exhub: ['منتجات Ex الأخرى', 'الإنارة وإنارة الطوارئ والقوابس والمقابس وصناديق التوصيل والجلندات وأجهزة الإنذار والكشف: ما هي، وعلامتها، وأين تُركّب، ومساحة عمل لطلبات العروض.'],

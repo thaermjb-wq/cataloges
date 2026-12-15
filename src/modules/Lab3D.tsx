@@ -17,7 +17,9 @@ import { setHandoff } from '../lib/handoff'
 import { isSteelTray, openTraySystem } from '../lib/trayLink'
 import { useProgress } from '../lib/progress'
 import { RealProductPanel, usePhoto } from './RealProduct'
-import { PhotoFig, prodPhoto } from './Photo'
+import { PHOTOS, PhotoFig, prodPhoto } from './Photo'
+import { EQUIPMENT } from '../content/equipment3d'
+const ALL: Product[] = [...PRODUCTS, ...EQUIPMENT]
 import { useLang } from '../i18n'
 import { localizeProduct, shortAr } from '../content/products3d.ar'
 
@@ -222,7 +224,7 @@ function CutPlane({ parts, cut }: { parts: Part[]; cut: number }) {
 }
 
 export default function Lab3D({ only }: { only?: string[] } = {}) {
-  const LIST = only ? PRODUCTS.filter(p => only.includes(p.key)) : PRODUCTS
+  const LIST = only ? ALL.filter(p => only.includes(p.key)) : PRODUCTS
   const { p: prog, explorePart } = useProgress()
   const { lang, t } = useLang()
   const [key, setKey] = useState(() => LIST[0]?.key ?? 'st')
@@ -246,7 +248,8 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
   const [showPhoto, setShowPhoto] = useState(false)
   useEffect(() => setShowPhoto(false), [key])
 
-  const product = PRODUCTS.find(p => p.key === key) as Product
+  const product = ALL.find(p => p.key === key) as Product
+  const isEq = !!product.ref
   const cad = useCad(key)
   const built = useMemo(() => product.build({ variant, material }), [product, variant, material])
   const loc = useMemo(() => lang === 'ar' ? localizeProduct(product, built, material) : { name: product.name, sum: product.sum, variants: product.variants, parts: built }, [lang, product, built, material])
@@ -287,7 +290,7 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
     ctl.current.anim = null; setCap('')
     let k = key, vr = variant
     if (v.product && v.product !== key && LIST.some(p => p.key === v.product)) { k = v.product; vr = 0; setKey(k); setSel(-1) }
-    const nv = PRODUCTS.find(p => p.key === k)?.variants?.length ?? 1
+    const nv = ALL.find(p => p.key === k)?.variants?.length ?? 1
     if (v.variant != null && v.variant < nv) vr = v.variant
     if (vr !== variant || k !== key) setVariant(vr)
     if (v.focus) { setFocusNodes(v.focus); setSel(-1) }
@@ -339,7 +342,7 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
           <CutPlane parts={parts} cut={cut} />
           <Studio parts={parts} />
         </Canvas>
-        <span className={'modeltag' + (cad ? ' cad' : '')}>{cad ? (lang === 'ar' ? 'نموذج CAD من المصنّع' : 'Manufacturer CAD model') : (lang === 'ar' ? 'نموذج تعليمي، مقاسات تقريبية' : 'Teaching model, approximate sizes')}</span>
+        <span className={'modeltag' + (cad ? ' cad' : '')}>{cad ? (lang === 'ar' ? 'نموذج CAD من المصنّع' : 'Manufacturer CAD model') : isEq ? (lang === 'ar' ? 'مبني من صورة مرجعية، مقاسات تقديرية' : 'Built from a reference photo, estimated sizes') : (lang === 'ar' ? 'نموذج تعليمي، مقاسات تقريبية' : 'Teaching model, approximate sizes')}</span>
         {subtitle && !cap && <div className="subtitle">{subtitle}</div>}
         {s && <div className="selcap"><b>{s.name}</b>{s.pn && <code>{s.pn}</code>}<span>{s.desc}</span></div>}
         <div className="stepcap" aria-live="polite">{cap}</div>
@@ -356,7 +359,7 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
         </div>
         <div className="tbar" ref={setBarHost} />
       </div>
-      <details className="teach cfgq"><summary>{QTX[lang].cfg}</summary>
+      {!isEq && <details className="teach cfgq"><summary>{QTX[lang].cfg}</summary>
         <p className="note">{QTX[lang].cfgNote}</p>
         <QuotePanel m={cfg} lang={lang} onChange={setCfg} label={loc.name} openInputs
           onLine={(l, q) => applyView({ product: q.product, variant: l.variant ?? q.variant, focus: [l.node!], explode: 0.55, cut: 0, notes: { [l.node!]: l.pn.length > 26 ? l.pn.split(/[ ,]/)[0] : l.pn } })}
@@ -368,7 +371,7 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
             const question = lang === 'ar' ? 'اشرح لي عرض السعر هذا على النموذج: كل رقم قطعة، ولماذا اخترناه، وأين يُركّب، وما الذي يجب تأكيده.' : 'Walk me through this quote on the model: each part number, why it was chosen, where it fits, and what to confirm.'
             setHandoff({ view: { product: q.product, variant: q.variant, focus: focusN, explode: 0.5, cut: 0, notes: nts }, question, context: JSON.stringify({ inputs: cfg.engine === 'tray' ? cfg.tray : cfg.site, quote: { title: q.title, lines: q.lines.map(l => `${l.qty} ${l.unit} ${l.pn}: ${l.why}`), checks: q.checks.map(c => `${c.label}: ${c.value} (${c.note})`) } }).slice(0, 9000) })
           }} />
-      </details>
+      </details>}
       </div>
       <div className="labteach">
         <Teacher ctxKey={key} resetKey={`${key}:${variant}`} handoffProduct={key} barHost={barHost}
@@ -385,8 +388,14 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
           {s?.src && <p className={'src ' + s.src}>{s.src === 'cat' ? t.srcCat : t.srcApprox}</p>}
           <small>{t.partsExplored(explored, parts.length)}</small>
         </div>
+        {product.ref ? <details className="real refread" open>
+          <summary>{lang === 'ar' ? 'ما قُرئ من الصورة المرجعية' : 'What was read off the reference photo'}</summary>
+          {PHOTOS[product.ref.photo] && <PhotoFig k={product.ref.photo} lang={lang} />}
+          <ul className="rules">{product.ref.seen.map(x => <li key={x[0]}>{lang === 'ar' ? x[1] : x[0]}</li>)}</ul>
+          <p className="note">{lang === 'ar' ? 'النموذج لا ينسخ الصورة: بُني من هذه الملاحظات بنسب الصورة، والأجزاء التي لا تظهر فيها تتبع الممارسة المعتادة.' : 'The model does not copy the photo: it was built from these observations at the photo\'s proportions, and parts the photo cannot show follow typical practice.'}</p>
+        </details> : <>
         <PhotoFig k={prodPhoto(key)} lang={lang} />
-        <RealProductPanel pkey={key} photo={photo} showing={showPhoto} onShow={setShowPhoto} />
+        <RealProductPanel pkey={key} photo={photo} showing={showPhoto} onShow={setShowPhoto} /></>}
       </div>
     </div>
   )

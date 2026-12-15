@@ -22,13 +22,14 @@ const proj = {
   obl: (v: V3): [number, number] => [v[0] + v[2] * 0.55, v[1] + v[2] * 0.32],
 }
 function rects(parts: Part[], f: (v: V3) => [number, number], explode: number) {
-  const out: { i: number; b: Box2; prim: Prim }[] = []
+  const out: { i: number; b: Box2; prim: Prim; ln?: [[number, number], [number, number]] }[] = []
   parts.forEach((pt, i) => pt.prims.forEach(prim => {
     const [a, b] = primBounds(prim)
     const o = pt.off.map(x => x * explode) as V3
     const cs: V3[] = [[a[0], a[1], a[2]], [b[0], b[1], b[2]], [a[0], b[1], a[2]], [b[0], a[1], b[2]], [a[0], a[1], b[2]], [b[0], b[1], a[2]], [a[0], b[1], b[2]], [b[0], a[1], a[2]]]
     const pp = cs.map(c => f([c[0] + o[0], c[1] + o[1], c[2] + o[2]]))
-    out.push({ i, prim, b: { x0: Math.min(...pp.map(p => p[0])), y0: Math.min(...pp.map(p => p[1])), x1: Math.max(...pp.map(p => p[0])), y1: Math.max(...pp.map(p => p[1])) } })
+    const ln = prim.t === 'rod' ? [f([prim.a[0] + o[0], prim.a[1] + o[1], prim.a[2] + o[2]]), f([prim.b[0] + o[0], prim.b[1] + o[1], prim.b[2] + o[2]])] as [[number, number], [number, number]] : undefined
+    out.push({ i, prim, ln, b: { x0: Math.min(...pp.map(p => p[0])), y0: Math.min(...pp.map(p => p[1])), x1: Math.max(...pp.map(p => p[0])), y1: Math.max(...pp.map(p => p[1])) } })
   }))
   return out
 }
@@ -45,7 +46,9 @@ function View({ rs, x, y, w, h, title, balloons, lang }: { rs: ReturnType<typeof
   const order = [...byPart.entries()].sort((a, b) => b[1].y1 - a[1].y1)
   return <g>
     <text x={x + 8} y={y + 14} fontSize="11" fontWeight={700} fill="#212529" letterSpacing=".06em" direction={lang === 'ar' ? 'rtl' : 'ltr'}>{title}</text>
-    {rs.map((r, j) => r.prim.t === 'cyl' || r.prim.t === 'sph'
+    {rs.map((r, j) => r.ln
+      ? <line key={j} x1={X(r.ln[0][0])} y1={Y(r.ln[0][1])} x2={X(r.ln[1][0])} y2={Y(r.ln[1][1])} stroke={PAL[r.i % PAL.length]} strokeWidth={Math.max(0.6, Math.min(3, (r.prim as { r: number }).r * 2 * k))} />
+      : r.prim.t === 'cyl' || r.prim.t === 'sph'
       ? <ellipse key={j} cx={(X(r.b.x0) + X(r.b.x1)) / 2} cy={(Y(r.b.y0) + Y(r.b.y1)) / 2} rx={Math.max(0.5, (X(r.b.x1) - X(r.b.x0)) / 2)} ry={Math.max(0.5, (Y(r.b.y0) - Y(r.b.y1)) / 2)} fill="none" stroke={PAL[r.i % PAL.length]} strokeWidth={0.9} />
       : <rect key={j} x={X(r.b.x0)} y={Y(r.b.y1)} width={Math.max(0.5, (r.b.x1 - r.b.x0) * k)} height={Math.max(0.5, (r.b.y1 - r.b.y0) * k)} fill="none" stroke={PAL[r.i % PAL.length]} strokeWidth={0.9} />)}
     {balloons && order.map(([i, b], n) => {

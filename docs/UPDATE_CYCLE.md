@@ -50,3 +50,6 @@ infrastructure needed, **needs approval**, next priorities.
 
 ## 6. After approval
 The owner merges; the next session publishes the build to the artifact and changes the entry's status to `published`.
+
+## Equipment models from reference photos
+When a cycle adds or improves equipment, follow docs/PHOTO_TO_MODEL.md: use freely licensed reference photos only, record what was read off each photo, rebuild the equipment as assembly parts, never copy the photo into the model and never invent owner dimensions or names.
