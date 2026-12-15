@@ -29,6 +29,8 @@ export type TraySpec = {
   // fittings (counts), their inside radius in inches, the largest cable's outside diameter, and the reducer's smaller width
   hb90: number; hb45: number; vo90: number; vi90: number; vo45: number; vi45: number; ht: number; hx: number; sr: number
   radiusIn: number; cableOdMm: number; redToIn: number
+  // 3D project only: tray material when it is not steel (fibreglass uses system 'frp'); wm = wire mesh basket (Flextray)
+  mtl?: 'al' | 'ss' | 'wm'
 }
 export const TRAY_DEFAULT: TraySpec = { system: 'steel', finish: 'G', resin: 'F', widthIn: 24, rung: 9, runM: 60, spanM: 3, loadKgM: 60, concKg: 0, levels: 1, tMax: 85, tMin: 5, ambientC: 40, cover: 'none', supports: true,
   hb90: 0, hb45: 0, vo90: 0, vi90: 0, vo45: 0, vi45: 0, ht: 0, hx: 0, sr: 0, radiusIn: 24, cableOdMm: 0, redToIn: 12 }

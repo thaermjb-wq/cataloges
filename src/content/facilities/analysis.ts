@@ -313,3 +313,49 @@ export function analyse(f: Facility, s: Skid): Point[] {
   return pts.map((v, i) => ({ k: i + 1, h: POINT_NAMES[i], v }))
 }
 export { LOC_TX }
+
+// The same 20 points for a whole facility: the skids' data summed (counts × how many of each skid), the zones and
+// locations tallied, the equipment knowledge merged once per kind. Typical figures for teaching, not a project's.
+export function analyseFacility(f: Facility): Point[] {
+  const tx = (en: string, ar: string): Tx => [en, ar]
+  const sk = f.skids
+  const tot = (k: It) => sk.reduce((a, s) => a + (s.items[k] ?? 0) * skidCount(s), 0)
+  const archs = [...new Set(sk.map(s => ARCH[s.shape]))]
+  const kb = archs.map(a => KB[a])
+  const first = (pick: (k: K) => Tx, max = 4): Tx => [kb.slice(0, max).map(k => firstSentence(pick(k)[0])).join(' '), kb.slice(0, max).map(k => firstSentence(pick(k)[1])).join(' ')]
+  const feeds = f.feeds.map(FAC_N).filter((x): x is Tx => !!x)
+  const from = FACILITIES.filter(x => x.feeds.includes(f.id))
+  const pl = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
+  const zc = (z: string) => sk.filter(s => s.zone === z).length
+  const zones = (['0', '1', '2', '21', '22'] as const).filter(z => zc(z) > 0)
+  const lc = (l: string) => sk.filter(s => s.loc === l).length
+  const marine = /offshore|sea|coast|marine|salt/i.test(f.env[0]) || ['offshore', 'jetty', 'lng'].includes(f.id)
+  const motors = tot('motor'), heaters = tot('heater'), vsd = tot('vsd'), lights = tot('light') + tot('flood') + tot('emlt')
+  const opp = OURS.map(k => ({ k, v: tot(k) })).filter(o => o.v > 0)
+  const nm = (k: It, ar: boolean) => ITEMS[k].n[ar ? 1 : 0].replace(/ \(.*\)$/, '')
+  const stds = [...new Set(['IEC 60079-10-1', 'IEC 60079-14', 'IEC 60079-17', 'API RP 505 / EI 15', 'IEC 61439', ...kb.flatMap(k => k.std), ...(f.id === 'offshore' ? ['IEC 61892'] : []), 'NEMA VE 1/2 or IEC 61537'])]
+  const area = (s: Skid, ar: boolean) => `${s.n[ar ? 1 : 0]}${skidCount(s) > 1 ? ` ×${skidCount(s)}` : ''}`
+  const pts: Tx[] = [
+    tx(`${f.d[0][0]}`, `${f.d[0][1]}`),
+    tx(`${from.length ? `It receives from ${join(from.map(x => x.n[0]), false)}. ` : ''}It sends its product to ${feeds.length ? join(feeds.map(x => x[0]), false) : 'its customers (pipeline, ships or the grid)'}.`, `${from.length ? `تستقبل من ${join(from.map(x => x.n[1]), true)}. ` : ''}وترسل منتجها إلى ${feeds.length ? join(feeds.map(x => x[1]), true) : 'عملائها (أنابيب أو سفن أو الشبكة)'}.`),
+    tx(`${firstSentence(KB[ARCH[sk[0].shape]].io[0])} ${sk.length > 1 ? firstSentence(KB[ARCH[sk[sk.length - 1].shape]].io[0]) : ''}`.trim(), `${firstSentence(KB[ARCH[sk[0].shape]].io[1])} ${sk.length > 1 ? firstSentence(KB[ARCH[sk[sk.length - 1].shape]].io[1]) : ''}`.trim()),
+    tx(`The main areas in order: ${sk.map(s => area(s, false)).join(' → ')}.`, `المناطق الرئيسية بالترتيب: ${sk.map(s => area(s, true)).join(' ← ')}.`),
+    first(k => k.principle),
+    tx(`${sk.length} kinds of area, ${sk.reduce((a, s) => a + skidCount(s), 0)} units in a typical facility. Hazardous: ${zones.map(z => `${zc(z)} in Zone ${z}`).join(', ') || 'none'}; safe areas: ${zc('safe')}.`, `${sk.length} أنواع من المناطق، و${sk.reduce((a, s) => a + skidCount(s), 0)} وحدة في منشأة نموذجية. الخطرة: ${zones.map(z => `${zc(z)} في المنطقة ${z}`).join('، ') || 'لا شيء'}؛ والآمنة: ${zc('safe')}.`),
+    tx(`${lc('out')} outdoor, ${lc('shelter')} sheltered and ${lc('in')} indoor areas. Outdoors means IP66/67 and UV-stable materials; sheltered areas trap heat; buildings are kept safe by location or pressurisation.`, `${lc('out')} مناطق خارجية، و${lc('shelter')} تحت مظلات، و${lc('in')} داخلية. الخارج يعني IP66/67 ومواد مقاومة للأشعة؛ والمظلات تحبس الحرارة؛ والمباني تبقى آمنة بالموقع أو الضغط.`),
+    first(k => k.mech),
+    first(k => k.pack, 3),
+    first(k => k.link, 3),
+    tx(`Typical connected load across the facility: ${pl(motors, 'Ex motor')}${heaters ? `, ${pl(heaters, 'electric heater')}` : ''}${vsd ? `, ${pl(vsd, 'VSD')}` : ''}, about ${pl(lights, 'light fitting')}${tot('mcc') ? `, ${pl(tot('mcc'), 'MCC')}` : ''}${tot('swg') ? `, ${pl(tot('swg'), 'switchboard')}` : ''}.`, `الحمل المتصل النموذجي في المنشأة: ${motors} محرك Ex${heaters ? `، و${heaters} سخان كهربائي` : ''}${vsd ? `، و${vsd} محول سرعة` : ''}، ونحو ${lights} وحدة إنارة${tot('mcc') ? `، و${tot('mcc')} مركز تحكم محركات` : ''}${tot('swg') ? `، و${tot('swg')} لوحة توزيع رئيسية` : ''}.`),
+    tx(`${pl(tot('lcs'), 'local control station')}, ${pl(tot('esd'), 'ESD station')} and ${pl(tot('cs'), 'control panel')} in a typical facility; every motor has a stop at the machine and every unit a trip to the ESD system.`, `${tot('lcs')} محطة تحكم محلية، و${tot('esd')} محطة إيقاف طارئ، و${tot('cs')} لوحة تحكم في منشأة نموذجية؛ لكل محرك إيقاف عند الآلة ولكل وحدة توقف إلى نظام الإيقاف الطارئ.`),
+    tx(`About ${pl(tot('ijb'), 'instrument junction box').replace(/xs$/, 'xes')} and ${pl(tot('fgd'), 'fire and gas detector')}${tot('cctv') ? `, ${pl(tot('cctv'), 'CCTV camera')}` : ''}${tot('pa') ? `, ${pl(tot('pa'), 'PA speaker')}` : ''}; IS circuits in blue, segregated from power.`, `نحو ${tot('ijb')} صندوق أجهزة و${tot('fgd')} كاشف حريق وغاز${tot('cctv') ? `، و${tot('cctv')} كاميرا` : ''}${tot('pa') ? `، و${tot('pa')} سماعة نداء` : ''}؛ والدوائر الآمنة ذاتيًا بالأزرق ومفصولة عن القدرة.`),
+    tx(`Gas group ${f.gas}, temperature class ${f.t}. ${zones.map(z => `Zone ${z}: EPL ${EPL[z]?.[0] ?? ''}`).join('; ')}. ${firstSentence(f.area[0])}`, `مجموعة الغاز ${f.gas}، فئة الحرارة ${f.t}. ${zones.map(z => `المنطقة ${z}: ${EPL[z]?.[1] ?? ''}`).join('؛ ')}. ${firstSentence(f.area[1])}`),
+    tx(`${f.env[0]} ${marine ? 'Marine air: 316L stainless or GRP enclosures, stainless glands and fixings, anti-condensation.' : 'Desert heat: equipment rated for the real maximum ambient, sunshades and UV-stable GRP.'}`, `${f.env[1]} ${marine ? 'هواء بحري: حاويات 316L أو GRP، وجلندات ومثبتات مقاومة للصدأ، ومنع التكثف.' : 'حرارة صحراوية: معدات مصنفة لأقصى حرارة فعلية، ومظلات، وGRP مقاوم للأشعة.'}`),
+    tx(`IEC 60079-14 installation throughout the zones: about ${tot('gland')} certified cable glands and ${tot('tray')} m of cable tray in a typical facility, every enclosure bonded, a verification dossier with every certificate.`, `تركيب حسب IEC 60079-14 في كل المناطق: نحو ${tot('gland')} جلند معتمد و${tot('tray')} م من حوامل الكابلات في منشأة نموذجية، وربط كل حاوية، وملف تحقق بكل الشهادات.`),
+    tx(stds.join('; ') + '.', stds.join('؛ ') + '.'),
+    opp.length ? tx(`The whole facility, typically: ${opp.map(o => (o.k === 'tray' ? `${o.v} m of cable tray` : `${o.v} × ${nm(o.k, false)}`)).join(', ')}. ${f.opp[0]?.[0] ?? ''}`, `المنشأة كلها نموذجيًا: ${opp.map(o => (o.k === 'tray' ? `${o.v} م من حوامل الكابلات` : `${o.v} × ${nm(o.k, true)}`)).join('، ')}. ${f.opp[0]?.[1] ?? ''}`) : tx('Few electrical products; the opportunity is cabling and lighting.', 'منتجات كهربائية قليلة؛ والفرصة في الكابلات والإنارة.'),
+    first(k => k.maint, 3),
+    tx(`Greenfield: bought through the EPC contractor against the project datasheets and approved vendor list. ${firstSentence(kb[0].brown[0])}`, `المشاريع الجديدة: تشترى عبر مقاول التصميم والتوريد والإنشاء وفق صحائف البيانات وقائمة الموردين المعتمدين. ${firstSentence(kb[0].brown[1])}`),
+  ]
+  return pts.map((v, i) => ({ k: i + 1, h: POINT_NAMES[i], v }))
+}

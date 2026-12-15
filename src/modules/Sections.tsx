@@ -1,4 +1,5 @@
 import Practice from './Practice'
+import { ICV_TIPS, ME_PAGES, SALE_PATH, VENDOR_APPROVAL } from '../content/meDepth'
 import { useState } from 'react'
 import { useLang } from '../i18n'
 import { useProgress } from '../lib/progress'
@@ -37,7 +38,29 @@ export function MiddleEast() {
       </div>
     </div>
     <div className="cards">{L.ME_COUNTRIES.map(([n, w, d]) => <div className="card" key={n}><h3>{n}</h3><p className="strong">{w}</p><p>{d}</p></div>)}</div>
+    <MeDepth />
   </Lesson>
+}
+
+function MeDepth() {
+  const { lang } = useLang()
+  const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
+  const [c, setC] = useState(ME_PAGES[0].id)
+  const p = ME_PAGES.find(x => x.id === c)!
+  const ar = lang === 'ar'
+  const rows: [string, [string, string]][] = [[ar ? 'الشركات الوطنية' : 'National oil companies', p.nocs], [ar ? 'الأصول الرئيسية' : 'Main assets', p.assets], [ar ? 'المواصفات' : 'Specifications', p.specs], [ar ? 'اعتماد الموردين' : 'Vendor approval', p.vendor], [ar ? 'المحتوى المحلي' : 'Local content', p.local], [ar ? 'متطلبات Ex والبيئة' : 'Ex and environment', p.ex], [ar ? 'نصيحة' : 'Tip', p.tips]]
+  return <section className="me-depth">
+    <h3>{ar ? 'صفحات الدول' : 'Country pages'}</h3>
+    <nav className="og-toc">{ME_PAGES.map(x => <button key={x.id} className={x.id === c ? 'on' : ''} onClick={() => setC(x.id)}>{T(x.n)}</button>)}</nav>
+    <table className="facts me-tbl"><tbody>{rows.map(([h, v]) => <tr key={h}><th>{h}</th><td>{T(v)}</td></tr>)}</tbody></table>
+    <h3>{ar ? 'كيف تتم البيعة: من الشركة الوطنية إلى المورد' : 'How a sale happens: from the NOC to the vendor'}</h3>
+    <ol className="me-path">{SALE_PATH.map(s => <li key={s.t[0]}><b>{T(s.t)}</b> {T(s.d)}</li>)}</ol>
+    <div className="two">
+      <div><h3>{ar ? 'اعتماد المورد' : 'Vendor approval'}</h3><ul className="rules">{VENDOR_APPROVAL.map((x, i) => <li key={i}>{T(x)}</li>)}</ul></div>
+      <div><h3>{ar ? 'القيمة المحلية (ICV / اكتفاء / توطين)' : 'In-country value (ICV, IKTVA, TAWTEEN)'}</h3><ul className="rules">{ICV_TIPS.map((x, i) => <li key={i}>{T(x)}</li>)}</ul></div>
+    </div>
+    <p className="note">{ar ? 'معلومات عامة للتعليم؛ البرامج والإجراءات تتغير، ووثائق الشركة والبرنامج الحالية هي المرجع.' : 'General knowledge for teaching; programmes and procedures change, so the company\'s and the programme\'s current documents decide.'}</p>
+  </section>
 }
 
 export function MindMap() {

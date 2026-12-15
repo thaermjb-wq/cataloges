@@ -15,7 +15,7 @@ import { hashQuery, productHash } from '../lib/nav'
 import type { AnyView } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
-import { analyse } from '../content/facilities/analysis'
+import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -437,6 +437,10 @@ export default function FacilityExplorer() {
           <h4>{t.items}</h4>
           <ul className="fx-items">{IT_ORDER.filter(k => tot[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{tot[k]}</b><span>{T(ITEMS[k].n)}</span></button></li>)}</ul>
           <h4>{t.opp}</h4><ul className="rules">{f.opp.map((o, i) => <li key={i}>{T(o)}</li>)}</ul>
+          <details className="fx-20 fx-20f"><summary>{lang === 'ar' ? 'المنشأة كلها: 20 نقطة' : 'The whole facility: the 20 points'}</summary>
+            <ol className="fx-20l">{analyseFacility(f).map(p => <li key={p.k}><b>{T(p.h)}</b><span>{T(p.v)}</span></li>)}</ol>
+            <button onClick={() => { const pts = analyseFacility(f); saveMap(`${T(f.n)} · ${lang === 'ar' ? '20 نقطة' : '20 points'}`, { id: 'r', t: T(f.n), d: lang === 'ar' ? 'تحليل المنشأة' : 'Facility analysis', src: 'og', kids: pts.map(p => ({ id: 'p' + p.k, t: `${p.k}. ${T(p.h)}`, d: T(p.v), src: 'og' })) }, 'Oil & Gas Academy'); setSaved('fac:' + f.id) }}>{saved === 'fac:' + f.id ? '✓ ' + t.saved : (lang === 'ar' ? 'احفظ تحليل المنشأة في خرائطي' : 'Save the facility analysis to My Maps')}</button>
+          </details>
           <div className="row"><button onClick={save}>{saved ? '✓ ' + t.saved : t.save}</button><button className="primary" onClick={() => ask(lang === 'ar' ? `ما فرص المعدات الكهربائية في ${T(f.n)}، ولماذا؟` : `What are the electrical product opportunities in the ${T(f.n)}, and why?`)}>{t.ask}</button></div>
         </>}
         {f && s && <>

@@ -9,7 +9,9 @@ import { localizeProduct } from './products3d.ar'
 import { REFS as RefsEn } from './references'
 import { REFS as RefsAr } from './references.ar'
 import { FACILITIES, facilityChunks } from './facilities'
-import { analyse } from './facilities/analysis'
+import { analyse, analyseFacility } from './facilities/analysis'
+import { OG101_LONG } from './og101Long'
+import { ICV_TIPS, ME_PAGES, SALE_PATH, VENDOR_APPROVAL } from './meDepth'
 import { TRAY, SERIES, B22, B22A, ATR, B409, FRP, FRP_TEMP, TRUNKING, T32, CLEAT, CLEAT_D } from './trayDesign'
 
 // learned: 'res' = a resource the team added, 'qa' = an earlier answer, 'fix' = an expert correction
@@ -54,13 +56,21 @@ function build(): Chunk[] {
 
     // Lessons
     L.CHAPTERS.forEach(c => add({ lang, title: `Oil and gas 101: ${c.t}`, text: c.c }))
+    for (const c of OG101_LONG) add({ lang, title: `Oil and gas 101 (full lecture) ${c.t[0]}`, text: c.p.map(p => (lang === 'ar' ? p[1] : p[0])).join('\n') + '\nKey terms: ' + (lang === 'ar' ? c.key[0][1] : c.key[0][0]) })
     for (const c of facilityChunks(lang)) add({ lang, product: 'fac', title: c.title, text: c.text })
     for (const f of FACILITIES) for (const sk of f.skids) {
       const pts = analyse(f, sk), T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
       for (const [g, ks] of [['process', [1, 2, 3, 4, 5, 6]], ['equipment', [7, 8, 9, 10]], ['electrical', [11, 12, 13, 14, 15, 16, 17]], ['business', [18, 19, 20]]] as const)
         add({ lang, product: 'fac', title: `${sk.n[0]} in ${f.n[0]}: analysis (${g}) [id ${f.id}/${sk.id}]`, text: pts.filter(p => (ks as readonly number[]).includes(p.k)).map(p => `${p.k}. ${T(p.h)}: ${T(p.v)}`).join('\n') })
     }
+    for (const f of FACILITIES) {
+      const pts = analyseFacility(f), T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
+      add({ lang, product: 'fac', title: `${f.n[0]} (whole facility): 20-point analysis [id ${f.id}]`, text: pts.map(p => `${p.k}. ${T(p.h)}: ${T(p.v)}`).join('\n') })
+    }
     add({ lang, title: 'Middle East: countries and buyers', text: flat(L.ME_COUNTRIES) })
+    for (const c of ME_PAGES) { const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0]); add({ lang, title: `Middle East country page: ${c.n[0]}`, text: [c.nocs, c.assets, c.specs, c.vendor, c.local, c.ex, c.tips].map(T).join('\n') }) }
+    add({ lang, title: 'Middle East: how a sale moves from the NOC through the EPC to the vendor', text: SALE_PATH.map(x => `${lang === 'ar' ? x.t[1] : x.t[0]}: ${lang === 'ar' ? x.d[1] : x.d[0]}`).join('\n') })
+    add({ lang, title: 'Middle East: vendor approval and in-country value', text: [...VENDOR_APPROVAL, ...ICV_TIPS].map(x => (lang === 'ar' ? x[1] : x[0])).join('\n') })
     add({ lang, title: 'Middle East: oil production, million barrels a day', text: L.PRODUCTION.map(([c, v]) => `${c}: ${v}`).join(', ') })
     L.MINDMAP.forEach(([t, d, kids]) => add({ lang, title: `Mind map: ${t}`, text: `${d}\n${kids.map(k => `${k[0]}: ${k[1]}`).join('\n')}` }))
     add({ lang, title: 'Hazardous area zones', text: L.ZONES.map(z => `${z[0]}: ${z[1]}`).join('\n') + '\nTemperature classes (max surface °C): ' + L.TCLASS.map(t => `${t[0]} ${t[1]}`).join(', ') })

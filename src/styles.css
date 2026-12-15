@@ -754,6 +754,11 @@ td.warn{color:#c92a2a;font-weight:700}
 .tp-systabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .tp-systabs button{font-size:.82rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 .tp-systabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tp-layout{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:.82rem}
+.tp-layout button{font-size:.82rem;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card)}
+.tp-layout button.on{background:var(--accent,#c55a11);color:#fff;border-color:transparent}
+.tp-qty1{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.tp-qty1 button{font-size:.82rem;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card)}
 .tp-sysname input{min-width:260px}
 .lb.tp-sys{background:#1a202c;color:#fff;border:0;border-radius:6px;padding:4px 10px;font-weight:600;white-space:nowrap;cursor:pointer}
 .tp-systbl tr.on th,.tp-systbl tr.on td{background:rgba(255,106,19,.1)}
@@ -776,3 +781,13 @@ table.kv{width:100%;border-collapse:collapse;table-layout:fixed}table.kv td{padd
 .practice .chips{margin:8px 0}.practice .chip.on{background:var(--ink);color:var(--bg)}.pr-stats{font-size:.9rem;color:var(--mut)}.practice .q{margin-top:10px}
 .practice .q>b{display:block;margin:4px 0 8px}
 .covm td{font-size:.8rem;vertical-align:top}.covm .cv-y b{color:#1e8e4a}.covm .cv-p b{color:#d08700}.covm .cv-n b{color:#b42318}.covm th{font-size:.82rem;text-align:start}
+.og-long h3 small{font-weight:400;font-size:.8rem;opacity:.7}
+.og-toc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.og-toc button{font-size:.82rem;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);text-align:start}
+.og-toc button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.og-ch{border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:8px 0 12px;background:var(--card)}
+.og-ch p{line-height:1.7;max-width:75ch}
+.og-key{font-size:.9rem;opacity:.85}
+.me-depth{margin-top:24px}
+.me-tbl th{width:180px;vertical-align:top}
+.me-path li{margin:6px 0;line-height:1.6}

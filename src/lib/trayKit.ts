@@ -9,9 +9,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 export type V3 = [number, number, number]
 export type Tx = [string, string]
-export type Mat = 'gal' | 'pre' | 'ss' | 'hw' | 'dark' | 'rack' | 'conc' | 'cu' | 'gy' | 'equip' | 'lcs' | 'red' | 'grn' | 'chan' | 'cover'
+export type Mat = 'gal' | 'pre' | 'ss' | 'alu' | 'frp' | 'hw' | 'dark' | 'rack' | 'conc' | 'cu' | 'gy' | 'equip' | 'lcs' | 'red' | 'grn' | 'chan' | 'cover'
 export const KMATS: Record<Mat, { c: string; m: number; r: number }> = {
-  gal: { c: '#a7b0b5', m: 0.6, r: 0.5 }, pre: { c: '#ccd3d7', m: 0.7, r: 0.32 }, ss: { c: '#d5d9dc', m: 0.8, r: 0.25 }, hw: { c: '#8a9196', m: 0.8, r: 0.35 },
+  gal: { c: '#a7b0b5', m: 0.6, r: 0.5 }, pre: { c: '#ccd3d7', m: 0.7, r: 0.32 }, ss: { c: '#d5d9dc', m: 0.8, r: 0.25 }, alu: { c: '#dfe3e6', m: 0.55, r: 0.42 }, frp: { c: '#8d9399', m: 0, r: 0.7 }, hw: { c: '#8a9196', m: 0.8, r: 0.35 },
   dark: { c: '#2b3036', m: 0.1, r: 0.8 }, rack: { c: '#5d6b79', m: 0.3, r: 0.6 }, conc: { c: '#bdb7ab', m: 0, r: 0.95 }, cu: { c: '#c8763a', m: 0.85, r: 0.3 },
   gy: { c: '#4f9a3c', m: 0.1, r: 0.5 }, equip: { c: '#4c6c8c', m: 0.3, r: 0.5 }, lcs: { c: '#34373b', m: 0.1, r: 0.55 }, red: { c: '#c93c35', m: 0.1, r: 0.4 },
   grn: { c: '#2f9e4f', m: 0.1, r: 0.4 }, chan: { c: '#b9c0c4', m: 0.65, r: 0.38 }, cover: { c: '#b8c0c4', m: 0.55, r: 0.45 },
@@ -179,7 +179,32 @@ function lerpF(a: F, b: F, u: number): F {
 }
 
 /* ---------- catalog items ---------- */
-export type Spec = { series: string; fin: 'G' | 'P'; rung: number; w: number; rad: number }
+export type Spec = { series: string; fin: 'G' | 'P'; rung: number; w: number; rad: number; m?: 'al' | 'ss' | 'frp' | 'wm' }
+// Wire mesh basket along any centreline: 4.5 mm (0.177 in) wires (D-6), mesh about 50 × 100 mm, T-welded top wire.
+// Returns the longitudinal wires as `rails` and the U-shaped cross wires as `rungs`, so callers treat it like a ladder.
+const WIRE = 4.5
+const sq: [number, number][] = [[-WIRE / 2, -WIRE / 2], [WIRE / 2, -WIRE / 2], [WIRE / 2, WIRE / 2], [-WIRE / 2, WIRE / 2]]
+function basket(fs: F[], W: number, H: number) {
+  const rails: THREE.BufferGeometry[] = [], rungs: THREE.BufferGeometry[] = []
+  const nb = Math.max(2, Math.round(W / 50))
+  for (let i = 0; i <= nb; i++) rails.push(sweep(sq, off(fs, WIRE / 2, -W / 2 + (i * W) / nb), 1))
+  const ns = Math.max(1, Math.round(H / 50))
+  for (const sd of [1, -1]) for (let j = 1; j <= ns; j++) rails.push(sweep(sq, off(fs, Math.min(H, (j * H) / ns), sd * W / 2), 1))
+  let acc = 0, next = 50
+  const L = total(fs)
+  for (let i = 0; i < fs.length - 1; i++) {
+    const d = fs[i].p.distanceTo(fs[i + 1].p)
+    while (next <= acc + d && next < L - 20) {
+      const f = lerpF(fs[i], fs[i + 1], (next - acc) / d), c = f.p.clone().add(f.N.clone().multiplyScalar(WIRE / 2))
+      rungs.push(obox(c, f.T, f.N, [WIRE, WIRE, W]))
+      for (const sd of [1, -1]) rungs.push(obox(f.p.clone().add(f.B.clone().multiplyScalar(sd * W / 2)).add(f.N.clone().multiplyScalar(H / 2)), f.T, f.N, [WIRE, H, WIRE]))
+      next += 100
+    }
+    acc += d
+  }
+  return { rails, rungs }
+}
+const tray = (fs: F[], W: number, r: Rail, pitch: number, s: Spec) => (s.m === 'wm' ? basket(fs, W, r.A) : ladder(fs, W, r, pitch))
 const pad2 = (n: number) => String(n).padStart(2, '0')
 const finName = (f: string): Tx => (f === 'G' ? ['hot-dip galvanized after fabrication (HDGAF)', 'مجلفن بالغمس الساخن بعد التصنيع'] : ['pre-galvanized', 'مجلفن مسبقًا'])
 const mat = (fin: string): Mat => (fin === 'G' ? 'gal' : 'pre')
@@ -190,7 +215,7 @@ const prefix = (s: Spec) => `${Math.round(railOf(s.series).A / IN - 0.188)}${s.f
 export function straight(s: Spec, lenIn: number, cut?: number): ItemDef {
   const r = railOf(s.series), W = s.w * IN, L = (cut ?? lenIn) * IN
   const fs = walk(F0(), [{ L }])
-  const { rails, rungs } = ladder(fs, W, r, s.rung * IN)
+  const { rails, rungs } = tray(fs, W, r, s.rung * IN, s)
   const pn = `${s.series}${s.fin}${pad2(s.rung)}-${pad2(s.w)}-${lenIn}`
   return {
     key: `str|${pn}|${cut ?? ''}`, pn, kind: 'str', src: 'cat', page: `J-${r.A < 120 ? 3 : r.A < 145 ? 5 : r.A < 170 ? 7 : 9}`, len: L,
@@ -213,12 +238,20 @@ export function fitting(t: FitT, s: Spec, ang = 90, dir = 1, toW = 12): ItemDef 
     const Rc = t === 'hb' ? R + W / 2 : t === 'vo' ? R : R + r.A
     const segs: Seg[] = [{ L: TAN }, t === 'hb' ? { Y: ang * dir, R: Rc } : { P: t === 'vo' ? -ang : ang, R: Rc }, { L: TAN }]
     const fs = walk(F0(), segs)
-    const { rails, rungs } = ladder(fs, W, r, pitch)
+    const { rails, rungs } = tray(fs, W, r, pitch, s)
     gs.push(...rails); rg.push(...rungs)
     fs.forEach(f => path.push(f.p.clone()))
     ends = { end: mOf(fs[fs.length - 1]) }
     pn = `${pre}-${pad2(s.w)}-${ang}${t.toUpperCase()}${s.rad}`; len = total(fs)
     page = t === 'hb' ? (ang >= 60 ? 'L-4' : 'L-5') : ang === 90 ? 'L-12' : ang === 60 ? 'L-13' : ang === 45 ? 'L-14' : 'L-15'
+  } else if ((t === 'ht' || t === 'hx') && s.m === 'wm') {
+    const A = R + W / 2 + TAN, Lm = 2 * A
+    const main = tray(walk(F0(), [{ L: Lm }]), W, r, pitch, s); gs.push(...main.rails); rg.push(...main.rungs)
+    const sides = t === 'hx' ? [1, -1] : [1]
+    for (const sd of sides) { const b = tray(walk({ p: v(A, 0, sd * W / 2), T: v(0, 0, sd), N: v(0, 1, 0), B: v(-sd, 0, 0) }, [{ L: A - W / 2 }]), W, r, pitch, s); gs.push(...b.rails); rg.push(...b.rungs) }
+    ends = { end: new THREE.Matrix4().makeTranslation(Lm, 0, 0), branch: sides.map(sd => new THREE.Matrix4().makeBasis(v(0, 0, sd), v(0, 1, 0), v(-sd, 0, 0)).setPosition(A, 0, sd * A)) }
+    pn = `${pre}-${pad2(s.w)}-${t.toUpperCase()}${s.rad}`; len = Lm; page = 'L-6'
+    path.push(v(0, 0, 0), v(Lm, 0, 0))
   } else if (t === 'ht' || t === 'hx') {
     // main run along x, branch toward +z (and -z for a cross); B = 2(R + W/2 + 3 in), A = R + W/2 + 3 in (L-6)
     const A = R + W / 2 + TAN, Lm = 2 * A, xc = A
@@ -243,6 +276,12 @@ export function fitting(t: FitT, s: Spec, ang = 90, dir = 1, toW = 12): ItemDef 
     ends = { end: new THREE.Matrix4().makeTranslation(Lm, 0, 0), branch: sides.map(sd => new THREE.Matrix4().makeBasis(v(0, 0, sd), v(0, 1, 0), v(-sd, 0, 0)).setPosition(xc, 0, sd * A)) }
     pn = `${pre}-${pad2(s.w)}-${t.toUpperCase()}${s.rad}`; len = Lm; page = 'L-6'
     path.push(v(0, 0, 0), v(Lm, 0, 0))
+  } else if (s.m === 'wm') {
+    const Lr = (8 + 0.29167 * (s.w - toW)) * IN, b = tray(walk(F0(), [{ L: Lr }]), (W + toW * IN) / 2, r, pitch, s)
+    gs.push(...b.rails); rg.push(...b.rungs)
+    ends = { end: new THREE.Matrix4().makeTranslation(Lr, 0, 0) }
+    pn = `${pre}-${pad2(s.w)}-SR${pad2(toW)}`; len = Lr; page = 'L-7'
+    path.push(v(0, 0, 0), v(Lr, 0, 0))
   } else {
     // straight reducer: L = 8 in + 0.2917 × (W1 − W2) in (L-7 table)
     const W2 = toW * IN, Lr = (8 + 0.29167 * (s.w - toW)) * IN, d = (W - W2) / 2

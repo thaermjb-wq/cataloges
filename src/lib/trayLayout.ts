@@ -8,12 +8,31 @@ import * as THREE from 'three'
 import { quoteTray, TRAY_DEFAULT, type Quote, type TraySpec } from '../content/quoteCatalog'
 import { T32 } from '../content/trayDesign'
 import * as K from './trayKit'
+import { forMaterial, MTL_NAME, type Mtl } from './trayMaterial'
 
 export type Inst = { item: string; m: THREE.Matrix4; tag: string; run: string }
 export type Run = { id: string; n: K.Tx; pts: THREE.Vector3[] }
 export type Recon = { pn: string; n: K.Tx; quoted: number | null; built: number; unit: string; note: K.Tx }
 export type SysInfo = { n: K.Tx; spec: TraySpec; quote: Quote; ks: K.Spec; recon: Recon[]; from: number; to: number; at: THREE.Vector3; lenM: number }
-export type Project = { spec: TraySpec; quote: Quote; ks: K.Spec; items: Map<string, K.ItemDef>; insts: Inst[]; runs: Run[]; recon: Recon[]; notes: K.Tx[]; box: THREE.Box3; walk: THREE.Vector3[]; systems?: SysInfo[] }
+export type Project = { spec: TraySpec; quote: Quote; ks: K.Spec; items: Map<string, K.ItemDef>; insts: Inst[]; runs: Run[]; recon: Recon[]; notes: K.Tx[]; box: THREE.Box3; walk: THREE.Vector3[]; systems?: SysInfo[]; reach?: number; layout?: 'rack' | 'apart' }
+// Shared pipe rack: every system follows the same plan path at its own tier; supports sit on common rack frames
+export type Shared = { y: number; legs: number[]; turns: number[]; span: number; shift: number }
+type Station = { p: THREE.Vector3; T: THREE.Vector3; leg: number; corner: boolean; d: number }
+// the rack frames along the plan path (y = 0); deterministic, so every system and the rack agree
+export function stations(sh: Shared, upTo: number): Station[] {
+  const out: Station[] = []
+  let P = new THREE.Vector3(), D = new THREE.Vector3(1, 0, 0), acc = 0
+  for (let i = 0; i < sh.legs.length && acc < upTo; i++) {
+    const last = i === sh.legs.length - 1, L = last ? Math.max(sh.legs[i], upTo - acc) : sh.legs[i]
+    for (let u = i === 0 ? 600 : 1800; u < (last ? Math.min(L, upTo - acc) - 300 : L - 1800); u += sh.span) out.push({ p: P.clone().add(D.clone().multiplyScalar(u)), T: D.clone(), leg: i, corner: false, d: acc + u })
+    if (last) break
+    const V = P.clone().add(D.clone().multiplyScalar(L)), D2 = D.clone().cross(up).multiplyScalar(sh.turns[i])
+    if (acc + L < upTo) out.push({ p: V.clone(), T: D.clone().add(D2).normalize(), leg: i, corner: true, d: acc + L })
+    P = V; D = D2; acc += L
+  }
+  return out
+}
+
 // One system of a larger inquiry: its own tray size and series, its own quote
 export type TraySys = { n: K.Tx; spec: TraySpec; quote?: Quote | null }
 
@@ -21,7 +40,7 @@ export const SAMPLE: TraySpec = { ...TRAY_DEFAULT, runM: 150, levels: 2, widthIn
 
 const IN = 25.4
 const up = new THREE.Vector3(0, 1, 0)
-const Y1 = 4000, TIER = 900, GRADE_TOP = 250
+const Y1 = 4000, TIER = 900, GRADE_TOP = 250, TAN0 = 3 * 25.4, RACK_TIER = 1100
 // quantity per placed instance, as the quote counts it
 const PER: Partial<Record<K.Kind, [number, string]>> = { hd: [2, 'pc'], gd: [2, 'pc'], jmp: [2, 'pc'], spl: [1, 'pair'], exp: [1, 'pair'] }
 
@@ -33,13 +52,16 @@ export function specFrom(spec: TraySpec, q: Quote): K.Spec {
   return { series, fin: spec.finish, rung: [6, 9, 12].includes(spec.rung) ? spec.rung : 9, w, rad: [12, 24, 36, 48].includes(rad) ? rad : 24 }
 }
 
-export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
+export function buildProject(spec: TraySpec, quoteIn?: Quote | null, sh?: Shared): Project {
   const steel = spec.system === 'steel'
   const sp: TraySpec = steel ? spec : { ...spec, system: 'steel' }
   const quote = quoteIn && quoteIn.product === 'ct' ? quoteIn : quoteTray(sp)
-  const ks0 = specFrom(sp, steel ? quote : quoteTray(sp))
+  const mtl: Mtl = !steel ? 'frp' : spec.mtl ?? 'st'
+  const ks1 = specFrom(sp, steel ? quote : quoteTray(sp))
+  // wire basket: 4 in or 6 in deep, drawn on the steel rail of the same height so the hardware sits right
+  const ks0: K.Spec = mtl === 'wm' ? { ...ks1, series: +ks1.series[1] >= 6 ? '268' : '248', m: 'wm' } : ks1
   const items = new Map<string, K.ItemDef>(), insts: Inst[] = [], runs: Run[] = [], notes: K.Tx[] = []
-  if (!steel) notes.push(['Fibreglass inquiry: the layout is shown with steel shapes; the part numbers in the quote are the fibreglass ones.', 'استفسار ألياف زجاجية: المسار معروض بأشكال الحديد؛ أرقام القطع في العرض هي أرقام الألياف.'])
+  if (mtl !== 'st') notes.push([`${MTL_NAME[mtl][0]}: the route uses the steel catalog shapes${mtl === 'wm' ? ' with a wire basket' : ''}; part numbers are given only where the register has them, the rest are described in [brackets] and marked confirm. Quantities are compared with the ${steel ? 'steel reference' : 'fibreglass'} quote.`, `${MTL_NAME[mtl][1]}: المسار بأشكال كتالوج الحديد${mtl === 'wm' ? ' مع سلة سلكية' : ''}؛ أرقام القطع معطاة فقط حيث يذكرها السجل، والباقي موصوف بين [أقواس] ومعلَّم للتأكيد. الكميات مقارنة بعرض ${steel ? 'الحديد المرجعي' : 'الألياف'}.`])
   const reg = (d: K.ItemDef) => { if (!items.has(d.key)) items.set(d.key, d); return d.key }
   const put = (d: K.ItemDef, m: THREE.Matrix4, tag: string, run: string) => insts.push({ item: reg(d), m: m.clone(), tag, run })
   const lenIn = ks0.series.startsWith('2') ? 144 : 240, SEC = lenIn * IN
@@ -50,7 +72,9 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
   const expSp = T32.reduce((a, r) => (Math.abs(r[0] - dT) < Math.abs(a[0] - dT) ? r : a))[1] * 1000
   const cnt = (k: keyof TraySpec) => Math.max(0, Math.round((sp[k] as number) || 0))
   let hb90 = cnt('hb90'), hb45 = cnt('hb45'), vo90 = cnt('vo90'), vi90 = cnt('vi90'), vo45 = cnt('vo45'), vi45 = cnt('vi45')
-  const ht = cnt('ht'), hx = cnt('hx'), L = Math.max(1, Math.min(4, Math.round(sp.levels || 1)))
+  const ht = cnt('ht'), hx = cnt('hx'), L = sh ? 1 : Math.max(1, Math.min(4, Math.round(sp.levels || 1)))
+  const Yb = sh ? sh.y : Y1
+  if (sh && (sp.levels || 1) > 1) notes.push([`On the shared rack this system has one tier; the inquiry's ${sp.levels} levels are laid as one longer run.`, `على الحامل المشترك لهذا النظام طابق واحد؛ مستويات الاستفسار (${sp.levels}) معروضة كمسار واحد أطول.`])
   const redTo = [6, 9, 12, 18, 24, 30].filter(x => x < ks0.w).includes(sp.redToIn) ? sp.redToIn : [6, 9, 12, 18, 24, 30].filter(x => x < ks0.w).pop() ?? ks0.w
 
   /* ---- a run: a cursor that places straights and fittings and records what supports need ---- */
@@ -101,18 +125,18 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
 
   /* ---- allocate the inquiry's fittings to the route ---- */
   const B = ht + 2 * hx
-  const riser = vo90 > 0; if (riser) vo90--
+  const riser = vo90 > 0 && !sh; if (riser) vo90--
   const drops = Math.min(B, vo90); vo90 -= drops
   const bottoms = Math.min(drops, vi90); vi90 -= bottoms
-  const steps = Math.min(vo90, vi90); vo90 -= steps; vi90 -= steps
-  const spineHB = B ? Math.min(hb90, Math.max(Math.ceil(hb90 / 2), hb90 - B)) : hb90
+  const steps = sh ? 0 : Math.min(vo90, vi90); vo90 -= steps; vi90 -= steps
+  const spineHB = sh ? 0 : B ? Math.min(hb90, Math.max(Math.ceil(hb90 / 2), hb90 - B)) : hb90
   let branchHB = hb90 - spineHB; hb90 = spineHB
   const jogs = Math.floor(hb45 / 2); hb45 -= jogs * 2
   const ramps = Math.min(vo45, vi45); vo45 -= ramps; vi45 -= ramps
   const reducers = cnt('sr')
   // features on the main run, spread evenly
   type Feat = 'T' | 'X' | 'C' | 'J' | 'R' | 'S' | 'D'
-  const cats: Feat[][] = [Array(ht).fill('T'), Array(hx).fill('X'), Array(hb90).fill('C'), Array(jogs).fill('J'), Array(ramps).fill('R'), Array(steps).fill('S')]
+  const cats: Feat[][] = [Array(ht).fill('T'), Array(hx).fill('X'), Array(hb90).fill('C'), Array(sh ? 0 : jogs).fill('J'), Array(sh ? 0 : ramps).fill('R'), Array(steps).fill('S')]
   const feats: Feat[] = []
   const total = cats.reduce((a, c) => a + c.length, 0)
   const idx = cats.map(() => 0)
@@ -127,9 +151,11 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
   const riserH = riser ? Math.max(300, Y1 - GRADE_TOP - 76 - ks0.rad * IN - 76) : 0
   const riserN = riser ? Math.ceil(riserH / SEC) : 0
   const upperEach = L > 1 ? Math.max(2, Math.floor((N * 0.35) / (L - 1))) : 0
-  const vertPer = drops ? Math.ceil(Math.max(300, Y1 - 900 - 2 * (76 + ks0.rad * IN)) / SEC) : 0
+  const vertPer = drops ? Math.ceil(Math.max(300, Yb - 900 - 2 * (76 + ks0.rad * IN)) / SEC) : 0
   // what is left goes at the end of the main run, each with one (cut) straight after it
-  const tail: ('hb45' | 'vi45' | 'vo90' | 'vi90')[] = []
+  const tail: ('hb45' | 'vi45' | 'vo90' | 'vi90' | 'jog' | 'ramp')[] = []
+  // on a shared rack the jogs and ramps come where the run leaves the rack
+  if (sh) { for (let k = 0; k < jogs; k++) tail.push('jog'); for (let k = 0; k < ramps; k++) tail.push('ramp') }
   if (hb45 > 0) tail.push('hb45')
   if (vi45 > 0) tail.push('vi45')
   for (let a = vo90, b = vi90; a > 0 || b > 0;) { if (a > 0) { tail.push('vo90'); a-- } if (b > 0) { tail.push('vi90'); b-- } else if (a > 0) break }
@@ -137,8 +163,8 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
   const reserved = riserN + upperEach * (L - 1) + drops * vertPer + steps + bottoms + tail.length + brVo45
   const free = Math.max(0, N - reserved)
   const branchShare = B ? Math.floor(free * Math.min(0.45, 0.12 * B)) : 0
-  const perBranch = B ? Math.max(0, Math.floor(branchShare / B)) : 0
-  const spineN = free - perBranch * B
+  const perBranch = B ? Math.max(sh ? 1 : 0, Math.floor(branchShare / B)) : 0
+  const spineN = Math.max(sh ? 2 : 0, free - perBranch * B)
   const gaps = feats.length + 1
   const gapN = Array.from({ length: gaps }, (_, i) => Math.floor(spineN / gaps) + (i < spineN % gaps ? 1 : 0))
   // the upper tiers run along the first leg, so make it at least as long as they are
@@ -161,9 +187,55 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
     cur = new Cursor(start.clone().setPosition(0, Y1, 0), ks0, 'main', 0, true, 'Main run')
   }
   const legStart = cur.m.clone()
-  let turn = 1, branchNo = 0
+  let turn = 1, branchNo = 0, reach = 0
   const branchStarts: { m: THREE.Matrix4; ks: K.Spec }[] = []
-  feats.forEach((f, i) => {
+  if (sh) {
+    // follow the common plan path: corners at the shared vertices, tees spread along this system's length
+    cur = new Cursor(new THREE.Matrix4().setPosition(0, Yb, 0), ks0, 'main', 0, true, 'Main run')
+    const total0 = spineN * SEC
+    const verts: number[] = []; let acc = 0
+    sh.legs.slice(0, -1).forEach(l => { acc += l; verts.push(acc) })
+    let total = total0
+    const corners: number[] = []
+    for (const v of verts) { if (v + 1500 < total) corners.push(v); else { if (v - 1200 < total) total = Math.max(SEC, v - 1200); break } }
+    type Ev = { at: number; f: 'T' | 'X' | 'D' | 'C'; turn: number }
+    const evs: Ev[] = corners.map((v, i) => ({ at: v, f: 'C', turn: sh.turns[i] }))
+    const tf = feats.filter(f => f === 'T' || f === 'X') as ('T' | 'X')[]
+    const zone = (ks: K.Spec) => TAN0 + ks.rad * IN + ks.w * IN / 2 + 400
+    tf.forEach((f, k) => {
+      let at = 1500 + ((total - 3000) * (k + 0.5)) / tf.length + sh.shift
+      at = Math.min(Math.max(1200, at), total - 1800)
+      for (const v of corners) if (Math.abs(at - v) < zone(ks0) + 1500) at = v + zone(ks0) + 1500
+      evs.push({ at: Math.min(at, total - 1200), f, turn: 0 })
+    })
+    evs.sort((a, b) => a.at - b.at)
+    let s = 0, used = 0
+    const lay = (need: number) => {
+      if (need < 50) return
+      const n = Math.floor(need / SEC), rem = need - n * SEC
+      if (rem < 50) cur.straight(n, undefined, expAt(0))
+      else cur.straight(n + 1, rem / IN, expAt(0))
+      s += need
+    }
+    for (const e of evs) {
+      if (e.f === 'C') {
+        const d = K.fitting('hb', cur.ks, 90, e.turn)
+        const before = d.ends.end.elements[12], after = Math.abs(d.ends.end.elements[14])
+        lay(e.at - before - s); cur.fit(d); s = e.at + after; used++
+      } else if (e.f === 'D') {
+        lay(e.at - s); const d = K.fitting('sr', cur.ks, 0, 1, redTo); cur.fit(d); cur.ks = { ...cur.ks, w: redTo }; s += d.len
+      } else {
+        lay(e.at - s); const d = K.fitting(e.f === 'T' ? 'ht' : 'hx', cur.ks)
+        const br = cur.fit(d); br.forEach(m => branchStarts.push({ m, ks: { ...cur.ks } })); s += d.len
+      }
+    }
+    lay(total - s); reach = Math.max(s, total)
+    const hbAll = branchHB
+    branchHB = Math.max(0, hbAll - used)
+    if (used > hbAll) notes.push([`The shared rack path has ${used} corners: this system needs ${used - hbAll} more 90° horizontal bends than its inquiry lists.`, `مسار الحامل المشترك فيه ${used} زوايا: هذا النظام يحتاج ${used - hbAll} كوع أفقي 90° أكثر مما في الاستفسار.`])
+    if (total < total0 - 100) notes.push([`The run stops ${((total0 - total) / 1000).toFixed(1)} m short of its share so it does not end inside a rack corner.`, `ينتهي المسار قبل حصته بـ ${((total0 - total) / 1000).toFixed(1)} م حتى لا ينتهي داخل زاوية الحامل.`])
+  }
+  if (!sh) feats.forEach((f, i) => {
     cur.straight(gapN[i], undefined, expAt(0))
     if (f === 'T' || f === 'X') {
       const br = cur.fit(K.fitting(f === 'T' ? 'ht' : 'hx', cur.ks))
@@ -174,14 +246,18 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
     else if (f === 'S') { cur.fit(K.fitting('vo', cur.ks, 90)); cur.straight(1, Math.max(300, TIER * 1.4 - 2 * (76 + cur.ks.rad * IN)) / IN); cur.fit(K.fitting('vi', cur.ks, 90)) }
     else if (f === 'D') { const to = redTo; const d = K.fitting('sr', cur.ks, 0, 1, to); cur.fit(d); cur.ks = { ...cur.ks, w: to } }
   })
-  cur.straight(gapN[gaps - 1], undefined, expAt(0))
+  if (!sh) cur.straight(gapN[gaps - 1], undefined, expAt(0))
   // leftovers at the end of the main run
   for (const t of tail) {
-    if (t === 'hb45') { cur.fit(K.fitting('hb', cur.ks, 45, turn)); cur.straight(1) }
+    if (t === 'jog') { cur.fit(K.fitting('hb', cur.ks, 45, turn)); cur.straight(1, 1200 / IN); cur.fit(K.fitting('hb', cur.ks, 45, -turn)); cur.straight(1, 1500 / IN) }
+    else if (t === 'ramp') { cur.fit(K.fitting('vi', cur.ks, 45)); cur.straight(1, 900 / IN); cur.fit(K.fitting('vo', cur.ks, 45)); cur.straight(1, 1500 / IN) }
+    else if (t === 'hb45') { cur.fit(K.fitting('hb', cur.ks, 45, turn)); cur.straight(1) }
     else if (t === 'vi45') { cur.fit(K.fitting('vi', cur.ks, 45)); cur.straight(1, 600 / IN) }
     else if (t === 'vo90') { cur.fit(K.fitting('vo', cur.ks, 90)); cur.straight(1, Math.max(300, Math.min(cur.p.y - 600, 1500)) / IN) }
     else { cur.fit(K.fitting('vi', cur.ks, 90)); cur.straight(1, 900 / IN) }
   }
+  // on the shared rack the run narrows only after it has left the rack
+  if (sh) for (let k = 0; k < reducers; k++) { const d = K.fitting('sr', cur.ks, 0, 1, redTo); cur.fit(d); cur.ks = { ...cur.ks, w: redTo }; cur.straight(1, 1200 / IN) }
   runs.push({ id: 'main', n: ['Main run on the pipe rack', 'المسار الرئيسي على حامل الأنابيب'], pts: condPts.map(p => p.clone()) })
 
   /* ---- upper tiers along the first leg ---- */
@@ -226,6 +302,7 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
   /* ---- supports ---- */
   const rackAt: { p: THREE.Vector3; T: THREE.Vector3; ks: K.Spec; levels: number }[] = []
   const holdAt: { m: THREE.Matrix4; ks: K.Spec; run: string; anchor: boolean; guide: boolean }[] = []
+  const shStations = sh ? stations(sh, reach + 2000) : []
   for (const s of segs) {
     if (s.vert) {
       for (let x = 600; x < s.len - 200; x += 1500) {
@@ -237,6 +314,25 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
       continue
     }
     if (s.level > 0) continue // upper tiers sit on the same rack frames (below)
+    if (sh && s.run === 'main') {
+      // the shared rack frames: a hold-down where this stretch crosses a frame
+      const P: number[] = []
+      for (const st of shStations) {
+        if (st.corner) continue
+        const q = new THREE.Vector3(st.p.x, s.a.y, st.p.z).sub(s.a), along = q.dot(s.T)
+        if (along > 150 && along < s.len - 150 && q.sub(s.T.clone().multiplyScalar(along)).length() < 60) P.push(along)
+      }
+      const exps = s.joints.filter(j => j > 0), bounds = [0, ...exps, s.len], anchors = new Set<number>()
+      for (let i = 0; i < bounds.length - 1; i++) {
+        const mid = (bounds[i] + bounds[i + 1]) / 2
+        let bi = -1, bd = Infinity
+        P.forEach((x, j) => { const d = Math.abs(x - mid); if (x > bounds[i] && x < bounds[i + 1] && d < bd) { bd = d; bi = j } })
+        if (bi >= 0) anchors.add(bi)
+      }
+      const Th = s.T.clone().setY(0).normalize(), b = Th.clone().cross(up)
+      P.forEach((x, j) => holdAt.push({ m: new THREE.Matrix4().makeBasis(Th, up, b).setPosition(s.a.clone().add(s.T.clone().multiplyScalar(x))), ks: s.ks, run: s.run, anchor: anchors.has(j), guide: !anchors.has(j) && j % 2 === 1 }))
+      continue
+    }
     const pos: number[] = []
     if (s.afterFit) pos.push(Math.min(450, s.len / 2))
     for (let x = s.afterFit ? 450 + span : span / 2; x < s.len - 300; x += span) pos.push(x)
@@ -265,7 +361,8 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
   }
   for (const f of fitMids) {
     const Th = f.T.clone().setY(0).normalize(), b = Th.clone().cross(up), m = new THREE.Matrix4().makeBasis(Th, up, b).setPosition(f.p)
-    if (f.spine && f.level === 0) { rackAt.push({ p: f.p, T: Th, ks: f.ks, levels: L }); holdAt.push({ m, ks: f.ks, run: f.run, anchor: false, guide: true }) } else trapeze(m, f.ks, f.run)
+    if (f.spine && f.level === 0 && sh) holdAt.push({ m, ks: f.ks, run: f.run, anchor: false, guide: true })
+    else if (f.spine && f.level === 0) { rackAt.push({ p: f.p, T: Th, ks: f.ks, levels: L }); holdAt.push({ m, ks: f.ks, run: f.run, anchor: false, guide: true }) } else trapeze(m, f.ks, f.run)
   }
   function trapeze(m: THREE.Matrix4, ks: K.Spec, run: string) {
     const kit = K.trapezeKit(ks)
@@ -315,7 +412,8 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
   }
 
   /* ---- covers, clamps, earthing ---- */
-  if (sp.cover !== 'none') {
+  if (sp.cover !== 'none' && mtl === 'wm') notes.push(['Wire basket: covers are not drawn; Flextray covers are a separate item to confirm.', 'السلة السلكية: الأغطية غير مرسومة؛ أغطية Flextray بند منفصل للتأكيد.'])
+  if (sp.cover !== 'none' && mtl !== 'wm') {
     const clenIn = sp.finish === 'G' ? 72 : 144, CL = clenIn * IN
     for (const s of segs.filter(x => !x.vert)) {
       const b = s.T.clone().cross(s.T.y > 0.5 ? new THREE.Vector3(1, 0, 0) : up).normalize()
@@ -352,9 +450,25 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null): Project {
   /* ---- bounds, walk path, reconciliation with the quote ---- */
   const box = new THREE.Box3()
   for (const i of insts) box.expandByPoint(new THREE.Vector3().setFromMatrixPosition(i.m))
-  const walk = condPts.length ? condPts.map(p => p.clone().add(new THREE.Vector3(0, 1700, 0))) : [new THREE.Vector3(0, Y1 + 1700, 0)]
-  const recon = reconcile(quote, items, insts)
-  return { spec: sp, quote, ks: ks0, items, insts, runs, recon, notes, box, walk }
+  const walk = condPts.length ? condPts.map(p => p.clone().add(new THREE.Vector3(0, 1700, 0))) : [new THREE.Vector3(0, Yb + 1700, 0)]
+  let recon = reconcile(quote, items, insts)
+  if (mtl !== 'st') {
+    // rename every catalog item for the material; the reconciliation keeps its quantities under the new codes
+    const map = new Map<string, string>()
+    for (const [k, d] of items) {
+      const kw = d.kind === 'trap' ? +(/55(\d{2})/.exec(d.pn)?.[1] ?? ks0.w) : d.kind === 'str' ? ksOfStr(d, ks0).w : d.kind === 'fit' ? ksOfFit(d, ks0).w : ks0.w
+      const nd = forMaterial(d, mtl, { ...ks0, w: kw })
+      map.set(d.pn, nd.pn); items.set(k, nd)
+    }
+    const rm = new Map<string, Recon>()
+    for (const r of recon) {
+      const pn = map.get(r.pn) ?? r.pn, e = rm.get(pn)
+      if (!e) rm.set(pn, { ...r, pn })
+      else { e.built += r.built; e.quoted = e.quoted == null && r.quoted == null ? null : (e.quoted ?? 0) + (r.quoted ?? 0) }
+    }
+    recon = [...rm.values()]
+  }
+  return { spec: sp, quote, ks: ks0, items, insts, runs, recon, notes, box, walk, reach }
 }
 
 function ksOfStr(d: K.ItemDef, ks: K.Spec): K.Spec { const m = /^(\d{3})([PG])(\d{2})-(\d{2})-/.exec(d.pn); return m ? { ...ks, w: +m[4] } : ks }
@@ -434,11 +548,12 @@ function reconcile(q: Quote, items: Map<string, K.ItemDef>, insts: Inst[]): Reco
 /* ---- a whole inquiry with several tray systems (power, control, instrument, lighting …) ---- */
 // Each system is laid out as its own route by buildProject, then placed beside the previous one on the plot, with a
 // clear corridor between them; parts that are the same catalog item share one model, so a big inquiry stays fast.
-export function buildSite(list: TraySys[]): Project {
+export function buildSite(list: TraySys[], layout: 'rack' | 'apart' = 'rack'): Project {
   if (list.length === 1) {
     const p = buildProject(list[0].spec, list[0].quote)
     return { ...p, systems: [sysInfo(list[0], p, 0, p.insts.length, new THREE.Vector3())] }
   }
+  if (layout === 'rack') return buildRack(list)
   const parts = list.map(s => buildProject(s.spec, s.quote))
   const items = new Map<string, K.ItemDef>(), insts: Inst[] = [], runs: Run[] = [], notes: K.Tx[] = [], systems: SysInfo[] = []
   const box = new THREE.Box3(), walk: THREE.Vector3[] = []
@@ -470,7 +585,57 @@ export function buildSite(list: TraySys[]): Project {
   }
   const title = `${list.length} tray systems: ${list.map(s => s.n[0]).join(', ')}`
   const quote: Quote = { ...parts[0].quote, title, lines: parts.flatMap(p => p.quote.lines) }
-  return { spec: parts[0].spec, quote, ks: parts[0].ks, items, insts, runs, recon: [...rm.values()], notes, box, walk, systems }
+  return { spec: parts[0].spec, quote, ks: parts[0].ks, items, insts, runs, recon: [...rm.values()], notes, box, walk, systems, layout: 'apart' }
+}
+// Every system on one multi-tier pipe rack: the first system on the top tier, the plan path shared, one set of frames
+function buildRack(list: TraySys[]): Project {
+  const secOf = (t: TraySpec) => (specFrom(t, quoteTray(t)).series.startsWith('2') ? 144 : 240) * IN
+  const est = Math.max(...list.map(t => t.spec.runM * 1000 * 0.6), 30000)
+  const legs = [0.42, 0.33, 0.25].map(f => Math.round((est * f) / 100) * 100)
+  const span = Math.max(1500, Math.min(...list.map(t => t.spec.spanM * 1000)))
+  const n = list.length
+  const parts = list.map((t, i) => buildProject(t.spec, t.quote, { y: Y1 + (n - 1 - i) * RACK_TIER, legs, turns: [1, -1], span, shift: (i % 4) * 0.37 * secOf(t.spec) }))
+  const items = new Map<string, K.ItemDef>(), insts: Inst[] = [], runs: Run[] = [], notes: K.Tx[] = [], systems: SysInfo[] = []
+  const box = new THREE.Box3()
+  parts.forEach((p, i) => {
+    const s = list[i]
+    for (const [k, d] of p.items) { if (!items.has(k)) items.set(k, d); else if (items.get(k) !== d) d.pieces.forEach(pc => pc.geo.dispose()) }
+    const from = insts.length
+    for (const it of p.insts) insts.push({ item: it.item, m: it.m.clone(), tag: `${s.n[0]} · ${it.tag}`, run: `s${i + 1}:${it.run}` })
+    for (const r of p.runs) runs.push({ id: `s${i + 1}:${r.id}`, n: [`${s.n[0]}: ${r.n[0]}`, `${s.n[1]}: ${r.n[1]}`], pts: r.pts.map(q => q.clone()) })
+    p.notes.forEach(x => notes.push([`${s.n[0]}: ${x[0]}`, `${s.n[1]}: ${x[1]}`]))
+    box.union(p.box)
+    systems.push(sysInfo(s, p, from, insts.length, new THREE.Vector3(legs[0] * (0.4 + (0.55 * i) / Math.max(1, n - 1)), Y1 + (n - 1 - i) * RACK_TIER + 250, 0)))
+  })
+  // the rack: two columns and one beam per tier at every frame, as far as the longest run reaches
+  const reg = (d: K.ItemDef) => { if (!items.has(d.key)) items.set(d.key, d); return d.key }
+  const put = (d: K.ItemDef, m: THREE.Matrix4, tag: string) => insts.push({ item: reg(d), m, tag, run: 'rack' })
+  const maxW = Math.max(...parts.map(p => p.ks.w * IN)), half = maxW / 2 + 550
+  const topY = Y1 + (n - 1) * RACK_TIER + 300
+  const reach = Math.max(...parts.map(p => p.reach ?? 0))
+  const sh: Shared = { y: 0, legs, turns: [1, -1], span, shift: 0 }
+  const rf = insts.length
+  for (const st of stations(sh, reach + 600)) {
+    const b = st.T.clone().cross(up), hw = st.corner ? half * 1.25 : half
+    const c0 = st.corner ? st.p.clone().add(b.clone().multiplyScalar(0)) : st.p
+    for (const sd of [1, -1]) put(K.rackSteel('col'), new THREE.Matrix4().makeBasis(st.T, up, b).setPosition(c0.clone().add(b.clone().multiplyScalar(sd * hw)).setY(0)).multiply(new THREE.Matrix4().makeScale(1, topY, 1)), st.corner ? 'Pipe rack corner column' : 'Pipe rack column')
+    for (let k = 0; k < n; k++) put(K.rackSteel('beam'), new THREE.Matrix4().makeBasis(st.T, up, b).setPosition(c0.clone().add(b.clone().multiplyScalar(-hw - 100)).setY(Y1 + k * RACK_TIER)).multiply(new THREE.Matrix4().makeScale(1, 1, 2 * hw + 200)), `Pipe rack beam, tier ${n - k}`)
+  }
+  for (let i = rf; i < insts.length; i++) box.expandByPoint(new THREE.Vector3().setFromMatrixPosition(insts[i].m))
+  runs.push({ id: 'rack', n: ['Shared pipe rack (by others)', 'حامل الأنابيب المشترك (من الغير)'], pts: [] })
+  notes.unshift([`All ${n} systems on one pipe rack: ${list.map((s, i) => `tier ${n - i} ${s.n[0]}`).join(', ')}. Frames every ${(span / 1000).toFixed(1)} m (the shortest span asked).`, `كل الأنظمة (${n}) على حامل واحد: ${list.map((s, i) => `الطابق ${n - i} ${s.n[1]}`).join('، ')}. إطار كل ${(span / 1000).toFixed(1)} م (أقصر بحر مطلوب).`])
+  const rm = new Map<string, Recon>()
+  for (const p of parts) for (const r of p.recon) {
+    const e = rm.get(r.pn)
+    if (!e) { rm.set(r.pn, { ...r }); continue }
+    e.built += r.built
+    e.quoted = e.quoted == null && r.quoted == null ? null : (e.quoted ?? 0) + (r.quoted ?? 0)
+    const qd = e.quoted
+    e.note = qd == null ? r.note : e.built === qd ? ['Matches the quote (all systems).', 'مطابق للعرض (كل الأنظمة).'] : e.built > qd ? [`The routes need ${e.built - qd} more than quoted.`, `المسارات تحتاج ${e.built - qd} أكثر من العرض.`] : [`The quote has ${qd - e.built} more than the routes use.`, `العرض فيه ${qd - e.built} أكثر مما تستخدمه المسارات.`]
+  }
+  const title = `${n} tray systems on one rack: ${list.map(s => s.n[0]).join(', ')}`
+  const quote: Quote = { ...parts[0].quote, title, lines: parts.flatMap(p => p.quote.lines) }
+  return { spec: parts[0].spec, quote, ks: parts[0].ks, items, insts, runs, recon: [...rm.values()], notes, box, walk: parts[0].walk, systems, layout: 'rack' }
 }
 function sysInfo(s: TraySys, p: Project, from: number, to: number, at: THREE.Vector3): SysInfo {
   let len = 0

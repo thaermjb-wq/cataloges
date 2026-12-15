@@ -5,6 +5,7 @@ import { Html, OrbitControls } from '@react-three/drei'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { OrbitControls as OrbitImpl } from 'three-stdlib'
 import { quoteTray, type TraySpec } from '../content/quoteCatalog'
+import { MTL_NAME, type Mtl } from '../lib/trayMaterial'
 import { buildSite, LARGE_SAMPLE, SAMPLE, type Project, type TraySys } from '../lib/trayLayout'
 import TrayPartDrawing from './TrayPartDrawing'
 import { IDENTS, KMATS, type Ident, type ItemDef, type Kind, type Mat, type Piece, type Tx } from '../lib/trayKit'
@@ -244,7 +245,7 @@ const TT = {
     src: { cat: 'Dimensions from the catalog', approx: 'Shape from the catalog drawing, some sizes approximate', confirm: 'Code to confirm with Eaton' },
     pieces: 'Its pieces: tap one to see every one of them in the project', search: 'Find a part number, our number or name…', noHit: 'Not on this project', notes: 'Notes', tour: 'Walk me through the project', ph: 'Ask about this project: the teacher explains on the model…',
     more: 'more', fewer: 'fewer', regName: 'Catalog name', thisOne: 'This one',
-    systems: 'Tray systems in this inquiry', addSys: '+ Add a system', delSys: 'Remove this system', big: 'Large inquiry sample (4 systems)', sysName: 'System name', drawing: 'Drawing of this part', dlSvg: 'Download drawing (SVG)', large: 'Open large', small: 'Close', len: 'route', editQty: 'Change the quantity: the 3D route rebuilds', newSys: 'New system', ofSys: 'System',
+    systems: 'Tray systems in this inquiry', addSys: '+ Add a system', delSys: 'Remove this system', big: 'Large inquiry sample (4 systems)', sysName: 'System name', drawing: 'Drawing of this part', dlSvg: 'Download drawing (SVG)', large: 'Open large', small: 'Close', len: 'route', editQty: 'Change the quantity: the 3D route rebuilds', newSys: 'New system', ofSys: 'System', layout: 'Layout', mtl: 'Material', onRack: 'All on one pipe rack', apart: 'Side by side', rm1: 'Remove one from the route', add1: 'Add one to the route', qtyNow: 'in this system',
   },
   ar: {
     inquiry: 'الاستفسار', sample: 'مشروع نموذجي', fromQuote: 'من عرض السعر', rebuild: 'ابنه', run: 'طول المسار المستقيم (م)', levels: 'الطوابق', width: 'العرض', rung: 'الدرجات', finish: 'التشطيب', span: 'بحر الدعامات (م)', cover: 'الغطاء', radius: 'نصف قطر القطع', load: 'حمل الكابلات (كغ/م)', tmax: 'أقصى حرارة للمعدن (°م)',
@@ -257,7 +258,7 @@ const TT = {
     src: { cat: 'الأبعاد من الكتالوج', approx: 'الشكل من رسم الكتالوج وبعض المقاسات تقريبية', confirm: 'رمز يجب تأكيده مع Eaton' },
     pieces: 'أجزاؤه: انقر أحدها لترى كل مثيلاته في المشروع', search: 'ابحث برقم القطعة أو رقمنا أو الاسم…', noHit: 'غير موجود في هذا المشروع', notes: 'ملاحظات', tour: 'اشرح لي المشروع', ph: 'اسأل عن هذا المشروع: يشرح المعلم على النموذج…',
     more: 'أكثر', fewer: 'أقل', regName: 'الاسم في الكتالوج', thisOne: 'هذه القطعة',
-    systems: 'أنظمة الحوامل في هذا الاستفسار', addSys: '+ أضف نظامًا', delSys: 'احذف هذا النظام', big: 'استفسار كبير نموذجي (4 أنظمة)', sysName: 'اسم النظام', drawing: 'مخطط هذه القطعة', dlSvg: 'نزّل المخطط (SVG)', large: 'كبّر', small: 'أغلق', len: 'مسار', editQty: 'غيّر الكمية: يعاد بناء المسار ثلاثي الأبعاد', newSys: 'نظام جديد', ofSys: 'النظام',
+    systems: 'أنظمة الحوامل في هذا الاستفسار', addSys: '+ أضف نظامًا', delSys: 'احذف هذا النظام', big: 'استفسار كبير نموذجي (4 أنظمة)', sysName: 'اسم النظام', drawing: 'مخطط هذه القطعة', dlSvg: 'نزّل المخطط (SVG)', large: 'كبّر', small: 'أغلق', len: 'مسار', editQty: 'غيّر الكمية: يعاد بناء المسار ثلاثي الأبعاد', newSys: 'نظام جديد', ofSys: 'النظام', layout: 'التوزيع', mtl: 'المادة', onRack: 'الكل على حامل أنابيب واحد', apart: 'جنبًا إلى جنب', rm1: 'احذف واحدة من المسار', add1: 'أضف واحدة إلى المسار', qtyNow: 'في هذا النظام',
   },
 }
 const FITS = ['hb90', 'hb45', 'vo90', 'vi90', 'vo45', 'vi45', 'ht', 'hx', 'sr'] as const
@@ -273,7 +274,8 @@ export default function TrayProject() {
   const spec = sys[ed].spec, quote = sys[ed].quote ?? null
   const [draft, setDraft] = useState<TraySpec>(SAMPLE)
   useEffect(() => { setDraft(sys[Math.min(edit, sys.length - 1)].spec) }, [edit, sys])
-  const proj = useMemo(() => buildSite(sys), [sys])
+  const [layout, setLayout] = useState<'rack' | 'apart'>('rack')
+  const proj = useMemo(() => buildSite(sys, layout), [sys, layout])
   const sysOf = useCallback((ix: number) => Math.max(0, proj.systems?.findIndex(s => ix >= s.from && ix < s.to) ?? 0), [proj])
   const [sysFocus, setSysFocus] = useState<number | null>(null)
   const drawRef = useRef<SVGSVGElement | null>(null)
@@ -460,10 +462,12 @@ export default function TrayProject() {
             <button onClick={() => { setSys(LARGE_SAMPLE); setEdit(0) }}>{t.big}</button>
             {sys.length > 1 && <button className="ghost" onClick={() => { setSys(ss => ss.filter((_, i) => i !== ed)); setEdit(0) }}>{t.delSys}</button>}
           </div>
+          {sys.length > 1 && <div className="tp-layout" role="radiogroup" aria-label={t.layout}><span>{t.layout}:</span>{(['rack', 'apart'] as const).map(k => <button key={k} role="radio" aria-checked={layout === k} className={layout === k ? 'on' : ''} onClick={() => setLayout(k)}>{k === 'rack' ? t.onRack : t.apart}</button>)}</div>}
           {sys.length > 1 && <label className="pb-sel tp-sysname"><span>{t.sysName}</span><input value={L(sys[ed].n)} onChange={e => { const v = e.target.value; setSys(ss => ss.map((x, i) => (i === ed ? { ...x, n: lang === 'ar' ? [x.n[0], v] : [v, x.n[1]] } : x))) }} /></label>}
           <div className="tx-sels">
             {num('runM', t.run, 6, 3000, 6)}{num('levels', t.levels, 1, 4)}
             <label className="pb-sel"><span>{t.width}</span><select value={draft.widthIn} onChange={e => setD('widthIn', +e.target.value)}>{[6, 9, 12, 18, 24, 30, 36].map(w => <option key={w} value={w}>{w} in</option>)}</select></label>
+            <label className="pb-sel"><span>{t.mtl}</span><select value={draft.system === 'frp' ? 'frp' : draft.mtl ?? 'st'} onChange={e => { const v = e.target.value; setDraft(d => ({ ...d, system: v === 'frp' ? 'frp' : 'steel', mtl: v === 'al' || v === 'ss' || v === 'wm' ? v : undefined })) }}>{(['st', 'al', 'ss', 'frp', 'wm'] as Mtl[]).map(m => <option key={m} value={m}>{L(MTL_NAME[m])}</option>)}</select></label>
             <label className="pb-sel"><span>{t.finish}</span><select value={draft.finish} onChange={e => setD('finish', e.target.value as 'G' | 'P')}><option value="G">{t.hdg}</option><option value="P">{t.pre}</option></select></label>
             <label className="pb-sel"><span>{t.cover}</span><select value={draft.cover} onChange={e => setD('cover', e.target.value as TraySpec['cover'])}><option value="ventilated">{t.vent}</option><option value="solid">{t.solid}</option><option value="none">{t.none}</option></select></label>
             <label className="pb-sel"><span>{t.radius}</span><select value={draft.radiusIn} onChange={e => setD('radiusIn', +e.target.value)}>{[12, 24, 36, 48].map(r => <option key={r} value={r}>{r} in</option>)}</select></label>
@@ -523,7 +527,7 @@ export default function TrayProject() {
             </div>
             {(proj.systems?.length ?? 0) > 1 && <><h4>{t.systems}</h4><table className="facts tp-systbl"><tbody>{proj.systems!.map((s, i) => <tr key={i} className={sysFocus === i ? 'on' : ''}>
               <th><button className="linkish" onClick={() => { setEdit(i); setSysFocus(i); setVs(v => ({ ...v, sel: NONE, drill: null, cur: null })) }}>{i + 1}. {L(s.n)}</button></th>
-              <td>{s.ks.w} in · {s.ks.series} · {s.lenM} m {t.len}</td></tr>)}</tbody></table></>}
+              <td>{s.ks.w} in · {s.spec.system === 'frp' || s.spec.mtl ? L(MTL_NAME[s.spec.system === 'frp' ? 'frp' : s.spec.mtl!]) : s.ks.series} · {s.lenM} m {t.len}</td></tr>)}</tbody></table></>}
             {proj.notes.map((n, i) => <p key={i} className="note">{L(n)}</p>)}
             <h4>{t.recon}</h4>
             <table className="facts tp-recon"><thead><tr><th>{t.cat}</th><th>{t.quoted}</th><th>{t.built}</th></tr></thead><tbody>
@@ -544,6 +548,7 @@ export default function TrayProject() {
               {info.hit && <tr><th>{t.regName}</th><td>{info.hit.fam.n}</td></tr>}
               {info.page && <tr><th>{t.page}</th><td>{info.page}</td></tr>}
             </tbody></table>}
+            {info.def && canEdit(info.def.pn, info.def.kind) && <div className="tp-qty1"><button onClick={() => bomEdit(info.def!.pn, info.def!.kind, -1)}>− {t.rm1}</button><button onClick={() => bomEdit(info.def!.pn, info.def!.kind, 1)}>+ {t.add1}</button></div>}
             {drawPieces && info.pn && <details className={'tp-draw' + (bigDraw ? ' big' : '')} open><summary>{t.drawing}</summary>
               <TrayPartDrawing ref={drawRef} pieces={drawPieces.pcs} note={drawPieces.note} name={info.n} pn={info.pn} ours={info.hit?.ours} page={info.page} src={info.src} lang={lang} />
               <div className="row"><button className="ghost" onClick={() => setBigDraw(b => !b)}>{bigDraw ? '✕ ' + t.small : '⤢ ' + t.large}</button><button className="ghost" onClick={dlDrawing}>{t.dlSvg}</button></div></details>}

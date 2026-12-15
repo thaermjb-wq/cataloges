@@ -211,3 +211,14 @@ Not started in this round, and still blocked or waiting on approval:
 - daily agent task (needs approval to create the schedule);
 - Middle East depth;
 - long-form Oil and gas 101.
+
+## Round 2 of fixes (2026-12-16)
+
+| Area | Done |
+|---|---|
+| Cable tray | All systems on one shared multi-tier pipe rack (side-by-side still available); remove/add a part from the 3D panel; aluminium, stainless 316, fibreglass and wire mesh (Flextray) materials, register part numbers only, others marked confirm |
+| O&G facilities | 20-point analysis for each whole facility (12), saved to My Maps, in the teacher's knowledge |
+| O&G 101 | Full reading lecture, 10 chapters, EN + AR (about 2,800 words EN) |
+| Middle East | Seven country pages, NOC → EPC → vendor sale path, vendor approval, in-country value |
+
+Still open: mobile pass on every page; product catalogues (IEC and NEC) to be supplied in this session for images and part-number logic.
