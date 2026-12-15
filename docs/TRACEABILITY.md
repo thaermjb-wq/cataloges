@@ -47,3 +47,5 @@ See the AI Intelligence Centre → Gap register (computed live).
 - 2026-12-15 — Agents are listed with their real status; none are described as autonomous until scheduled execution exists.
 - 2026-12 — Manufacturer catalog photos stay out of the published app until rights are confirmed.
 - 2026-12-15 — The three-day update covers every section and the mind maps; it ends in a pull request that a person approves before publishing.
+- 2026-12-15 — Realism comes from detailed procedural equipment at typical proportions, not invented manufacturer dimensions; product sizes stay marked "estimated" until a catalog or CAD gives them.
+- 2026-12-15 — Manufacturer CAD (STEP) is converted locally and kept in `public/models/cad/`, ignored by git, so it never reaches the public repository; see docs/CAD_IMPORT.md.

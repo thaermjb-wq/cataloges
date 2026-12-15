@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "export:glb": "node --experimental-strip-types scripts/export-glb.ts"
+    "step:glb": "node scripts/step-to-glb.mjs",
+    "export:glb": "esbuild scripts/export-glb.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/export-glb.mjs --log-level=warning && node node_modules/.cache/export-glb.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.117.3",
@@ -30,6 +31,7 @@
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-refresh": "^0.4.16",
     "globals": "^15.13.0",
+    "occt-import-js": "^0.0.23",
     "typescript": "~5.6.2",
     "typescript-eslint": "^8.18.1",
     "vite": "^6.0.3"

@@ -1,7 +1,7 @@
 // Exports a product's parts to a GLB with one named node per part.
 // This stands in for the CAD pipeline: a real CAD export must keep the same node names.
 // Writes <out> and <out>.json (base64-wrapped copy).
-// Usage: node --experimental-strip-types scripts/export-glb.ts exd public/models/exd-station.glb
+// Usage: npm run export:glb -- exd public/models/exd-station.glb
 import * as THREE from 'three'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import { writeFileSync } from 'node:fs'

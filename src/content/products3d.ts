@@ -7,10 +7,11 @@
 import { CT_VARIANTS, buildCT } from './cableSystems'
 
 export type V3 = [number, number, number]
-export type Mat = { c: string; m?: number; r?: number; op?: number }
+// tx: surface finish ('cast' | 'grp' | 'brushed') or engraved text ('txt:START'), drawn as a texture in the browser
+export type Mat = { c: string; m?: number; r?: number; op?: number; tx?: string }
 export type Prim =
   | { t: 'box'; s: V3; p: V3; mat: Mat; rz?: number; ry?: number }
-  | { t: 'cyl'; r: number; h: number; r2?: number; ax: 'x' | 'y' | 'z'; p: V3; mat: Mat }
+  | { t: 'cyl'; r: number; h: number; r2?: number; ax: 'x' | 'y' | 'z'; p: V3; mat: Mat; seg?: number }
   | { t: 'sph'; r: number; p: V3; mat: Mat }
 export type Part = {
   node: string // stable id; also the GLB node name
@@ -47,14 +48,24 @@ const frame = (w: number, h: number, t: number, dep: number, m: Mat, z = 0): Pri
   box(w, t, dep, m, 0, h / 2 - t / 2, z), box(w, t, dep, m, 0, -h / 2 + t / 2, z), box(t, h, dep, m, -w / 2 + t / 2, 0, z), box(t, h, dep, m, w / 2 - t / 2, 0, z)]
 const shift = (ps: Prim[], dx: number): Prim[] => ps.map(p => ({ ...p, p: [p.p[0] + dx, p.p[1], p.p[2]] as V3 }))
 
-const ENC = (m: Material): Mat => (m === 'ss' ? { c: '#c3c9ce', m: 0.75, r: 0.32 } : { c: '#3b4046', r: 0.7 })
+const ENC = (m: Material): Mat => (m === 'ss' ? { c: '#c3c9ce', m: 0.75, r: 0.3, tx: 'brushed' } : { c: '#3b4046', r: 0.62, tx: 'grp' })
+const NICKEL: Mat = { c: '#c4c8cb', m: 0.85, r: 0.28 }
+// a cable gland as it looks: hex entry nut, body, hex compression nut and a domed cap seal (vertical, entering from below)
+const gland = (x: number, y: number, z: number, s = 1, mat: Mat = BRASS): Prim[] => [
+  cyl(0.27 * s, 0.1 * s, mat, x, y - 0.05 * s, z, 'y'), { t: 'cyl', r: 0.3 * s, h: 0.14 * s, ax: 'y', p: [x, y - 0.17 * s, z], mat, seg: 6 },
+  cyl(0.22 * s, 0.18 * s, mat, x, y - 0.33 * s, z, 'y'), { t: 'cyl', r: 0.26 * s, h: 0.14 * s, ax: 'y', p: [x, y - 0.49 * s, z], mat, seg: 6 },
+  cyl(0.14 * s, 0.14 * s, { c: '#202326', r: 0.8 }, x, y - 0.62 * s, z, 'y', 0.2 * s)]
+// hex-head bolt seen from the front (axis z)
+const hexBolt = (x: number, y: number, z: number, r = 0.1, mat: Mat = { c: '#b9bec2', m: 0.9, r: 0.25 }): Prim[] => [{ t: 'cyl', r, h: r * 1.2, ax: 'z', p: [x, y, z], mat, seg: 6 }, cyl(r * 1.25, r * 0.25, mat, x, y, z - r * 0.65)]
+const plate = (text: string, w: number, h: number, x: number, y: number, z: number, c = '#e6e9ec'): Prim => ({ t: 'box', s: [w, h, 0.025], p: [x, y, z], mat: { c, m: 0.4, r: 0.4, tx: 'txt:' + text } })
+const LEG: Record<Op, string> = { start: 'START', stop: 'STOP', estop: 'EMERGENCY STOP', amm: 'MOTOR CURRENT', lampG: 'RUNNING', lampR: 'TRIPPED', lamp: 'POWER ON', hoa: 'HAND  OFF  AUTO', lr: 'LOCAL  REMOTE', key: 'LOCK-OFF' }
 const COPPER: Mat = { c: '#c8763a', m: 0.8, r: 0.35 }
 const BRASS: Mat = { c: '#c9a64a', m: 0.8, r: 0.3 }
 const PE: Mat = { c: '#3aa04a', r: 0.5 }
 const STEEL: Mat = { c: '#9aa1a7', m: 0.7 }
 const BLACK: Mat = { c: '#1b1b1b' }
 const WHITE: Mat = { c: '#e8e8e2' }
-const AL: Mat = { c: '#aeb5bb', m: 0.6, r: 0.45 }
+const AL: Mat = { c: '#aeb5bb', m: 0.55, r: 0.5, tx: 'cast' }
 
 /* ---------- operators (pushbuttons, switches, meters) ---------- */
 type Op = 'start' | 'stop' | 'estop' | 'amm' | 'lampG' | 'lampR' | 'lamp' | 'hoa' | 'lr' | 'key'
@@ -113,11 +124,13 @@ export const PRODUCTS: Product[] = [
         { node: 'contacts', name: 'Ex d contact blocks', step: 2, off: [2.8, 0, 1.3], desc: 'Encapsulated contact elements behind each operator, rated AC-15 / DC-13. Their certified Ex d housing lets them sit inside an Ex e box.',
           prims: ops.flatMap((o, i) => (o === 'amm' ? [] : [box(0.5, 0.42, 0.45, WHITE, 0, opY(i), fz - 0.38)])) },
         { node: 'glands', name: 'Cable glands and breather', step: 2, off: [0, -1.6, 0], desc: 'Ex e certified glands sized to the cable outer and armour diameter, usually M20 or M25 brass or nickel-plated. A breather or drain stops condensate building up.',
-          prims: [...[-0.7, 0, 0.7].flatMap(x => [cyl(0.22, 0.35, BRASS, x, -h / 2 - 0.17, 0, 'y'), cyl(0.28, 0.12, BRASS, x, -h / 2 - 0.06, 0, 'y')]), cyl(0.12, 0.25, { c: '#9aa1a7', m: 0.8 }, w / 2 - 0.35, -h / 2 - 0.12, 0.3, 'y')] },
+          prims: [...[-0.7, 0, 0.7].flatMap(x => gland(x, -h / 2, 0, 0.85)), cyl(0.12, 0.25, { c: '#9aa1a7', m: 0.8 }, w / 2 - 0.35, -h / 2 - 0.12, 0.3, 'y'), cyl(0.15, 0.12, { c: '#9aa1a7', m: 0.8 }, w / 2 - 0.35, -h / 2 - 0.28, 0.3, 'y', 0.1)] },
         { node: 'gasket', name: 'Lid gasket', step: 3, off: [0, 0, 1.5], shell: true, desc: 'Silicone or neoprene seal that gives IP66 and keeps out the dust and water that would spoil Ex e clearances.', prims: frame(w - 0.04, h - 0.04, 0.08, 0.04, { c: '#d06a20' }, fz + 0.02) },
-        { node: 'lid', name: 'Lid with captive screws', step: 4, off: [0, 0, 2.9], shell: true, desc: 'Same material as the body. It carries the operators and a tag plate, engraved in English and often Arabic.', prims: [box(w, h, 0.12, ENC(material), 0, 0, fz + 0.1)] },
+        { node: 'lid', name: 'Lid with captive screws', step: 4, off: [0, 0, 2.9], shell: true, desc: 'Same material as the body. It carries the operators and a tag plate, engraved in English and often Arabic.', prims: [box(w, h, 0.12, ENC(material), 0, 0, fz + 0.1),
+          ...[[-1, 1], [1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy]) => [cyl(0.11, 0.06, NICKEL, sx * (w / 2 - 0.2), sy * (h / 2 - 0.2), fz + 0.19), box(0.16, 0.025, 0.02, { c: '#5b6166' }, sx * (w / 2 - 0.2), sy * (h / 2 - 0.2), fz + 0.225)]),
+          ...ops.map((o, i) => plate(LEG[o], 1.3, 0.2, 0, opY(i) - (o === 'amm' ? 0.5 : 0.47), fz + 0.17, '#f2f2ee'))] },
         ...ops.map((o, i): Part => ({ node: `op_${i}_${o}`, name: OPN[o], desc: OPD[o], step: 5, off: [0, 0, 4.3], prims: operator(o, 0, opY(i), fz + 0.16) })),
-        { node: 'tag', name: 'Tag plate and Ex marking', step: 5, off: [0, 0.9, 3.4], desc: '316L plate with the tag number, the function, and the marking Ex db eb IIC T6 Gb, Ta −20 °C to +55 °C, IP66, IECEx / ATEX certificate numbers.', prims: [box(1.2, 0.3, 0.03, { c: '#e6e9ec', m: 0.6 }, 0, h / 2 - 0.22, fz + 0.18)] },
+        { node: 'tag', name: 'Tag plate and Ex marking', step: 5, off: [0, 0.9, 3.4], desc: '316L plate with the tag number, the function, and the marking Ex db eb IIC T6 Gb, Ta −20 °C to +55 °C, IP66, IECEx / ATEX certificate numbers.', prims: [plate('LCS-101 | Ex db eb IIC T6 Gb', 1.5, 0.3, 0, h / 2 - 0.22, fz + 0.18)] },
       ]
       return P
     },
@@ -128,15 +141,17 @@ export const PRODUCTS: Product[] = [
     build() {
       const w = 2.6, h = 3, d = 1.6, fz = d / 2
       return [
-        { node: 'body', name: 'Cast body (Ex db)', step: 0, off: [0, 0, 0], shell: true, desc: 'Thick-walled copper-free aluminium alloy, epoxy coated. Every design passes the overpressure type test in IEC 60079-1, and production units get a routine pressure test unless the design is exempt.', prims: [...shell(w, h, d, 0.24, AL), ...frame(w + 0.3, h + 0.3, 0.2, 0.18, AL, fz - 0.09)] },
+        { node: 'body', name: 'Cast body (Ex db)', step: 0, off: [0, 0, 0], shell: true, desc: 'Thick-walled copper-free aluminium alloy, epoxy coated. Every design passes the overpressure type test in IEC 60079-1, and production units get a routine pressure test unless the design is exempt.', prims: [...shell(w, h, d, 0.24, AL), ...frame(w + 0.3, h + 0.3, 0.2, 0.18, AL, fz - 0.09),
+          ...[-1, 1].flatMap(sx => Array.from({ length: 6 }, (_, i) => box(0.12, 0.08, d - 0.3, AL, sx * (w / 2 + 0.06), -h / 2 + 0.45 + i * 0.42, -0.1))),
+          ...[-1, 1].flatMap(sx => [box(0.3, 0.5, 0.3, AL, sx * (w / 2 + 0.12), h / 2 - 0.3, -fz + 0.25), box(0.3, 0.5, 0.3, AL, sx * (w / 2 + 0.12), -h / 2 + 0.3, -fz + 0.25)])] },
         { node: 'chassis', name: 'Internal chassis', step: 1, off: [0, 0, 1.4], desc: 'Contact blocks and ordinary terminals on a removable plate. Inside an Ex d box, the internal parts do not need their own Ex certificate.',
           prims: [box(1.9, 2.2, 0.06, { c: '#d9dcdf', m: 0.5 }, 0, 0, -fz + 0.28), box(0.55, 0.45, 0.4, WHITE, -0.45, 0.5, -fz + 0.5), box(0.55, 0.45, 0.4, WHITE, 0.45, 0.5, -fz + 0.5), ...Array.from({ length: 6 }, (_, i) => box(0.18, 0.45, 0.35, { c: '#7a7f85' }, -0.6 + i * 0.24, -0.7, -fz + 0.48))] },
         { node: 'flamepath', name: 'Flamepath (machined joint)', step: 2, off: [0, 0, 2.1], desc: 'A precision-machined flange gap. Its maximum gap and minimum width come from IEC 60079-1 for the gas group and volume. Never paint it, fit an unlisted gasket, or let it corrode. Use non-setting grease only.', prims: frame(w + 0.3, h + 0.3, 0.2, 0.02, { c: '#ff6a13', m: 0.3, r: 0.4 }, fz + 0.01) },
-        { node: 'glands', name: 'Ex d barrier glands', step: 2, off: [0, -1.7, 0], desc: 'Threaded entries (M20, M25 or NPT) with compound-filled barrier glands, chosen per IEC 60079-14. The thread engagement is itself a flamepath.', prims: [-0.6, 0.6].flatMap(x => [cyl(0.24, 0.4, BRASS, x, -h / 2 - 0.2, 0, 'y'), cyl(0.3, 0.14, BRASS, x, -h / 2 - 0.06, 0, 'y')]) },
+        { node: 'glands', name: 'Ex d barrier glands', step: 2, off: [0, -1.7, 0], desc: 'Threaded entries (M20, M25 or NPT) with compound-filled barrier glands, chosen per IEC 60079-14. The thread engagement is itself a flamepath.', prims: [-0.6, 0.6].flatMap(x => [...gland(x, -h / 2, 0, 1), cyl(0.2, 0.25, { c: '#4a4f54' }, x, -h / 2 - 0.85, 0, 'y')]) },
         { node: 'plug', name: 'Ex d stopping plug', step: 2, off: [1.6, 0, 0], desc: 'A certified blanking plug for each unused entry. A plastic transit cap would void the certification.', prims: [cyl(0.2, 0.3, { c: '#8a9096', m: 0.8 }, w / 2 + 0.12, -0.6, 0, 'x')] },
         { node: 'earthlug', name: 'External earth lug', step: 2, off: [-1.4, 0, 0], desc: 'A bonding point for the plant earth grid, sized for 4 to 16 mm² conductors.', prims: [box(0.2, 0.36, 0.2, BRASS, -w / 2 - 0.1, -0.9, 0)] },
-        { node: 'cover', name: 'Flameproof cover', step: 3, off: [0, 0, 3.2], shell: true, desc: 'A heavy cast cover. It is the other half of the flamepath. A window, where fitted, is toughened glass that is certified and cemented in place.', prims: [box(w + 0.3, h + 0.3, 0.28, AL, 0, 0, fz + 0.16)] },
-        { node: 'bolts', name: 'Cover bolts (stainless A4-70)', step: 4, off: [0, 0, 4.3], desc: 'Every bolt must be present and torqued. A missing bolt makes the gap too wide and voids the protection.', prims: [[-1, 1.2], [0, 1.2], [1, 1.2], [-1, -1.2], [0, -1.2], [1, -1.2], [-1.25, 0], [1.25, 0]].map(([x, y]) => cyl(0.1, 0.14, { c: '#555b60', m: 0.9, r: 0.3 }, x, y, fz + 0.36)) },
+        { node: 'cover', name: 'Flameproof cover', step: 3, off: [0, 0, 3.2], shell: true, desc: 'A heavy cast cover. It is the other half of the flamepath. A window, where fitted, is toughened glass that is certified and cemented in place.', prims: [box(w + 0.3, h + 0.3, 0.28, AL, 0, 0, fz + 0.16), box(w - 0.2, 0.08, 0.05, AL, 0, h / 2 - 0.1, fz + 0.32), box(w - 0.2, 0.08, 0.05, AL, 0, -h / 2 + 0.1, fz + 0.32), plate('EXd STATION | Ex db IIC T6 Gb', 1.6, 0.32, 0, -0.75, fz + 0.31), plate('DO NOT OPEN WHEN | AN EXPLOSIVE ATMOSPHERE IS PRESENT', 1.9, 0.3, 0, -1.15, fz + 0.31, '#f2c200')] },
+        { node: 'bolts', name: 'Cover bolts (stainless A4-70)', step: 4, off: [0, 0, 4.3], desc: 'Every bolt must be present and torqued. A missing bolt makes the gap too wide and voids the protection.', prims: [[-1, 1.2], [0, 1.2], [1, 1.2], [-1, -1.2], [0, -1.2], [1, -1.2], [-1.25, 0], [1.25, 0]].flatMap(([x, y]) => hexBolt(x, y, fz + 0.37)) },
         { node: 'spindles', name: 'Operator spindles', step: 4, off: [0, 0, 3.8], desc: 'Rotating shafts pass through long cylindrical flamepaths, so the operator works without opening the box.', prims: [cyl(0.07, 0.6, { c: '#9aa1a7', m: 0.9 }, -0.45, 0.5, fz + 0.1), cyl(0.07, 0.6, { c: '#9aa1a7', m: 0.9 }, 0.45, 0.5, fz + 0.1)] },
         { node: 'op_stop', name: 'Stop, padlockable', step: 5, off: [0, 0, 5.2], desc: 'A red mushroom head with a padlock shroud, for lockout-tagout during maintenance.', prims: shift(operator('estop', 0, 0.5, fz + 0.3), -0.45) },
         { node: 'op_start', name: 'Start pushbutton', step: 5, off: [0, 0, 5.2], desc: 'A green flush button with a guard ring that stops accidental starts.', prims: shift(operator('start', 0, 0.5, fz + 0.3), 0.45) },
@@ -154,14 +169,18 @@ export const PRODUCTS: Product[] = [
         { node: 'busbar', name: 'Busbar system (L1, L2, L3, N)', step: 1, off: [0, 1.4, 0.8], desc: 'Tinned copper in an Ex e busbar chamber. Its current rating and short-circuit withstand must match the incoming fault level from the study.',
           prims: ['#8a5a2b', '#222', '#777', '#4a6fb5'].flatMap((c, i) => [box(3.1, 0.1, 0.08, COPPER, 0.45, 1.65 - i * 0.16, -fz + 0.32), box(0.12, 0.1, 0.1, { c }, -1.15, 1.65 - i * 0.16, -fz + 0.32)]) },
         { node: 'incomer', name: 'Ex d incomer isolator / MCCB', step: 2, off: [-1.8, 0, 1.6], desc: 'A flameproof module with an external rotary handle, often door-interlocked. Typical ratings are 63 to 250 A, 4-pole.', prims: [box(1, 1.3, 0.75, MOD, -1.6, 0.75, -fz + 0.55), box(0.25, 0.25, 0.2, { c: '#222' }, -1.6, 1, -fz + 0.98)] },
-        { node: 'glands', name: 'Cable glands', step: 2, off: [0, -1.6, 0], desc: 'Ex e glands, top or bottom entry as the datasheet says. For SWA cable they must earth the armour.', prims: Array.from({ length: 6 }, (_, i) => -1.8 + i * 0.72).flatMap(x => [cyl(0.2, 0.32, BRASS, x, -h / 2 - 0.16, 0, 'y'), cyl(0.26, 0.12, BRASS, x, -h / 2 - 0.05, 0, 'y')]) },
+        { node: 'glands', name: 'Cable glands', step: 2, off: [0, -1.6, 0], desc: 'Ex e glands, top or bottom entry as the datasheet says. For SWA cable they must earth the armour.', prims: Array.from({ length: 6 }, (_, i) => -1.8 + i * 0.72).flatMap(x => gland(x, -h / 2, 0, 0.8)) },
         { node: 'modules', name: 'Ex d MCB / RCBO modules', step: 3, off: [0, 0, 2.2], desc: 'Each breaker sits in its own small flameproof housing. Outgoing ways are typically 6 to 32 A, C curve. Socket circuits get 30 mA RCD protection; heat trace gets 30 to 300 mA. Allow about 20% spare ways.',
           prims: [0, 1].flatMap(r => Array.from({ length: 6 }, (_, i) => { const x = -0.65 + i * 0.5, y = 0.65 - r * 1.15; return [box(0.44, 0.85, 0.6, MOD, x, y, -fz + 0.5), box(0.12, 0.2, 0.12, { c: r ? '#2f6fd1' : '#222' }, x, y, -fz + 0.84)] }).flat()) },
         { node: 'neutral', name: 'Neutral and PE bars, Ex e outgoing terminals', step: 3, off: [0, -0.9, 1.3], desc: 'Ex e terminals for each outgoing circuit, plus the neutral and earth bars. Their number and size come from the certificate.',
           prims: [box(1.6, 0.12, 0.12, COPPER, -1, -1.15, -fz + 0.3), box(1.6, 0.12, 0.12, PE, 0.9, -1.15, -fz + 0.3), ...Array.from({ length: 14 }, (_, i) => box(0.18, 0.45, 0.4, { c: i > 11 ? '#3aa04a' : '#5d8fd6' }, -1.5 + i * 0.23, -1.62, -fz + 0.36))] },
         { node: 'gasket', name: 'Door gasket', step: 4, off: [0, 0, 1.4], shell: true, desc: 'A continuous seal that keeps IP66.', prims: frame(w - 0.04, h - 0.04, 0.08, 0.04, { c: '#d06a20' }, fz + 0.02) },
         { node: 'door', name: 'Door with isolator handle', step: 5, off: [0, 0, 3.6], shell: true, desc: 'A hinged door that carries the tag plate, the circuit chart pocket, and the padlockable isolator handle.',
-          prims: [box(w, h, 0.12, ENC(material), 0, 0, fz + 0.08), cyl(0.3, 0.12, { c: '#d4202a' }, -1.6, 1, fz + 0.2), box(0.12, 0.5, 0.1, { c: '#f2c200' }, -1.6, 1, fz + 0.28), box(0.12, 0.7, 0.12, { c: '#222' }, w / 2 - 0.3, 0, fz + 0.2)] },
+          prims: [box(w, h, 0.12, ENC(material), 0, 0, fz + 0.08), cyl(0.3, 0.12, { c: '#d4202a' }, -1.6, 1, fz + 0.2), box(0.12, 0.5, 0.1, { c: '#f2c200' }, -1.6, 1, fz + 0.28), box(0.12, 0.7, 0.12, { c: '#222' }, w / 2 - 0.3, 0, fz + 0.2),
+            ...[1.3, -1.3].map(y => cyl(0.09, 0.6, { c: '#9aa1a7', m: 0.8, r: 0.3 }, -w / 2 - 0.05, y, fz + 0.1, 'y')),
+            ...[1.2, -1.2].map(y => cyl(0.14, 0.1, { c: '#202326' }, w / 2 - 0.3, y, fz + 0.2)),
+            plate('DB-201  LIGHTING & SMALL POWER | Ex db eb IIC T4 Gb  IP66', 2.6, 0.36, 0.4, h / 2 - 0.4, fz + 0.16),
+            plate('CIRCUIT CHART', 1.3, 0.9, 0.6, -0.7, fz + 0.16, '#f4f2ea')] },
       ]
     },
   },
@@ -184,7 +203,7 @@ export const PRODUCTS: Product[] = [
         { node: 'feeders', name: 'Outgoing MCCB feeders', step: 3, off: [0, 0, 3.2], desc: 'Molded-case breakers that feed the Ex DBs, heat tracing panels and UPSs.', prims: [0, 1, 2].flatMap(i => { const y = 1.1 - i * 1.1; return [box(1.1, 0.9, 0.9, { c: '#2b2f33' }, fx, y, 0), box(0.3, 0.2, 0.06, { c: '#d4202a' }, fx, y, 0.47)] }) },
         { node: 'glandplates', name: 'Gland plates', step: 4, off: [0, -1.6, 0], desc: 'Removable bottom plates. Use non-magnetic plates (aluminium or stainless) for single-core cables to stop eddy-current heating.', prims: [box(W - 0.2, 0.06, d - 0.2, { c: '#9aa1a7', m: 0.6 }, 0, -h / 2 + 0.1, 0)] },
         { node: 'roof', name: 'Roof and arc-venting flaps', step: 5, off: [0, 3.4, 0], desc: 'Pressure-relief flaps for internal arc classification (IEC TR 61641). They direct arc gases away from the operator.', prims: [box(W, 0.08, d, { c: '#b8bdb9', m: 0.35 }, 0, h / 2 + 0.04, 0), box(1.2, 0.05, 0.8, { c: '#888', m: 0.4 }, -2, h / 2 + 0.11, 0), box(1.2, 0.05, 0.8, { c: '#888', m: 0.4 }, 1.2, h / 2 + 0.11, 0)] },
-        { node: 'doors', name: 'Doors and covers', step: 6, off: [0, 0, 5], shell: true, desc: 'Hinged doors with interlocks. Meters, relays and lamps show through cut-outs.', prims: [0, 1, 2, 3].flatMap(i => { const x = -W / 2 + cw / 2 + i * cw; return [box(cw - 0.04, h - 0.1, 0.06, { ...gm, op: 0.92 }, x, 0, fz + 0.04), box(0.06, 0.4, 0.08, { c: '#222' }, x + cw / 2 - 0.2, 0, fz + 0.1)] }) },
+        { node: 'doors', name: 'Doors and covers', step: 6, off: [0, 0, 5], shell: true, desc: 'Hinged doors with interlocks. Meters, relays and lamps show through cut-outs.', prims: [0, 1, 2, 3].flatMap(i => { const x = -W / 2 + cw / 2 + i * cw; return [box(cw - 0.04, h - 0.1, 0.06, { ...gm, op: 0.92 }, x, 0, fz + 0.04), box(0.06, 0.4, 0.08, { c: '#222' }, x + cw / 2 - 0.2, 0, fz + 0.1), plate(['INCOMER', 'BUS COUPLER', 'MCC', 'FEEDERS'][i], cw * 0.6, 0.18, x, h / 2 - 0.3, fz + 0.09, '#f4f2ea'), ...Array.from({ length: 5 }, (_, k) => box(cw * 0.55, 0.035, 0.03, { c: '#5a5f63' }, x, -h / 2 + 0.35 + k * 0.09, fz + 0.08))] }) },
       ]
     },
   },

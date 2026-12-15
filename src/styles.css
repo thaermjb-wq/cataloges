@@ -732,3 +732,5 @@ td.warn{color:#c92a2a;font-weight:700}
 .drawing figcaption{padding:6px 10px;border-top:1px solid var(--line);background:var(--card)}
 .drawsvg{display:block}
 @media print{body.pdraw *{visibility:hidden}body.pdraw .drawings,body.pdraw .drawings *{visibility:visible}body.pdraw .drawings{position:absolute;inset:0}body.pdraw .drawing{break-after:page;border:0}body.pdraw figcaption{display:none}}
+.modeltag{position:absolute;inset-inline-end:10px;bottom:10px;z-index:5;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--lbb);color:var(--mut);border:1px solid var(--line);pointer-events:none}
+.modeltag.cad{color:var(--acct);border-color:var(--acc)}

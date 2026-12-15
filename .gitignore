@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# manufacturer CAD converted for the 3D lab: private, never pushed
+public/models/cad/

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { buildSite, equip, groundTex, matX, mats, rack, type Part, type ShapeKey } from './fx/equip'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitImpl } from 'three-stdlib'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { FAC, FACILITIES, ITEMS, IT_ORDER, LOC_TX, SEG, ZONE_TX, facTotals, facilityLecture, itemName, skidCount, type Facility, type FView, type It, type Shape, type Skid } from '../content/facilities'
 import { useLang } from '../i18n'
 import { useTheme } from '../lib/theme'
@@ -28,7 +30,7 @@ const STORE = new Set<Shape>(['tank', 'lngtank', 'sphere', 'silo'])
 const MAXI = 4 // instances shown per skid type
 
 type Inst = { skid: Skid; k: number; x: number; z: number; w: number; d: number; h: number; rot: number }
-type Layout = { insts: Inst[]; rackX: [number, number]; proc: THREE.Box3 | null; safe: THREE.Box3 | null; box: THREE.Box3 }
+type Layout = { insts: Inst[]; rackX: [number, number]; proc: THREE.Box3 | null; safe: THREE.Box3 | null; box: THREE.Box3; lift: number }
 function layout(f: Facility): Layout {
   const insts: Inst[] = []
   const proc = f.skids.filter(s => s.zone !== 'safe' && !STORE.has(s.shape))
@@ -55,53 +57,18 @@ function layout(f: Facility): Layout {
   }
   const bx = (list: Inst[]) => { if (!list.length) return null; const b = new THREE.Box3(); list.forEach(i => b.expandByPoint(new THREE.Vector3(i.x - i.w / 2, 0, i.z - i.d / 2)).expandByPoint(new THREE.Vector3(i.x + i.w / 2, i.h, i.z + i.d / 2))); return b }
   const all = bx(insts) ?? new THREE.Box3(new THREE.Vector3(-10, 0, -10), new THREE.Vector3(10, 10, 10))
-  return { insts, rackX: [0, rackEnd], proc: bx(insts.filter(i => i.skid.zone !== 'safe')), safe: bx(insts.filter(i => i.skid.zone === 'safe')), box: all }
+  return { lift: f.id === 'offshore' ? 22 : 0, insts, rackX: [0, rackEnd], proc: bx(insts.filter(i => i.skid.zone !== 'safe')), safe: bx(insts.filter(i => i.skid.zone === 'safe')), box: all }
 }
 
-/* ---------- equipment shapes (representative, not a project model) ---------- */
-const M = {
-  steel: new THREE.MeshStandardMaterial({ color: '#9aa3ab', metalness: 0.6, roughness: 0.45 }),
-  vessel: new THREE.MeshStandardMaterial({ color: '#d9dde1', metalness: 0.3, roughness: 0.5 }),
-  dark: new THREE.MeshStandardMaterial({ color: '#4a5259', metalness: 0.4, roughness: 0.6 }),
-  blue: new THREE.MeshStandardMaterial({ color: '#2f6db5', metalness: 0.3, roughness: 0.5 }),
-  red: new THREE.MeshStandardMaterial({ color: '#c0392b', roughness: 0.6 }),
-  yellow: new THREE.MeshStandardMaterial({ color: '#e0b31f', roughness: 0.6 }),
-  conc: new THREE.MeshStandardMaterial({ color: '#c9c4b8', roughness: 0.95 }),
-  wall: new THREE.MeshStandardMaterial({ color: '#e9e4d8', roughness: 0.9, transparent: true, opacity: 0.35, depthWrite: false }),
-  roof: new THREE.MeshStandardMaterial({ color: '#8b949c', roughness: 0.7, transparent: true, opacity: 0.55, depthWrite: false }),
-  tray: new THREE.MeshStandardMaterial({ color: '#b6bcc2', metalness: 0.7, roughness: 0.35 }),
-  flame: new THREE.MeshBasicMaterial({ color: '#ff7a1a' }),
+/* ---------- equipment: detailed teaching models (see fx/equip.ts) ---------- */
+// Building walls turn see-through when that building is selected, so the switchgear inside shows.
+function EquipMesh({ i, sel = false, rackZ = true }: { i: Inst; sel?: boolean; rackZ?: boolean }) {
+  const M = mats()
+  const proc = rackZ && i.skid.zone !== 'safe' && !STORE.has(i.skid.shape)
+  const parts = equip(i.skid.shape as ShapeKey, i.w, i.d, i.h, i.skid.id, proc ? -Math.sign(i.z || 1) : 0, proc ? Math.abs(i.z) : 0)
+  return <>{parts.map(p => <mesh key={p.key} geometry={p.geo} material={sel && (i.skid.shape === 'bldg' || i.skid.loc === 'in') && (p.key === 'wall' || p.key === 'roof') ? matX(p.key) : M[p.key]} castShadow={p.key !== 'flame' && p.key !== 'grat'} receiveShadow />)}</>
 }
-const B = ({ p, s, m }: { p: [number, number, number]; s: [number, number, number]; m: THREE.Material }) => <mesh position={p} material={m}><boxGeometry args={s} /></mesh>
-const C = ({ p, r, h, m, rot }: { p: [number, number, number]; r: number; h: number; m: THREE.Material; rot?: [number, number, number] }) => <mesh position={p} rotation={rot} material={m}><cylinderGeometry args={[r, r, h, 24]} /></mesh>
-function ShapeMesh({ i }: { i: Inst }) {
-  const { w, d, h } = i
-  switch (i.skid.shape) {
-    case 'hsep': return <><C p={[0, h * 0.55, 0]} r={h * 0.3} h={w * 0.85} m={M.vessel} rot={[0, 0, Math.PI / 2]} /><B p={[-w * 0.3, h * 0.12, 0]} s={[0.6, h * 0.25, d * 0.5]} m={M.steel} /><B p={[w * 0.3, h * 0.12, 0]} s={[0.6, h * 0.25, d * 0.5]} m={M.steel} /><B p={[0, h * 0.88, 0]} s={[w * 0.7, 0.2, 2]} m={M.yellow} /></>
-    case 'vsep': case 'reactor': return <><C p={[0, h / 2, 0]} r={w * 0.35} h={h} m={M.vessel} /><B p={[0, h * 0.7, w * 0.4]} s={[w * 0.8, 0.2, 1.4]} m={M.yellow} /></>
-    case 'column': return <><C p={[0, h / 2, 0]} r={w * 0.22} h={h} m={M.vessel} />{[0.25, 0.5, 0.75, 0.95].map(f => <C key={f} p={[0, h * f, 0]} r={w * 0.34} h={0.25} m={M.yellow} />)}<B p={[w * 0.32, h / 2, 0]} s={[0.4, h, 0.4]} m={M.dark} /></>
-    case 'furnace': return <><B p={[0, h * 0.3, 0]} s={[w, h * 0.6, d]} m={M.steel} /><C p={[0, h * 0.8, 0]} r={1.4} h={h * 0.45} m={M.dark} /><B p={[0, 0.8, d / 2 + 0.1]} s={[w * 0.8, 1.2, 0.2]} m={M.red} /></>
-    case 'pumps': return <><B p={[0, 0.3, 0]} s={[w, 0.6, d * 0.6]} m={M.conc} />{[-0.35, -0.12, 0.12, 0.35].map(f => <group key={f} position={[w * f, 1.2, 0]}><C p={[-0.9, 0, 0]} r={0.7} h={1} m={M.blue} rot={[Math.PI / 2, 0, 0]} /><C p={[0.6, 0, 0]} r={0.55} h={1.8} m={M.dark} rot={[0, 0, Math.PI / 2]} /></group>)}</>
-    case 'comp': return <><B p={[0, 0.5, 0]} s={[w, 1, d * 0.7]} m={M.conc} /><B p={[-w * 0.2, 2.6, 0]} s={[w * 0.4, 3.2, d * 0.4]} m={M.blue} /><B p={[w * 0.22, 2.4, 0]} s={[w * 0.35, 2.8, d * 0.35]} m={M.dark} /><B p={[0, h, 0]} s={[w * 1.05, 0.3, d * 1.05]} m={M.roof} />{[-1, 1].map(a => [-1, 1].map(b => <B key={a + ':' + b} p={[a * w * 0.5, h / 2, b * d * 0.5]} s={[0.4, h, 0.4]} m={M.steel} />))}</>
-    case 'aircool': return <>{[-1, 1].map(a => [-1, 1].map(b => <B key={a + ':' + b} p={[a * w * 0.45, h * 0.4, b * d * 0.4]} s={[0.5, h * 0.8, 0.5]} m={M.steel} />))}<B p={[0, h * 0.85, 0]} s={[w, 1.4, d]} m={M.vessel} />{[-0.3, 0, 0.3].map(f => <C key={f} p={[w * f, h * 0.85 - 0.9, 0]} r={1.6} h={0.4} m={M.dark} />)}</>
-    case 'tank': return <><C p={[0, h / 2, 0]} r={w * 0.45} h={h} m={M.vessel} /><C p={[0, h * 0.8, 0]} r={w * 0.44} h={0.3} m={M.steel} /><B p={[0, 0.6, 0]} s={[w * 1.25, 1.2, 0.4]} m={M.conc} /></>
-    case 'lngtank': return <><C p={[0, h / 2, 0]} r={w * 0.45} h={h} m={M.conc} /><mesh position={[0, h, 0]} material={M.conc} scale={[1, 0.25, 1]}><sphereGeometry args={[w * 0.45, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh></>
-    case 'sphere': return <><mesh position={[0, h * 0.55, 0]} material={M.vessel}><sphereGeometry args={[w * 0.45, 32, 20]} /></mesh>{[-1, 1].map(a => [-1, 1].map(b => <B key={a + ':' + b} p={[a * w * 0.3, h * 0.25, b * w * 0.3]} s={[0.5, h * 0.5, 0.5]} m={M.steel} />))}</>
-    case 'silo': return <><C p={[0, h * 0.6, 0]} r={w * 0.45} h={h * 0.7} m={M.vessel} /><mesh position={[0, h * 0.18, 0]} material={M.vessel}><coneGeometry args={[w * 0.45, h * 0.15, 24]} /></mesh>{[-1, 1].map(a => <B key={a} p={[a * w * 0.4, h * 0.13, 0]} s={[0.4, h * 0.26, 0.4]} m={M.steel} />)}</>
-    case 'flare': return <><C p={[0, h / 2, 0]} r={0.7} h={h} m={M.steel} /><mesh position={[0, h + 3, 0]} material={M.flame}><coneGeometry args={[1.6, 6, 12]} /></mesh>{[0, 2.1, 4.2].map(a => <B key={a} p={[Math.cos(a) * 5, h * 0.45, Math.sin(a) * 5]} s={[0.15, h * 0.9, 0.15]} m={M.dark} />)}</>
-    case 'bldg': return <><B p={[0, h / 2, 0]} s={[w, h, d]} m={M.wall} /><B p={[0, h + 0.15, 0]} s={[w + 0.6, 0.3, d + 0.6]} m={M.roof} /></>
-    case 'shelter': return <><B p={[0, h, 0]} s={[w, 0.25, d]} m={M.roof} />{[-1, 1].map(a => [-1, 1].map(b => <B key={a + ':' + b} p={[a * w * 0.45, h / 2, b * d * 0.45]} s={[0.25, h, 0.25]} m={M.steel} />))}<B p={[0, 1.2, 0]} s={[w * 0.5, 2.4, 1]} m={M.dark} /></>
-    case 'wellhead': return <><B p={[0, 0.1, 0]} s={[w, 0.2, d]} m={M.conc} /><C p={[0, 1.8, 0]} r={0.35} h={3.6} m={M.dark} />{[1.2, 2.4].map(y => <C key={y} p={[0, y, 0]} r={0.45} h={0.35} m={M.red} />)}<C p={[0.9, 2, 0]} r={0.2} h={1.8} m={M.dark} rot={[0, 0, Math.PI / 2]} /></>
-    case 'pumpjack': return <><B p={[0, 0.3, 0]} s={[w, 0.6, d * 0.6]} m={M.conc} /><B p={[0, 3, 0]} s={[0.4, 5, 0.4]} m={M.steel} /><B p={[0, 5.5, 0]} s={[w * 0.85, 0.5, 0.5]} m={M.dark} /><B p={[w * 0.3, 1.2, 0]} s={[1.6, 1.4, 1]} m={M.blue} /></>
-    case 'manifold': case 'meter': case 'pig': case 'valve': return <><B p={[0, 0.2, 0]} s={[w, 0.4, d]} m={M.conc} />{[-0.3, -0.1, 0.1, 0.3].map(f => <C key={f} p={[0, 1.2, d * f]} r={0.3} h={w * 0.9} m={M.steel} rot={[0, 0, Math.PI / 2]} />)}{[-0.25, 0.25].map(f => <B key={f} p={[w * f, 1.9, 0]} s={[0.6, 0.9, 0.6]} m={M.red} />)}{i.skid.shape === 'meter' && <B p={[0, h, 0]} s={[w, 0.2, d]} m={M.roof} />}</>
-    case 'loading': return <><B p={[0, h, 0]} s={[w, 0.4, d]} m={M.roof} />{[-0.45, 0, 0.45].map(f => <B key={f} p={[w * f, h / 2, 0]} s={[0.4, h, 0.4]} m={M.steel} />)}{[-0.3, 0, 0.3].map(f => <C key={f} p={[w * f, 1.6, d * 0.25]} r={1.2} h={7} m={M.vessel} rot={[Math.PI / 2, 0, 0]} />)}</>
-    case 'jetty': return <><B p={[0, 1, 0]} s={[w, 2, d]} m={M.conc} />{[-0.3, 0, 0.3].map(f => <group key={f} position={[w * f, 2, -d * 0.3]}><B p={[0, 3, 0]} s={[0.5, 6, 0.5]} m={M.steel} /><B p={[0, 6, 2]} s={[0.4, 0.4, 4]} m={M.yellow} /></group>)}</>
-    case 'cooltower': return <><B p={[0, h / 2, 0]} s={[w, h, d]} m={M.conc} />{[-0.3, 0, 0.3].map(f => <C key={f} p={[w * f, h + 1, 0]} r={3} h={2} m={M.steel} />)}</>
-    case 'gt': return <><B p={[0, h / 2, 0]} s={[w, h, d]} m={M.blue} /><B p={[w * 0.35, h + 2, 0]} s={[3, 4, 3]} m={M.steel} /></>
-    case 'coldbox': return <><B p={[0, h / 2, 0]} s={[w * 0.7, h, d * 0.7]} m={M.blue} />{[0.3, 0.6, 0.9].map(f => <B key={f} p={[0, h * f, d * 0.4]} s={[w, 0.3, 1.5]} m={M.yellow} />)}</>
-    default: return <><B p={[0, 0.2, 0]} s={[w, 0.4, d]} m={M.conc} /><B p={[-w * 0.2, 1.5, 0]} s={[w * 0.35, 2.2, d * 0.5]} m={M.vessel} /><C p={[w * 0.25, 1.3, 0]} r={0.8} h={1.6} m={M.blue} /></>
-  }
-}
+function ShapeMesh({ i }: { i: Inst }) { return <EquipMesh i={i} rackZ={false} /> }
 
 /* ---------- electrical markers: one instanced mesh per item type ---------- */
 const MARK: It[] = ['lcs', 'esd', 'cs', 'jb', 'ijb', 'db', 'sock', 'htp', 'light', 'flood', 'emlt', 'fgd', 'beacon', 'mcc', 'swg', 'vsd', 'ups', 'ldb']
@@ -111,6 +78,8 @@ const MSIZE: Partial<Record<It, [number, number, number, number]>> = { // w, h, 
   htp: [1, 1.4, 0.4, 0.9], light: [0.8, 0.3, 0.4, 4], flood: [0.9, 0.6, 0.4, 8], emlt: [0.7, 0.3, 0.3, 3], fgd: [0.3, 0.3, 0.3, 2.5], beacon: [0.3, 0.5, 0.3, 3.5],
   mcc: [6, 2.2, 0.8, 0], swg: [5, 2.2, 1, 0], vsd: [2, 2.2, 0.8, 0], ups: [1.6, 2, 0.8, 0], ldb: [0.8, 1.4, 0.3, 0.6],
 }
+// what the item really looks like on site (enclosure colour); the item colour is used only when highlighted
+const REAL: Partial<Record<It, string>> = { lcs: '#9aa1a6', esd: '#c0392b', cs: '#b5bcc1', jb: '#2f3337', ijb: '#2f5f9e', db: '#a9b0b4', sock: '#8d959a', htp: '#a9b0b4', light: '#c8cdd0', flood: '#6d757b', emlt: '#e9ecee', fgd: '#e0b31f', beacon: '#c0392b', mcc: '#c9ccd0', swg: '#c9ccd0', vsd: '#c9ccd0', ups: '#d6d9dc', ldb: '#c9ccd0' }
 type Marks = Map<It, { m: THREE.Matrix4[]; skid: string[] }>
 function buildMarks(L: Layout): Marks {
   const out: Marks = new Map()
@@ -138,14 +107,15 @@ function Markers({ marks, hi, skid }: { marks: Marks; hi: Set<It>; skid: string 
   const meshes = useMemo(() => [...marks.entries()].map(([k, e]) => {
     const [w, h, d] = MSIZE[k]!
     const geo = new THREE.BoxGeometry(w, h, d)
-    const mat = new THREE.MeshStandardMaterial({ color: ITEMS[k].c, roughness: 0.5, metalness: 0.2 })
+    const mat = new THREE.MeshStandardMaterial({ color: REAL[k] ?? ITEMS[k].c, roughness: 0.45, metalness: 0.3 })
     const im = new THREE.InstancedMesh(geo, mat, e.m.length)
-    e.m.forEach((m, j) => im.setMatrixAt(j, m)); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false
+    e.m.forEach((m, j) => im.setMatrixAt(j, m)); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; im.castShadow = true
     // posts for pole-mounted items
     let post: THREE.InstancedMesh | null = null
     const mh = MSIZE[k]![3]
     if (mh > 0.5) {
-      post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, mh, 0.12), M.steel, e.m.length)
+      post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, mh, 0.12), mats().galv, e.m.length)
+      post.castShadow = true
       e.m.forEach((m, j) => { const p = new THREE.Vector3().setFromMatrixPosition(m); post!.setMatrixAt(j, new THREE.Matrix4().makeTranslation(p.x, mh / 2, p.z)) })
       post.frustumCulled = false
     }
@@ -156,7 +126,7 @@ function Markers({ marks, hi, skid }: { marks: Marks; hi: Set<It>; skid: string 
     for (const x of meshes) {
       const on = hi.has(x.k)
       x.mat.emissive.set(on ? ITEMS[x.k].c : '#000'); x.mat.emissiveIntensity = on ? 0.6 : 0
-      x.mat.color.set(hi.size && !on ? '#b8bec4' : ITEMS[x.k].c)
+      x.mat.color.set(on ? ITEMS[x.k].c : REAL[x.k] ?? ITEMS[x.k].c)
       const sc = on ? 1.8 : 1
       x.e.m.forEach((m, j) => { const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.decompose(p, q, s); x.im.setMatrixAt(j, new THREE.Matrix4().compose(p, q, new THREE.Vector3(sc, sc, sc))) })
       x.im.instanceMatrix.needsUpdate = true
@@ -174,27 +144,85 @@ function Markers({ marks, hi, skid }: { marks: Marks; hi: Set<It>; skid: string 
     {dots && <points geometry={dots} renderOrder={5}><pointsMaterial color="#ff6a13" size={8} sizeAttenuation={false} depthTest={false} transparent opacity={0.9} /></points>}</>
 }
 
+/* ---------- sky, sun and reflections ---------- */
+function SkyDome({ dim }: { dim: boolean }) {
+  const mat = useMemo(() => new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(dim ? '#5f7f9f' : '#6f9fd0') }, hor: { value: new THREE.Color(dim ? '#b9c3c9' : '#eef2f3') } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vP; void main(){ float t = pow(clamp(vP.y,0.0,1.0),0.55); gl_FragColor = vec4(mix(hor, top, t),1.0); }',
+  }), [dim])
+  useEffect(() => () => mat.dispose(), [mat])
+  const cam = useThree(s => s.camera)
+  const ref = useRef<THREE.Mesh>(null)
+  useFrame(() => { ref.current?.position.copy(cam.position) })
+  return <mesh ref={ref} material={mat} renderOrder={-1} frustumCulled={false}><sphereGeometry args={[4500, 32, 16]} /></mesh>
+}
+function Sun({ box, dim }: { box: THREE.Box3; dim: boolean }) {
+  const ref = useRef<THREE.DirectionalLight>(null)
+  const scene = useThree(s => s.scene)
+  useEffect(() => {
+    const l = ref.current; if (!l) return
+    const c = box.getCenter(new THREE.Vector3()), r = Math.max(30, box.getSize(new THREE.Vector3()).length() / 2 + 10)
+    l.position.copy(c).add(new THREE.Vector3(-0.55, 0.85, 0.45).multiplyScalar(r * 2))
+    l.target.position.copy(c); scene.add(l.target)
+    const sc = l.shadow.camera
+    sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 1; sc.far = r * 4.5; sc.updateProjectionMatrix()
+    l.shadow.bias = -0.0004; l.shadow.normalBias = 0.04
+    return () => { scene.remove(l.target) }
+  }, [box, scene])
+  return <directionalLight ref={ref} castShadow intensity={dim ? 1.6 : 2.2} color="#fff4e0" shadow-mapSize-width={2048} shadow-mapSize-height={2048} />
+}
+function Env() {
+  const { gl, scene } = useThree()
+  useEffect(() => {
+    const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environment = env; scene.environmentIntensity = 0.35
+    return () => { scene.environment = null; env.dispose(); pm.dispose() }
+  }, [gl, scene])
+  return null
+}
+
+/* ---------- site helpers ---------- */
+function Parts({ parts }: { parts: Part[] }) {
+  const M = mats()
+  return <>{parts.map(p => <mesh key={p.key} geometry={p.geo} material={M[p.key]} castShadow={p.key !== 'grat' && p.key !== 'black'} receiveShadow />)}</>
+}
+const GT = { cur: null as ReturnType<typeof groundTex> | null }
+const gtex = () => (GT.cur ??= groundTex())
+// a ground plane whose texture keeps its real-world scale (tile metres)
+function Ground({ w, d, x = 0, y = 0, z = 0, tex, tile, color }: { w: number; d: number; x?: number; y?: number; z?: number; tex: 'sand' | 'gravel' | 'asphalt' | 'sea' | 'conc'; tile: number; color: string }) {
+  const geo = useMemo(() => { const g = new THREE.PlaneGeometry(w, d); const uv = g.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * d / tile); return g }, [w, d, tile])
+  useEffect(() => () => geo.dispose(), [geo])
+  const map = tex === 'conc' ? (mats().conc.map ?? null) : gtex()[tex]
+  const m = useMemo(() => { const t = map?.clone(); if (t) { t.repeat.set(1, 1); t.needsUpdate = true } return t ?? null }, [map])
+  return <mesh geometry={geo} rotation-x={-Math.PI / 2} position={[x, y, z]} receiveShadow><meshStandardMaterial color={color} map={m} roughness={tex === 'sea' ? 0.25 : 1} metalness={tex === 'sea' ? 0.1 : 0} /></mesh>
+}
+function Pad({ box, pad, tex, y }: { box: THREE.Box3; pad: number; tex: 'gravel' | 'conc'; y: number }) {
+  return <Ground w={box.max.x - box.min.x + pad * 2} d={box.max.z - box.min.z + pad * 2} x={(box.min.x + box.max.x) / 2} y={y} z={(box.min.z + box.max.z) / 2} tex={tex} tile={tex === 'gravel' ? 3 : 4} color={tex === 'gravel' ? '#b9b3a6' : '#cfcac0'} />
+}
+
 /* ---------- a facility in 3D ---------- */
 function FacilityScene({ f, L, marks, skid, hi, zones, onSkid, lang }: { f: Facility; L: Layout; marks: Marks; skid: string | null; hi: Set<It>; zones: boolean; onSkid: (id: string) => void; lang: 'en' | 'ar' }) {
   const T = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
   const [r0, r1] = L.rackX
-  return <group>
-    {/* site pads: process (gravel) and safe area (paved) */}
-    {L.proc && <mesh rotation-x={-Math.PI / 2} position={[(L.proc.min.x + L.proc.max.x) / 2, 0.02, (L.proc.min.z + L.proc.max.z) / 2]}><planeGeometry args={[L.proc.max.x - L.proc.min.x + 24, L.proc.max.z - L.proc.min.z + 24]} /><meshStandardMaterial color="#d8d0bd" roughness={1} /></mesh>}
-    {L.safe && <mesh rotation-x={-Math.PI / 2} position={[(L.safe.min.x + L.safe.max.x) / 2, 0.03, (L.safe.min.z + L.safe.max.z) / 2]}><planeGeometry args={[L.safe.max.x - L.safe.min.x + 14, L.safe.max.z - L.safe.min.z + 14]} /><meshStandardMaterial color="#c8d8c4" roughness={1} /></mesh>}
-    {/* main pipe rack with cable ladder on the top tier, from the substation to the far end */}
-    <group>
-      {Array.from({ length: Math.ceil((r1 - (L.safe ? L.safe.max.x : r0) + 6) / 6) + 1 }, (_, n) => (L.safe ? L.safe.max.x : r0) - 2 + n * 6).filter(x => x <= r1 + 2).map(x => <group key={x} position={[x, 0, 0]}><B p={[0, 3.5, -2.5]} s={[0.35, 7, 0.35]} m={M.steel} /><B p={[0, 3.5, 2.5]} s={[0.35, 7, 0.35]} m={M.steel} /><B p={[0, 4.5, 0]} s={[0.3, 0.3, 5.4]} m={M.steel} /><B p={[0, 6.8, 0]} s={[0.3, 0.3, 5.4]} m={M.steel} /></group>)}
-      <C p={[(r1 + (L.safe ? L.safe.max.x : r0)) / 2, 4.9, -1.2]} r={0.3} h={r1 - (L.safe ? L.safe.max.x : r0) + 4} m={M.vessel} rot={[0, 0, Math.PI / 2]} />
-      <C p={[(r1 + (L.safe ? L.safe.max.x : r0)) / 2, 4.9, 0.4]} r={0.22} h={r1 - (L.safe ? L.safe.max.x : r0) + 4} m={M.dark} rot={[0, 0, Math.PI / 2]} />
-      <mesh position={[(r1 + (L.safe ? L.safe.max.x : r0)) / 2, 7.05, 0]} userData={{ it: 'tray' }}><boxGeometry args={[r1 - (L.safe ? L.safe.max.x : r0) + 4, 0.15, 0.9]} /><meshStandardMaterial color={hi.has('tray') ? '#ff8a3d' : '#b6bcc2'} emissive={hi.has('tray') ? '#7a3d00' : '#000'} metalness={0.6} roughness={0.4} /></mesh>
-      {L.insts.filter(i => i.skid.zone !== 'safe').map(i => <mesh key={i.skid.id + i.k} position={[i.x, 6.9, i.z / 2]}><boxGeometry args={[0.6, 0.1, Math.abs(i.z) - 1]} /><meshStandardMaterial color={hi.has('tray') ? '#ff8a3d' : '#b6bcc2'} metalness={0.6} roughness={0.4} /></mesh>)}
-    </group>
+  const rx0 = (L.safe ? L.safe.max.x : r0) - 2, rx1 = r1 + 2
+  const rackParts = useMemo(() => rack(rx0, rx1), [rx0, rx1])
+  const site = useMemo(() => buildSite(L.box, [L.proc, L.safe].filter((x): x is THREE.Box3 => !!x), L.lift, f.id === 'jetty'), [L, f.id])
+  return <group position={[0, L.lift, 0]}>
+    {/* site: gravel process pad, paved safe area, roads and fence (or the offshore jacket and decks) */}
+    {L.proc && <Pad box={L.proc} pad={12} tex="gravel" y={0.02} />}
+    {L.safe && <Pad box={L.safe} pad={7} tex="conc" y={0.03} />}
+    <Parts parts={site} />
+    {/* main pipe rack: pipes on two tiers, cable ladders on the top tier, from the substation to the far end */}
+    <Parts parts={rackParts} />
+    {hi.has('tray') && <mesh position={[(rx0 + rx1) / 2, 8.85, 0]}><boxGeometry args={[rx1 - rx0, 0.2, 3.2]} /><meshStandardMaterial color="#ff8a3d" emissive="#7a3d00" /></mesh>}
+    {L.insts.filter(i => i.skid.zone !== 'safe' && !STORE.has(i.skid.shape)).map(i => <mesh key={i.skid.id + i.k} position={[i.x + i.w * 0.42, 6.9, i.z / 2]} castShadow><boxGeometry args={[0.6, 0.12, Math.abs(i.z) - 3]} /><meshStandardMaterial color={hi.has('tray') ? '#ff8a3d' : '#b9c0c5'} emissive={hi.has('tray') ? '#7a3d00' : '#000'} metalness={0.7} roughness={0.35} /></mesh>)}
     {L.insts.map(i => {
       const on = skid === i.skid.id
       return <group key={i.skid.id + ':' + i.k} position={[i.x, 0, i.z]} onClick={e => { if (e.delta > 6) return; e.stopPropagation(); onSkid(i.skid.id) }}>
-        <ShapeMesh i={i} />
-        {(i.skid.loc === 'in' && i.skid.shape !== 'bldg') && <><B p={[0, i.h / 2 + 1, 0]} s={[i.w + 2, i.h + 2, i.d + 2]} m={M.wall} /><B p={[0, i.h + 2.1, 0]} s={[i.w + 2.6, 0.3, i.d + 2.6]} m={M.roof} /></>}
+        <EquipMesh i={i} sel={on} />
+        {(i.skid.loc === 'in' && i.skid.shape !== 'bldg') && <><mesh position={[0, i.h / 2 + 1, 0]} material={on ? matX('wall') : mats().wall} castShadow receiveShadow><boxGeometry args={[i.w + 2, i.h + 2, i.d + 2]} /></mesh><mesh position={[0, i.h + 2.1, 0]} material={on ? matX('roof') : mats().roof} castShadow><boxGeometry args={[i.w + 2.6, 0.3, i.d + 2.6]} /></mesh></>}
         {on && <mesh position={[0, 0.06, 0]} rotation-x={-Math.PI / 2}><ringGeometry args={[Math.max(i.w, i.d) * 0.62, Math.max(i.w, i.d) * 0.62 + 0.8, 48]} /><meshBasicMaterial color="#ff6a13" /></mesh>}
         {i.k === 0 && (!skid || on) && <Html position={[0, i.h + 3 + (f.skids.indexOf(i.skid) % 3) * 7, 0]} center zIndexRange={[10, 0]}><button className={'fx-lb' + (on ? ' on' : '')} data-dc={on ? 0 : 1 + f.skids.indexOf(i.skid)} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onSkid(i.skid.id) }}><Icon k={i.skid.shape} size={16} /><span>{T(i.skid.n)}</span>{skidCount(i.skid) > 1 ? ` ×${skidCount(i.skid)}` : ''}</button></Html>}
         {zones && i.skid.zone === '1' && <mesh position={[0, i.h / 2 + 1, 0]} renderOrder={3}><boxGeometry args={[i.w + 6, i.h + 3, i.d + 6]} /><meshBasicMaterial color="#ff3b30" transparent opacity={0.18} depthWrite={false} /></mesh>}
@@ -319,8 +347,9 @@ export default function FacilityExplorer() {
   const chainBox = useMemo(() => { const b = new THREE.Box3(); FACILITIES.forEach(x => b.expandByPoint(new THREE.Vector3(x.pos[0] * PX, 0, x.pos[1] * PZ))); return b.expandByScalar(40) }, [])
   const camBox = useMemo(() => {
     if (!f || !L) return chainBox
-    if (s) { const b = new THREE.Box3(); L.insts.filter(i => i.skid.id === s.id).forEach(i => b.expandByPoint(new THREE.Vector3(i.x - i.w / 2 - 4, 0, i.z - i.d / 2 - 4)).expandByPoint(new THREE.Vector3(i.x + i.w / 2 + 4, i.h, i.z + i.d / 2 + 4))); return b }
-    return L.box.clone().expandByScalar(6)
+    const up = new THREE.Vector3(0, L.lift, 0)
+    if (s) { const b = new THREE.Box3(); L.insts.filter(i => i.skid.id === s.id).forEach(i => b.expandByPoint(new THREE.Vector3(i.x - i.w / 2 - 4, 0, i.z - i.d / 2 - 4)).expandByPoint(new THREE.Vector3(i.x + i.w / 2 + 4, i.h, i.z + i.d / 2 + 4))); return b.translate(up) }
+    return L.box.clone().expandByScalar(6).translate(up)
   }, [f, L, s, chainBox])
   const go = (id: string | null) => { setFac(id); setSkid(null); setSaved('') }
   const toggle = (k: It) => setHi(h => { const n = new Set(h); if (n.has(k)) n.delete(k); else n.add(k); return n })
@@ -342,11 +371,15 @@ export default function FacilityExplorer() {
     <div className="tx-main">
       <div className="stagewrap">
         <div className="v3d tx-v3d fx-v3d">
-          <Canvas camera={{ fov: 40, position: [400, 300, 500] }} dpr={[1, 1.75]} gl={{ antialias: true }} onPointerMissed={() => setSkid(null)}>
-            <color attach="background" args={[theme === 'light' ? '#e8eef2' : '#1d2227']} />
-            <hemisphereLight args={['#ffffff', '#8b8070', 0.9]} />
-            <directionalLight position={[200, 300, 120]} intensity={1.4} />
-            <mesh rotation-x={-Math.PI / 2} position={[f ? 0 : 450, -0.05, 0]}><planeGeometry args={[4000, 4000]} /><meshStandardMaterial color={theme === 'light' ? '#e6dcc6' : '#2a2e33'} roughness={1} /></mesh>
+          <Canvas shadows camera={{ fov: 40, position: [400, 300, 500] }} dpr={[1, 1.75]} gl={{ antialias: true }} onPointerMissed={() => setSkid(null)}>
+            <SkyDome dim={theme !== 'light'} />
+            <fog attach="fog" args={[theme === 'light' ? '#dde6ec' : '#9eacb6', 700, 3200]} />
+            <hemisphereLight args={['#dfeaf5', '#9c8a6c', 0.55]} />
+            <Sun box={f && L ? L.box.clone().translate(new THREE.Vector3(0, L.lift, 0)) : chainBox} dim={theme !== 'light'} />
+            <Env />
+            {f?.id === 'offshore' ? <Ground w={5000} d={5000} x={0} y={0} tex="sea" tile={24} color="#4f7c99" />
+              : f?.id === 'jetty' && L ? <><Ground w={5000} d={2500} x={0} y={-0.05} z={L.box.max.z + 33 - 1250} tex="sand" tile={8} color="#d9c6a0" /><Ground w={5000} d={2500} x={0} y={-0.8} z={L.box.max.z + 33 + 1250} tex="sea" tile={24} color="#4f7c99" /></>
+              : <Ground w={5000} d={5000} x={f ? 0 : 300} y={-0.05} tex="sand" tile={8} color="#d9c6a0" />}
             {f && L ? <FacilityScene f={f} L={L} marks={marks} skid={skid} hi={hi} zones={zones} onSkid={id => setSkid(x => (x === id ? null : id))} lang={lang} /> : <ChainScene onFac={go} lang={lang} hi={hi} />}
             <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI * 0.48} />
             <Cam box={camBox} chain={!f} k={(fac ?? 'chain') + ':' + (skid ?? '')} />

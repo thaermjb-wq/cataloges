@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader, type OrbitControls as OrbitImpl } from 'three-stdlib'
 import { suspend } from 'suspend-react'
 import { PRODUCTS, labelAnchor, partsBounds, type Material, type Part, type Product } from '../content/products3d'
-import { buildPart, prepare, setLook } from '../lib/buildObject'
+import { buildPart, prepare, refinish, setLook } from '../lib/buildObject'
 import { buildInput, buildLecture, type View } from '../lib/teacher'
 import Teacher, { SUGGEST, TX } from './Teacher'
 import { useTheme } from '../lib/theme'
@@ -60,12 +60,27 @@ function useModel(url: string): THREE.Object3D {
   }, [url])
 }
 
+// Manufacturer CAD converted with `npm run step:glb` lives in public/models/cad/ (kept out of git) and is listed in
+// models/cad/index.json as { "<product key>": "models/cad/<file>.glb.json" }. When a product has one, the lab
+// shows it instead of the teaching model; parts the CAD file does not name fall back to the teaching geometry.
+let cadIndex: Promise<Record<string, string>> | null = null
+function useCad(key: string) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    cadIndex ??= fetch(import.meta.env.BASE_URL + 'models/cad/index.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}))
+    cadIndex.then(ix => { if (live) setUrl(typeof ix[key] === 'string' ? ix[key] : null) })
+    return () => { live = false }
+  }, [key])
+  return url
+}
+
 function GlbModel({ url, ...props }: ViewProps & { url: string }) {
   const scene = useModel(import.meta.env.BASE_URL + url)
   const objs = useMemo(() => props.parts.map(p => {
     const node = scene.getObjectByName(p.node)
     if (!node) console.warn(`GLB has no node "${p.node}", using built-in geometry`)
-    const o = node ? node.clone(true) : buildPart(p)
+    const o = node ? refinish(node.clone(true), p) : buildPart(p)
     o.position.set(0, 0, 0)
     return prepare(o, p.shell ? clip : null)
   }), [scene, props.parts])
@@ -231,6 +246,7 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
   useEffect(() => setShowPhoto(false), [key])
 
   const product = PRODUCTS.find(p => p.key === key) as Product
+  const cad = useCad(key)
   const built = useMemo(() => product.build({ variant, material }), [product, variant, material])
   const loc = useMemo(() => lang === 'ar' ? localizeProduct(product, built, material) : { name: product.name, sum: product.sum, variants: product.variants, parts: built }, [lang, product, built, material])
   const parts = loc.parts
@@ -315,13 +331,14 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
           <directionalLight position={[6, 9, 7]} intensity={1.35} />
           <directionalLight position={[-7, 3, -5]} intensity={0.5} color="#ffe2c4" />
           <Suspense fallback={<Html center><span className="loading">{t.loadingModel}</span></Html>}>
-            {product.glb ? <GlbModel key={key} url={product.glb} {...view} /> : <ProceduralModel key={key} {...view} />}
+            {cad ? <GlbModel key={key + ':cad'} url={cad} {...view} /> : product.glb ? <GlbModel key={key} url={product.glb} {...view} /> : <ProceduralModel key={key} {...view} />}
           </Suspense>
           <OrbitControls makeDefault enableDamping />
           <CamDirector parts={parts} focus={focus} explode={explode} fitKey={fitKey} />
           <CutPlane parts={parts} cut={cut} />
           <Studio parts={parts} />
         </Canvas>
+        <span className={'modeltag' + (cad ? ' cad' : '')}>{cad ? (lang === 'ar' ? 'نموذج CAD من المصنّع' : 'Manufacturer CAD model') : (lang === 'ar' ? 'نموذج تعليمي، مقاسات تقريبية' : 'Teaching model, approximate sizes')}</span>
         {subtitle && !cap && <div className="subtitle">{subtitle}</div>}
         {s && <div className="selcap"><b>{s.name}</b>{s.pn && <code>{s.pn}</code>}<span>{s.desc}</span></div>}
         <div className="stepcap" aria-live="polite">{cap}</div>

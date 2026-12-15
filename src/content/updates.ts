@@ -15,6 +15,17 @@ export const KIND_TX: Record<Kind, [string, string]> = {
 // Newest first
 export const UPDATES: Update[] = [
   {
+    id: 'u2026-12-15c', date: '2026-12-15', status: 'published',
+    summary: ['Realism upgrade: every facility rebuilt with detailed equipment, sun and shadows; product models with real finishes and plates; manufacturer CAD can now replace a teaching model.', 'ترقية الواقعية: إعادة بناء كل منشأة بمعدات مفصّلة وشمس وظلال؛ ونماذج المنتجات بتشطيبات ولوحات حقيقية؛ ويمكن الآن استبدال النموذج التعليمي بملف CAD من المصنّع.'],
+    changes: [
+      { s: 'og', sub: 'facilities', k: 'model3d', t: ['Detailed equipment: vessels with heads, saddles, nozzles and platforms; columns with caged ladders; pumps with motors; tanks with spiral stairs and bunds; pipe racks with pipes and cable ladders; substations, transformers, roads and fences.', 'معدات مفصّلة: أوعية برؤوس وسروج وفوهات ومنصات؛ أعمدة بسلالم محمية؛ مضخات بمحركاتها؛ خزانات بسلالم حلزونية وأحواض؛ حوامل أنابيب بالأنابيب وسلالم الكابلات؛ محطات فرعية ومحولات وطرق وأسوار.'], link: '#og/facilities?f=gosp' },
+      { s: 'og', sub: 'facilities', k: 'model3d', t: ['Offshore platform on a jacket over the sea; marine terminal with trestle, berth and a moored tanker; sun, sky and shadows.', 'منصة بحرية على قاعدة فوق البحر؛ ومحطة بحرية بممر ورصيف وناقلة راسية؛ وشمس وسماء وظلال.'], link: '#og/facilities?f=offshore' },
+      { s: 'og', sub: 'facilities', k: 'fix', t: ['Electrical items show their real enclosure colours; the colour code appears only when you highlight them.', 'تظهر المعدات الكهربائية بألوان أغلفتها الحقيقية؛ ويظهر رمز اللون فقط عند إبرازها.'] },
+      { s: 'eto', sub: '3d', k: 'model3d', t: ['Control station, Ex d station, DB and switchgear: cast, GRP and brushed finishes, engraved legend and tag plates, hex glands and bolts, fins, hinges, louvres.', 'محطة التحكم ومحطة Ex d واللوحة والمفاتيح: تشطيبات مصبوبة وGRP ومصقولة، ولوحات أسماء محفورة، وجلندات ومسامير سداسية، وزعانف ومفصلات وفتحات تهوية.'], link: '#eto/3d' },
+      { s: 'eto', sub: '3d', k: 'product', t: ['STEP import: manufacturer CAD you download can replace a teaching model in the lab (kept private, never pushed to GitHub).', 'استيراد STEP: يمكن لملف CAD من المصنّع تنزّله أن يحل محل النموذج التعليمي في المختبر (يبقى خاصًا ولا يُرفع إلى GitHub).'], link: '#eto/3d' },
+    ],
+  },
+  {
     id: 'u2026-12-15b', date: '2026-12-15', status: 'published',
     summary: ['Manual RFQ builder in every product family: drop-down slots, part numbers, BOM, drawings and 3D assembly for the whole inquiry.', 'باني طلب العرض اليدوي في كل عائلة منتجات: خانات بقوائم منسدلة، أرقام القطع، قائمة المواد، المخططات، والتجميع ثلاثي الأبعاد للطلب كاملًا.'],
     changes: [
