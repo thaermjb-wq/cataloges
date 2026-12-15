@@ -1,5 +1,5 @@
 // Loader for the private manufacturer library (public/eaton/, never committed). The images live in
-// per-family pack files (concatenated WebP); an entry [pack, offset, length] is cut out as a Blob.
+// per-family pack files (concatenated WebP, base64 in JSON so any static host serves them); an entry [pack, offset, length] is cut out as a Blob.
 import { useEffect, useState } from 'react'
 
 export type Ent = [string, number, number]
@@ -38,7 +38,7 @@ export async function entUrl(e: Ent): Promise<string> {
   const hit = urls.get(id)
   if (hit) return hit
   let p = packs.get(e[0])
-  if (!p) { p = fetch(`eaton/pk/${e[0]}.bin`).then(r => { if (!r.ok) throw new Error('pack ' + e[0]); return r.arrayBuffer() }); packs.set(e[0], p) }
+  if (!p) { p = fetch(`eaton/pk/${e[0]}.json`).then(r => { if (!r.ok) throw new Error('pack ' + e[0]); return r.json() }).then((j: { b: string }) => Uint8Array.from(atob(j.b), c => c.charCodeAt(0)).buffer); packs.set(e[0], p) }
   const buf = await p
   const u = URL.createObjectURL(new Blob([buf.slice(e[1], e[1] + e[2])], { type: 'image/webp' }))
   urls.set(id, u)
