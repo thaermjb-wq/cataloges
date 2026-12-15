@@ -15,6 +15,7 @@ import { hashQuery, productHash } from '../lib/nav'
 import type { AnyView } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
+import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 type Tx = [string, string]
@@ -311,8 +312,8 @@ function Cam({ box, k, chain }: { box: THREE.Box3; k: string; chain: boolean }) 
 
 /* ---------- page ---------- */
 const TT = {
-  en: { chain: 'Value chain', zones: 'Hazardous zones', showAll: 'Show all', back: 'Back', tap: 'Tap a facility to go inside.', tapIn: 'Tap any skid or building. Zoom in for more labels.', area: 'Hazardous areas', env: 'Environment', skids: 'What is inside', items: 'Electrical items (typical, whole facility)', opp: 'Opportunities', feeds: 'Sends product to', from: 'Receives from', where: 'Where', zone: 'Classification', needs: 'Each one typically needs', ours: 'Academy product', learn: 'Learn this product', ask: 'Ask the teacher about this', save: 'Save to My Maps', saved: 'Saved to My Maps', lecture: 'Start the full lecture', facLecture: 'Lecture on this facility', ph: 'Ask about any facility, skid or electrical item…', repr: 'Representative engineering model: layouts, sizes and quantities are typical, for teaching. A real project follows its own plot plan, area classification drawings and datasheets.', count: 'typical in this facility', shown: 'shown in 3D', segs: 'The chain', x: 'Remember', remark: 'Typical quantities' },
-  ar: { chain: 'سلسلة القيمة', zones: 'المناطق الخطرة', showAll: 'أظهر كل', back: 'رجوع', tap: 'انقر منشأة لتدخلها.', tapIn: 'انقر أي وحدة أو مبنى. قرّب لترى عناوين أكثر.', area: 'المناطق الخطرة', env: 'البيئة', skids: 'ما بداخلها', items: 'المعدات الكهربائية (نموذجية، المنشأة كاملة)', opp: 'الفرص', feeds: 'ترسل المنتج إلى', from: 'تستقبل من', where: 'الموقع', zone: 'التصنيف', needs: 'تحتاج كل واحدة عادة', ours: 'منتج الأكاديمية', learn: 'تعلّم هذا المنتج', ask: 'اسأل المعلم عن هذا', save: 'احفظ في خرائطي', saved: 'حُفظت في خرائطي', lecture: 'ابدأ المحاضرة كاملة', facLecture: 'محاضرة هذه المنشأة', ph: 'اسأل عن أي منشأة أو وحدة أو معدة كهربائية…', repr: 'نموذج هندسي تمثيلي: التخطيط والمقاسات والكميات نموذجية للتعليم. المشروع الحقيقي يتبع مخطط الموقع ورسومات تصنيف المناطق وصحائف البيانات الخاصة به.', count: 'نموذجيًا في المنشأة', shown: 'معروضة ثلاثيًا', segs: 'السلسلة', x: 'تذكّر', remark: 'كميات نموذجية' },
+  en: { chain: 'Value chain', zones: 'Hazardous zones', showAll: 'Show all', back: 'Back', tap: 'Tap a facility to go inside.', tapIn: 'Tap any skid or building. Zoom in for more labels.', area: 'Hazardous areas', env: 'Environment', skids: 'What is inside', items: 'Electrical items (typical, whole facility)', opp: 'Opportunities', feeds: 'Sends product to', from: 'Receives from', where: 'Where', zone: 'Classification', needs: 'Each one typically needs', ours: 'Academy product', learn: 'Learn this product', ask: 'Ask the teacher about this', save: 'Save to My Maps', saved: 'Saved to My Maps', lecture: 'Start the full lecture', facLecture: 'Lecture on this facility', ph: 'Ask about any facility, skid or electrical item…', repr: 'Representative engineering model: layouts, sizes and quantities are typical, for teaching. A real project follows its own plot plan, area classification drawings and datasheets.', count: 'typical in this facility', shown: 'shown in 3D', segs: 'The chain', x: 'Remember', remark: 'Typical quantities', photo: 'Real photo' },
+  ar: { chain: 'سلسلة القيمة', zones: 'المناطق الخطرة', showAll: 'أظهر كل', back: 'رجوع', tap: 'انقر منشأة لتدخلها.', tapIn: 'انقر أي وحدة أو مبنى. قرّب لترى عناوين أكثر.', area: 'المناطق الخطرة', env: 'البيئة', skids: 'ما بداخلها', items: 'المعدات الكهربائية (نموذجية، المنشأة كاملة)', opp: 'الفرص', feeds: 'ترسل المنتج إلى', from: 'تستقبل من', where: 'الموقع', zone: 'التصنيف', needs: 'تحتاج كل واحدة عادة', ours: 'منتج الأكاديمية', learn: 'تعلّم هذا المنتج', ask: 'اسأل المعلم عن هذا', save: 'احفظ في خرائطي', saved: 'حُفظت في خرائطي', lecture: 'ابدأ المحاضرة كاملة', facLecture: 'محاضرة هذه المنشأة', ph: 'اسأل عن أي منشأة أو وحدة أو معدة كهربائية…', repr: 'نموذج هندسي تمثيلي: التخطيط والمقاسات والكميات نموذجية للتعليم. المشروع الحقيقي يتبع مخطط الموقع ورسومات تصنيف المناطق وصحائف البيانات الخاصة به.', count: 'نموذجيًا في المنشأة', shown: 'معروضة ثلاثيًا', segs: 'السلسلة', x: 'تذكّر', remark: 'كميات نموذجية', photo: 'صورة حقيقية' },
 }
 const CHIP_ITEMS: It[] = ['lcs', 'esd', 'cs', 'jb', 'ijb', 'db', 'sock', 'htp', 'light', 'flood', 'tray', 'mcc']
 
@@ -340,10 +341,13 @@ export default function FacilityExplorer() {
   const [subtitle, setSubtitle] = useState('')
   const [saved, setSaved] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
+  const [photoOn, setPhotoOn] = useState(false)
   const f = fac ? FAC[fac] : null
   const L = useMemo(() => (f ? layout(f) : null), [f])
   const marks = useMemo(() => (L ? buildMarks(L) : new Map() as Marks), [L])
   const s = f && skid ? f.skids.find(x => x.id === skid) ?? null : null
+  const phKey = s ? skidPhoto(s) : f ? facPhoto(f.id) : null
+  useEffect(() => setPhotoOn(false), [fac, skid])
   const chainBox = useMemo(() => { const b = new THREE.Box3(); FACILITIES.forEach(x => b.expandByPoint(new THREE.Vector3(x.pos[0] * PX, 0, x.pos[1] * PZ))); return b.expandByScalar(40) }, [])
   const camBox = useMemo(() => {
     if (!f || !L) return chainBox
@@ -390,11 +394,13 @@ export default function FacilityExplorer() {
             {f && <><span>›</span><button className={!s ? 'on' : ''} onClick={() => setSkid(null)}>{T(f.n)}</button></>}
             {s && <><span>›</span><button className="on">{T(s.n)}</button></>}
           </nav>
+          {photoOn && phKey && <PhotoOverlay k={phKey} lang={lang} onClose={() => setPhotoOn(false)} />}
           {subtitle ? <div className="subtitle">{subtitle}</div> : (!s && <div className="tx-hint">{f ? t.tapIn : t.tap}</div>)}
         </div>
         <div className="vtools">
           <button onClick={() => (s ? setSkid(null) : go(null))} disabled={!f}>{lang === 'ar' ? '→' : '←'} {t.back}</button>
           <button className={zones ? 'on' : ''} aria-pressed={zones} onClick={() => setZones(z => !z)}><Icon k="zone" size={18} /> {t.zones}</button>
+          {phKey && <button className={photoOn ? 'on' : ''} aria-pressed={photoOn} onClick={() => setPhotoOn(o => !o)}>📷 {t.photo}</button>}
           {hi.size > 0 && <button onClick={() => setHi(new Set())}>⟲</button>}
         </div>
         <div className="vtools layers tp-chips" role="group" aria-label={t.showAll}>
@@ -415,6 +421,7 @@ export default function FacilityExplorer() {
         {f && !s && tot && <>
           <h3>{T(f.n)}</h3>
           <p className="note">{T(SEG[f.seg].n)} · {f.gas !== '—' ? `${f.gas} ${f.t}` : T(ZONE_TX.safe)}</p>
+          <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
           {f.d.slice(0, 2).map((p, i) => <p key={i}>{T(p)}</p>)}
           {f.feeds.length > 0 && <p><b>{t.feeds}:</b> {f.feeds.map(id => <button key={id} className="linkish" onClick={() => go(id)}>{T(FAC[id].n)}</button>)}</p>}
           {FACILITIES.some(x => x.feeds.includes(f.id)) && <p><b>{t.from}:</b> {FACILITIES.filter(x => x.feeds.includes(f.id)).map(x => <button key={x.id} className="linkish" onClick={() => go(x.id)}>{T(x.n)}</button>)}</p>}
@@ -429,6 +436,7 @@ export default function FacilityExplorer() {
         </>}
         {f && s && <>
           <h3><Icon k={s.shape} size={26} /> {T(s.n)}</h3>
+          <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
           <p>{T(s.d)}</p>
           <table className="facts"><tbody>
             <tr><th>{t.where}</th><td>{T(LOC_TX[s.loc])}</td></tr>

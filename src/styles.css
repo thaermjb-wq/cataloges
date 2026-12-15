@@ -734,3 +734,18 @@ td.warn{color:#c92a2a;font-weight:700}
 @media print{body.pdraw *{visibility:hidden}body.pdraw .drawings,body.pdraw .drawings *{visibility:visible}body.pdraw .drawings{position:absolute;inset:0}body.pdraw .drawing{break-after:page;border:0}body.pdraw figcaption{display:none}}
 .modeltag{position:absolute;inset-inline-end:10px;bottom:10px;z-index:5;font-size:11px;padding:3px 9px;border-radius:999px;background:var(--lbb);color:var(--mut);border:1px solid var(--line);pointer-events:none}
 .modeltag.cad{color:var(--acct);border-color:var(--acc)}
+
+/* Real photos (Wikimedia Commons, credited) */
+.ph-fig { margin: 8px 0 12px; }
+.ph-fig .ph-img { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: #0002; cursor: zoom-in; }
+.ph-fig .ph-img:disabled { cursor: default; }
+.ph-fig img { display: block; width: 100%; height: auto; max-height: 260px; object-fit: cover; }
+.ph-fig figcaption { font-size: 0.85em; margin-top: 4px; line-height: 1.35; }
+.ph-credit { display: block; opacity: 0.75; font-size: 0.85em; margin-top: 2px; }
+.ph-credit a { color: inherit; }
+.ph-over { position: absolute; inset: 0; z-index: 30; background: #0b0f14; display: flex; flex-direction: column; }
+.ph-over img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.ph-over .ph-cap { padding: 6px 10px 8px; color: #e9eef3; font-size: 0.9em; }
+.ph-over .ph-cap .ph-credit a { color: #9cc7ff; }
+.ph-over .ph-close { position: absolute; top: 10px; inset-inline-end: 10px; background: #000a; color: #fff; border: 1px solid #fff5; border-radius: 8px; padding: 6px 10px; }
+.excard .ex-thumb { width: 100%; height: 92px; object-fit: cover; border-radius: 8px; }

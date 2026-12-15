@@ -15,6 +15,14 @@ export const KIND_TX: Record<Kind, [string, string]> = {
 // Newest first
 export const UPDATES: Update[] = [
   {
+    id: 'u2026-12-15d', date: '2026-12-15', status: 'published',
+    summary: ['Real photos: facilities, skids and Ex products can now show a real-world photograph beside the 3D model, freely licensed and credited. The first one is the offshore platform; the rest are being added.', 'صور حقيقية: يمكن الآن أن تظهر بجانب النموذج ثلاثي الأبعاد صورة حقيقية للمنشآت والوحدات ومنتجات Ex، بترخيص حر ومع ذكر المصدر. أولها المنصة البحرية، والبقية قيد الإضافة.'],
+    changes: [
+      { s: 'og', sub: 'facilities', k: 'images', t: ['Photo in the side panel and a Real photo button that swaps the 3D view for the photograph. Offshore platform done; other facilities, skids and Ex products follow.', 'صورة في اللوحة الجانبية وزر صورة حقيقية يبدّل العرض ثلاثي الأبعاد بالصورة. المنصة البحرية جاهزة؛ وتليها بقية المنشآت والوحدات ومنتجات Ex.'], link: '#og/facilities?f=offshore' },
+      { s: 'og', sub: 'facilities', k: 'missing', t: ['Real photos for the other facilities, the skids, the 3D Lab products and the other Ex products are still to come: Wikimedia Commons is limiting automated downloads from the academy\'s build machine.', 'الصور الحقيقية لبقية المنشآت والوحدات ومنتجات المختبر ومنتجات Ex الأخرى لم تُضف بعد: يحدّ Wikimedia Commons من التنزيل الآلي من جهاز بناء الأكاديمية.'] },
+    ],
+  },
+  {
     id: 'u2026-12-15c', date: '2026-12-15', status: 'published',
     summary: ['Realism upgrade: every facility rebuilt with detailed equipment, sun and shadows; product models with real finishes and plates; manufacturer CAD can now replace a teaching model.', 'ترقية الواقعية: إعادة بناء كل منشأة بمعدات مفصّلة وشمس وظلال؛ ونماذج المنتجات بتشطيبات ولوحات حقيقية؛ ويمكن الآن استبدال النموذج التعليمي بملف CAD من المصنّع.'],
     changes: [

@@ -9,6 +9,7 @@ import { hashQuery } from '../lib/nav'
 import type { AnyView, Seg } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
+import { PHOTOS, PhotoFig, itemPhoto } from './Photo'
 
 export const OTHER: It[] = ['light', 'flood', 'emlt', 'sock', 'jb', 'ijb', 'gland', 'beacon', 'mac', 'fgd', 'cctv', 'pa', 'motor', 'ht']
 const TX = {
@@ -49,7 +50,7 @@ export default function OtherEx() {
     <div className="tx-main">
       <div className="stagewrap">
         <div className="exgrid" role="listbox" aria-label="products">
-          {OTHER.map(k => <button key={k} role="option" aria-selected={k === sel} className={'excard' + (k === sel ? ' on' : '')} onClick={() => setSel(k)}><Icon k={k} size={40} /><b>{T(ITEMS[k].n)}</b><small>{ITEMS[k].ex}</small></button>)}
+          {OTHER.map(k => <button key={k} role="option" aria-selected={k === sel} className={'excard' + (k === sel ? ' on' : '')} onClick={() => setSel(k)}>{itemPhoto(k) ? <img className="ex-thumb" src={`photos/${PHOTOS[itemPhoto(k)!].f}`} alt="" loading="lazy" /> : <Icon k={k} size={40} />}<b>{T(ITEMS[k].n)}</b><small>{ITEMS[k].ex}</small></button>)}
         </div>
         {sub && <div className="subtitle static">{sub}</div>}
         <div className="tbar" ref={setBar} />
@@ -58,6 +59,7 @@ export default function OtherEx() {
     <aside className="tx-side">
       <div className="dcard">
         <h3><Icon k={sel} size={30} /> {T(ITEMS[sel].n)}</h3>
+        <PhotoFig k={itemPhoto(sel)} lang={lang} />
         <p>{T(ITEMS[sel].d)}</p>
         <p><b>{t.marking}:</b> {ITEMS[sel].ex}</p>
         <h4>{t.where}</h4>

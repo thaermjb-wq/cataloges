@@ -17,6 +17,7 @@ import { setHandoff } from '../lib/handoff'
 import { isSteelTray, openTraySystem } from '../lib/trayLink'
 import { useProgress } from '../lib/progress'
 import { RealProductPanel, usePhoto } from './RealProduct'
+import { PhotoFig, prodPhoto } from './Photo'
 import { useLang } from '../i18n'
 import { localizeProduct, shortAr } from '../content/products3d.ar'
 
@@ -384,6 +385,7 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
           {s?.src && <p className={'src ' + s.src}>{s.src === 'cat' ? t.srcCat : t.srcApprox}</p>}
           <small>{t.partsExplored(explored, parts.length)}</small>
         </div>
+        <PhotoFig k={prodPhoto(key)} lang={lang} />
         <RealProductPanel pkey={key} photo={photo} showing={showPhoto} onShow={setShowPhoto} />
       </div>
     </div>
