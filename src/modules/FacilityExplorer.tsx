@@ -196,7 +196,7 @@ function FacilityScene({ f, L, marks, skid, hi, zones, onSkid, lang }: { f: Faci
         <ShapeMesh i={i} />
         {(i.skid.loc === 'in' && i.skid.shape !== 'bldg') && <><B p={[0, i.h / 2 + 1, 0]} s={[i.w + 2, i.h + 2, i.d + 2]} m={M.wall} /><B p={[0, i.h + 2.1, 0]} s={[i.w + 2.6, 0.3, i.d + 2.6]} m={M.roof} /></>}
         {on && <mesh position={[0, 0.06, 0]} rotation-x={-Math.PI / 2}><ringGeometry args={[Math.max(i.w, i.d) * 0.62, Math.max(i.w, i.d) * 0.62 + 0.8, 48]} /><meshBasicMaterial color="#ff6a13" /></mesh>}
-        {i.k === 0 && (!skid || on) && <Html position={[0, i.h + 3 + (f.skids.indexOf(i.skid) % 3) * 7, 0]} center zIndexRange={[10, 0]}><button className={'fx-lb' + (on ? ' on' : '')} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onSkid(i.skid.id) }}><Icon k={i.skid.shape} size={16} />{T(i.skid.n)}{skidCount(i.skid) > 1 ? ` ×${skidCount(i.skid)}` : ''}</button></Html>}
+        {i.k === 0 && (!skid || on) && <Html position={[0, i.h + 3 + (f.skids.indexOf(i.skid) % 3) * 7, 0]} center zIndexRange={[10, 0]}><button className={'fx-lb' + (on ? ' on' : '')} data-dc={on ? 0 : 1 + f.skids.indexOf(i.skid)} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onSkid(i.skid.id) }}><Icon k={i.skid.shape} size={16} /><span>{T(i.skid.n)}</span>{skidCount(i.skid) > 1 ? ` ×${skidCount(i.skid)}` : ''}</button></Html>}
         {zones && i.skid.zone === '1' && <mesh position={[0, i.h / 2 + 1, 0]} renderOrder={3}><boxGeometry args={[i.w + 6, i.h + 3, i.d + 6]} /><meshBasicMaterial color="#ff3b30" transparent opacity={0.18} depthWrite={false} /></mesh>}
         {zones && STORE.has(i.skid.shape) && i.skid.shape !== 'silo' && <mesh position={[0, i.h * 0.45, 0]} renderOrder={3}><cylinderGeometry args={[i.w * 0.43, i.w * 0.43, i.h * 0.85, 32]} /><meshBasicMaterial color="#b00020" transparent opacity={0.35} depthWrite={false} /></mesh>}
         {zones && (i.skid.zone === '21' || i.skid.zone === '22') && <mesh position={[0, i.h / 2, 0]} renderOrder={3}><boxGeometry args={[i.w + 6, i.h + 2, i.d + 6]} /><meshBasicMaterial color="#8d6e63" transparent opacity={0.25} depthWrite={false} /></mesh>}
@@ -204,8 +204,31 @@ function FacilityScene({ f, L, marks, skid, hi, zones, onSkid, lang }: { f: Faci
     })}
     {zones && L.proc && <mesh position={[(L.proc.min.x + L.proc.max.x) / 2, 3, (L.proc.min.z + L.proc.max.z) / 2]} renderOrder={2}><boxGeometry args={[L.proc.max.x - L.proc.min.x + 16, 6, L.proc.max.z - L.proc.min.z + 16]} /><meshBasicMaterial color="#ffd60a" transparent opacity={0.13} depthWrite={false} /></mesh>}
     <Markers marks={marks} hi={hi} skid={skid} />
-    <Html position={[L.box.min.x, 0, L.box.max.z + 16]} zIndexRange={[5, 0]}><span className="fx-tag">{T(f.n)} · {lang === 'ar' ? 'نموذج هندسي تمثيلي' : 'representative engineering model'}</span></Html>
+    <Html position={[L.box.min.x, 0, L.box.max.z + 16]} zIndexRange={[5, 0]}><span className="fx-tag" data-dc={999}>{T(f.n)} · {lang === 'ar' ? 'نموذج هندسي تمثيلي' : 'representative engineering model'}</span></Html>
   </group>
+}
+
+/* ---------- label de-clutter: hide labels that would overlap a more important one, the overlay bar or the edge ---------- */
+function Declutter() {
+  const gl = useThree(s => s.gl)
+  const tick = useRef(0)
+  useFrame(() => {
+    if ((tick.current = (tick.current + 1) % 6) !== 0) return
+    const box = gl.domElement.parentElement?.closest('.v3d')
+    if (!box) return
+    const c = box.getBoundingClientRect()
+    const els = [...box.querySelectorAll<HTMLElement>('[data-dc]')].sort((a, b) => +a.dataset.dc! - +b.dataset.dc!)
+    const keep: DOMRect[] = [...box.querySelectorAll<HTMLElement>('.crumbs button, .tx-hint, .subtitle')].map(e => e.getBoundingClientRect())
+    const hit = (a: DOMRect, b: DOMRect) => a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom + 3 && b.top < a.bottom + 3
+    for (const el of els) {
+      const r = el.getBoundingClientRect()
+      const inside = r.width > 0 && r.left >= c.left - 2 && r.right <= c.right + 2 && r.top >= c.top - 2 && r.bottom <= c.bottom + 2
+      const show = inside && !keep.some(k => hit(r, k))
+      el.style.visibility = show ? '' : 'hidden'
+      if (show) keep.push(r)
+    }
+  })
+  return null
 }
 
 /* ---------- the value chain map ---------- */
@@ -225,7 +248,7 @@ function ChainScene({ onFac, lang, hi }: { onFac: (id: string) => void; lang: 'e
       return <group key={f.id} position={[f.pos[0] * PX, 0, f.pos[1] * PZ]} onClick={e => { if (e.delta > 6) return; e.stopPropagation(); onFac(f.id) }}>
         <mesh position={[0, 0.5, 0]}><boxGeometry args={[60, 1, 44]} /><meshStandardMaterial color={f.color} roughness={0.9} /></mesh>
         {f.skids.filter(s => s.zone !== 'safe').slice(0, 4).map((s, k) => { const [w, d, h] = DIM[s.shape]; const sc = Math.min(1, 16 / Math.max(w, d), 22 / h); return <group key={s.id} position={[-18 + k * 12, 1, k % 2 ? 8 : -8]} scale={sc}><ShapeMesh i={{ skid: s, k: 0, x: 0, z: 0, w, d, h, rot: 0 }} /></group> })}
-        <Html position={[0, 26, 0]} center zIndexRange={[10, 0]}><button className="fx-fac" style={{ borderColor: f.color }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onFac(f.id) }}><b>{T(f.n)}</b><small>{T(SEG[f.seg].n)}{hi.size > 0 && n > 0 && <> · <em>{n}</em></>}</small></button></Html>
+        <Html position={[0, 26, 0]} center zIndexRange={[10, 0]}><button className="fx-fac" data-dc={1 + FACILITIES.indexOf(f)} style={{ borderColor: f.color }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onFac(f.id) }}><b className="lfull">{T(f.n)}</b><b className="lshort">{T(f.n).replace(/\s*\(.*\)\s*$/, '')}</b><small>{T(SEG[f.seg].n)}{hi.size > 0 && n > 0 && <> · <em>{n}</em></>}</small></button></Html>
       </group>
     })}
   </group>
@@ -240,9 +263,11 @@ function Cam({ box, k, chain }: { box: THREE.Box3; k: string; chain: boolean }) 
     if (!controls) return
     const c = box.getCenter(new THREE.Vector3()), r = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 8)
     const cam = camera as THREE.PerspectiveCamera
-    const dist = r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, size.width / size.height * 1.05) * 0.8
+    // portrait screens (phones): look along the long axis of the plot, so the facility fills the frame
+    const tall = size.width / size.height < 0.95
+    const dist = r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, size.width / size.height * 1.05) * (chain ? 0.8 : tall ? 0.55 : size.width < 700 ? 0.68 : 0.8)
     cam.near = 0.5; cam.far = 6000; cam.updateProjectionMatrix()
-    const dir = (chain ? new THREE.Vector3(0, 1.5, 1) : new THREE.Vector3(-0.45, 0.75, 1)).normalize()
+    const dir = (chain ? new THREE.Vector3(0, 1.5, 1) : tall ? new THREE.Vector3(-1, 0.9, 0.4) : new THREE.Vector3(-0.45, 0.75, 1)).normalize()
     fly.current = { t: c, p: c.clone().add(dir.multiplyScalar(dist)), t0: performance.now() }
   }, [k, controls]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!controls) return; const off = () => { fly.current = null }; controls.addEventListener('start', off); return () => controls.removeEventListener('start', off) }, [controls])
@@ -258,8 +283,8 @@ function Cam({ box, k, chain }: { box: THREE.Box3; k: string; chain: boolean }) 
 
 /* ---------- page ---------- */
 const TT = {
-  en: { chain: 'Value chain', zones: 'Hazardous zones', showAll: 'Show all', back: 'Back', tap: 'Tap a facility to go inside. Inside, tap any skid or building.', area: 'Hazardous areas', env: 'Environment', skids: 'What is inside', items: 'Electrical items (typical, whole facility)', opp: 'Opportunities', feeds: 'Sends product to', from: 'Receives from', where: 'Where', zone: 'Classification', needs: 'Each one typically needs', ours: 'Academy product', learn: 'Learn this product', ask: 'Ask the teacher about this', save: 'Save to My Maps', saved: 'Saved to My Maps', lecture: 'Start the full lecture', facLecture: 'Lecture on this facility', ph: 'Ask about any facility, skid or electrical item…', repr: 'Representative engineering model: layouts, sizes and quantities are typical, for teaching. A real project follows its own plot plan, area classification drawings and datasheets.', count: 'typical in this facility', shown: 'shown in 3D', segs: 'The chain', x: 'Remember', remark: 'Typical quantities' },
-  ar: { chain: 'سلسلة القيمة', zones: 'المناطق الخطرة', showAll: 'أظهر كل', back: 'رجوع', tap: 'انقر منشأة لتدخلها. وفي الداخل انقر أي وحدة أو مبنى.', area: 'المناطق الخطرة', env: 'البيئة', skids: 'ما بداخلها', items: 'المعدات الكهربائية (نموذجية، المنشأة كاملة)', opp: 'الفرص', feeds: 'ترسل المنتج إلى', from: 'تستقبل من', where: 'الموقع', zone: 'التصنيف', needs: 'تحتاج كل واحدة عادة', ours: 'منتج الأكاديمية', learn: 'تعلّم هذا المنتج', ask: 'اسأل المعلم عن هذا', save: 'احفظ في خرائطي', saved: 'حُفظت في خرائطي', lecture: 'ابدأ المحاضرة كاملة', facLecture: 'محاضرة هذه المنشأة', ph: 'اسأل عن أي منشأة أو وحدة أو معدة كهربائية…', repr: 'نموذج هندسي تمثيلي: التخطيط والمقاسات والكميات نموذجية للتعليم. المشروع الحقيقي يتبع مخطط الموقع ورسومات تصنيف المناطق وصحائف البيانات الخاصة به.', count: 'نموذجيًا في المنشأة', shown: 'معروضة ثلاثيًا', segs: 'السلسلة', x: 'تذكّر', remark: 'كميات نموذجية' },
+  en: { chain: 'Value chain', zones: 'Hazardous zones', showAll: 'Show all', back: 'Back', tap: 'Tap a facility to go inside.', tapIn: 'Tap any skid or building. Zoom in for more labels.', area: 'Hazardous areas', env: 'Environment', skids: 'What is inside', items: 'Electrical items (typical, whole facility)', opp: 'Opportunities', feeds: 'Sends product to', from: 'Receives from', where: 'Where', zone: 'Classification', needs: 'Each one typically needs', ours: 'Academy product', learn: 'Learn this product', ask: 'Ask the teacher about this', save: 'Save to My Maps', saved: 'Saved to My Maps', lecture: 'Start the full lecture', facLecture: 'Lecture on this facility', ph: 'Ask about any facility, skid or electrical item…', repr: 'Representative engineering model: layouts, sizes and quantities are typical, for teaching. A real project follows its own plot plan, area classification drawings and datasheets.', count: 'typical in this facility', shown: 'shown in 3D', segs: 'The chain', x: 'Remember', remark: 'Typical quantities' },
+  ar: { chain: 'سلسلة القيمة', zones: 'المناطق الخطرة', showAll: 'أظهر كل', back: 'رجوع', tap: 'انقر منشأة لتدخلها.', tapIn: 'انقر أي وحدة أو مبنى. قرّب لترى عناوين أكثر.', area: 'المناطق الخطرة', env: 'البيئة', skids: 'ما بداخلها', items: 'المعدات الكهربائية (نموذجية، المنشأة كاملة)', opp: 'الفرص', feeds: 'ترسل المنتج إلى', from: 'تستقبل من', where: 'الموقع', zone: 'التصنيف', needs: 'تحتاج كل واحدة عادة', ours: 'منتج الأكاديمية', learn: 'تعلّم هذا المنتج', ask: 'اسأل المعلم عن هذا', save: 'احفظ في خرائطي', saved: 'حُفظت في خرائطي', lecture: 'ابدأ المحاضرة كاملة', facLecture: 'محاضرة هذه المنشأة', ph: 'اسأل عن أي منشأة أو وحدة أو معدة كهربائية…', repr: 'نموذج هندسي تمثيلي: التخطيط والمقاسات والكميات نموذجية للتعليم. المشروع الحقيقي يتبع مخطط الموقع ورسومات تصنيف المناطق وصحائف البيانات الخاصة به.', count: 'نموذجيًا في المنشأة', shown: 'معروضة ثلاثيًا', segs: 'السلسلة', x: 'تذكّر', remark: 'كميات نموذجية' },
 }
 const CHIP_ITEMS: It[] = ['lcs', 'esd', 'cs', 'jb', 'ijb', 'db', 'sock', 'htp', 'light', 'flood', 'tray', 'mcc']
 
@@ -325,13 +350,14 @@ export default function FacilityExplorer() {
             {f && L ? <FacilityScene f={f} L={L} marks={marks} skid={skid} hi={hi} zones={zones} onSkid={id => setSkid(x => (x === id ? null : id))} lang={lang} /> : <ChainScene onFac={go} lang={lang} hi={hi} />}
             <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI * 0.48} />
             <Cam box={camBox} chain={!f} k={(fac ?? 'chain') + ':' + (skid ?? '')} />
+            <Declutter />
           </Canvas>
           <nav className="crumbs" aria-label="breadcrumb">
             <button className={!f ? 'on' : ''} onClick={() => go(null)}>{t.chain}</button>
             {f && <><span>›</span><button className={!s ? 'on' : ''} onClick={() => setSkid(null)}>{T(f.n)}</button></>}
             {s && <><span>›</span><button className="on">{T(s.n)}</button></>}
           </nav>
-          {subtitle ? <div className="subtitle">{subtitle}</div> : <div className="tx-hint">{t.tap}</div>}
+          {subtitle ? <div className="subtitle">{subtitle}</div> : (!s && <div className="tx-hint">{f ? t.tapIn : t.tap}</div>)}
         </div>
         <div className="vtools">
           <button onClick={() => (s ? setSkid(null) : go(null))} disabled={!f}>{lang === 'ar' ? '→' : '←'} {t.back}</button>
