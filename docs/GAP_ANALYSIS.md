@@ -222,3 +222,16 @@ Not started in this round, and still blocked or waiting on approval:
 | Middle East | Seven country pages, NOC → EPC → vendor sale path, vendor approval, in-country value |
 
 Still open: mobile pass on every page; product catalogues (IEC and NEC) to be supplied in this session for images and part-number logic.
+
+## Round 3: manufacturer catalogues (2026-12-16)
+
+| Item | Status |
+|---|---|
+| Owner's Eaton Crouse-Hinds catalogues (80 PDFs, private repo) read one by one | Done: private extraction script, not committed |
+| IEC / NEC split, by product type and family (78 families) | Done |
+| Exact product images with captions and order codes; catalogue pages | Done: about 2,400 images, 930 pages, private portal only |
+| Part-number logic from ordering pages and certificates | Done for 21 families; others show the catalogue's order-number tables and a code finder |
+| 3D assembly / disassembly from catalogue sizes | Done for 6 model types (stations, Ex e boxes, Ex d boxes, breaker modules, linear, floodlight) |
+| Still open | Decoders for the remaining families; Arabic for the family texts; mobile pass; catalogues not yet supplied (Switchrack, emergency lighting, lighting master catalogues, Pauluhn, Hazard-Gard, PowerPlus EPL/D2L, D2PB, ECP, FlexStation, GHG 6277, MTL FCS-9000, N-TB, EGJ) |
+
+Eaton material lives only in `public/eaton/` and `private/` (both gitignored) and in the private artifact.

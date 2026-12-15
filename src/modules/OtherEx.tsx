@@ -17,14 +17,14 @@ const TX = {
     intro: 'Besides stations, boards and switchgear, every hazardous area is full of smaller certified products: luminaires and floodlights, emergency and escape lights, plugs and sockets, junction boxes, cable glands, beacons and sounders, call points, detectors, cameras, motors and heat-tracing kits. They are bought in large numbers, often as one package per project, and each one must carry a marking that suits the zone, gas group and temperature class where it is installed.',
     where: 'Where you find it', total: 'Across the academy\'s example facilities', perFac: 'per facility', marking: 'Typical marking', see: 'See every one in the facility 3D', lecture: 'Start the lecture', ph: 'Ask about lighting, sockets, JBs, glands…',
     zoneRule: 'The rule for all of them: the equipment protection level must suit the zone (Ga for Zone 0, Gb for Zone 1, Gc for Zone 2), the gas group must cover the gas (IIC covers IIB and IIA), and the T-class must stay below the gas\'s auto-ignition temperature.',
-    status: 'Product data here is generic and typical. No manufacturer catalog for these products has been loaded into the academy yet, so there are no part numbers on this page; add catalogs in the AI Intelligence Centre to extend it.',
+    status: 'Product data on this page is generic and typical. Real manufacturer products, photos and part numbers are in the Eaton product library (first tab of this section).',
     sugg: ['How do I choose an Ex luminaire for a Zone 1 IIB T3 area?', 'Why do Ex sockets have a switch interlock?', 'Barrier gland or compound gland: when do I need which?', 'How many floodlights does a tank farm need?'],
   },
   ar: {
     intro: 'إلى جانب المحطات واللوحات والمفاتيح، تمتلئ كل منطقة خطرة بمنتجات معتمدة أصغر: كشافات الإنارة والكشافات العالية، وإنارة الطوارئ والهروب، والقوابس والمقابس، وصناديق التوصيل، وجلندات الكابلات، والمنارات والصافرات، ونقاط الإنذار اليدوية، والكواشف، والكاميرات، والمحركات، وأطقم التتبع الحراري. تُشترى بأعداد كبيرة، وغالبًا كحزمة واحدة لكل مشروع، ويجب أن تحمل كل واحدة علامة تناسب المنطقة ومجموعة الغاز وفئة الحرارة في مكان تركيبها.',
     where: 'أين تجدها', total: 'في منشآت الأكاديمية النموذجية', perFac: 'لكل منشأة', marking: 'العلامة النموذجية', see: 'شاهدها كلها في المنشأة ثلاثيًا', lecture: 'ابدأ المحاضرة', ph: 'اسأل عن الإنارة والمقابس وصناديق التوصيل والجلندات…',
     zoneRule: 'القاعدة لها جميعًا: مستوى حماية المعدات يناسب المنطقة (Ga للمنطقة 0، وGb للمنطقة 1، وGc للمنطقة 2)، ومجموعة الغاز تغطي الغاز (IIC تغطي IIB وIIA)، وفئة الحرارة تبقى دون درجة الاشتعال الذاتي للغاز.',
-    status: 'بيانات المنتجات هنا عامة ونموذجية. لم يُحمّل بعد أي كتالوج مصنّع لهذه المنتجات في الأكاديمية، لذا لا أرقام قطع في هذه الصفحة؛ أضف الكتالوجات في مركز الذكاء الاصطناعي لتوسيعها.',
+    status: 'بيانات المنتجات في هذه الصفحة عامة ونموذجية. المنتجات الحقيقية وصورها وأرقام قطعها في مكتبة منتجات Eaton (التبويب الأول في هذا القسم).',
     sugg: ['كيف أختار كشاف Ex لمنطقة 1 IIB T3؟', 'لماذا تحتوي مقابس Ex على قفل مع المفتاح؟', 'جلند الحاجز أم جلند الحشوة: متى أحتاج كلًا منهما؟', 'كم كشافًا تحتاج مزرعة الخزانات؟'],
   },
 }

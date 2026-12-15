@@ -29,8 +29,8 @@ const ease = (t: number) => t * t * (3 - 2 * t)
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 
 type Anim = { dir: 1 | -1; t0: number; dur: number }
-type Ctl = { explode: number; anim: Anim | null; goal: number | null }
-type ViewProps = {
+export type Ctl = { explode: number; anim: Anim | null; goal: number | null }
+export type ViewProps = {
   parts: Part[]; ctl: React.MutableRefObject<Ctl>; sel: number; labels: boolean; focus: Set<number>; notes: Record<string, string>
   onPick: (i: number) => void; onStep: (s: string) => void; stepText: (dir: 1 | -1, k: number, n: number, names: string[]) => string; onAnimEnd: (explode: number) => void
 }
@@ -44,7 +44,7 @@ function useDisposeOnChange(objs: THREE.Object3D[], geometries: boolean) {
   })), [objs, geometries])
 }
 
-function ProceduralModel(props: ViewProps) {
+export function ProceduralModel(props: ViewProps) {
   const objs = useMemo(() => props.parts.map(p => prepare(buildPart(p), p.shell ? clip : null)), [props.parts])
   useDisposeOnChange(objs, true)
   return <ModelView {...props} objs={objs} />
@@ -145,7 +145,7 @@ function ModelView({ parts, objs, ctl, sel, labels, focus, notes, onPick, onStep
 }
 
 // Frames the whole model, or the parts the teacher is pointing at, and glides there.
-function CamDirector({ parts, focus, explode, fitKey }: { parts: Part[]; focus: Set<number>; explode: number; fitKey: number }) {
+export function CamDirector({ parts, focus, explode, fitKey }: { parts: Part[]; focus: Set<number>; explode: number; fitKey: number }) {
   const { camera, size } = useThree()
   const controls = useThree(s => s.controls) as unknown as OrbitImpl | null
   const portrait = size.width < size.height
@@ -192,7 +192,7 @@ function CamDirector({ parts, focus, explode, fitKey }: { parts: Part[]; focus: 
 
 // Studio lighting: a neutral room reflected in metal parts (built locally, no download),
 // soft contact shadows and a faint floor grid that scale with the model.
-function Studio({ parts }: { parts: Part[] }) {
+export function Studio({ parts }: { parts: Part[] }) {
   const { gl, scene } = useThree()
   const light = useTheme() === 'light'
   useEffect(() => {
@@ -212,7 +212,7 @@ function Studio({ parts }: { parts: Part[] }) {
 }
 
 // Moves the cutaway plane smoothly to the asked depth.
-function CutPlane({ parts, cut }: { parts: Part[]; cut: number }) {
+export function CutPlane({ parts, cut }: { parts: Part[]; cut: number }) {
   const [lo, hi] = useMemo(() => partsBounds(parts), [parts])
   const cur = useRef(cut)
   useFrame((_, dt) => {

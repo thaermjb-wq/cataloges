@@ -20,6 +20,7 @@ const TrayCatalog = lazy(() => import('./modules/TrayCatalog'))
 const Library = lazy(() => import('./modules/Library'))
 const FacilityExplorer = lazy(() => import('./modules/FacilityExplorer'))
 const OtherEx = lazy(() => import('./modules/OtherEx'))
+const EatonLibrary = lazy(() => import('./modules/EatonLibrary'))
 const Opportunities = lazy(() => import('./modules/Opportunities'))
 const IntelCentre = lazy(() => import('./modules/IntelCentre'))
 const Updates = lazy(() => import('./modules/Updates'))
@@ -63,6 +64,7 @@ const TRAY: Sub[] = [
   { id: 'rfq', t: 'rfqfam', C: RfqTray, done: visited('tray/rfq') },
 ]
 const EX: Sub[] = [
+  { id: 'eaton', t: 'eaton', C: EatonLibrary, done: visited('ex/eaton') },
   { id: 'products', t: 'exprod', C: OtherEx, done: visited('ex/products') },
   { id: 'rfq', t: 'rfqfam', C: RfqEx, done: visited('ex/rfq') },
 ]

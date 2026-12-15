@@ -25,3 +25,7 @@ dist-ssr
 
 # manufacturer CAD converted for the 3D lab: private, never pushed
 public/models/cad/
+
+# Eaton catalogue material: private, only in the private artifact, never pushed
+public/eaton/
+private/
