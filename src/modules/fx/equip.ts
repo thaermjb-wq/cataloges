@@ -209,6 +209,12 @@ function hsep(b: Bld, w: number, d: number, h: number, tw: number, reach: number
   b.nozzle([L / 2 + R * 0.5, cy, 0], 'x', 1, 0.35, 0.3) // manway on the head
   // level bridle
   b.pipe([L * 0.1, cy - R * 0.7, R + 0.5], [L * 0.1, cy + R * 0.7, R + 0.5], 0.08, 'white').pipe([L * 0.1, cy - R * 0.6, R], [L * 0.1, cy - R * 0.6, R + 0.5], 0.06, 'white').pipe([L * 0.1, cy + R * 0.6, R], [L * 0.1, cy + R * 0.6, R + 0.5], 0.06, 'white')
+  // second level bridle, sight glasses and an instrument JB on a post (as on the field photos)
+  b.pipe([-L * 0.15, cy - R * 0.7, R + 0.5], [-L * 0.15, cy + R * 0.5, R + 0.5], 0.08, 'white').pipe([-L * 0.15, cy - R * 0.6, R], [-L * 0.15, cy - R * 0.6, R + 0.5], 0.06, 'white').pipe([-L * 0.15, cy + R * 0.4, R], [-L * 0.15, cy + R * 0.4, R + 0.5], 0.06, 'white')
+  for (const x of [L * 0.22, L * 0.26]) b.box(0.12, R * 1.1, 0.12, [x, cy - R * 0.1, R + 0.35], 'glass')
+  b.box(0.1, 1.5, 0.1, [-L * 0.05, 0.75, R + 1.4], 'galv').box(0.5, 0.45, 0.25, [-L * 0.05, 1.6, R + 1.4], 'blue')
+  // skid base frame
+  for (const z of [-R * 0.95, R * 0.95]) b.box(L * 0.85, 0.35, 0.3, [0, 0.18, z], 'steel')
   // PSV on top
   b.cyl(0.18, 0.9, [L * 0.36, cy + R + 1.2, 0], 'red', 'y', 10)
   // top platform with ladder
@@ -310,13 +316,26 @@ function exch(b: Bld, w: number, d: number, tw: number, reach: number) {
   }
   b.toRack(-w * 0.18, 3.9, -d * 0.2, 0.15, tw, reach)
 }
-function tank(b: Bld, w: number, h: number) {
+function tank(b: Bld, w: number, h: number, id = '') {
+  const efr = id === 'tk'
   const R = w * 0.38, bund = w * 0.5
   for (const [x, z, l, rot] of [[0, -bund, 2 * bund, 0], [0, bund, 2 * bund, 0], [-bund, 0, 2 * bund, Math.PI / 2], [bund, 0, 2 * bund, Math.PI / 2]] as [number, number, number, number][]) b.box(l, 1.3, 0.35, [x, 0.65, z], 'conc', rot)
   b.cyl(R + 0.6, 0.5, [0, 0.25, 0], 'conc', 'y', 40)
-  b.cyl(R, h, [0, h / 2 + 0.5, 0], 'tank', 'y', 48).torus(R + 0.15, 0.12, [0, h - 0.4, 0], 'steel')
-  b.cone(R * 1.01, R * 0.18, [0, h + 0.5 + R * 0.09, 0], 'tank', 48)
-  b.torus(R - 0.2, 0.03, [0, h + 1.6, 0], 'yellow').torus(R - 0.2, 0.025, [0, h + 1.05, 0], 'yellow')
+  if (efr) b.put(new THREE.CylinderGeometry(R, R, h, 48, 1, true), 'tank', [0, h / 2 + 0.5, 0]).cyl(R, 0.2, [0, 0.6, 0], 'tank', 'y', 48)
+  else b.cyl(R, h, [0, h / 2 + 0.5, 0], 'tank', 'y', 48)
+  b.torus(R + 0.15, 0.12, [0, h - 0.4, 0], 'steel')
+  if (efr) {
+    // external floating roof: open top, roof deck riding on the liquid, rolling ladder, wind girder and top walkway
+    const ry = h * 0.62
+    b.cyl(R - 0.3, 0.6, [0, ry, 0], 'steel', 'y', 48).torus(R - 0.25, 0.12, [0, ry + 0.35, 0], 'dark')
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; b.cyl(0.25, 0.8, [Math.cos(a) * R * 0.5, ry + 0.6, Math.sin(a) * R * 0.5], 'grat', 'y', 8) }
+    b.pipe([R - 0.4, h + 0.5, 0], [R * 0.2, ry + 0.4, 0], 0.06, 'yellow', 6).pipe([R - 0.4, h + 0.5, 0.6], [R * 0.2, ry + 0.4, 0.6], 0.06, 'yellow', 6)
+    b.ring(R, h - 1.1, 1.2, Math.PI * 2, 0) // wind girder doubling as walkway
+    b.torus(R + 0.1, 0.03, [0, h + 1.6, 0], 'yellow')
+  } else {
+    b.cone(R * 1.01, R * 0.18, [0, h + 0.5 + R * 0.09, 0], 'tank', 48)
+    b.torus(R - 0.2, 0.03, [0, h + 1.6, 0], 'yellow').torus(R - 0.2, 0.025, [0, h + 1.05, 0], 'yellow')
+  }
   // spiral stair round the shell
   const n = Math.round(h / 0.21), turn = Math.PI * 0.85, w0 = 0.9
   for (let k = 0; k < n; k++) { const a = (k / n) * turn, y = 0.5 + (k / n) * h; b.box(0.28, 0.05, w0, [Math.cos(a) * (R + w0 / 2 + 0.05), y, Math.sin(a) * (R + w0 / 2 + 0.05)], 'grat', -a) }
@@ -540,7 +559,7 @@ export function buildEquip(shape: ShapeKey, w: number, d: number, h: number, id:
     case 'comp': compressor(b, w, d, h, tw, reach); break
     case 'aircool': aircool(b, w, d, h, tw, reach); break
     case 'exch': exch(b, w, d, tw, reach); break
-    case 'tank': tank(b, w, h); break
+    case 'tank': tank(b, w, h, id); break
     case 'sphere': sphere(b, w, h); break
     case 'lngtank': lng(b, w, h); break
     case 'flare': flare(b, h, tw, reach); break
@@ -605,6 +624,26 @@ export function buildSite(box: THREE.Box3, pads: THREE.Box3[], lift: number, mar
         b.pipe([ax, -lift + 2, az], [cx, -3, cz], 0.3, 'yellow', 8).pipe([cx, -lift + 2, cz], [ax, -3, az], 0.3, 'yellow', 8)
       }
       for (let k = 0; k + 1 < legs.length; k += 2) { const [ax, az] = legs[k], [cx, cz] = legs[k + 1]; b.pipe([ax, -lift * 0.5, az], [cx, -lift * 0.5, cz], 0.3, 'yellow', 8) }
+    }
+    // flare boom off the process deck: a square lattice angled up and away, burner tip at the end
+    const pp = pads[0]
+    if (pp) {
+      const bx0 = pp.max.x + 6, bz = (pp.min.z + pp.max.z) / 2, L = 46, ang = 0.5, c = Math.cos(ang), sn = Math.sin(ang)
+      const at = (f: number, dy: number, dz: number): V3 => [bx0 + f * L * c - dy * sn, 2 + f * L * sn + dy * c, bz + dz]
+      const ch: [number, number][] = [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+      for (const [dy, dz] of ch) b.pipe(at(0, dy * 1.4, dz * 1.4), at(1, dy * 0.6, dz * 0.6), 0.14, 'steel', 6)
+      for (let f = 0; f < 1; f += 0.1) { const w = 1.4 - 0.8 * f, w2 = 1.4 - 0.8 * (f + 0.1); for (let k = 0; k < 4; k++) { const [y0, z0] = ch[[0, 1, 3, 2][k]], [y1, z1] = ch[[0, 1, 3, 2][(k + 1) % 4]]; b.pipe(at(f, y0 * w, z0 * w), at(f, y1 * w, z1 * w), 0.06, 'steel', 4).pipe(at(f, y0 * w, z0 * w), at(f + 0.1, y1 * w2, z1 * w2), 0.05, 'steel', 4) } }
+      const tip = at(1, 0, 0); b.cyl(0.5, 3, [tip[0], tip[1] + 1.5, tip[2]], 'dark', 'y', 12).cone(1.4, 5, [tip[0], tip[1] + 5.5, tip[2]], 'flame', 14)
+    }
+    // helideck above the accommodation end: octagonal deck on a support frame, aiming circle and H
+    const sp = pads[pads.length - 1]
+    if (sp && pads.length > 1) {
+      const hx = sp.min.x + 11, hz = (sp.min.z + sp.max.z) / 2, hy = 12, R = 10
+      b.cyl(R, 0.4, [hx, hy, hz], 'green', 'y', 8).torus(R * 0.55, 0.25, [hx, hy + 0.22, hz], 'yellow')
+      b.box(0.9, 0.06, 5, [hx - 1.6, hy + 0.23, hz], 'white').box(0.9, 0.06, 5, [hx + 1.6, hy + 0.23, hz], 'white').box(2.4, 0.06, 0.9, [hx, hy + 0.23, hz], 'white')
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8; b.pipe([hx + Math.cos(a) * R * 0.9, hy - 0.2, hz + Math.sin(a) * R * 0.9], [hx + Math.cos(a) * 3, 7.2, hz + Math.sin(a) * 3], 0.22, 'steel', 6) }
+      b.torus(R + 0.8, 0.06, [hx, hy - 0.1, hz], 'dark') // safety net edge
+      b.stair(hx + R + 6, hz + R * 0.3, 7.3, hx + R * 0.8, hz + R * 0.3, hy, 1)
     }
     return merge(b.parts)
   }
@@ -676,7 +715,7 @@ function merge(parts: Part[]): Part[] {
 
 const CACHE = new Map<string, Part[]>()
 export function equip(shape: ShapeKey, w: number, d: number, h: number, id: string, tw: number, reach: number) {
-  const k = [shape, w, d, h, shape === 'skid' ? id : '', tw, reach.toFixed(1)].join('|')
+  const k = [shape, w, d, h, shape === 'skid' || shape === 'tank' ? id : '', tw, reach.toFixed(1)].join('|')
   let v = CACHE.get(k)
   if (!v) { v = buildEquip(shape, w, d, h, id, tw, reach); CACHE.set(k, v) }
   return v
