@@ -24,6 +24,10 @@ const EatonLibrary = lazy(() => import('./modules/EatonLibrary'))
 const Opportunities = lazy(() => import('./modules/Opportunities'))
 const IntelCentre = lazy(() => import('./modules/IntelCentre'))
 const Updates = lazy(() => import('./modules/Updates'))
+const DeepLib = lazy(() => import('./modules/DeepLib'))
+const DeepOg = () => <DeepLib track="og" />
+const DeepEx = () => <DeepLib track="ex" />
+const DeepTray = () => <DeepLib track="tray" />
 const MasterMaps = lazy(() => import('./modules/MyMaps').then(m => ({ default: m.MasterMaps })))
 const AskMaps = lazy(() => import('./modules/MyMaps').then(m => ({ default: m.AskMaps })))
 const CheatSheets = lazy(() => import('./modules/MyMaps').then(m => ({ default: m.CheatSheets })))
@@ -45,6 +49,7 @@ const OG: Sub[] = [
   { id: 'facilities', t: 'facx', C: FacilityExplorer, done: visited('og/facilities') },
   { id: 'equip', t: 'equip3d', C: EquipLab, done: p => EQUIP_KEYS.filter(k => (p.parts[k]?.length ?? 0) > 0).length / EQUIP_KEYS.length },
   { id: 'value', t: 'og101', C: Explainer, done: p => p.chapters.length / CHAPTERS.length },
+  { id: 'deep', t: 'deepog', C: DeepOg, done: visited('og/deep') },
   { id: 'haz', t: 'haz', C: Hazards, done: visited('og/haz') },
   { id: 'opp', t: 'opp', C: Opportunities, done: visited('og/opp') },
   { id: 'me', t: 'me', C: MiddleEast, done: visited('og/me') },
@@ -61,11 +66,13 @@ const TRAY: Sub[] = [
   { id: 'parts', t: 'ctparts', C: TrayParts, done: p => ((p.parts.ct?.length ?? 0) > 0 ? 1 : 0) },
   { id: 'catalog', t: 'trcat', C: TrayCatalog, done: visited('tray/catalog') },
   { id: 'design', t: 'tray', C: TrayDesign, done: visited('tray/design') },
+  { id: 'deep', t: 'deeptray', C: DeepTray, done: visited('tray/deep') },
   { id: 'rfq', t: 'rfqfam', C: RfqTray, done: visited('tray/rfq') },
 ]
 const EX: Sub[] = [
   { id: 'eaton', t: 'eaton', C: EatonLibrary, done: visited('ex/eaton') },
   { id: 'products', t: 'exprod', C: OtherEx, done: visited('ex/products') },
+  { id: 'deep', t: 'deepex', C: DeepEx, done: visited('ex/deep') },
   { id: 'rfq', t: 'rfqfam', C: RfqEx, done: visited('ex/rfq') },
 ]
 const MAPS: Sub[] = [

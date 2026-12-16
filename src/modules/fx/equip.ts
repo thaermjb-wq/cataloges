@@ -389,12 +389,37 @@ function manifold(b: Bld, w: number, d: number, tw: number, reach: number, kind:
   b.toRack(w * 0.42, 1.1, 0, 0.28, tw, reach)
 }
 function wellhead(b: Bld, w: number) {
-  b.box(w, 0.25, w, [0, 0.12, 0], 'conc').box(1.6, 0.1, 1.6, [0, 0.27, 0], 'dark')
-  let y = 0.35
-  for (const [r, hh, k] of [[0.45, 0.5, 'dark'], [0.32, 0.7, 'red'], [0.32, 0.7, 'red'], [0.28, 0.45, 'dark'], [0.32, 0.7, 'red']] as [number, number, MatKey][]) { b.cyl(r * 1.5, 0.1, [0, y, 0], 'steel', 'y', 14).box(r * 2, hh, r * 2, [0, y + hh / 2, 0], k); y += hh + 0.05 }
-  b.cyl(0.25, 0.7, [0, y + 0.35, 0], 'yellow', 'y', 12).cyl(0.4, 0.15, [0, y + 0.75, 0], 'dark', 'y', 12)
-  for (const s of [-1, 1]) b.torus(0.25, 0.04, [s * 0.5, 1.2, 0], 'red', [0, Math.PI / 2, 0])
-  b.run([[0.3, 2.4, 0], [1.1, 2.4, 0], [1.1, 0.6, 0], [w / 2 + 3, 0.6, 0]], 0.08, 'galv').box(0.5, 0.4, 0.4, [1.1, 1.5, 0], 'dark')
+  // Pad with a cellar, then the wellhead spools and a Christmas tree as seen on producing wells:
+  // studded flanges, gate valves with handwheels, a crossover tee with an actuated wing valve and a choke.
+  b.box(w, 0.25, w, [0, 0.12, 0], 'conc').box(2.2, 0.06, 2.2, [0, 0.26, 0], 'grat')
+  b.rail([[-1.1, -1.1], [1.1, -1.1], [1.1, 1.1]], 0.26)
+  const studs = (y: number, r: number) => { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; b.cyl(0.025, 0.22, [Math.cos(a) * r, y, Math.sin(a) * r], 'dark', 'y', 6) } }
+  const spool = (y: number, r: number, hh: number, key: MatKey) => { b.cyl(r * 1.55, 0.1, [0, y + 0.05, 0], 'steel', 'y', 20); studs(y + 0.05, r * 1.35); b.cyl(r, hh, [0, y + 0.1 + hh / 2, 0], key, 'y', 18); b.cyl(r * 1.55, 0.1, [0, y + 0.15 + hh, 0], 'steel', 'y', 20); studs(y + 0.15 + hh, r * 1.35); return y + 0.2 + hh }
+  // casing head and tubing head with side outlets and annulus valves
+  let y = spool(0.3, 0.42, 0.45, 'red')
+  for (const s of [-1, 1]) { b.pipe([s * 0.4, 0.55, 0], [s * 1.0, 0.55, 0], 0.07, 'steel'); b.box(0.24, 0.24, 0.2, [s * 0.85, 0.55, 0], 'dark'); b.torus(0.13, 0.025, [s * 0.85, 0.78, 0], 'red', [0, 0, 0]) }
+  y = spool(y, 0.36, 0.4, 'red')
+  b.pipe([0.36, y - 0.25, 0], [0.9, y - 0.25, 0], 0.06, 'steel'); b.cyl(0.08, 0.06, [0.95, y - 0.25, 0], 'white', 'x', 12) // gauge on the tubing head
+  // gate valve: body, bonnet, stem and handwheel facing the operator (z+)
+  const gate = (yy: number) => { b.box(0.5, 0.42, 0.42, [0, yy + 0.21, 0], 'dark'); studs(yy, 0.32); b.cyl(0.13, 0.35, [0, yy + 0.21, 0.36], 'dark', 'z', 10).cyl(0.03, 0.25, [0, yy + 0.21, 0.66], 'steel', 'z', 6).torus(0.22, 0.03, [0, yy + 0.21, 0.8], 'red', [0, 0, 0]); return yy + 0.48 }
+  y = gate(y + 0.05) // lower master
+  // upper master: actuated (cylinder on top would clash with the stack, so the actuator sits on the side)
+  b.box(0.5, 0.42, 0.42, [0, y + 0.21, 0], 'dark'); b.cyl(0.18, 0.5, [0, y + 0.21, 0.5], 'yellow', 'z', 14).cyl(0.2, 0.06, [0, y + 0.21, 0.78], 'dark', 'z', 14); y += 0.48
+  // crossover tee with two wing branches
+  b.box(0.46, 0.46, 0.46, [0, y + 0.23, 0], 'red'); const ty = y + 0.23; y += 0.5
+  for (const s of [-1, 1]) {
+    b.pipe([s * 0.23, ty, 0], [s * 0.6, ty, 0], 0.1, 'red'); b.box(0.4, 0.38, 0.38, [s * 0.78, ty, 0], 'dark')
+    if (s > 0) { b.cyl(0.17, 0.55, [0.78, ty + 0.48, 0], 'yellow', 'y', 14).cyl(0.19, 0.06, [0.78, ty + 0.78, 0], 'dark', 'y', 14) } // actuated production wing
+    else b.cyl(0.03, 0.3, [-0.78, ty + 0.34, 0], 'steel', 'y', 6).torus(0.2, 0.03, [-0.78, ty + 0.5, 0], 'red', [Math.PI / 2, 0, 0]) // manual kill wing
+  }
+  // choke and flowline to the manifold
+  b.pipe([0.98, ty, 0], [1.3, ty, 0], 0.09, 'steel').box(0.36, 0.3, 0.3, [1.48, ty, 0], 'dark').cyl(0.08, 0.35, [1.48, ty + 0.32, 0], 'steel', 'y', 8)
+  b.run([[1.66, ty, 0], [1.9, ty, 0], [1.9, 0.6, 0], [w / 2 + 3, 0.6, 0]], 0.09, 'galv')
+  // swab valve, tree cap and pressure gauge
+  y = gate(y)
+  b.cyl(0.2, 0.3, [0, y + 0.15, 0], 'red', 'y', 14).cyl(0.03, 0.25, [0, y + 0.42, 0], 'steel', 'y', 6).cyl(0.1, 0.05, [0, y + 0.58, 0.02], 'white', 'z', 14)
+  // wellhead control panel line (hydraulic tubing) to the actuators
+  b.run([[0.2, ty + 0.8, 0], [0.2, ty + 0.8, -1.4], [0.2, 0.4, -1.4]], 0.015, 'steel')
 }
 function pumpjack(b: Bld, w: number, d: number) {
   b.box(w, 0.4, d * 0.6, [0, 0.2, 0], 'conc')

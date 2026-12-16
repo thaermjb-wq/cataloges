@@ -11,6 +11,7 @@ import { REFS as RefsAr } from './references.ar'
 import { FACILITIES, facilityChunks } from './facilities'
 import { analyse, analyseFacility } from './facilities/analysis'
 import { OG101_LONG } from './og101Long'
+import { DEEP } from './deep'
 import { ICV_TIPS, ME_PAGES, SALE_PATH, VENDOR_APPROVAL } from './meDepth'
 import { TRAY, SERIES, B22, B22A, ATR, B409, FRP, FRP_TEMP, TRUNKING, T32, CLEAT, CLEAT_D } from './trayDesign'
 
@@ -57,6 +58,9 @@ function build(): Chunk[] {
     // Lessons
     L.CHAPTERS.forEach(c => add({ lang, title: `Oil and gas 101: ${c.t}`, text: c.c }))
     for (const c of OG101_LONG) add({ lang, title: `Oil and gas 101 (full lecture) ${c.t[0]}`, text: c.p.map(p => (lang === 'ar' ? p[1] : p[0])).join('\n') + '\nKey terms: ' + (lang === 'ar' ? c.key[0][1] : c.key[0][0]) })
+    // The in-depth library (own words from the reference books); fact tables and the supplier note included
+    for (const c of DEEP) { const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
+      add({ lang, title: `In depth (${c.track}): ${T(c.t)}`, text: [T(c.lead), ...c.p.map(T), ...(c.facts ? c.facts.rows.map(r => `${T(r[0])}: ${T(r[1])}`) : []), T(c.ex), c.confirm ? 'Safety rules: to confirm against the current standard.' : ''].join('\n') }) }
     for (const c of facilityChunks(lang)) add({ lang, product: 'fac', title: c.title, text: c.text })
     for (const f of FACILITIES) for (const sk of f.skids) {
       const pts = analyse(f, sk), T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])

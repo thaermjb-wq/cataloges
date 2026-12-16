@@ -15,6 +15,16 @@ export const KIND_TX: Record<Kind, [string, string]> = {
 // Newest first
 export const UPDATES: Update[] = [
   {
+    id: 'u2026-12-16o', date: '2026-12-16', status: 'published',
+    summary: ['New in-depth library, written in our own words from the team\'s reference books: 8 oil and gas chapters (wellheads and trees, separation, gas processing, pipelines, tanks, refining, offshore, life of a field), 12 explosion-protection chapters (ignition, area classification, gas groups and T-classes, marking and certificates, Ex d, Ex e, Ex i, other types, installation, inspection, the North American system, selecting from a datasheet) and 10 cable tray chapters (tray families, NEMA/CSA/IEC load classes, testing, cable fill, fittings and supports, earthing and EMI screening, expansion and short-circuit cleats, finishes and corrosion). Each chapter has its own diagram, a fact table and what it means for an Ex supplier. Safety rules are flagged "to confirm" against the current standards. Also: 26 new quiz questions, the AI teacher reads the new chapters, a more detailed wellhead and Christmas tree in 3D, and all midstream facility labels now show on phones.', 'مكتبة جديدة بعمق مكتوبة بأسلوبنا من مراجع الفريق: 8 فصول للنفط والغاز، و12 فصلًا للحماية من الانفجار، و10 فصول لصواني الكابلات (العائلات، وفئات الحمل NEMA/CSA/IEC، والاختبار، والملء، والتجهيزات والدعامات، والتأريض والحجب، والتمدد ومشابك القصر، والتشطيبات والتآكل). لكل فصل مخطط وجدول حقائق وما يعنيه لمورد Ex، وقواعد السلامة مُعلَّمة "للتأكيد". وأيضًا: 26 سؤالًا جديدًا، والمعلم الذكي يقرأ الفصول الجديدة، ورأس بئر وشجرة إنتاج أكثر تفصيلًا ثلاثيًا، وكل عناوين منشآت المنتصف تظهر على الهواتف.'],
+    changes: [
+      { s: 'og', k: 'lecture', t: ['In depth: oil and gas (8 chapters with diagrams).', 'بعمق: النفط والغاز (8 فصول مع مخططات).'], link: '#og/deep' },
+      { s: 'ex', k: 'lecture', t: ['In depth: explosion protection (12 chapters).', 'بعمق: الحماية من الانفجار (12 فصلًا).'], link: '#ex/deep' },
+      { s: 'tray', k: 'lecture', t: ['In depth: cable tray practice (10 chapters).', 'بعمق: ممارسة صواني الكابلات (10 فصول).'], link: '#tray/deep' },
+      { s: 'og', k: 'model3d', t: ['Wellhead and tree model; phone labels in midstream.', 'نموذج رأس البئر والشجرة؛ العناوين على الهاتف في المنتصف.'], link: '#og/facilities' },
+    ],
+  },
+  {
     id: 'u2026-12-16n', date: '2026-12-16', status: 'published',
     summary: ['The 3D value chain is back as the main view: three locations (upstream, midstream, downstream) in 3D with flow arrows. Tap a location and the camera moves to it with all its facilities labelled and ready to tap; tap a facility to go inside. Breadcrumbs and Back go up one level at a time. The cards with the Ex value per facility now sit below the 3D window.', 'عادت سلسلة القيمة ثلاثية الأبعاد كعرض رئيسي: ثلاثة مواقع (المنبع والوسط والمصب) مع أسهم التدفق. اضغط على موقع فتنتقل الكاميرا إليه وتظهر كل منشآته جاهزة للضغط، ثم اضغط على منشأة للدخول. مسار التنقل وزر الرجوع يصعدان مستوى واحدًا. وبطاقات قيمة Ex لكل منشأة أسفل نافذة ثلاثي الأبعاد.'],
     changes: [

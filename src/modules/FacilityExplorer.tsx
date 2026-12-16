@@ -308,7 +308,7 @@ function ChainScene({ onFac, onSeg, seg, lang, hi }: { onFac: (id: string) => vo
       return <group key={f.id} position={[x, 0, z]} onClick={e => { if (e.delta > 6) return; e.stopPropagation(); if (f.seg !== 'util' && seg !== f.seg) onSeg(f.seg as Loc3); else onFac(f.id) }}>
         <mesh position={[0, 0.8, 0]}><boxGeometry args={[100, 1, 76]} /><meshStandardMaterial color={f.color} roughness={0.9} /></mesh>
         {f.skids.filter(sk => sk.zone !== 'safe').slice(0, 6).map((sk, k) => { const [w, d, h] = DIM[sk.shape]; const sc = Math.min(1.4, 26 / Math.max(w, d), 30 / h); return <group key={sk.id} position={[-32 + (k % 3) * 32, 1.3, k < 3 ? -16 : 16]} scale={sc}><ShapeMesh i={{ skid: sk, k: 0, x: 0, z: 0, w, d, h, rot: 0 }} /></group> })}
-        {show && <Html position={[0, 34, 0]} center zIndexRange={[10, 0]}><button className="fx-fac" data-dc={1 + FACILITIES.indexOf(f)} style={{ borderColor: f.color }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onFac(f.id) }}><b className="lfull">{T(f.n)}</b><b className="lshort">{T(f.n).replace(/\s*\(.*\)\s*$/, '')}</b><small>{lang === 'ar' ? 'ادخل ←' : 'Go inside →'}{hi.size > 0 && n > 0 && <> · <em>{n}</em></>}</small></button></Html>}
+        {show && <Html position={[0, 34 + (f.seg !== 'util' && FACILITIES.filter(x => x.seg === f.seg).indexOf(f) % 2 ? 26 : 0), 0]} center zIndexRange={[10, 0]}><button className="fx-fac" data-dc={1 + FACILITIES.indexOf(f)} style={{ borderColor: f.color }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onFac(f.id) }}><b className="lfull">{T(f.n)}</b><b className="lshort">{T(f.n).replace(/\s*\(.*\)\s*$/, '').split(/ and | \/ |, |،/)[0]}</b><small>{lang === 'ar' ? 'ادخل ←' : 'Go inside →'}{hi.size > 0 && n > 0 && <> · <em>{n}</em></>}</small></button></Html>}
       </group>
     })}
   </group>
@@ -379,7 +379,7 @@ function Cam({ box, k, chain }: { box: THREE.Box3; k: string; chain: boolean }) 
     const cam = camera as THREE.PerspectiveCamera
     // portrait screens (phones): look along the long axis of the plot, so the facility fills the frame
     const tall = size.width / size.height < 0.95
-    const dist = r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, size.width / size.height * 1.05) * (chain ? 0.8 : tall ? 0.55 : size.width < 700 ? 0.68 : 0.8)
+    const dist = r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, size.width / size.height * 1.05) * (chain ? (tall && !k.startsWith('chain::') ? 0.5 : 0.8) : tall ? 0.55 : size.width < 700 ? 0.68 : 0.8)
     cam.near = 0.5; cam.far = 6000; cam.updateProjectionMatrix()
     const dir = (chain ? new THREE.Vector3(0, 1.5, 1) : tall ? new THREE.Vector3(-1, 0.9, 0.4) : new THREE.Vector3(-0.45, 0.75, 1)).normalize()
     fly.current = { t: c, p: c.clone().add(dir.multiplyScalar(dist)), t0: performance.now() }
