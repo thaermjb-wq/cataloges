@@ -247,7 +247,7 @@ function localMap(q: string, lang: L): MapNode | null {
   if (!cs.length) return null
   return { id: 'r', t: q.slice(0, 80), kids: cs.map((c, i) => ({ id: 'c' + i, t: c.title.slice(0, 80), kids: c.text.split(/(?<=[.!?؟])\s+/).filter(s => s.length > 25).slice(0, 5).map((s, j) => ({ id: `c${i}.${j}`, t: s.slice(0, 70) + (s.length > 70 ? '…' : ''), d: s })) })) }
 }
-export function AskMaps() {
+export function AskMaps({ suggest }: { suggest?: string[] } = {}) {
   const { lang } = useLang()
   const t = TX[lang]
   const [q, setQ] = useState('')
@@ -291,7 +291,7 @@ QUESTION: ${qq}`
       <input value={q} onChange={e => setQ(e.target.value)} placeholder={t.ask} aria-label={t.ask} />
       <button className="primary" disabled={busy || !q.trim()}>{busy ? t.genning : t.gen}</button>
     </form>
-    <div className="kids">{t.sugg.map(s => <button key={s} onClick={() => go(s)} disabled={busy}>{s}</button>)}</div>
+    <div className="kids">{(suggest ?? t.sugg).map(s => <button key={s} onClick={() => go(s)} disabled={busy}>{s}</button>)}</div>
     {sample === null && <p className="note">{t.noAi}</p>}
     {err && <p className="err">{err}</p>}
     {map && <>

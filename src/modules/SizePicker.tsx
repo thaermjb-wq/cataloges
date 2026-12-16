@@ -37,7 +37,7 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
   const idx = f ? f.sizes.findIndex(s => s.id === value?.id) : -1
   const [req, setReq] = useState<{ w?: number; h?: number; d?: number }>({})
   const [msg, setMsg] = useState('')
-  const [open3d, setOpen3d] = useState(false)
+  const [open3d, setOpen3d] = useState(true)
   if (!f) return null
   const r = idx >= 0 ? f.sizes[idx] : null
   const keyCode = value?.pn.match(/R02(\d\d)$/)?.[1]
@@ -57,7 +57,8 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
     const o = a.over.map((x, i) => (x > 0 ? `${['W', 'H', 'D'][i]} +${mm(x)} mm` : '')).filter(Boolean).join(', ')
     setMsg((a.exact ? t.exact : t.over(o)) + (b && b.row.vol < a.row.vol && b.row.id !== a.row.id ? ' ' + t.turned(b.row.id) : ''))
   }
-  return <div className="szp">
+  return <div className={'szp' + (r && show3d ? ' szlive' : '')}>
+    <div className="szctl">
     <div className="qform">
       <label>{t.fam}<select value={famId} onChange={e => { setFam(e.target.value); setMsg(''); onChange(null) }}>{list.map(([k, x]) => <option key={k} value={k}>{x.name} · {x.std} ({x.sizes.length} {t.sizes})</option>)}</select></label>
       <div className="szstep">
@@ -78,8 +79,11 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
     {f.sizes[0]?.fill && <FillPanel f={f} value={value} lang={lang} onPick={(v, fill) => { setMsg(''); onChange(v ? { fam: famId, id: v.row.id, pn: v.row.pns[0] ?? '', fill, layout: v.layout } : null) }} onReq={fill => value && r ? onChange({ ...value, fill, layout: judge(f, r, fill, f.glandsrc).layout }) : undefined} />}
     {f.dbcat && <DbPanel f={f} value={value} lang={lang} onPick={(v, db) => { setMsg(''); onChange(v ? { fam: famId, id: v.row.id, pn: v.row.pns[0] ?? '', db } : null) }} onReq={db => value && r ? onChange({ ...value, db }) : undefined} />}
     {f.lcscat && <LcsPanel f={f} value={value} lang={lang} onPick={(v, lcs) => { setMsg(''); onChange(v ? { fam: famId, id: v.row.id, pn: v.row.pns[0] ?? '', lcs } : null) }} onReq={lcs => value && r ? onChange({ ...value, lcs }) : undefined} />}
+    </div>
     {r && <div className="szcard">
-      <div className="szhead"><b>{r.id}</b> <span className="sztxt">{sizeText(r)}</span></div>
+      <div className="szhead"><b>{r.id}</b> <span className="sztxt">{sizeText(r)}</span>{value?.pn && <code className="pn szpn">{value.pn}</code>}{show3d && <button className="ghost sz3dbtn" onClick={() => setOpen3d(!open3d)}>{open3d ? t.hide3d : t.show3d}</button>}</div>
+      {show3d && open3d && <Sized3D f={f} r={r} lang={lang} layout={value?.layout} req={value?.fill} db={value?.db} lcs={value?.lcs} />}
+      <SizeDrawing f={f} r={r} pn={value?.pn ?? ''} lang={lang} layout={value?.layout} />
       <dl>
         <dt>{t.pn}</dt><dd>{r.pns.length ? <select value={value?.pn.replace(/R02\d\d$/, 'R02XX') ?? ''} onChange={e => choose(r, famId, r.key ? pnOf(r, e.target.value, keyCode ?? r.key[0][0]) : e.target.value)}>{r.pns.map(p => <option key={p} value={p}>{p}</option>)}</select> : <i>{t.noPn}</i>}
           {r.key && <select aria-label={t.key} value={keyCode ?? r.key[0][0]} onChange={e => choose(r, famId, pnOf(r, r.pns[0], e.target.value))}>{r.key.map(([c, l]) => <option key={c} value={c}>{c} · {l}</option>)}</select>}
@@ -96,10 +100,7 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
       {value?.lcs && f.lcscat && <><Suspense fallback={null}><StationPhoto f={f} r={r} req={value.lcs} lang={lang} /></Suspense><LcsDesignTable f={f} r={r} req={value.lcs} lang={lang} /></>}
       {(r as SizeRow & { ph?: string[] }).ph && <FamPhotos ids={(r as SizeRow & { ph?: string[] }).ph ?? []} lang={lang} />}
       {!value?.lcs && <Suspense fallback={null}><EnclosurePhoto fam={famId} f={f} r={r} entries={photoEntries(f, r, value)} lang={lang} /></Suspense>}
-      <SizeDrawing f={f} r={r} pn={value?.pn ?? ''} lang={lang} layout={value?.layout} />
       {f.photos && <FamPhotos ids={f.photos} lang={lang} />}
-      {show3d && <><button onClick={() => setOpen3d(!open3d)}>{open3d ? t.hide3d : t.show3d}</button>
-        {open3d && <Sized3D f={f} r={r} lang={lang} layout={value?.layout} req={value?.fill} db={value?.db} lcs={value?.lcs} />}</>}
     </div>}
   </div>
 }
@@ -215,7 +216,8 @@ function FillPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeS
   const [req, setReqS] = useState<FillReq>(value?.fill ?? defaultReq())
   const [res, setRes] = useState<SizeVerdict[] | null>(null)
   const [note, setNote] = useState('')
-  const set = (n: FillReq) => { setReqS(n); setRes(null); setNote(''); if (value?.fill) onReq(n) }
+  // once designed, every change re-checks the catalogue tables and moves to the size that now fits (live)
+  const set = (n: FillReq) => { setReqS(n); setRes(null); setNote(''); if (value?.fill) { const { all, best } = judgeAll(f, n, src); setRes(all); setNote(best ? t.best(best.row.id, best.layout.length) : t.none); if (best) onPick(best, n); else onReq(n) } }
   const setL = (i: number, p: Partial<CableLine>) => set({ ...req, lines: req.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) })
   const src = f.glandsrc
   const go = () => {
@@ -308,7 +310,7 @@ function DbPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeSel
   const [req, setReqS] = useState<DbReq>(value?.db ?? defaultDb())
   const [res, setRes] = useState<DbVerdict[] | null>(null)
   const [note, setNote] = useState('')
-  const set = (n: DbReq) => { setReqS(n); setRes(null); setNote(''); if (value?.db) onReq(n) }
+  const set = (n: DbReq) => { setReqS(n); setRes(null); setNote(''); if (value?.db) { const { all, best } = judgeDbAll(f, n); setRes(all); setNote(best ? t.best(best.row.id) : t.none(all.find(v => v.checks[0].ok)?.rows.length ?? 0)); if (best) onPick(best, n); else onReq(n) } }
   const fixAmps = (c: Circuit, icn = req.icn): Circuit => { const rs = ratings(cat, icn, c.curve); return rs.includes(c.amps) ? c : { ...c, amps: rs.find(a => +a >= +c.amps) ?? rs[rs.length - 1] } }
   const setC = (i: number, p: Partial<Circuit>) => set({ ...req, circuits: req.circuits.map((c, j) => (j === i ? fixAmps({ ...c, ...p }) : c)) })
   const go = () => { const { all, best } = judgeDbAll(f, req); setRes(all); setNote(best ? t.best(best.row.id) : t.none(all.find(v => v.checks[0].ok)?.rows.length ?? 0)); onPick(best, req) }
@@ -391,7 +393,7 @@ function LcsPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeSe
   const [req, setReqS] = useState<LcsReq>(value?.lcs ?? { ...defaultLcs(), ops: defaultLcs().ops.map(o => withDefaults(cat, o)) })
   const [res, setRes] = useState<LcsVerdict[] | null>(null)
   const [note, setNote] = useState('')
-  const set = (n: LcsReq) => { setReqS(n); setRes(null); setNote(''); if (value?.lcs) onReq(n) }
+  const set = (n: LcsReq) => { setReqS(n); setRes(null); setNote(''); if (value?.lcs) { const { all, best } = judgeLcsAll(f, n); setRes(all); setNote(best ? t.best(best.row.id) : t.none); if (best) onPick(best, n); else onReq(n) } }
   const setO = (i: number, p: Partial<Opr>) => set({ ...req, ops: req.ops.map((o, j) => (j === i ? withDefaults(cat, p.t && p.t !== o.t ? { t: p.t } : { ...o, ...p }) : o)) })
   const go = () => { const { all, best } = judgeLcsAll(f, req); setRes(all); setNote(best ? t.best(best.row.id) : t.none); onPick(best, req) }
   return <details className="szfill" open>

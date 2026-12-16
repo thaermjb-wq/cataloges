@@ -397,6 +397,12 @@ export default function TrayProject() {
   }
   const setD = <K2 extends keyof TraySpec>(k: K2, v: TraySpec[K2]) => setDraft(d => ({ ...d, [k]: v }))
   const apply = (next: TraySpec, at = ed) => { setSys(ss => ss.map((x, i) => (i === at ? { ...x, spec: next, quote: null } : x))); setDraft(next) }
+  // live design: every change to the inquiry rebuilds the 3D route and the part list shortly after you stop typing
+  useEffect(() => {
+    if (JSON.stringify(draft) === JSON.stringify(sys[ed]?.spec)) return
+    const h = setTimeout(() => setSys(ss => ss.map((x, i) => (i === ed ? { ...x, spec: draft, quote: null } : x))), 350)
+    return () => clearTimeout(h)
+  }, [draft]) // eslint-disable-line react-hooks/exhaustive-deps
   const bump = (k: keyof TraySpec, d: number) => apply({ ...spec, [k]: Math.max(0, ((spec[k] as number) || 0) + d) })
   // BOM → 3D: change a line's quantity and the route rebuilds with it
   const fitKey = (pn: string) => (pn.match(/(\d{2})(HB|VO|VI)/) ? ({ HB: 'hb', VO: 'vo', VI: 'vi' } as Record<string, string>)[pn.match(/(HB|VO|VI)/)![1]] + pn.match(/(\d{2})(HB|VO|VI)/)![1] : /HT/.test(pn) ? 'ht' : /HX/.test(pn) ? 'hx' : /SR/.test(pn) ? 'sr' : '') as keyof TraySpec | ''
@@ -454,7 +460,7 @@ export default function TrayProject() {
   return (
     <div className="tx tp">
       <div className="tx-main">
-        <details className="prodbar tx-cfg tp-inq" open={false}>
+        <details className="prodbar tx-cfg tp-inq" open>
           <summary>{t.inquiry}: <b>{quote ? `${t.fromQuote} · ${proj.quote.title}` : `${t.sample} · ${proj.quote.title}`}</b></summary>
           <div className="tp-systabs" role="tablist" aria-label={t.systems}>
             {sys.map((x, i) => <button key={i} role="tab" aria-selected={i === ed} className={i === ed ? 'on' : ''} onClick={() => setEdit(i)}>{i + 1}. {L(x.n)}</button>)}
