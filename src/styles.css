@@ -952,3 +952,26 @@ img.cutout { background: radial-gradient(120% 90% at 50% 35%, #fbfcfd 0%, #e9edf
 .stphoto { margin: .6rem 0; max-width: 340px }
 .stphoto img { width: 100%; height: auto; border-radius: 8px }
 .stphoto figcaption { font-size: .78em; opacity: .75 }
+
+/* lighting library by product list */
+.eat-ltbtn { display: block; width: 100%; margin: 0 0 .8rem; padding: .8rem 1rem; border-radius: 10px; border: 1px solid var(--acc); background: color-mix(in srgb, var(--acc) 10%, transparent); color: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.lt-sec { margin: 1.4rem 0; }
+.lt-sec > h3 { border-bottom: 2px solid var(--acc); padding-bottom: .3rem; }
+.lt-item { margin: .9rem 0 1.3rem; }
+.lt-item h4 { margin: .2rem 0 .4rem; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.lt-item h4 small { opacity: .7; font-weight: 400; }
+.lt-item.empty h4 { opacity: .75; }
+.lt-models summary { cursor: pointer; font-size: .9rem; }
+.lt-models p { display: flex; flex-wrap: wrap; gap: .3rem; }
+.lt-models code { font-size: .78rem; padding: .1rem .35rem; border-radius: 4px; background: color-mix(in srgb, currentColor 8%, transparent); }
+.lt-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; margin-top: .5rem; }
+.lt-pic { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; padding: .4rem; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); background: none; color: inherit; cursor: pointer; text-align: start; }
+.lt-pic img, .lt-pic .eat-ph { width: 100%; height: 120px; object-fit: contain; border-radius: 6px; }
+.lt-pic.drw img { background: #fff; }
+.lt-pic small { font-size: .75rem; line-height: 1.25; }
+.lt-pic small i { opacity: .6; font-style: normal; }
+.lt-big { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); display: grid; place-items: center; padding: 1rem; }
+.lt-big > div { position: relative; max-width: min(1000px, 96vw); max-height: 92vh; overflow: auto; background: var(--card); color: inherit; border-radius: 12px; padding: 1rem; }
+.lt-bigpics { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .8rem; }
+.lt-bigpics img { width: 100%; max-height: 62vh; object-fit: contain; border-radius: 8px; background: #fff; }
+.lt-x { position: absolute; top: .4rem; inset-inline-end: .5rem; font-size: 1.4rem; background: none; border: 0; color: inherit; cursor: pointer; }
