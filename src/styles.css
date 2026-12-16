@@ -1109,3 +1109,29 @@ img.cutout { background: radial-gradient(120% 90% at 50% 35%, #fbfcfd 0%, #e9edf
   .szp.szlive{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
   .szp.szlive>.szcard{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto}
 }
+/* Ex product configurator */
+.exc{display:grid;gap:14px;margin-top:10px}
+.exc-ctl label{display:block;margin:8px 0}
+.exc-segs{display:grid;gap:6px}
+.exc-segs label{display:grid;gap:4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin:0}
+.exc-segs label.cf{border-style:dashed}
+.exc-segs code{font-weight:700;color:var(--acct)}
+.exc-pn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}
+.exc-pn .pn{font-size:17px;padding:4px 10px;border:1px solid var(--acc);border-radius:6px;background:var(--pan)}
+.exc-pn em{font-style:normal;font-size:13px;padding:2px 8px;border-radius:10px}
+.exc-pn .cfm{background:#fff3cd;color:#7a5400}.exc-pn .okm{background:#d8f3dc;color:#1b5e20}
+.exc-live figure{margin:0 0 10px;text-align:center}
+.exc-pic{max-width:100%;max-height:240px;object-fit:contain;background:var(--stage);border-radius:8px}
+.exc-live figcaption{font-size:12px;color:var(--mut)}
+@media (min-width:1100px){.exc{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}.exc-live{position:sticky;top:64px}}
+/* Oil & gas practice: equip an area */
+.fd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:8px 0 12px}
+.fd-it{display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:start;font-weight:500;min-height:48px}
+.fd-it small{flex-basis:100%;font-size:12px}
+.fd-it.ok{background:#d8f3dc;border-color:#2b8a3e;color:#1b4d2b}
+.fd-it.miss{background:#fff3cd;border-color:#e0a800;color:#6b4e00}
+.fd-it.no{background:#fde2e1;border-color:#c92a2a;color:#7a1c1c}
+.fd-it.dim{opacity:.45}
+.fd-it:disabled{cursor:default}
+.fd-why{padding-inline-start:18px}.fd-why li{margin:6px 0}
+.fd-score{font-size:18px}

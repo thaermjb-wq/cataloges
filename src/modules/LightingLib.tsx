@@ -5,14 +5,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLang } from '../i18n'
 import { useEnt, type Ent, type Lib, type Page } from '../lib/eaton'
 
-type LImg = { id: string; lab: string; doc: string; file: string; page: number; k: 'pho' | 'drw'; src: Ent; cut?: Ent }
-type LItem = { id: string; name: string; std: string; docs: string[]; models: string[]; imgs: LImg[] }
-type LSec = { id: string; en: string; ar: string; cat?: boolean; items: LItem[] }
-type Light = { sections: LSec[]; files: Record<string, string> }
+export type LImg = { id: string; lab: string; doc: string; file: string; page: number; k: 'pho' | 'drw'; src: Ent; cut?: Ent }
+export type LItem = { id: string; name: string; std: string; docs: string[]; models: string[]; imgs: LImg[] }
+export type LSec = { id: string; en: string; ar: string; cat?: boolean; items: LItem[] }
+export type Light = { sections: LSec[]; files: Record<string, string> }
 
 export type LibKind = 'light' | 'jb' | 'db' | 'comp' | 'lcs'
 const lp: Partial<Record<LibKind, Promise<Light | null>>> = {}
-const loadLight = (k: LibKind) => (lp[k] ??= fetch(`eaton/${k}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null))
+export const loadLight = (k: LibKind) => (lp[k] ??= fetch(`eaton/${k}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null))
 const HEAD = {
   light: { en: ['Lighting: every model in the catalogues', 'Grouped like your product list. Each product shows the pictures of all models found in the supplied catalogues (background erased where the cut-out keeps the whole product), the model designations its pages list, and the source page of every picture.'], ar: ['الإنارة: كل الموديلات في الكتالوجات', 'مرتبة حسب قائمة منتجاتك. لكل منتج صور جميع الموديلات الموجودة في الكتالوجات المزوّدة (مع إزالة الخلفية حيث يحتفظ القص بالمنتج كاملاً)، وتسميات الموديلات المذكورة في صفحاته، وصفحة المصدر لكل صورة.'] },
   jb: { en: ['Junction boxes: every model in the catalogues', 'Grouped like your junction-box list: GRP and stainless Ex e terminal boxes, flameproof metallic, aluminium, NEC/CEC, instrumentation, and the internal components and accessories. Each product shows the pictures of all models found in the supplied catalogues, with the order numbers its pages list and the source page of every picture.'], ar: ['صناديق التوصيل: كل الموديلات في الكتالوجات', 'مرتبة حسب قائمة صناديق التوصيل لديك: صناديق Ex e من البوليستر والفولاذ المقاوم للصدأ، والمعدنية المقاومة للهب، والألومنيوم، وNEC/CEC، والأجهزة، والمكونات الداخلية والملحقات. لكل منتج صور جميع الموديلات في الكتالوجات المزوّدة، وأرقام الطلب المذكورة في صفحاته، وصفحة المصدر لكل صورة.'] },

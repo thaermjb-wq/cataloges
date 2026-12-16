@@ -22,10 +22,11 @@ import { dxfOf, glbOf, offerHtml, type OfferItem } from '../lib/offerPack'
 import { buildSized, sizeText } from '../lib/sizes'
 import { productParts } from '../content/knowledge'
 import Icon from './Icon'
+import ExConfig, { exConfigurable, type ExSel } from './ExConfig'
 import type { Family } from './RfqSite'
 
 type Kind = 'st' | 'exd' | 'db' | 'sg' | 'tray' | It
-type Item = { id: string; tag: string; kind: Kind; qty: number; variant: number; material: Material; tray: TraySpec; size?: SizeSel | null }
+type Item = { id: string; tag: string; kind: Kind; qty: number; variant: number; material: Material; tray: TraySpec; size?: SizeSel | null; ex?: ExSel | null }
 // which enclosure families can carry each kind of item (exact catalogue sizes)
 const SIZE_TYPES: Partial<Record<Kind, string[]>> = { st: ['lcs'], exd: ['lcs', 'db'], db: ['db'], jb: ['jb'] }
 type Head = { fac: string; area: string; zone: string; gas: string; tclass: string; taMax: string; ip: string; offshore: boolean; note: string }
@@ -65,6 +66,10 @@ function siteOf(h: Head): Site {
 }
 function quoteOf(it: Item, h: Head): Quote | null {
   if (it.kind === 'tray') return quoteTray(it.tray)
+  if (it.ex && exConfigurable(it.kind)) {
+    const e = it.ex
+    return { title: e.name, lines: [{ pn: e.pn, desc: e.desc, qty: it.qty, unit: 'pc', why: e.mode === 'key' ? 'Built from the catalogue ordering key' : 'Model listed in the catalogue', src: e.src, status: e.cf ? 'confirm' : 'cat' }], checks: [], notes: [], product: it.kind, variant: 0 }
+  }
   if (it.kind === 'st' || it.kind === 'exd' || it.kind === 'db' || it.kind === 'sg') {
     const q = quoteEx(it.kind, { ...siteOf(h), offshore: h.offshore || it.material === 'ss' || undefined }, it.qty)
     return q && { ...q, variant: it.variant }
@@ -214,7 +219,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
         const m: ItemMap = { id: it.id, engine: it.kind === 'tray' ? 'tray' : (['st', 'exd', 'db', 'sg'].includes(it.kind) ? it.kind : 'none') as ItemMap['engine'], qty: it.qty, tray: it.tray, site: siteOf(h), assumptions: [] }
         return <div key={it.id} className="mitem">
           <div className="qform">
-            <label>{t.product}<select value={it.kind} onChange={e => setI(it.id, { kind: e.target.value as Kind, variant: 0, size: null })}>{KINDS[family].map(k => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
+            <label>{t.product}<select value={it.kind} onChange={e => setI(it.id, { kind: e.target.value as Kind, variant: 0, size: null, ex: null })}>{KINDS[family].map(k => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
             <label>{t.tag}<input value={it.tag} placeholder="e.g. LCS-101" onChange={e => setI(it.id, { tag: e.target.value })} /></label>
             {it.kind !== 'tray' && <label>{t.qty}<input type="number" min={1} value={it.qty} onChange={e => setI(it.id, { qty: Math.max(1, +e.target.value) })} /></label>}
             {P && P.variants && P.key !== 'ct' && <label>{t.cfg}<select value={it.variant} onChange={e => setI(it.id, { variant: +e.target.value })}>{P.variants.map((v, j) => <option key={j} value={j}>{v}</option>)}</select></label>}
@@ -225,6 +230,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
             <SizeStepper S={S} types={SIZE_TYPES[it.kind]} value={it.size ?? null} onChange={v => setI(it.id, { size: v })} lang={lang} />
             {gasCk && <p className={'szgas ' + (gasCk.ok === false ? 'bad' : gasCk.ok ? 'ok' : 'cf')}>{gasCk.ok === false ? '✗' : gasCk.ok ? '✓' : '?'} <b>{gasCk.label}: {gasCk.value}</b> — {gasCk.note}</p>}</div> : null)}
           {it.kind === 'tray' ? <QuotePanel m={m} lang={lang} label={label(it, i)} openInputs onChange={x => setI(it.id, { tray: x.tray })} />
+            : exConfigurable(it.kind) ? <ExConfig kind={it.kind} value={it.ex} onChange={v => setI(it.id, { ex: v })} lang={lang} />
             : q0 ? <QuotePanel m={m} lang={lang} label={label(it, i)} onChange={x => { setI(it.id, { qty: x.qty }); const s = x.site; setH({ zone: s.zone == null ? h.zone : String(s.zone), gas: s.gas ?? h.gas, tclass: s.tclass ? String(s.tclass) : h.tclass, taMax: s.taMax != null ? String(s.taMax) : h.taMax, ip: s.ip ? String(s.ip) : h.ip, offshore: !!s.offshore }) }} />
             : <div className="callout"><p><Icon k={it.kind} size={24} /> <b>{kindName(it.kind)}</b> — {t.typical}: {ITEMS[it.kind as It]?.ex}</p><p className="note">{t.noEngine}</p></div>}
         </div>

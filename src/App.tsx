@@ -21,7 +21,7 @@ const MODS: Mod[] = [
   mk('og', 'oghub', [OgLearn, OgAsk, OgPractice], {
     learn: ['The lecture: the value chain in 3D from the well to the refinery. Tap a facility, then a skid, and start the lecture. The chapters below go deeper.', 'المحاضرة: سلسلة القيمة ثلاثية الأبعاد من البئر إلى المصفاة. انقر منشأة ثم وحدة وابدأ المحاضرة. والفصول أدناه تتعمق أكثر.'],
     ask: ['Ask about what you learned: each answer is drawn as a map. Then check yourself on facilities and hazardous areas.', 'اسأل عما تعلّمته: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنشآت والمناطق الخطرة.'],
-    practice: ['Hands-on: assemble and take apart the real equipment from the lecture.', 'تطبيق عملي: ركّب وفكّك المعدات الحقيقية من المحاضرة.'] }),
+    practice: ['Equip an area of a facility, check your answer, then send it to the product RFQs.', 'جهّز منطقة في منشأة وتحقق من إجابتك، ثم أرسلها إلى طلبات عروض المنتجات.'] }),
   mk('eto', 'etohub', [EtoLearn, EtoAsk, EtoPractice], {
     learn: ['The lecture: local control stations, control stations, distribution boards, junction boxes and switchgear in 3D, part by part. Design rules and workflow below.', 'المحاضرة: محطات التحكم المحلية ومحطات التحكم ولوحات التوزيع وصناديق التوصيل والمفاتيح ثلاثية الأبعاد قطعةً قطعة. قواعد التصميم وسير العمل أدناه.'],
     ask: ['Ask about the products: each answer is drawn as a map. Then check yourself on products and standards.', 'اسأل عن المنتجات: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنتجات والمعايير.'],

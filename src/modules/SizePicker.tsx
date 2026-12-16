@@ -2,7 +2,7 @@
 // Up / down only move between the catalogue's own sizes; a requested size picks the smallest catalogue size
 // that is not smaller in any direction. The part number, the to-scale drawing and the 3D model all follow
 // the chosen row, and the 3D model's outside size is the catalogue size (checked by a test).
-import { forwardRef, lazy, Suspense, useMemo, useState } from 'react'
+import { forwardRef, lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { buildSized, fitSize, fitTurned, mm, pageOf, sizeText, type SizeFam, type SizeRow, type Sizes, type SizeSel } from '../lib/sizes'
 import { V3D_TX } from './PartsView3D'
 import { defaultReq, design, FACES, judge, judgeAll, THREADS, threadFor, type CableLine, type FillReq, type Placed, type SizeVerdict } from '../lib/gboxFill'
@@ -217,7 +217,7 @@ function FillPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeS
   const [res, setRes] = useState<SizeVerdict[] | null>(null)
   const [note, setNote] = useState('')
   // once designed, every change re-checks the catalogue tables and moves to the size that now fits (live)
-  const set = (n: FillReq) => { setReqS(n); setRes(null); setNote(''); if (value?.fill) { const { all, best } = judgeAll(f, n, src); setRes(all); setNote(best ? t.best(best.row.id, best.layout.length) : t.none); if (best) onPick(best, n); else onReq(n) } }
+  const set = (n: FillReq) => { setReqS(n); setRes(null); setNote(''); { const { all, best } = judgeAll(f, n, src); setRes(all); setNote(best ? t.best(best.row.id, best.layout.length) : t.none); if (best) onPick(best, n); else onReq(n) } }
   const setL = (i: number, p: Partial<CableLine>) => set({ ...req, lines: req.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) })
   const src = f.glandsrc
   const go = () => {
@@ -226,6 +226,7 @@ function FillPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeS
     setNote(best ? t.best(best.row.id, best.layout.length) : t.none)
     onPick(best, req)
   }
+  useEffect(() => { if (!value) go() }, []) // eslint-disable-line react-hooks/exhaustive-deps -- design straight away, then live
   const num = (v: string, min = 0) => (v === '' ? 0 : Math.max(min, +v))
   return <details className="szfill" open>
     <summary>{t.h}</summary>
@@ -310,10 +311,11 @@ function DbPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeSel
   const [req, setReqS] = useState<DbReq>(value?.db ?? defaultDb())
   const [res, setRes] = useState<DbVerdict[] | null>(null)
   const [note, setNote] = useState('')
-  const set = (n: DbReq) => { setReqS(n); setRes(null); setNote(''); if (value?.db) { const { all, best } = judgeDbAll(f, n); setRes(all); setNote(best ? t.best(best.row.id) : t.none(all.find(v => v.checks[0].ok)?.rows.length ?? 0)); if (best) onPick(best, n); else onReq(n) } }
+  const set = (n: DbReq) => { setReqS(n); setRes(null); setNote(''); { const { all, best } = judgeDbAll(f, n); setRes(all); setNote(best ? t.best(best.row.id) : t.none(all.find(v => v.checks[0].ok)?.rows.length ?? 0)); if (best) onPick(best, n); else onReq(n) } }
   const fixAmps = (c: Circuit, icn = req.icn): Circuit => { const rs = ratings(cat, icn, c.curve); return rs.includes(c.amps) ? c : { ...c, amps: rs.find(a => +a >= +c.amps) ?? rs[rs.length - 1] } }
   const setC = (i: number, p: Partial<Circuit>) => set({ ...req, circuits: req.circuits.map((c, j) => (j === i ? fixAmps({ ...c, ...p }) : c)) })
   const go = () => { const { all, best } = judgeDbAll(f, req); setRes(all); setNote(best ? t.best(best.row.id) : t.none(all.find(v => v.checks[0].ok)?.rows.length ?? 0)); onPick(best, req) }
+  useEffect(() => { if (!value) go() }, []) // eslint-disable-line react-hooks/exhaustive-deps -- design straight away, then live
   return <details className="szfill" open>
     <summary>{t.h}</summary>
     <table className="szlines"><thead><tr><th>{t.qty}</th><th>{t.poles}</th><th>{t.curve}</th><th>{t.amps}</th><th>{t.aux}</th><th>{t.od}</th><th>{t.pn}</th><th /></tr></thead>
@@ -393,9 +395,10 @@ function LcsPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeSe
   const [req, setReqS] = useState<LcsReq>(value?.lcs ?? { ...defaultLcs(), ops: defaultLcs().ops.map(o => withDefaults(cat, o)) })
   const [res, setRes] = useState<LcsVerdict[] | null>(null)
   const [note, setNote] = useState('')
-  const set = (n: LcsReq) => { setReqS(n); setRes(null); setNote(''); if (value?.lcs) { const { all, best } = judgeLcsAll(f, n); setRes(all); setNote(best ? t.best(best.row.id) : t.none); if (best) onPick(best, n); else onReq(n) } }
+  const set = (n: LcsReq) => { setReqS(n); setRes(null); setNote(''); { const { all, best } = judgeLcsAll(f, n); setRes(all); setNote(best ? t.best(best.row.id) : t.none); if (best) onPick(best, n); else onReq(n) } }
   const setO = (i: number, p: Partial<Opr>) => set({ ...req, ops: req.ops.map((o, j) => (j === i ? withDefaults(cat, p.t && p.t !== o.t ? { t: p.t } : { ...o, ...p }) : o)) })
   const go = () => { const { all, best } = judgeLcsAll(f, req); setRes(all); setNote(best ? t.best(best.row.id) : t.none); onPick(best, req) }
+  useEffect(() => { if (!value) go() }, []) // eslint-disable-line react-hooks/exhaustive-deps -- design straight away, then live
   return <details className="szfill" open>
     <summary>{t.h}</summary>
     <table className="szlines lcslines"><thead><tr><th>#</th><th>{t.comp}</th><th>{t.opt}</th><th>{t.zub}</th><th>{t.code}</th><th /></tr></thead>

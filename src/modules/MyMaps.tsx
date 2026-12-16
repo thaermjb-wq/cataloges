@@ -5,6 +5,7 @@ import { useLang } from '../i18n'
 import { MASTER_KEYS, MASTER_TITLE, masterMap, type MasterKey } from '../content/masterMap'
 import { retrieve } from '../content/knowledge'
 import { structMap } from '../lib/structMap'
+import { DEEP } from '../content/deep'
 import { combine, countNodes, deleteMap, fingerprint, ids, saveMap, updateMap, useMaps, type MapNode, type SavedMap } from '../lib/maps'
 import { getCapability, type SampleFn } from '../lib/teacher'
 import { useMemory } from '../lib/memory'
@@ -18,9 +19,9 @@ const TX = {
     customer: 'Customer-facing export (leaves out personal notes and RFQ lessons)', save: 'Save as my cheat sheet', saved: 'Saved to Cheat sheets', open: 'Open',
     expandAll: 'Expand all', collapse: 'Collapse', reveal: 'Tap a node to reveal its explanation.', revealed: (a: number, b: number) => `${a} of ${b} revealed`,
     ask: 'Ask anything the academy teaches: a facility, a product, a market, a standard, a comparison…', gen: 'Make the map', genning: 'Building the map…',
-    noAi: 'Claude is not available here: name facilities or skids (for example "compare a GOSP and a refinery", "crude export pumps") and the map is built from the academy\'s facility knowledge and 20-point analysis; other questions fall back to a keyword match.',
+    noAi: 'Claude is not available here, so the map is built from the academy\'s own content: the in-depth chapters (summary, main points, key facts, what it means for an Ex supplier, related chapters), the facility knowledge when you name facilities or skids, otherwise a keyword match.',
     fromAi: 'Built by the AI from the academy\'s resources first. [R] academy resources, [G] general knowledge. Check before you rely on it.',
-    fromLocal: 'Built from the academy\'s own content: its facility knowledge where you name facilities or skids, otherwise a keyword match.', empty: 'Nothing in the academy matches that yet. Try other words.',
+    fromLocal: 'Built from the academy\'s own content (in-depth chapters, facility knowledge or a keyword match).', empty: 'Nothing in the academy matches that yet. Try other words.',
     sheets: 'My cheat sheets', none: 'No cheat sheets yet. Save any master map, lecture map or generated map, then add your own notes here.',
     nodes: 'nodes', rev: 'rev', del: 'Delete', delSure: 'Delete for good?', rename: 'Rename', combine: 'Combine the selected into one sheet', combineName: 'Customer visit summary',
     note: 'My note on this node', notePh: 'Your own words: what to remember, a customer\'s question, a part number…', hide: 'Hide this branch', unhide: 'Show this branch', star: 'Mark important', unstar: 'Unmark',
@@ -35,9 +36,9 @@ const TX = {
     customer: 'تصدير للعميل (بدون ملاحظاتي الشخصية ودروس طلبات العروض)', save: 'احفظها في ملخصاتي', saved: 'حُفظت في الملخصات', open: 'افتح',
     expandAll: 'افتح الكل', collapse: 'اطوِ', reveal: 'انقر أي عقدة لكشف شرحها.', revealed: (a: number, b: number) => `كُشف ${a} من ${b}`,
     ask: 'اسأل عن أي شيء تدرّسه الأكاديمية: منشأة، منتج، سوق، مواصفة، مقارنة…', gen: 'اصنع الخريطة', genning: 'جارٍ بناء الخريطة…',
-    noAi: 'Claude غير متاح هنا: اذكر منشآت أو وحدات (مثل "قارن معمل فصل الغاز بالمصفاة" أو "مضخات تصدير الخام") فتبنى الخريطة من معرفة المنشآت والتحليل ذي العشرين نقطة؛ والأسئلة الأخرى تبنى بمطابقة الكلمات.',
+    noAi: 'Claude غير متاح هنا، فتُبنى الخريطة من محتوى الأكاديمية: الفصول المعمّقة (الملخص والنقاط الرئيسية والحقائق وما يعنيه لمورد Ex والفصول ذات الصلة)، ومعرفة المنشآت عند ذكر منشآت أو وحدات، وإلا فمطابقة الكلمات.',
     fromAi: 'بناها الذكاء الاصطناعي من مصادر الأكاديمية أولًا. [R] مصادر الأكاديمية، [G] معرفة عامة. راجعها قبل الاعتماد عليها.',
-    fromLocal: 'بُنيت من محتوى الأكاديمية بمطابقة الكلمات.', empty: 'لا شيء في الأكاديمية يطابق ذلك بعد. جرّب كلمات أخرى.',
+    fromLocal: 'بُنيت من محتوى الأكاديمية (الفصول المعمّقة أو معرفة المنشآت أو مطابقة الكلمات).', empty: 'لا شيء في الأكاديمية يطابق ذلك بعد. جرّب كلمات أخرى.',
     sheets: 'ملخصاتي', none: 'لا ملخصات بعد. احفظ أي خريطة رئيسية أو خريطة محاضرة أو خريطة مولّدة، ثم أضف ملاحظاتك هنا.',
     nodes: 'عقدة', rev: 'إصدار', del: 'احذف', delSure: 'حذف نهائي؟', rename: 'إعادة تسمية', combine: 'اجمع المحدد في ملخص واحد', combineName: 'ملخص زيارة عميل',
     note: 'ملاحظتي على هذه العقدة', notePh: 'بكلماتك: ما تريد تذكره، سؤال عميل، رقم قطعة…', hide: 'أخفِ هذا الفرع', unhide: 'أظهر هذا الفرع', star: 'علّمها مهمة', unstar: 'أزل العلامة',
@@ -242,6 +243,33 @@ function cleanMapJson(v: unknown, depth = 0): MapNode | null {
   const kids = Array.isArray(o.kids) ? o.kids.slice(0, 12).map(k => cleanMapJson(k, depth + 1)).filter((k): k is MapNode => !!k) : undefined
   return { id: '', t, d: typeof o.d === 'string' ? o.d.slice(0, 600) : undefined, icon, link, kids: kids?.length ? kids : undefined }
 }
+// Without the AI, a question that matches the in-depth chapters is answered as a map built from them:
+// the summary, the main points, the key facts and what it means for an Ex supplier, plus the related chapters.
+const STOP = new Set('the a an and or of to in on for is are what how why which does do with vs versus from by at it its be can i my this that one map'.split(' '))
+const words = (s: string) => s.toLowerCase().split(/[^a-z0-9\u0600-\u06ff]+/).filter(w => w.length > 1 && !STOP.has(w))
+function deepMap(q: string, lang: L): MapNode | null {
+  const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
+  const qw = words(q)
+  if (!qw.length) return null
+  const scored = DEEP.map(c => {
+    const head = words(T(c.t) + ' ' + c.t[0]), body = words(T(c.lead) + ' ' + c.p.map(T).join(' ') + ' ' + (c.facts?.rows.map(r => T(r[0]) + ' ' + T(r[1])).join(' ') ?? ''))
+    const sc = qw.reduce((n, w) => n + (head.some(h => h.startsWith(w)) ? 3 : 0) + Math.min(3, body.filter(b => b.startsWith(w)).length), 0)
+    return { c, sc }
+  }).sort((a, b) => b.sc - a.sc)
+  const top = scored[0]
+  if (!top || top.sc < Math.max(4, qw.length * 1.5)) return null
+  const c = top.c
+  const sent = (s: string) => s.split(/(?<=[.!?؟])\s+/)[0]
+  const L2 = lang === 'ar'
+  const kids: MapNode[] = [
+    { id: 'lead', t: L2 ? 'باختصار' : 'In short', d: T(c.lead) },
+    { id: 'pts', t: L2 ? 'النقاط الرئيسية' : 'Main points', kids: c.p.slice(0, 6).map((p, i) => ({ id: 'p' + i, t: sent(T(p)).slice(0, 90), d: T(p) })) },
+    ...(c.facts ? [{ id: 'facts', t: T(c.facts.h[0]) + ' / ' + T(c.facts.h[1]), kids: c.facts.rows.slice(0, 8).map((r, i) => ({ id: 'f' + i, t: T(r[0]), d: T(r[1]) })) }] : []),
+    { id: 'ex', t: L2 ? 'ما يعنيه لمورد Ex' : 'What it means for an Ex supplier', d: T(c.ex) + (c.confirm ? (L2 ? ' (قواعد السلامة: للتأكيد مع المعيار الحالي)' : ' (safety rules: confirm against the current standard)') : '') },
+    ...(scored[1]?.sc > 3 ? [{ id: 'rel', t: L2 ? 'فصول ذات صلة' : 'Related chapters', kids: scored.slice(1, 4).filter(x => x.sc > 3).map((x, i) => ({ id: 'r' + i, t: T(x.c.t), d: T(x.c.lead) })) }] : []),
+  ]
+  return { id: 'r', t: T(c.t), src: 'deep', kids }
+}
 function localMap(q: string, lang: L): MapNode | null {
   const cs = retrieve(q, { product: 'fac', variant: -1, lang, budget: 14000 }).filter(c => c.lang === lang).slice(0, 8)
   if (!cs.length) return null
@@ -279,10 +307,10 @@ QUESTION: ${qq}`
         const v = cleanMapJson(await sample.json(prompt, { modelTier: 'default' }))
         if (v) { setMap({ root: ids({ ...v, id: 'r' }), ai: true }); return }
       }
-      const l = structMap(qq, lang) ?? localMap(qq, lang)
+      const l = structMap(qq, lang) ?? deepMap(qq, lang) ?? localMap(qq, lang)
       if (l) setMap({ root: l, ai: false }); else setErr(t.empty)
     } catch {
-      const l = localMap(qq, lang)
+      const l = deepMap(qq, lang) ?? localMap(qq, lang)
       if (l) setMap({ root: l, ai: false }); else setErr(t.empty)
     } finally { setBusy(false) }
   }

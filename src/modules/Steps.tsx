@@ -10,6 +10,7 @@ import { EQUIP_KEYS } from '../content/equipment3d'
 import Explainer from './Explainer'
 import TrayDesign from './TrayDesign'
 import Practice from './Practice'
+import FacDrill from './FacDrill'
 import { EtoProducts, Hazards, Process } from './Sections'
 
 const Lab3D = lazy(() => import('./Lab3D'))
@@ -62,9 +63,11 @@ export const OgAsk = () => <Ask topics={['fac', 'haz']} suggest={{
   en: ['What does a GOSP do, skid by skid?', 'Which zones are around a wellhead and why?', 'What does a tank farm need electrically, area by area?', 'Compare a gas plant and a refinery for Ex products'],
   ar: ['ماذا يفعل معمل فصل الغاز وحدةً بوحدة؟', 'ما النطاقات حول رأس البئر ولماذا؟', 'ما الاحتياجات الكهربائية لمزرعة الخزانات منطقة بمنطقة؟', 'قارن بين معمل الغاز والمصفاة من حيث منتجات Ex'] }} />
 export function OgPractice() {
+  const { lang } = useLang()
   return <>
-    <PracticeHint en="Build the equipment with your hands: assemble and take apart the real items you met in the lecture. Then quote what a facility needs: the inquiry for its products is in the Practice step of ETO, Cable tray and Ex products." ar="ابنِ المعدات بيدك: ركّب وفكّك المعدات الحقيقية التي رأيتها في المحاضرة. ثم سعّر ما تحتاجه المنشأة: طلب العروض لمنتجاتها في خطوة التطبيق لأقسام ETO وحوامل الكابلات ومنتجات Ex." />
-    <Lab3D only={EQUIP_KEYS} />
+    <PracticeHint en="Equip an area: pick a facility and an area, tick the electrical items you think it needs, and check. Then send the area to the RFQs: the ETO, Ex and cable tray items open in their sections with part numbers, the technical offer and the live design." ar="جهّز منطقة: اختر منشأة ومنطقة، وعلّم المعدات الكهربائية التي تظن أنها تحتاجها ثم تحقق. ثم أرسل المنطقة إلى طلبات العروض: تُفتح بنود ETO وEx والحوامل في أقسامها بأرقام القطع والعرض الفني والتصميم الحي." />
+    <FacDrill lang={lang} />
+    <Fold title={['Build the equipment: assemble and take apart the real items', 'ابنِ المعدات: ركّب وفكّك المعدات الحقيقية']}><Lab3D only={EQUIP_KEYS} /></Fold>
   </>
 }
 
@@ -120,7 +123,7 @@ export const ExAsk = () => <Ask topics={['haz', 'std']} suggest={{
   ar: ['Ex d مقابل Ex e مقابل Ex i في خريطة واحدة', 'كيف أقرأ علامة ATEX / IECEx؟', 'أي جلند لكابل مدرّع داخل Ex e؟', 'ماذا تعني T4 لوحدة إنارة؟'] }} />
 export function ExPractice() {
   return <>
-    <PracticeHint en="Enter the inquiry for lights, sockets, junction boxes, glands and detectors (or upload the RFQ files). Each item gets its part number and technical offer; for a junction box, change the size or add a cable line and the 3D model, drawing and order code follow." ar="أدخل طلب الإنارة والمقابس وصناديق التوصيل والجلندات والكواشف (أو ارفع ملفات الطلب). يحصل كل بند على رقم القطعة والعرض الفني؛ وفي صندوق التوصيل غيّر المقاس أو أضف سطر كابل فيتبعه النموذج والمخطط ورمز الطلب." />
+    <PracticeHint en="Enter the inquiry item by item (or upload the RFQ files). Lights, floodlights, emergency lights, glands and accessories, and instrument junction boxes: walk the catalogue's ordering key and the order code, the catalogue picture and the 3D model change with every choice. Junction boxes: change the size or add a cable line and the box, the drawing and the order code follow. Every item goes into the BOM and the technical offer." ar="أدخل الطلب بندًا بندًا (أو ارفع ملفات الطلب). الإنارة والكشافات وإنارة الطوارئ والجلندات والملحقات وصناديق الأجهزة: امشِ في مفتاح الطلب من الكتالوج فيتغير رمز الطلب وصورة الكتالوج والنموذج ثلاثي الأبعاد مع كل اختيار. صناديق التوصيل: غيّر المقاس أو أضف سطر كابل فيتبعه الصندوق والمخطط ورمز الطلب. وكل بند يدخل جدول الكميات والعرض الفني." />
     <RfqReview family="ex" />
   </>
 }
