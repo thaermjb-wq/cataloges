@@ -15,6 +15,13 @@ export const KIND_TX: Record<Kind, [string, string]> = {
 // Newest first
 export const UPDATES: Update[] = [
   {
+    id: 'u2026-12-16d', date: '2026-12-16', status: 'published',
+    summary: ['GboX terminal boxes sized from the cables. Enter the cables of an inquiry (count, live cores, mm², amps, cable OD) and the entry faces: the gland thread comes from the gland clamping ranges, and every one of the 14 GboX sizes is checked against its own catalogue tables (glands per face, terminal fit, maximum wires by current, power loss by T-class). The smallest size that passes is chosen; the drawing and 3D show the entries on their faces. Private: only in your private portal.', 'صناديق أطراف GboX بمقاس محسوب من الكابلات. أدخل كابلات الطلب (العدد، الموصلات الحية، مم²، الأمبير، القطر الخارجي) وأوجه الدخول: يُحدَّد مقاس الجلند من نطاقات التثبيت، ويُفحص كل مقاس من مقاسات GboX الـ14 مقابل جداول الكتالوج الخاصة به (الجلندات لكل وجه، سعة الأطراف، أقصى عدد أسلاك حسب التيار، فقد القدرة حسب فئة الحرارة). يُختار أصغر مقاس ناجح؛ ويُظهر المخطط والنموذج ثلاثي الأبعاد المداخل على أوجهها. خاص: فقط في بوابتك الخاصة.'],
+    changes: [
+      { s: 'ex', sub: 'rfq', k: 'product', t: ['Manual RFQ, junction box: "Size from the cables" panel for GboX with a pass / engineer-to-order / fail table for all 14 sizes and the reason for each; the BOM gets the entries per face and the checks.', 'طلب العرض اليدوي، صندوق التوصيل: لوحة "المقاس من الكابلات" لـ GboX مع جدول نجاح / تصميم حسب الطلب / رسوب لكل المقاسات الـ14 وسبب كل منها؛ وتُضاف المداخل لكل وجه والفحوص إلى قائمة المواد.'], link: '#ex/rfq' },
+    ],
+  },
+  {
     id: 'u2026-12-16c', date: '2026-12-16', status: 'published',
     summary: ['Exact catalogue sizes for enclosures. When you change the size of a junction box, distribution board or control station up or down in the RFQ, it moves only between the catalogue\'s own sizes, and the order number, the to-scale drawing and the 3D model all change with it. 131 sizes in 13 families, each read from its dimension drawing. Private: only in your private portal.', 'مقاسات الكتالوج الدقيقة للأغلفة. عند تكبير أو تصغير مقاس صندوق التوصيل أو لوحة التوزيع أو محطة التحكم في طلب العرض، ينتقل فقط بين مقاسات الكتالوج نفسها، ويتغير معه رقم الطلب والمخطط بالمقياس والنموذج ثلاثي الأبعاد. 131 مقاسًا في 13 عائلة، كل منها مقروء من مخطط الأبعاد. خاص: فقط في بوابتك الخاصة.'],
     changes: [

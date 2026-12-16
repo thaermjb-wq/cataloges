@@ -15,6 +15,7 @@ import QuotePanel, { tsv } from './QuotePanel'
 import PartsDrawing from './PartsDrawing'
 import { SizeDrawing, SizeStepper } from './SizePicker'
 import { pageOf, useSizes, type Sizes, type SizeSel } from '../lib/sizes'
+import { judge } from '../lib/gboxFill'
 import Icon from './Icon'
 import type { Family } from './RfqSite'
 
@@ -80,7 +81,18 @@ function withSize(it: Item, q: Quote | null, S: Sizes | null | undefined, lang: 
     checks.unshift({ label: lang === 'ar' ? 'مجموعة الغاز (الغلاف المختار)' : 'Gas group (chosen enclosure)', value: site.gas, ok: g === 'IIC' ? true : ok,
       note: !g ? (lang === 'ar' ? 'أكّد مجموعة الغاز من شهادة هذه العائلة' : 'confirm the gas group on this family\'s certificate') : g === 'IIC' ? (f.marking ?? 'IIC') : site.gas === 'IIC' ? `${f.marking}: ${lang === 'ar' ? 'لا يغطي IIC' : 'does not cover IIC'}${h2 ? (lang === 'ar' ? ' (H2 يغطي الهيدروجين فقط، لا الأسيتيلين)' : ' (H2 covers hydrogen only, not acetylene)') : ''}` : (f.marking ?? g) })
   }
-  return q ? { ...q, checks, lines: [line, ...q.lines.slice(1)] } : { title: f.name, lines: [line], checks, notes: [], product: '', variant: 0 }
+  const extra: Line[] = []
+  if (it.size!.fill) {
+    // cables of the inquiry checked against this size's tables; entries drilled per face
+    const v = judge(f, r, it.size!.fill, f.glandsrc)
+    const cnt: Record<string, number> = {}
+    v.layout.forEach(e => { const k = `${e.face}|${e.thread}`; cnt[k] = (cnt[k] ?? 0) + 1 })
+    if (v.layout.length) extra.push({ pn: Object.entries(cnt).map(([k, n]) => `${n}×${k.split('|')[1]} ${k.split('|')[0]}`).join(', '), qty: it.qty, unit: 'set', status: 'confirm', src: `${f.dsrc.replace(/\.pdf$/, '')} p. ${r.fill?.tpage ?? ''}`,
+      desc: lang === 'ar' ? `مداخل كابلات مثقوبة حسب الوجه (${it.size!.fill.gland === 'metal' ? 'جلند معدني مع لوح أرضي' : 'جلند بلاستيكي'})` : `Cable entries drilled per face (${it.size!.fill.gland === 'metal' ? 'metal glands with earth plate' : 'plastic glands, threaded'})`,
+      why: lang === 'ar' ? 'العدد لكل وجه ضمن الحد الأقصى في جدول الكتالوج لهذا المقاس؛ أرقام طلب الجلندات تُؤكد.' : 'Count per face within the catalogue maximum for this size; gland order numbers to confirm.' })
+    for (const c of v.checks) checks.push({ label: (lang === 'ar' ? 'GboX: ' : 'GboX ') + c.k, value: r.id, ok: c.ok ? (c.eto ? null : true) : false, note: c.msg })
+  }
+  return q ? { ...q, checks, lines: [line, ...extra, ...q.lines.slice(1)] } : { title: f.name, lines: [line, ...extra], checks, notes: [], product: '', variant: 0 }
 }
 const prodOf = (it: Item, q: Quote | null) => (it.kind === 'tray' ? (q ? { key: 'ct', variant: q.variant } : null) : ['st', 'exd', 'db', 'sg'].includes(it.kind) ? { key: it.kind, variant: it.variant } : null)
 
@@ -207,7 +219,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
       <div className="drawings">{rows.map(({ it, q }, i) => { const p = prodOf(it, q)
         const sf = it.size && S?.[it.size.fam], sr = sf && sf.sizes.find(x => x.id === it.size!.id)
         if (sf && sr) return <figure key={it.id} className="drawing">
-          <SizeDrawing ref={el => { svgs.current[it.id] = el }} f={sf} r={sr} pn={it.size!.pn} lang={lang} tag={it.tag || String(i + 1)} />
+          <SizeDrawing ref={el => { svgs.current[it.id] = el }} f={sf} r={sr} pn={it.size!.pn} lang={lang} tag={it.tag || String(i + 1)} layout={it.size!.layout} />
           <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button></figcaption>
         </figure>
         if (!p) return null

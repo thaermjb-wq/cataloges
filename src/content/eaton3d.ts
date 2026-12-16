@@ -196,7 +196,7 @@ export function flood(W: number, H: number, D: number, name: string): Part[] {
  * Built from one catalogue size row: w = front-view width, h = front-view height, d = depth, all mm, as read
  * from the dimension drawing. Parts marked env together fill exactly w x h x d (checked by a test); fixing
  * lugs, glands, hubs and operators stand outside it, as on the drawing. */
-export type Sz = { id: string; w: number; h: number; d: number; fx?: number[]; wo?: number; areas?: number; n?: number; lug?: number; pns?: string[] }
+export type Sz = { id: string; w: number; h: number; d: number; cu?: number; co?: number; fx?: number[]; wo?: number; areas?: number; n?: number; lug?: number; pns?: string[] }
 const fixHoles = (fx: number[] | undefined, w: number, h: number, z: number): Prim[] => {
   const [a, b] = fx && fx.length === 2 ? [fx[0] * U, fx[1] * U] : [w * 0.8, h * 0.8]
   if (a > w || b > h) return [] // fixing centres outside the body: drawn as external lugs instead
@@ -232,9 +232,12 @@ export function stationX(s: Sz, ops: Op[], mat: string, name: string): Part[] {
   return P.filter(p => p.prims.length)
 }
 
-export function jboxX(s: Sz, mat: string, name: string): Part[] {
+export type Entry = { face: 'W' | 'Y' | 'X' | 'Z'; thread: string }
+// nominal thread diameter in mm (M20 -> 20)
+const thD = (t: string) => +t.slice(1) || 20
+export function jboxX(s: Sz, mat: string, name: string, entries?: Entry[]): Part[] {
   const w = s.w * U, h = s.h * U, d = s.d * U, m = MATS[mat] ?? MATS.grp
-  const cd = Math.min(d * 0.25, 0.4), bd = d - cd, t = Math.min(0.05, Math.min(w, h) * 0.04)
+  const cd = s.co ? s.co * U : Math.min(d * 0.25, 0.4), bd = d - cd, t = Math.min(0.05, Math.min(w, h) * 0.04)
   const back = -d / 2, zb = back + bd / 2, front = d / 2
   const nT = s.n ?? 0
   const rails = h > 4 ? Math.max(1, Math.round(h / 2.7)) : 1, perRail = Math.max(4, Math.min(60, Math.floor((w - 0.3) / 0.06)))
@@ -245,14 +248,29 @@ export function jboxX(s: Sz, mat: string, name: string): Part[] {
     termP.push(box(w - 0.3, 0.035, 0.08, SS, 0, y, back + t + 0.04))
     for (let i = 0; i < perRail; i++) termP.push(box(tw * 0.9, Math.min(0.36, h * 0.3), Math.min(0.3, bd * 0.5), (i + 1) % 8 === 0 ? PE : BLUE, -(perRail - 1) * tw / 2 + i * tw, y, back + t + Math.min(0.2, bd * 0.35)))
   }
-  const ng = Math.max(1, Math.min(8, Math.floor(w / 0.45)))
   const glands: Prim[] = []
-  for (let i = 0; i < ng; i++) { const x = -((ng - 1) * 0.4) / 2 + i * 0.4; glands.push(cyl(0.13, 0.05, BLK, x, -h / 2 - 0.025, zb, 'y'), cyl(0.1, 0.14, BLK, x, -h / 2 - 0.11, zb, 'y'), cyl(0.085, 0.06, BLK, x, -h / 2 - 0.21, zb, 'y', 0.07)) }
+  if (entries?.length) {
+    // the chosen entries, evenly spread along each face at the body's mid-depth (positions indicative)
+    for (const fc of ['W', 'Y', 'X', 'Z'] as const) {
+      const on = entries.filter(e => e.face === fc), n = on.length
+      if (!n) continue
+      const horiz = fc === 'W' || fc === 'Y', len = (horiz ? w : h) - 0.24, sgn = fc === 'W' || fc === 'X' ? 1 : -1
+      on.forEach((e, i) => {
+        const r = thD(e.thread) * U / 2, a = -len / 2 + (len * (i + 0.5)) / n
+        const at = (o: number): [number, number] => (horiz ? [a, sgn * (h / 2 + o)] : [sgn * (w / 2 + o), a])
+        const ax = horiz ? 'y' : 'x'
+        glands.push(cyl(r * 1.25, 0.04, BLK, ...at(0.02), zb, ax), cyl(r, r * 1.6, BLK, ...at(0.04 + r * 0.8), zb, ax), cyl(r * 0.8, r, BLK, ...at(0.04 + r * 2.1), zb, ax, r * 0.6))
+      })
+    }
+  } else {
+    const ng = Math.max(1, Math.min(8, Math.floor(w / 0.45)))
+    for (let i = 0; i < ng; i++) { const x = -((ng - 1) * 0.4) / 2 + i * 0.4; glands.push(cyl(0.13, 0.05, BLK, x, -h / 2 - 0.025, zb, 'y'), cyl(0.1, 0.14, BLK, x, -h / 2 - 0.11, zb, 'y'), cyl(0.085, 0.06, BLK, x, -h / 2 - 0.21, zb, 'y', 0.07)) }
+  }
   return [
     { node: 'body', name: 'Enclosure body', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', prims: tub(w, h, bd, t, m, zb), desc: `${name}: ${s.w} mm wide x ${s.h} mm high x ${s.d} mm deep (catalogue drawing). ${mat === 'ss' ? 'Stainless steel, IP66.' : mat === 'al' ? 'Light-alloy die casting.' : 'Glass-fibre reinforced polyester, black.'}` },
     { node: 'fix', name: s.wo ? 'External fixing lugs' : 'Fixing holes', step: 0, off: [0, 0, -0.8], src: 'cat', desc: s.fx ? `Fixing centres ${s.fx[0]} x ${s.fx[1]} mm (catalogue).` : 'Fixing holes or welded lugs (centres in the catalogue row).', prims: s.wo ? extLugs(s, h, back + 0.015, SS) : fixHoles(s.fx, w, h, back + t + 0.012) },
     { node: 'terminals', name: `Rail with Ex e terminals${nT ? ` (up to ${nT})` : ''}`, step: 1, off: [0, 0, 0.7], src: 'approx', desc: `Certified Ex e terminals on ${rails} rail${rails > 1 ? 's' : ''}${nT ? `; the catalogue allows up to ${nT} terminals of 2.5 mm2 in this size` : ''}. The certificate limits terminals and current because both make heat (T-class).`, prims: termP },
-    { node: 'glands', name: 'Cable glands', step: 2, off: [0, -1.1, 0], src: 'approx', desc: 'Glands drilled to order in the drilling area; they stand outside the catalogue body size.', prims: glands },
+    { node: 'glands', name: entries?.length ? `Cable entries (${entries.length})` : 'Cable glands', step: 2, off: [0, -1.1, 0], src: 'approx', desc: entries?.length ? `${entries.length} entries as sized from the inquiry: ${(['W', 'Y', 'X', 'Z'] as const).map(fc => { const c: Record<string, number> = {}; entries.filter(e => e.face === fc).forEach(e => (c[e.thread] = (c[e.thread] ?? 0) + 1)); return Object.keys(c).length ? `${fc} face ${Object.entries(c).map(([t, n]) => n + ' x ' + t).join(' + ')}` : '' }).filter(Boolean).join('; ')}. Counts are within the catalogue maximum per face; positions are indicative and the glands stand outside the catalogue body size.` : 'Glands drilled to order in the drilling area; they stand outside the catalogue body size.', prims: glands },
     { node: 'gasket', name: 'Lid gasket', step: 3, off: [0, 0, 1.2], shell: true, src: 'approx', desc: 'Seal that keeps IP66.', prims: ring(w - 0.02, h - 0.02, t, 0.015, ORANGE, back + bd - 0.008) },
     { node: 'lid', name: 'Lid', step: 4, off: [0, 0, 2], shell: true, env: true, src: 'cat', desc: 'Lid closing the terminal space.', prims: [box(w, h, cd, m, 0, 0, front - cd / 2)] },
     { node: 'screws', name: 'Captive lid screws', step: 4, off: [0, 0, 2.3], src: 'approx', desc: 'Captive stainless lid screws; the heads sit proud of the lid face.', prims: [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => cyl(0.04, 0.02, SS, sx * (w / 2 - 0.08), sy * (h / 2 - 0.08), front + 0.01)) },

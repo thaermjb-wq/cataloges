@@ -908,3 +908,23 @@ table.kv{width:100%;border-collapse:collapse;table-layout:fixed}table.kv td{padd
 .szp .szstep { flex: 2 1 22rem; flex-wrap: nowrap }
 .szp .szstep select { min-width: 0 }
 .szp .szreq > label { flex: 0 1 7.5rem }
+/* GboX cable-entry sizing */
+.szfill { margin: .6rem 0; padding: .5rem .7rem; border: 1px solid var(--line, #ccc); border-radius: 8px }
+.szfill summary { font-weight: 600; cursor: pointer }
+.szlines { border-collapse: collapse; margin: .4rem 0; font-size: .9em }
+.szlines th, .szlines td { padding: 2px 4px; text-align: start }
+.szlines input { width: 4.6em }
+.szlines small.bad { color: #c0392b }
+.szopts { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; margin: .5rem 0 }
+.szopts fieldset { border: 1px solid var(--line, #ccc); border-radius: 6px; padding: 2px 8px; display: flex; gap: .6rem }
+.szopts .ck { display: inline-flex; align-items: center; gap: 3px }
+.szverd { border-collapse: collapse; font-size: .82em; margin-top: .5rem; width: 100% }
+.szverd th, .szverd td { border: 1px solid var(--line, #ccc); padding: 3px 5px; vertical-align: top; text-align: start }
+.szverd tbody tr { cursor: pointer }
+.szverd tbody tr.sel { outline: 2px solid var(--accent, #2a7ae2); outline-offset: -2px }
+.szverd td.ok { background: rgba(46, 160, 67, .12) }
+.szverd td.eto { background: rgba(232, 168, 56, .2) }
+.szverd td.fail { background: rgba(192, 57, 43, .12) }
+.szverd tr.fail > th { opacity: .65 }
+.szdraw .glands rect { fill: none; stroke: currentColor; stroke-width: .35 }
+.szdraw .gl { font-size: 3px }
