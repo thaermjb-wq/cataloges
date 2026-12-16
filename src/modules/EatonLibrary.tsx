@@ -13,7 +13,7 @@ import { OPS, exdBox, flood, jbox, linear, mcb, station, type Op } from '../cont
 import type { Part } from '../content/products3d'
 import { famsFor, useSizes, type Sizes, type SizeSel } from '../lib/sizes'
 import { Sized3D, SizeStepper } from './SizePicker'
-import LightingLib from './LightingLib'
+import LightingLib, { type LibKind } from './LightingLib'
 
 const TYPES: [string, string, string][] = [['lcs', 'Control stations', 'محطات التحكم'], ['sw', 'Switches and isolators', 'المفاتيح والعوازل'], ['db', 'DBs and enclosures', 'لوحات التوزيع والصناديق'], ['comp', 'Internal components', 'المكونات الداخلية'], ['jb', 'Junction boxes', 'صناديق التوصيل'], ['light', 'Lighting', 'الإنارة'], ['plug', 'Plugs and sockets', 'القوابس والمقابس'], ['acc', 'Accessories', 'الملحقات']]
 const TX = {
@@ -40,20 +40,20 @@ export default function EatonLibrary() {
   const [fam, setFam] = useState<string>(q0.get('f') ?? '')
   const [q, setQ] = useState('')
   const [view, setView] = useState<{ img?: Img; page?: Page } | null>(null)
-  const [lt, setLt] = useState(q0.get('lt') === '1')
+  const [lt, setLt] = useState<'' | LibKind>(q0.get('lt') === '1' ? 'light' : q0.get('lt') === 'jb' ? 'jb' : '')
   useEffect(() => { scrollTo(0, 0) }, [fam, lt])
   if (lib === undefined) return <div className="eat"><p className="note">{t.loading}</p></div>
   if (lib === null) return <div className="eat"><h2>{t.title}</h2><p className="note">{t.none}</p></div>
   const F = lib.fams.find(f => f.id === fam)
   return <div className="eat">
-    {lt ? <LightingLib lib={lib} onBack={() => setLt(false)} onPage={p => setView({ page: p })} />
+    {lt ? <LightingLib lib={lib} kind={lt} onBack={() => setLt('')} onPage={p => setView({ page: p })} />
       : F ? <Family lib={lib} f={F} t={t} lang={lang} onBack={() => setFam('')} onOpen={setView} />
-      : <Browse lib={lib} t={t} lang={lang} std={std} setStd={setStd} type={type} setType={setType} q={q} setQ={setQ} onFam={setFam} onOpen={setView} onLight={() => setLt(true)} />}
+      : <Browse lib={lib} t={t} lang={lang} std={std} setStd={setStd} type={type} setType={setType} q={q} setQ={setQ} onFam={setFam} onOpen={setView} onLight={setLt} />}
     {view && <Viewer lib={lib} t={t} at={view} onClose={() => setView(null)} />}
   </div>
 }
 
-function Browse({ lib, t, lang, std, setStd, type, setType, q, setQ, onFam, onOpen, onLight }: { lib: Lib; t: T; lang: 'en' | 'ar'; std: string; setStd: (s: string) => void; type: string; setType: (s: string) => void; q: string; setQ: (s: string) => void; onFam: (f: string) => void; onOpen: (v: { img?: Img }) => void; onLight: () => void }) {
+function Browse({ lib, t, lang, std, setStd, type, setType, q, setQ, onFam, onOpen, onLight }: { lib: Lib; t: T; lang: 'en' | 'ar'; std: string; setStd: (s: string) => void; type: string; setType: (s: string) => void; q: string; setQ: (s: string) => void; onFam: (f: string) => void; onOpen: (v: { img?: Img }) => void; onLight: (k: LibKind) => void }) {
   const counts = useMemo(() => { const c: Record<string, number> = {}; for (const i of lib.imgs) c[i.fam] = (c[i.fam] ?? 0) + 1; return c }, [lib])
   const cover = useMemo(() => { const c: Record<string, Img> = {}; for (const i of lib.imgs) if (i.k === 'pho' && i.w > 60 && (!c[i.fam] || (!c[i.fam].codes.length && i.codes.length))) c[i.fam] = i; return c }, [lib])
   const okStd = (f: Fam) => std === 'all' || f.std === std || (std !== 'IND' && f.std === 'NEC+IEC')
@@ -77,7 +77,8 @@ function Browse({ lib, t, lang, std, setStd, type, setType, q, setQ, onFam, onOp
       const fs = list.filter(f => f.type === k)
       if (!fs.length) return null
       return <section key={k} className="eat-type"><h3>{lang === 'ar' ? ar : en} <small>{fs.length} {t.fams}</small></h3>
-        {k === 'light' && <button className="eat-ltbtn" onClick={onLight}>{lang === 'ar' ? 'الإنارة حسب قائمة المنتجات: كل الموديلات وصورها ←' : 'Lighting by product list: every model and its pictures →'}</button>}
+        {k === 'jb' && <button className="eat-ltbtn" onClick={() => onLight('jb')}>{lang === 'ar' ? 'صناديق التوصيل حسب القائمة: كل الموديلات وصورها والمكونات ←' : 'Junction boxes by product list: every model, its pictures and the components →'}</button>}
+        {k === 'light' && <button className="eat-ltbtn" onClick={() => onLight('light')}>{lang === 'ar' ? 'الإنارة حسب قائمة المنتجات: كل الموديلات وصورها ←' : 'Lighting by product list: every model and its pictures →'}</button>}
         <div className="eat-grid">{fs.map(f => <FamCard key={f.id} f={f} n={counts[f.id] ?? 0} img={cover[f.id]} t={t} onClick={() => onFam(f.id)} />)}</div></section>
     })}
   </>
