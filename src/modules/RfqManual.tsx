@@ -15,7 +15,8 @@ import QuotePanel, { tsv } from './QuotePanel'
 import PartsDrawing from './PartsDrawing'
 import { SizeDrawing, SizeStepper } from './SizePicker'
 import { pageOf, useSizes, type Sizes, type SizeSel } from '../lib/sizes'
-import { judge } from '../lib/gboxFill'
+import { design, judge } from '../lib/gboxFill'
+import { designDb, judgeDb } from '../lib/dbFill'
 import Icon from './Icon'
 import type { Family } from './RfqSite'
 
@@ -85,12 +86,16 @@ function withSize(it: Item, q: Quote | null, S: Sizes | null | undefined, lang: 
   if (it.size!.fill) {
     // cables of the inquiry checked against this size's tables; entries drilled per face
     const v = judge(f, r, it.size!.fill, f.glandsrc)
-    const cnt: Record<string, number> = {}
-    v.layout.forEach(e => { const k = `${e.face}|${e.thread}`; cnt[k] = (cnt[k] ?? 0) + 1 })
-    if (v.layout.length) extra.push({ pn: Object.entries(cnt).map(([k, n]) => `${n}×${k.split('|')[1]} ${k.split('|')[0]}`).join(', '), qty: it.qty, unit: 'set', status: 'confirm', src: `${f.dsrc.replace(/\.pdf$/, '')} p. ${r.fill?.tpage ?? ''}`,
-      desc: lang === 'ar' ? `مداخل كابلات مثقوبة حسب الوجه (${it.size!.fill.gland === 'metal' ? 'جلند معدني مع لوح أرضي' : 'جلند بلاستيكي'})` : `Cable entries drilled per face (${it.size!.fill.gland === 'metal' ? 'metal glands with earth plate' : 'plastic glands, threaded'})`,
-      why: lang === 'ar' ? 'العدد لكل وجه ضمن الحد الأقصى في جدول الكتالوج لهذا المقاس؛ أرقام طلب الجلندات تُؤكد.' : 'Count per face within the catalogue maximum for this size; gland order numbers to confirm.' })
+    for (const d of design(f, r, it.size!.fill, v, lang)) extra.push({ pn: d.pn, qty: d.qty * it.qty, unit: 'pc', status: d.status, src: d.src, desc: d.desc, why: d.why })
     for (const c of v.checks) checks.push({ label: (lang === 'ar' ? 'GboX: ' : 'GboX ') + c.k, value: r.id, ok: c.ok ? (c.eto ? null : true) : false, note: c.msg })
+  }
+  if (it.size!.db && f.dbcat) {
+    // circuits of the inquiry -> GHG 622 MCB order codes, mounting areas, glands; the enclosure line follows the incomer (raised cover)
+    const v = judgeDb(f, r, it.size!.db)
+    const dl = designDb(f, r, it.size!.db, v, lang)
+    line.pn = dl[0].pn; line.status = dl[0].status; if (dl[0].why) line.why += ' ' + dl[0].why
+    for (const d of dl.slice(1)) extra.push({ pn: d.pn, qty: d.qty * it.qty, unit: 'pc', status: d.status, src: d.src, desc: d.desc, why: d.why })
+    for (const c of v.checks) checks.push({ label: 'DB ' + c.k, value: r.id, ok: c.ok ? (c.eto ? null : true) : false, note: c.msg })
   }
   return q ? { ...q, checks, lines: [line, ...extra, ...q.lines.slice(1)] } : { title: f.name, lines: [line, ...extra], checks, notes: [], product: '', variant: 0 }
 }

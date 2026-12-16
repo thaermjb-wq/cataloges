@@ -304,26 +304,65 @@ export function exdX(s: Sz, mat: string, name: string): Part[] {
   ]
 }
 
-// Ex e distribution (GHG 600): mounting areas stacked, each with an actuating flap
-export function distX(s: Sz, mat: string, name: string): Part[] {
+// Ex e distribution (GHG 600): mounting areas stacked, each with an actuating flap. With a plan from the
+// DB designer the GHG 622 modules are drawn at their catalogue widths (36 / 54 / 72 / 106 mm) per 213 mm area.
+export type DbPlan3D = { areaW: number; rows: { inc?: string; mods: { w: number; poles: number; label: string; aux: boolean }[] }[]; glands: { thread: string; od?: number }[]; metal: boolean }
+const MODC: Mat = { c: '#e9e8e2', r: 0.55 }
+export function distX(s: Sz, mat: string, name: string, plan?: DbPlan3D): Part[] {
   const w = s.w * U, h = s.h * U, d = s.d * U, m = MATS[mat] ?? MATS.grp
   const areas = Math.max(1, s.areas ?? 1), cd = Math.min(0.35, d * 0.25), bd = d - cd, t = 0.05
   const back = -d / 2, zb = back + bd / 2, front = d / 2
   const mod = h / areas
-  const flaps: Prim[] = [], mcbs: Prim[] = []
+  const flaps: Prim[] = [], mcbs: Prim[] = [], rails: Prim[] = [], incP: Prim[] = []
+  const mh = Math.min(1.66, mod * 0.62), md = Math.min(1.14, bd - t - 0.02), zm = back + t + md / 2
   for (let i = 0; i < areas; i++) {
     const y = h / 2 - mod * (i + 0.5)
     flaps.push(box(w * 0.86, Math.min(0.9, mod * 0.32), 0.04, { c: '#3b3f44', r: 0.5 }, 0, y + mod * 0.18, front + 0.02), box(w * 0.7, Math.min(0.3, mod * 0.1), 0.012, GLASS, 0, y + mod * 0.18, front + 0.045))
-    const nm = Math.max(1, Math.floor((w * 0.8) / 0.18))
-    for (let k = 0; k < nm; k++) mcbs.push(box(0.17, Math.min(0.85, mod * 0.3), Math.min(0.7, bd * 0.6), { c: '#e7e7e2' }, -((nm - 1) * 0.18) / 2 + k * 0.18, y + mod * 0.18, back + t + Math.min(0.7, bd * 0.6) / 2))
+    if (!plan) {
+      const nm = Math.max(1, Math.floor((w * 0.8) / 0.18))
+      for (let k = 0; k < nm; k++) mcbs.push(box(0.17, Math.min(0.85, mod * 0.3), Math.min(0.7, bd * 0.6), { c: '#e7e7e2' }, -((nm - 1) * 0.18) / 2 + k * 0.18, y + mod * 0.18, back + t + Math.min(0.7, bd * 0.6) / 2))
+      continue
+    }
+    const row = plan.rows[i]
+    if (!row) continue
+    const aw = plan.areaW * U
+    rails.push(box(aw, 0.35, 0.075, SS, 0, y, back + t + 0.04))
+    if (row.inc) { incP.push(box(aw * 0.96, mh, md, MODC, 0, y, zm), box(aw * 0.3, 0.3, 0.2, row.inc === 'switch' ? RED : BLK, 0, y, zm + md / 2 + 0.1), plate(row.inc === 'switch' ? 'MAIN 40A' : 'NH00', aw * 0.4, 0.14, 0, y - mh * 0.32, zm + md / 2 + 0.007)); continue }
+    let x = -aw / 2
+    for (const q of row.mods) {
+      const mw = q.w * U, cx = x + mw / 2
+      mcbs.push(box(mw * 0.97, mh, md, MODC, cx, y, zm), box(Math.min(mw * 0.6, 0.3), 0.12, 0.18, BLK, cx, y + mh * 0.08, zm + md / 2 + 0.09),
+        plate(q.label, Math.min(mw * 0.8, 0.5), 0.12, cx, y - mh * 0.3, zm + md / 2 + 0.007),
+        ...Array.from({ length: q.poles }, (_, k) => [-1, 1].map(sy => cyl(0.045, 0.06, SS, cx - mw / 2 + (mw * (k + 0.5)) / Math.max(q.poles, q.aux ? q.poles + 1 : q.poles), y + sy * (mh / 2 - 0.12), zm + md / 2 + 0.01))).flat())
+      x += mw
+    }
   }
+  // cable entries in the bottom wall, spread over the width, more rows across the depth when needed
+  const glandP: Prim[] = [], cableP: Prim[] = []
+  const gl = plan?.glands ?? []
+  if (gl.length) {
+    const big = Math.max(...gl.map(g => +g.thread.slice(1) * 1.3)) * U, len = w - 0.3
+    const perRow = Math.max(1, Math.floor(len / (big * 1.1))), nRows = Math.ceil(gl.length / perRow)
+    gl.forEach((g, i) => {
+      const r = Math.floor(i / perRow), inRow = Math.min(perRow, gl.length - r * perRow), j = i - r * perRow
+      const x = -len / 2 + (len * (j + 0.5)) / inRow, z = nRows === 1 ? zb : back + t + big / 2 + ((bd - t - big) * (r + 0.5)) / nRows
+      const D = +g.thread.slice(1) * U
+      const gm: Mat = plan!.metal ? { c: '#c8ccd0', m: 0.85, r: 0.25 } : { c: '#151515', r: 0.45 }
+      glandP.push(cyl(D * 0.72, 0.13, gm, x, -h / 2 - 0.065, z, 'y', undefined, 6), cyl(D * 0.58, 0.22, gm, x, -h / 2 - 0.24, z, 'y', D * 0.46, 24))
+      if (g.od) cableP.push(cyl(g.od * U / 2, 0.6, { c: '#2a2d31', r: 0.7 }, x, -h / 2 - 0.62, z, 'y', undefined, 18))
+    })
+  } else glandP.push(...[-1, 0, 1].map(i => cyl(0.16, 0.16, BLK, i * w * 0.3, -h / 2 - 0.08, zb, 'y')))
+  const nMods = plan ? plan.rows.reduce((a, r) => a + r.mods.length, 0) : 0
   return [
     { node: 'body', name: 'Enclosure body', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', prims: tub(w, h, bd, t, m, zb), desc: `${name}: ${s.w} mm wide x ${s.h} mm high x ${s.d} mm deep (catalogue drawing), ${areas} mounting area${areas > 1 ? 's' : ''}.` },
     { node: 'fix', name: s.wo ? 'External fixing lugs' : 'Fixing holes', step: 0, off: [0, 0, -0.8], src: 'cat', desc: s.fx ? `Fixing centres ${s.fx[0]} x ${s.fx[1]} mm (catalogue).` : 'Fixing points.', prims: s.wo ? extLugs(s, h, back + 0.015, SS) : fixHoles(s.fx, w, h, back + t + 0.012) },
-    { node: 'mcbs', name: 'Ex d breakers on rails (GHG 61 / 62)', step: 1, off: [0, 0, 0.9], src: 'approx', desc: 'Encapsulated breakers on a rail per mounting area; terminals below.', prims: mcbs },
-    { node: 'glands', name: 'Cable glands', step: 2, off: [0, -1.1, 0], src: 'approx', desc: 'Glands in the bottom wall; outside the catalogue body size.', prims: [-1, 0, 1].flatMap(i => [cyl(0.16, 0.16, BLK, i * w * 0.3, -h / 2 - 0.08, zb, 'y')]) },
-    { node: 'cover', name: 'Cover', step: 3, off: [0, 0, 1.8], shell: true, env: true, src: 'cat', desc: 'Cover; an actuating flap per mounting area lets the breakers be switched without opening it.', prims: [box(w, h, cd, m, 0, 0, front - cd / 2)] },
-    { node: 'flaps', name: 'Actuating flaps', step: 4, off: [0, 0, 2.4], src: 'approx', desc: 'Lockable flap with a window over each row of breakers.', prims: flaps },
+    ...(rails.length ? [{ node: 'rails', name: 'Rails', step: 1, off: [0, 0, 0.5], src: 'approx', desc: `One rail per ${plan!.areaW} mm mounting area (catalogue 2.6.19).`, prims: rails } as Part] : []),
+    ...(incP.length ? [{ node: 'incomer', name: 'Incomer', step: 1, off: [0, 0, 1.2], src: 'approx', desc: 'Main switch 40 A 4-pole or NH 00 main fuse: one whole mounting area (catalogue 2.6.19); order number to confirm.', prims: incP } as Part] : []),
+    { node: 'mcbs', name: plan ? `GHG 622 MCBs (${nMods})` : 'Ex d breakers on rails (GHG 61 / 62)', step: 2, off: [0, 0, 0.9], src: plan ? 'cat' : 'approx', desc: plan ? `Encapsulated Ex de MCB modules at their catalogue widths (module size 1-4 = 36 / 54 / 72 / 106 mm, 166 mm high per the module drawing); labels show characteristic and rating.` : 'Encapsulated breakers on a rail per mounting area; terminals below.', prims: mcbs },
+    { node: 'glands', name: gl.length ? `Cable glands (${gl.length})` : 'Cable glands', step: 3, off: [0, -1.1, 0], src: gl.length ? 'cat' : 'approx', desc: gl.length ? 'Glands chosen from the catalogue clamping ranges by cable OD; bottom face, positions indicative (drilling to confirm).' : 'Glands in the bottom wall; outside the catalogue body size.', prims: glandP },
+    ...(cableP.length ? [{ node: 'cables', name: 'Cables', step: 4, off: [0, -0.4, 0], src: 'approx', desc: 'Cables at the OD entered in the inquiry.', prims: cableP } as Part] : []),
+    { node: 'cover', name: 'Cover', step: 5, off: plan ? [-(w + 0.6), 0, 0.8] : [0, 0, 1.8], shell: true, env: true, src: 'cat', desc: 'Cover; an actuating flap per mounting area lets the breakers be switched without opening it.', prims: [box(w, h, cd, m, 0, 0, front - cd / 2)] },
+    { node: 'flaps', name: 'Actuating flaps', step: 6, off: plan ? [-(w + 0.6), 0, 1.2] : [0, 0, 2.4], src: 'approx', desc: 'Lockable flap with a window over each row of breakers.', prims: flaps },
   ]
 }
 
@@ -340,4 +379,109 @@ export function envelope(parts: Part[]): Envelope {
   }
   const r = (v: number) => Math.round(v / U * 10) / 10
   return { w: r(x1 - x0), h: r(y1 - y0), d: r(z1 - z0) }
+}
+
+// GboX GRP terminal box, modelled on the catalogue photos and drawing: rounded body with solid corner bosses
+// (captive lid screws, fixing outside the seal), red silicone gasket, black lid, brass earth plate lining the
+// entry faces for metal glands, TS35 rail with beige Ex e terminals (blue for Ex i) and green / yellow PE
+// terminals, brass earth stud. Outside size = catalogue A x B x C (Cu body + Co lid). Terminal pitch is the
+// catalogue usable rail length / maximum terminal fit; gland sizes from the gland tables (AF, length) where given.
+export type GbEntry = Entry & { kind?: 'g' | 'b'; mat?: 'metal' | 'plastic'; exi?: boolean; od?: number; af?: number; L?: number }
+export type GbTerm = { cs: string; n: number; pitch: number; exi?: boolean; pe?: boolean }
+const NICKEL: Mat = { c: '#d3d6d8', m: 0.92, r: 0.18 }
+const GRPB: Mat = { c: '#34312e', r: 0.62, tx: 'grp' }
+const LID: Mat = { c: '#1b1c1e', r: 0.5, tx: 'grp' }
+const SIL: Mat = { c: '#d2452f', r: 0.7 }
+const BEIGE: Mat = { c: '#d9cfb3', r: 0.55 }
+const CABLE: Mat = { c: '#2c2e30', r: 0.75 }
+const CABLE_I: Mat = { c: '#2f62b0', r: 0.7 }
+const COMPW: Mat = { c: '#3f7d3c', r: 0.6 }
+const termH = (cs: number) => (cs <= 4 ? 42 : cs <= 16 ? 55 : cs <= 35 ? 66 : cs <= 95 ? 82 : 100)
+export function gboxX(s: Sz, name: string, entries: GbEntry[] = [], terms: GbTerm[] = [], rails = 1, railLen?: number, metal = true): Part[] {
+  const w = s.w * U, h = s.h * U, d = s.d * U
+  const cu = (s.cu ?? s.d * 0.78) * U, co = d - cu
+  const rr = Math.min(12, s.w * 0.09, s.h * 0.09) * U, t = 6 * U
+  const back = -d / 2, zb = back + cu / 2, zl = back + cu + co / 2, front = d / 2
+  const scr = s.w <= 160 ? 2 : 3 // M4 / M6 captive lid screws (head radius in mm / 2)
+  // body: back plate, four walls stopping at the corner bosses, four solid bosses
+  const body: Prim[] = [{ t: 'box', s: [w, h, t], p: [0, 0, back + t / 2], mat: GRPB, rr: rr * 0.9 },
+    box(w - 2 * rr, t, cu, GRPB, 0, h / 2 - t / 2, zb), box(w - 2 * rr, t, cu, GRPB, 0, -h / 2 + t / 2, zb),
+    box(t, h - 2 * rr, cu, GRPB, w / 2 - t / 2, 0, zb), box(t, h - 2 * rr, cu, GRPB, -w / 2 + t / 2, 0, zb),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy]) => cyl(rr, cu, GRPB, sx * (w / 2 - rr), sy * (h / 2 - rr), zb, 'z', undefined, 28))]
+  const bossHoles = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy]) => cyl(scr * 1.1 * U, 0.004, BLK, sx * (w / 2 - rr), sy * (h / 2 - rr), back + cu + 0.001))
+  const fx = s.fx ?? [s.w * 0.85, s.h * 0.6]
+  const fixP = [[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([sx, sy]) => [cyl(4.5 * U, 0.006, BLK, sx * fx[0] * U / 2, sy * fx[1] * U / 2, back - 0.002), cyl(3 * U, 0.03, BLK, sx * fx[0] * U / 2, sy * fx[1] * U / 2, back + t + 0.012)])
+  // earth plate (metal glands): lines the back and every face that carries entries
+  const usedFaces = [...new Set(entries.map(e => e.face))]
+  const ep: Prim[] = metal && entries.some(e => e.kind !== 'b') ? [box(w - 2 * t - 0.06, h - 2 * t - 0.06, 1.2 * U, BRASS, 0, 0, back + t + 0.007),
+    ...usedFaces.map(fc => fc === 'W' || fc === 'Y' ? box(w - 2 * rr - 0.04, 1.2 * U, cu - t - 0.06, BRASS, 0, (fc === 'W' ? 1 : -1) * (h / 2 - t - 0.007), zb + t / 2)
+      : box(1.2 * U, h - 2 * rr - 0.04, cu - t - 0.06, BRASS, (fc === 'X' ? 1 : -1) * (w / 2 - t - 0.007), 0, zb + t / 2))] : []
+  // rails and terminals
+  const rl = Math.min((railLen ?? s.w * 0.7) * U, w - 2 * t - 0.1), zr = back + t + 0.03
+  const railY = (i: number) => rails === 1 ? 0 : (h - 2 * t - 0.5) * (0.5 - (i + 0.5) / rails)
+  const railP: Prim[] = Array.from({ length: rails }, (_, i) => box(rl, 0.35, 0.075, SS, 0, railY(i), zr))
+  const termP: Prim[] = []
+  const depth = Math.min(0.5, cu - t - 0.18)
+  let ri = 0, x = -rl / 2
+  for (const tm of terms) {
+    const pw = tm.pitch * U, th = termH(+tm.cs) * U
+    for (let k = 0; k < tm.n; k++) {
+      if (x + pw > rl / 2 + 1e-6) { ri++; x = -rl / 2 }
+      if (ri >= rails) break
+      const cx = x + pw / 2, cy = railY(ri), cz = zr + 0.04 + depth / 2
+      if (tm.pe) termP.push(box(pw * 0.92, th, depth, PE, cx, cy, cz), box(pw * 0.93, th * 0.18, depth * 1.01, YEL, cx, cy + th * 0.18, cz), box(pw * 0.93, th * 0.18, depth * 1.01, YEL, cx, cy - th * 0.18, cz))
+      else termP.push(box(pw * 0.92, th, depth, tm.exi ? BLUE : BEIGE, cx, cy, cz), cyl(pw * 0.22, 0.01, SS, cx, cy + th * 0.32, cz + depth / 2 + 0.004), cyl(pw * 0.22, 0.01, SS, cx, cy - th * 0.32, cz + depth / 2 + 0.004))
+      x += pw
+    }
+  }
+  // entries: rows along each face clear of the corner bosses; more rows across the body depth when needed
+  const glandP: Prim[] = [], cableP: Prim[] = [], nutP: Prim[] = []
+  for (const fc of ['W', 'Y', 'X', 'Z'] as const) {
+    const on = entries.filter(e => e.face === fc)
+    if (!on.length) continue
+    const horiz = fc === 'W' || fc === 'Y', len = (horiz ? w : h) - 2 * rr - 0.06, sgn = fc === 'W' || fc === 'X' ? 1 : -1
+    const big = Math.max(...on.map(e => (e.af ?? +e.thread.slice(1) * 1.3) * U))
+    const perRow = Math.max(1, Math.floor(len / (big * 1.12))), nRows = Math.ceil(on.length / perRow)
+    const zSpan = cu - t - big
+    on.forEach((e, i) => {
+      const row = Math.floor(i / perRow), inRow = Math.min(perRow, on.length - row * perRow), j = i - row * perRow
+      const a = -len / 2 + (len * (j + 0.5)) / inRow
+      const z = nRows === 1 ? zb + t / 2 : back + t + big / 2 + (zSpan * (row + 0.5)) / nRows
+      const D = +e.thread.slice(1) * U
+      const at = (o: number): [number, number] => (horiz ? [a, sgn * (h / 2 + o)] : [sgn * (w / 2 + o), a])
+      const ax = horiz ? 'y' : 'x'
+      const P = (r: number, len2: number, m: Mat, o: number, seg?: number, r2?: number) => cyl(r, len2, m, ...at(o), z, ax, r2, seg)
+      if (e.kind === 'b') { glandP.push(P(D * 0.62, 0.08, BRASS, 0.04, 6), P(D * 0.5, 0.07, BRASS, 0.115, 28, D * 0.56)); return }
+      if (e.mat === 'plastic') {
+        const af = (e.af ?? D / U * 1.2) * U, L = (e.L ?? D / U * 1.25) * U, m = e.exi ? CABLE_I : { c: '#151515', r: 0.45 }
+        glandP.push(P(af * 0.58, L * 0.36, m, L * 0.18, 6), P(af * 0.47, L * 0.64, m, L * 0.36 + L * 0.32, 24, af * 0.36))
+        if (e.od) cableP.push(P(e.od * U / 2, 0.55, e.exi ? CABLE_I : CABLE, L + 0.27, 20))
+      } else {
+        // Capri ADE: green composite washer, entry hex, body, cap hex; locknut inside on the earth plate
+        const af = D * 1.25
+        glandP.push(P(D * 0.68, 0.015, COMPW, 0.008, 28), P(af * 0.58, 0.13, NICKEL, 0.08, 6), P(D * 0.58, 0.2, NICKEL, 0.245, 28), P(af * 0.56, 0.14, NICKEL, 0.415, 6), P(D * 0.42, 0.05, NICKEL, 0.51, 28, D * 0.36))
+        nutP.push(P(af * 0.6, 0.06, NICKEL, -t - 0.04, 6), P(D * 0.5, t + 0.06, NICKEL, -t / 2 - 0.01, 24))
+        if (e.od) cableP.push(P(e.od * U / 2, 0.55, e.exi ? CABLE_I : CABLE, 0.8, 20))
+      }
+    })
+  }
+  const gasket = [...ring(w - 2 * t + 0.02, h - 2 * t + 0.02, 0.035, 0.03, SIL, back + cu - 0.012)]
+  const lidP: Prim[] = [{ t: 'box', s: [w, h, co], p: [0, 0, zl], mat: LID, rr: Math.min(rr, co * 0.45) }]
+  const screws = [[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([sx, sy]) => [cyl(scr * 2.2 * U, 0.02, SS, sx * (w / 2 - rr), sy * (h / 2 - rr), front + 0.006), box(scr * 2.6 * U, 0.008, 0.004, BLK, sx * (w / 2 - rr), sy * (h / 2 - rr), front + 0.017)])
+  const P: Part[] = [
+    { node: 'body', name: 'GRP body', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', prims: [...body, ...bossHoles],
+      desc: `${name}: A ${s.w} x B ${s.h} x C ${s.d} mm (body Cu ${s.cu ?? '?'} + lid Co ${s.co ?? '?'} mm, catalogue drawing). Glass-reinforced polyester, anti-static (< 1e9 ohm), IP66; solid corner bosses carry the captive lid screws.` },
+    { node: 'fix', name: 'Fixing holes', step: 0, off: [0, 0, -0.8], src: 'cat', desc: `4 fixing holes for M4-M6 screws at X ${fx[0]} x Y ${fx[1]} mm (catalogue), outside the lid sealing area.`, prims: fixP },
+    ...(ep.length ? [{ node: 'earth', name: 'Brass earth plate', step: 1, off: [0, 0, 0.9], src: 'approx', desc: 'Internal 1.2 mm brass continuity plate (catalogue option): metal glands lock onto it so their earth path does not rely on the GRP.', prims: ep } as Part] : []),
+    { node: 'rail', name: `TS35 rail${rails > 1 ? 's' : ''}`, step: 2, off: [0, 0, 1.4], src: 'cat', desc: `Usable rail length ${railLen ?? '?'} mm${rails > 1 ? ` x ${rails}` : ''} (catalogue).`, prims: railP },
+    ...(termP.length ? [{ node: 'terminals', name: `Terminals (${terms.reduce((a, b) => a + b.n, 0)})`, step: 3, off: [0, 0, 1.9], src: 'approx', desc: `${terms.map(x => `${x.n} x ${x.pe ? 'PE' : x.cs + ' mm2' + (x.exi ? ' Ex i' : '')}`).join(', ')}. Pitch = catalogue usable rail length / maximum terminal fit.`, prims: termP } as Part] : []),
+    { node: 'stud', name: 'Earth stud', step: 3, off: [0.8, 0, 1.6], src: 'approx', desc: 'Brass earth stud with nuts (M4-M10 by order).', prims: [cyl(3 * U, 0.12, BRASS, w / 2 - rr - 0.1, -h / 2 + rr + 0.1, back + t + 0.06), cyl(5 * U, 0.03, BRASS, w / 2 - rr - 0.1, -h / 2 + rr + 0.1, back + t + 0.1, 'z', undefined, 6)] },
+    ...(glandP.length ? [{ node: 'glands', name: `Cable entries (${entries.length})`, step: 4, off: [0, 0, 0], src: 'cat', desc: entries.length ? `${entries.filter(e => e.kind !== 'b').length} glands${entries.some(e => e.kind === 'b') ? ' + breather / drain' : ''} on faces ${usedFaces.join(', ')}; gland types and counts from the catalogue tables, positions indicative.` : '', prims: glandP } as Part] : []),
+    ...(nutP.length ? [{ node: 'locknuts', name: 'Locknuts', step: 4, off: [0, 0, 1.2], src: 'approx', desc: 'Nickel-plated brass locknuts inside, on the earth plate.', prims: nutP } as Part] : []),
+    ...(cableP.length ? [{ node: 'cables', name: 'Cables', step: 5, off: [0, 0, 0], src: 'approx', desc: 'Cables at the OD entered in the inquiry.', prims: cableP } as Part] : []),
+    { node: 'gasket', name: 'Silicone gasket', step: 6, off: [0, 0, 1.9], src: 'cat', desc: 'Red silicone lid seal, -60 to +110 C service temperature (catalogue).', prims: gasket },
+    { node: 'lid', name: 'Lid', step: 7, off: [0, 0, 2.6], shell: true, env: true, src: 'cat', desc: `Black GRP lid, Co ${s.co ?? '?'} mm deep (catalogue).`, prims: lidP },
+    { node: 'screws', name: 'Captive lid screws', step: 7, off: [0, 0, 2.9], src: 'cat', desc: `4 captive stainless (304) lid screws M${scr * 2} (catalogue: M4 / M6).`, prims: screws },
+  ]
+  return P
 }

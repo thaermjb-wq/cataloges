@@ -10,7 +10,7 @@ export type V3 = [number, number, number]
 // tx: surface finish ('cast' | 'grp' | 'brushed') or engraved text ('txt:START'), drawn as a texture in the browser
 export type Mat = { c: string; m?: number; r?: number; op?: number; tx?: string }
 export type Prim =
-  | { t: 'box'; s: V3; p: V3; mat: Mat; rz?: number; ry?: number }
+  | { t: 'box'; s: V3; p: V3; mat: Mat; rz?: number; ry?: number; rr?: number } // rr: edge radius (moulded parts)
   | { t: 'cyl'; r: number; h: number; r2?: number; ax: 'x' | 'y' | 'z'; p: V3; mat: Mat; seg?: number }
   | { t: 'sph'; r: number; p: V3; mat: Mat }
   // a straight member from point a to point b (braces, pipes, rails, boom chords); p is its midpoint

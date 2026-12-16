@@ -5,7 +5,9 @@
 import { forwardRef, lazy, Suspense, useMemo, useState } from 'react'
 import { buildSized, fitSize, fitTurned, mm, pageOf, sizeText, type SizeFam, type SizeRow, type Sizes, type SizeSel } from '../lib/sizes'
 import { V3D_TX } from './PartsView3D'
-import { defaultReq, FACES, judge, judgeAll, THREADS, threadFor, type CableLine, type FillReq, type Placed, type SizeVerdict } from '../lib/gboxFill'
+import { defaultReq, design, FACES, judge, judgeAll, THREADS, threadFor, type CableLine, type FillReq, type Placed, type SizeVerdict } from '../lib/gboxFill'
+import { useEnt, useLib } from '../lib/eaton'
+import { AUX, CURVES, defaultDb, designDb, judgeDb, judgeDbAll, modFor, ratings, type Circuit, type DbCat, type DbReq, type DbVerdict } from '../lib/dbFill'
 
 const PartsView3D = lazy(() => import('./PartsView3D'))
 
@@ -40,7 +42,8 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
     if (!row) { onChange(null); return }
     const base = row.pns[0] ?? ''
     const fill = fid === famId && row.fill ? value?.fill : undefined
-    onChange({ fam: fid, id: row.id, pn: pn ?? (row.key ? pnOf(row, base, keyCode ?? row.key[0][0]) : base), ...(fill ? { fill, layout: judge(S[fid], row, fill, S[fid].glandsrc).layout } : {}) })
+    const db = fid === famId && S[fid].dbcat ? value?.db : undefined
+    onChange({ fam: fid, id: row.id, pn: pn ?? (row.key ? pnOf(row, base, keyCode ?? row.key[0][0]) : base), ...(fill ? { fill, layout: judge(S[fid], row, fill, S[fid].glandsrc).layout } : {}), ...(db ? { db } : {}) })
   }
   const step = (dir: 1 | -1) => { const i = idx < 0 ? (dir > 0 ? 0 : f.sizes.length - 1) : Math.max(0, Math.min(f.sizes.length - 1, idx + dir)); setMsg(''); choose(f.sizes[i]) }
   const fit = () => {
@@ -69,6 +72,7 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
     </div>
     {msg && <p className="note szmsg" role="status">{msg}</p>}
     {f.sizes[0]?.fill && <FillPanel f={f} value={value} lang={lang} onPick={(v, fill) => { setMsg(''); onChange(v ? { fam: famId, id: v.row.id, pn: v.row.pns[0] ?? '', fill, layout: v.layout } : null) }} onReq={fill => value && r ? onChange({ ...value, fill, layout: judge(f, r, fill, f.glandsrc).layout }) : undefined} />}
+    {f.dbcat && <DbPanel f={f} value={value} lang={lang} onPick={(v, db) => { setMsg(''); onChange(v ? { fam: famId, id: v.row.id, pn: v.row.pns[0] ?? '', db } : null) }} onReq={db => value && r ? onChange({ ...value, db }) : undefined} />}
     {r && <div className="szcard">
       <div className="szhead"><b>{r.id}</b> <span className="sztxt">{sizeText(r)}</span></div>
       <dl>
@@ -82,17 +86,20 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
         <dt>{t.src}</dt><dd>{f.dsrc.replace(/\.pdf$/, '')} {t.page} {pageOf(r)}</dd>
       </dl>
       <p className="note">{t.note}{f.note ? ' ' + f.note : ''}</p>
+      {value?.fill && <DesignTable f={f} r={r} req={value.fill} lang={lang} />}
+      {value?.db && f.dbcat && <DbDesignTable f={f} r={r} req={value.db} lang={lang} />}
       <SizeDrawing f={f} r={r} pn={value?.pn ?? ''} lang={lang} layout={value?.layout} />
+      {f.photos && <FamPhotos ids={f.photos} lang={lang} />}
       {show3d && <><button onClick={() => setOpen3d(!open3d)}>{open3d ? t.hide3d : t.show3d}</button>
-        {open3d && <Sized3D f={f} r={r} lang={lang} layout={value?.layout} />}</>}
+        {open3d && <Sized3D f={f} r={r} lang={lang} layout={value?.layout} req={value?.fill} db={value?.db} />}</>}
     </div>}
   </div>
 }
 
-export function Sized3D({ f, r, lang, layout }: { f: SizeFam; r: SizeRow; lang: 'en' | 'ar'; layout?: Placed[] }) {
-  const parts = useMemo(() => buildSized(f, r, undefined, layout), [f, r, layout])
+export function Sized3D({ f, r, lang, layout, req, db }: { f: SizeFam; r: SizeRow; lang: 'en' | 'ar'; layout?: Placed[]; req?: FillReq; db?: DbReq }) {
+  const parts = useMemo(() => buildSized(f, r, undefined, layout, req, db), [f, r, layout, req, db])
   const vt = V3D_TX[lang]
-  return <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={r.id + (layout?.length ?? '')} t={vt} tag={`${r.id} · ${sizeText(r)}`} /></Suspense></div>
+  return <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={r.id + (layout?.length ?? '') + (db ? JSON.stringify(db).length : '')} t={vt} tag={`${r.id} · ${sizeText(r)}`} /></Suspense></div>
 }
 
 // Standard drawing scales; the sheet is laid out in millimetres of an A4 landscape page, so printing at
@@ -175,14 +182,14 @@ export function SizeMissing({ lang }: { lang: 'en' | 'ar' }) { return <p classNa
 const FT = {
   en: { h: 'Size from the cables (catalogue tables per size)', qty: 'Cables', cores: 'Live cores', cs: 'mm²', amps: 'A', od: 'Cable OD mm', th: 'Gland', auto: 'auto', add: '+ cable line', del: 'Remove',
     faces: 'Entry faces', gland: 'Gland', metal: 'Metal (Capri ADE, earth plate)', plastic: 'Plastic (CEAG GHG 960)', wpt: 'Wires per terminal', wpt1: '1 (each wire own terminal)', wpt2: '2 (in + out on one terminal)',
-    tc: 'T-class', amb: 'Ambient °C', pw: 'Power loss W (optional)', go: 'Pick the GboX size for these cables', size: 'Size', glands: 'Entries', terminals: 'Terminals', wires: 'Wires vs current', heat: 'Heat',
+    tc: 'T-class', amb: 'Ambient °C', pw: 'Power loss W (optional)', arm: 'Armoured', minT: 'Min. ambient °C', br: 'Breather / drain', none2: 'none', pe: 'PE terminal per cable', go: 'Pick the GboX size for these cables', size: 'Size', glands: 'Entries', terminals: 'Terminals', wires: 'Wires vs current', heat: 'Heat',
     ok: 'fits', eto: 'Eaton heat calc', fail: 'no', none: 'No GboX size passes every table: split the circuits over two boxes or choose another family.',
     best: (id: string, n: number) => `${id} is the smallest size that passes every table (${n} entries placed). Click any row to see it.`,
     faceKey: 'W / Y = the two long A-side faces, X / Z = the two B-side faces (lid screws). Earth cores are not counted (catalogue note A).',
     thr: (l: CableLine, w: string) => `→ ${w}` + (l.thread ? '' : ''), src: 'Tables: terminal fit p.5, wires by current and glands per face pp.6–12, power loss p.13 of the GboX brochure; gland clamping ranges' },
   ar: { h: 'المقاس من الكابلات (جداول الكتالوج لكل مقاس)', qty: 'الكابلات', cores: 'الموصلات الحية', cs: 'مم²', amps: 'أمبير', od: 'القطر الخارجي مم', th: 'الجلند', auto: 'تلقائي', add: '+ سطر كابل', del: 'حذف',
     faces: 'أوجه الدخول', gland: 'الجلند', metal: 'معدني (Capri ADE مع لوح أرضي)', plastic: 'بلاستيكي (CEAG GHG 960)', wpt: 'أسلاك لكل طرف', wpt1: '1 (لكل سلك طرف)', wpt2: '2 (دخول وخروج على طرف واحد)',
-    tc: 'فئة الحرارة', amb: 'الحرارة المحيطة °م', pw: 'فقد القدرة واط (اختياري)', go: 'اختر مقاس GboX لهذه الكابلات', size: 'المقاس', glands: 'المداخل', terminals: 'الأطراف', wires: 'الأسلاك مقابل التيار', heat: 'الحرارة',
+    tc: 'فئة الحرارة', amb: 'الحرارة المحيطة °م', pw: 'فقد القدرة واط (اختياري)', arm: 'مدرّع', minT: 'أدنى حرارة محيطة °م', br: 'منفّس / مصرف', none2: 'بدون', pe: 'طرف أرضي لكل كابل', go: 'اختر مقاس GboX لهذه الكابلات', size: 'المقاس', glands: 'المداخل', terminals: 'الأطراف', wires: 'الأسلاك مقابل التيار', heat: 'الحرارة',
     ok: 'مناسب', eto: 'حساب حرارة من Eaton', fail: 'لا', none: 'لا يوجد مقاس GboX يجتاز كل الجداول: وزّع الدوائر على علبتين أو اختر عائلة أخرى.',
     best: (id: string, n: number) => `${id} هو أصغر مقاس يجتاز كل الجداول (${n} مدخل). انقر أي صف لرؤيته.`,
     faceKey: 'W / Y = الوجهان الطويلان على جانب A، و X / Z = الوجهان على جانب B (براغي الغطاء). موصلات الأرضي لا تُحسب (ملاحظة الكتالوج A).',
@@ -206,26 +213,31 @@ function FillPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeS
   const num = (v: string, min = 0) => (v === '' ? 0 : Math.max(min, +v))
   return <details className="szfill" open>
     <summary>{t.h}</summary>
-    <table className="szlines"><thead><tr><th>{t.qty}</th><th>{t.cores}</th><th>{t.cs}</th><th>{t.amps}</th><th>{t.od}</th><th>{t.th}</th><th /></tr></thead>
-      <tbody>{req.lines.map((l, i) => { const th = threadFor(src, req, l); return <tr key={i}>
+    <table className="szlines"><thead><tr><th>{t.qty}</th><th>{t.cores}</th><th>{t.cs}</th><th>{t.amps}</th><th>{t.od}</th><th>{t.arm}</th><th>Ex i</th><th>{t.th}</th><th /></tr></thead>
+      <tbody>{req.lines.map((l, i) => { const th = threadFor(src, req, l, f.glandcat); return <tr key={i}>
         <td><input type="number" min={1} value={l.qty} onChange={e => setL(i, { qty: num(e.target.value, 1) })} /></td>
         <td><input type="number" min={1} value={l.cores} onChange={e => setL(i, { cores: num(e.target.value, 1) })} /></td>
         <td><select value={l.cs} onChange={e => setL(i, { cs: e.target.value })}>{CSS_.map(c => <option key={c}>{c}</option>)}</select></td>
         <td><input type="number" min={0} value={l.amps} onChange={e => setL(i, { amps: num(e.target.value) })} /></td>
         <td><input type="number" min={0} step={0.5} value={l.od ?? ''} onChange={e => setL(i, { od: e.target.value === '' ? undefined : num(e.target.value) })} /></td>
+        <td><input type="checkbox" aria-label={t.arm} checked={!!l.arm} disabled={req.gland !== 'metal'} onChange={e => setL(i, { arm: e.target.checked })} /></td>
+        <td><input type="checkbox" aria-label="Ex i" checked={!!l.exi} onChange={e => setL(i, { exi: e.target.checked })} /></td>
         <td><select value={l.thread ?? ''} onChange={e => setL(i, { thread: e.target.value || undefined })}><option value="">{t.auto}{!l.thread && th.thread ? ` (${th.thread})` : ''}</option>{THREADS.map(x => <option key={x}>{x}</option>)}</select>
-          {!th.thread && <small className="bad"> {th.why}</small>}</td>
+          {th.pn ? <code className="pn"> {th.pn}</code> : null}{!th.pn && <small className={th.thread ? '' : 'bad'}> {th.why}</small>}</td>
         <td>{req.lines.length > 1 && <button aria-label={t.del} title={t.del} onClick={() => set({ ...req, lines: req.lines.filter((_, j) => j !== i) })}>×</button>}</td>
       </tr> })}</tbody></table>
     <button onClick={() => set({ ...req, lines: [...req.lines, { qty: 1, cores: 3, cs: '2.5', amps: 16, od: 12 }] })}>{t.add}</button>
     <div className="qform szopts">
       <fieldset><legend>{t.faces}</legend>{FACES.map(fc => <label key={fc} className="ck"><input type="checkbox" checked={req.faces.includes(fc)} onChange={e => set({ ...req, faces: e.target.checked ? [...req.faces, fc] : req.faces.filter(x => x !== fc) })} /> {fc}</label>)}</fieldset>
       <label>{t.gland}<select value={req.gland} onChange={e => set({ ...req, gland: e.target.value as FillReq['gland'] })}><option value="metal">{t.metal}</option><option value="plastic">{t.plastic}</option></select></label>
-      {req.gland === 'metal' && src && <label>ADE<select value={req.ade ?? Object.keys(src.metal.types)[0]} onChange={e => set({ ...req, ade: e.target.value })}>{Object.keys(src.metal.types).map(k => <option key={k}>{k}</option>)}</select></label>}
+      {req.gland === 'metal' && src && !f.glandcat && <label>ADE<select value={req.ade ?? Object.keys(src.metal.types)[0]} onChange={e => set({ ...req, ade: e.target.value })}>{Object.keys(src.metal.types).map(k => <option key={k}>{k}</option>)}</select></label>}
       <label>{t.wpt}<select value={req.wpt} onChange={e => set({ ...req, wpt: +e.target.value as 1 | 2 })}><option value={1}>{t.wpt1}</option><option value={2}>{t.wpt2}</option></select></label>
       <label>{t.tc}<select value={req.tc} onChange={e => set({ ...req, tc: e.target.value as FillReq['tc'] })}>{['T6', 'T5', 'T4'].map(x => <option key={x}>{x}</option>)}</select></label>
       <label>{t.amb}<input type="number" value={req.amb} onChange={e => set({ ...req, amb: +e.target.value })} /></label>
       <label>{t.pw}<input type="number" min={0} value={req.pw ?? ''} onChange={e => set({ ...req, pw: e.target.value === '' ? undefined : num(e.target.value) })} /></label>
+      <label>{t.minT}<input type="number" value={req.minT ?? -20} onChange={e => set({ ...req, minT: +e.target.value })} /></label>
+      {f.glandcat && <label>{t.br}<select value={req.breather ?? ''} onChange={e => set({ ...req, breather: e.target.value || undefined })}><option value="">{t.none2}</option>{Object.entries(f.glandcat.breather).map(([k, v]) => <option key={k} value={k}>{k} · {v.th} {v.d.replace('Ex e IP66 ', '')}</option>)}</select></label>}
+      <label className="ck"><input type="checkbox" checked={req.pe !== false} onChange={e => set({ ...req, pe: e.target.checked })} /> {t.pe}</label>
     </div>
     <p className="note">{t.faceKey}</p>
     <button className="primary" onClick={go} disabled={!req.faces.length || !req.lines.length}>{t.go}</button>
@@ -237,4 +249,95 @@ function FillPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeS
         <td><b>{t[v.status]}</b></td></tr>)}</tbody></table></div>}
     {src && <p className="note">{t.src}: {src.metal.name} ({src.metal.page}); {src.plastic.name} ({src.plastic.page}).</p>}
   </details>
+}
+
+// the designed box as an order list (per box), from the catalogue tables; 'confirm' lines have no catalogue order number
+export function DesignTable({ f, r, req, lang }: { f: SizeFam; r: SizeRow; req: FillReq; lang: 'en' | 'ar' }) {
+  const v = useMemo(() => judge(f, r, req, f.glandsrc), [f, r, req])
+  const lines = useMemo(() => [{ pn: r.pns[0] ?? r.id, desc: `${f.name}: ${r.id}, A ${mm(r.w)} × B ${mm(r.h)} × C ${mm(r.d)} mm`, qty: 1, status: 'cat' as const, src: `${f.dsrc.replace(/\.pdf$/, '')} p. ${pageOf(r)}`, why: '' }, ...design(f, r, req, v, lang)], [f, r, req, v, lang])
+  const A = lang === 'ar'
+  return <div className="szdesign"><h5>{A ? 'الصندوق المصمَّم — قائمة الطلب لكل صندوق' : 'Designed box — order list per box'} <small>{v.status === 'ok' ? '✓' : v.status === 'eto' ? (A ? '◐ يحتاج حساب حرارة من Eaton' : '◐ needs Eaton heat calculation') : (A ? '✗ لا يجتاز كل الجداول' : '✗ does not pass every table')}</small></h5>
+    <div className="tblwrap"><table className="szverd"><thead><tr><th>{A ? 'رقم الطلب' : 'Order no.'}</th><th>{A ? 'الكمية' : 'Qty'}</th><th>{A ? 'الوصف' : 'Description'}</th><th>{A ? 'المصدر' : 'Source'}</th></tr></thead>
+      <tbody>{lines.map((l, i) => <tr key={i} className={l.status === 'cat' ? '' : 'conf'}><td><code className="pn">{l.pn}</code>{l.status === 'confirm' && <small> ({A ? 'يُؤكد' : 'confirm'})</small>}</td><td>{l.qty}</td><td>{l.desc}{l.why && <><br /><small>{l.why}</small></>}</td><td><small>{l.src}</small></td></tr>)}</tbody></table></div></div>
+}
+
+function Photo({ e, alt }: { e: [string, number, number]; alt: string }) {
+  const u = useEnt(e)
+  return u ? <img src={u} alt={alt} loading="lazy" /> : <span className="eat-ph" aria-hidden="true" />
+}
+// real catalogue photos of the family (not drawn to the chosen size)
+export function FamPhotos({ ids, lang }: { ids: string[]; lang: 'en' | 'ar' }) {
+  const lib = useLib()
+  if (!lib) return null
+  const imgs = ids.map(id => lib.imgs.find(i => i.id === id)).filter((x): x is NonNullable<typeof x> => !!x)
+  if (!imgs.length) return null
+  return <figure className="szphotos"><div>{imgs.map(i => <Photo key={i.id} e={i.pk} alt={i.title} />)}</div>
+    <figcaption>{lang === 'ar' ? 'صور حقيقية من كتالوج العائلة (ليست بالمقاس المختار):' : 'Real catalogue photos of this family (not to the chosen size):'} {imgs[0].doc} {lang === 'ar' ? 'ص' : 'p.'} {[...new Set(imgs.map(i => i.page))].join(', ')}</figcaption></figure>
+}
+
+// Distribution board from the circuits of the inquiry: GHG 622 order codes from the catalogue tables,
+// modules packed into 213 mm mounting areas, smallest GHG 600 size that holds them
+const DT = {
+  en: { h: 'Design the distribution board from the circuits (GHG 622 tables)', qty: 'Qty', poles: 'Poles', curve: 'Curve', amps: 'In A', aux: 'Contact', od: 'Cable OD mm', pn: 'Order code', add: '+ circuit line', del: 'Remove',
+    icn: 'Breaking capacity Icn', inc: 'Incomer', incN: 'none (fed through)', incS: 'Main switch 40 A 4-pole (1 area)', incF: 'NH 00 main fuse (1 area)', inOd: 'Incoming cable OD mm', gland: 'Glands', metal: 'Metal (Capri ADE)', plastic: 'Plastic (CEAG GHG 960)', minT: 'Min. ambient °C',
+    go: 'Pick the GHG 600 size for these circuits', size: 'Size', mcb: 'MCB codes', areas: 'Mounting areas', heat: 'Heat', glands: 'Glands', ok: 'fits', eto: 'fits, checks to confirm', fail: 'no',
+    best: (id: string) => `${id} is the smallest size that holds every module. Click any row to see it.`, none: (n: number) => `No GHG 600 size holds these circuits${n ? ` (they need ${n} mounting areas of 213 mm; the largest size has 3)` : ''}: split them over two boards or check the lines marked red.`,
+    aux_: { none: 'none', '1NO': '1 NO aux.', '1NC': '1 NC aux.', '1CO': '1 C/O aux.', sig: '1 C/O signal' } },
+  ar: { h: 'صمّم لوحة التوزيع من الدوائر (جداول GHG 622)', qty: 'العدد', poles: 'الأقطاب', curve: 'المنحنى', amps: 'التيار أ', aux: 'التلامس', od: 'قطر الكابل مم', pn: 'رمز الطلب', add: '+ سطر دائرة', del: 'حذف',
+    icn: 'سعة القطع Icn', inc: 'الدخل', incN: 'بدون (تغذية مارّة)', incS: 'مفتاح رئيسي 40 أ رباعي (مساحة كاملة)', incF: 'مصهر رئيسي NH 00 (مساحة كاملة)', inOd: 'قطر كابل الدخل مم', gland: 'الجلندات', metal: 'معدني (Capri ADE)', plastic: 'بلاستيكي (CEAG GHG 960)', minT: 'أدنى حرارة محيطة °م',
+    go: 'اختر مقاس GHG 600 لهذه الدوائر', size: 'المقاس', mcb: 'رموز القواطع', areas: 'مساحات التركيب', heat: 'الحرارة', glands: 'الجلندات', ok: 'مناسب', eto: 'مناسب، مع فحوص للتأكيد', fail: 'لا',
+    best: (id: string) => `${id} هو أصغر مقاس يحمل كل الوحدات. انقر أي صف لرؤيته.`, none: (n: number) => `لا يوجد مقاس GHG 600 يحمل هذه الدوائر${n ? ` (تحتاج ${n} مساحات تركيب 213 مم؛ أكبر مقاس فيه 3)` : ''}: وزّعها على لوحتين أو راجع الأسطر الحمراء.`,
+    aux_: { none: 'بدون', '1NO': 'مساعد 1 NO', '1NC': 'مساعد 1 NC', '1CO': 'مساعد 1 C/O', sig: 'إشارة 1 C/O' } },
+}
+function DbPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeSel | null; lang: 'en' | 'ar'; onPick: (v: DbVerdict | null, db: DbReq) => void; onReq: (db: DbReq) => void }) {
+  const t = DT[lang], cat = f.dbcat as DbCat
+  const [req, setReqS] = useState<DbReq>(value?.db ?? defaultDb())
+  const [res, setRes] = useState<DbVerdict[] | null>(null)
+  const [note, setNote] = useState('')
+  const set = (n: DbReq) => { setReqS(n); setRes(null); setNote(''); if (value?.db) onReq(n) }
+  const fixAmps = (c: Circuit, icn = req.icn): Circuit => { const rs = ratings(cat, icn, c.curve); return rs.includes(c.amps) ? c : { ...c, amps: rs.find(a => +a >= +c.amps) ?? rs[rs.length - 1] } }
+  const setC = (i: number, p: Partial<Circuit>) => set({ ...req, circuits: req.circuits.map((c, j) => (j === i ? fixAmps({ ...c, ...p }) : c)) })
+  const go = () => { const { all, best } = judgeDbAll(f, req); setRes(all); setNote(best ? t.best(best.row.id) : t.none(all.find(v => v.checks[0].ok)?.rows.length ?? 0)); onPick(best, req) }
+  return <details className="szfill" open>
+    <summary>{t.h}</summary>
+    <table className="szlines"><thead><tr><th>{t.qty}</th><th>{t.poles}</th><th>{t.curve}</th><th>{t.amps}</th><th>{t.aux}</th><th>{t.od}</th><th>{t.pn}</th><th /></tr></thead>
+      <tbody>{req.circuits.map((c, i) => { const m = modFor(cat, req.icn, c); return <tr key={i}>
+        <td><input type="number" min={1} value={c.qty} onChange={e => setC(i, { qty: Math.max(1, +e.target.value || 1) })} /></td>
+        <td><select value={c.poles} onChange={e => setC(i, { poles: +e.target.value as Circuit['poles'] })}>{[1, 2, 3, 4].map(n => <option key={n}>{n}</option>)}</select></td>
+        <td><select value={c.curve} onChange={e => setC(i, { curve: e.target.value as Circuit['curve'] })}>{CURVES.filter(k => ratings(cat, req.icn, k).length).map(k => <option key={k}>{k}</option>)}</select></td>
+        <td><select value={c.amps} onChange={e => setC(i, { amps: e.target.value })}>{ratings(cat, req.icn, c.curve).map(a => <option key={a}>{a}</option>)}</select></td>
+        <td><select value={c.aux} onChange={e => setC(i, { aux: e.target.value as Circuit['aux'] })}>{AUX.map(a => <option key={a} value={a}>{t.aux_[a]}</option>)}</select></td>
+        <td><input type="number" min={0} step={0.5} value={c.od ?? ''} onChange={e => setC(i, { od: e.target.value === '' ? undefined : Math.max(0, +e.target.value) })} /></td>
+        <td>{m.pn ? <><code className="pn">{m.pn}</code><br /><small>{m.w} mm · {m.loss ?? '?'} W/pole</small></> : <small className="bad">{m.why}</small>}</td>
+        <td>{req.circuits.length > 1 && <button aria-label={t.del} title={t.del} onClick={() => set({ ...req, circuits: req.circuits.filter((_, j) => j !== i) })}>×</button>}</td>
+      </tr> })}</tbody></table>
+    <button onClick={() => set({ ...req, circuits: [...req.circuits, { qty: 1, poles: 3, amps: '16', curve: 'C', aux: 'none', od: 14 }] })}>{t.add}</button>
+    <div className="qform szopts">
+      <label>{t.icn}<select value={req.icn} onChange={e => { const icn = e.target.value as DbReq['icn']; set({ ...req, icn, circuits: req.circuits.map(c => fixAmps(ratings(cat, icn, c.curve).length ? c : { ...c, curve: 'C' }, icn)) }) }}>{Object.keys(cat.mcb).map(k => <option key={k} value={k}>{k} kA</option>)}</select></label>
+      <label>{t.inc}<select value={req.inc} onChange={e => set({ ...req, inc: e.target.value as DbReq['inc'] })}><option value="none">{t.incN}</option><option value="switch">{t.incS}</option><option value="fuse">{t.incF}</option></select></label>
+      <label>{t.inOd}<input type="number" min={0} step={0.5} value={req.inOd ?? ''} onChange={e => set({ ...req, inOd: e.target.value === '' ? undefined : Math.max(0, +e.target.value) })} /></label>
+      <label>{t.gland}<select value={req.gland} onChange={e => set({ ...req, gland: e.target.value as DbReq['gland'] })}><option value="plastic">{t.plastic}</option><option value="metal">{t.metal}</option></select></label>
+      <label>{t.minT}<input type="number" value={req.minT ?? -20} onChange={e => set({ ...req, minT: +e.target.value })} /></label>
+    </div>
+    <p className="note">{cat.tech}. {cat.src}.</p>
+    <button className="primary" onClick={go} disabled={!req.circuits.length}>{t.go}</button>
+    {note && <p className="note szmsg" role="status">{note}</p>}
+    {res && <div className="tblwrap"><table className="szverd"><thead><tr><th>{t.size}</th><th>{t.mcb}</th><th>{t.areas}</th><th>{t.heat}</th><th>{t.glands}</th><th /></tr></thead>
+      <tbody>{res.map(v => <tr key={v.row.id} className={`${v.status}${value?.id === v.row.id ? ' sel' : ''}`} onClick={() => onPick(v, req)}>
+        <th>{v.row.id}<br /><small>{mm(v.row.w)}×{mm(v.row.h)}×{mm(v.row.d)}</small></th>
+        {(['mcb', 'areas', 'heat', 'glands'] as const).map(k => { const c = v.checks.find(x => x.k === k); return <td key={k} className={c ? (c.ok ? (c.eto ? 'eto' : 'ok') : 'fail') : ''}>{c ? (c.ok ? (c.eto ? '◐ ' : '✓ ') : '✗ ') : ''}<small>{c?.msg}</small></td> })}
+        <td><b>{t[v.status]}</b></td></tr>)}</tbody></table></div>}
+  </details>
+}
+
+export function DbDesignTable({ f, r, req, lang }: { f: SizeFam; r: SizeRow; req: DbReq; lang: 'en' | 'ar' }) {
+  const v = useMemo(() => judgeDb(f, r, req), [f, r, req])
+  const lines = useMemo(() => designDb(f, r, req, v, lang), [f, r, req, v, lang])
+  const A = lang === 'ar'
+  return <div className="szdesign"><h5>{A ? 'اللوحة المصمَّمة — قائمة الطلب لكل لوحة' : 'Designed board — order list per board'} <small>{v.status === 'fail' ? (A ? '✗ لا تتسع' : '✗ does not fit') : (A ? `◐ ${v.loss.toFixed(1)} واط من القواطع: فحص حرارة من Eaton` : `◐ ${v.loss.toFixed(1)} W from the MCBs: Eaton heat check`)}</small></h5>
+    <div className="dbrows">{v.rows.map((row, i) => <div key={i} className="dbrow" style={{ width: `${(row.w / 213) * 100}%` }}>
+      {row.inc ? <span className="dbmod inc" style={{ width: '100%' }}>{req.inc === 'switch' ? (A ? 'مفتاح رئيسي 40 أ' : 'Main switch 40 A') : 'NH 00'}</span>
+        : row.mods.map((m, k) => <span key={k} className="dbmod" style={{ width: `${(m.w / row.w) * 100}%` }} title={m.pn}>{m.c.curve}{m.c.amps}<small>{m.c.poles}P</small></span>)}</div>)}</div>
+    <div className="tblwrap"><table className="szverd"><thead><tr><th>{A ? 'رقم الطلب' : 'Order no.'}</th><th>{A ? 'الكمية' : 'Qty'}</th><th>{A ? 'الوصف' : 'Description'}</th><th>{A ? 'المصدر' : 'Source'}</th></tr></thead>
+      <tbody>{lines.map((l, i) => <tr key={i} className={l.status === 'cat' ? '' : 'conf'}><td><code className="pn">{l.pn}</code>{l.status === 'confirm' && <small> ({A ? 'يُؤكد' : 'confirm'})</small>}</td><td>{l.qty}</td><td>{l.desc}{l.why && <><br /><small>{l.why}</small></>}</td><td><small>{l.src}</small></td></tr>)}</tbody></table></div></div>
 }

@@ -63,7 +63,7 @@ export function primMesh(p: Prim): THREE.Mesh {
     if (L > 0) m.quaternion.setFromUnitVectors(UP, d.normalize())
     return m
   }
-  const geo = p.t === 'box' ? (p.mat.tx?.startsWith('txt:') ? new THREE.BoxGeometry(...p.s) : boxGeo(p.s))
+  const geo = p.t === 'box' ? (p.mat.tx?.startsWith('txt:') ? new THREE.BoxGeometry(...p.s) : p.rr ? new RoundedBoxGeometry(...p.s, 4, Math.min(p.rr, Math.min(...p.s) / 2 - 1e-4)) : boxGeo(p.s))
     : p.t === 'sph' ? new THREE.SphereGeometry(p.r, 24, 16)
     : new THREE.CylinderGeometry(p.r2 ?? p.r, p.r, p.h, p.seg ?? 32)
   const map = finish(p.mat.tx, p.mat.c)
