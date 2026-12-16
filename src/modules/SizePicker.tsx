@@ -12,6 +12,7 @@ import { codeOf, defaultLcs, designLcs, judgeLcs, judgeLcsAll, LCS_TYPES, type L
 
 const PartsView3D = lazy(() => import('./PartsView3D'))
 const StationPhoto = lazy(() => import('./StationPhoto'))
+const EnclosurePhoto = lazy(() => import('./EnclosurePhoto'))
 
 const TX = {
   en: { fam: 'Enclosure family', size: 'Catalogue size', smaller: 'Smaller', larger: 'Larger', req: 'Size asked for in the inquiry (mm)', w: 'Width', h: 'Height', d: 'Depth', fit: 'Pick the catalogue size', exact: 'Exact catalogue size.',
@@ -94,6 +95,7 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
       {value?.db && f.dbcat && <DbDesignTable f={f} r={r} req={value.db} lang={lang} />}
       {value?.lcs && f.lcscat && <><Suspense fallback={null}><StationPhoto f={f} r={r} req={value.lcs} lang={lang} /></Suspense><LcsDesignTable f={f} r={r} req={value.lcs} lang={lang} /></>}
       {(r as SizeRow & { ph?: string[] }).ph && <FamPhotos ids={(r as SizeRow & { ph?: string[] }).ph ?? []} lang={lang} />}
+      {!value?.lcs && <Suspense fallback={null}><EnclosurePhoto fam={famId} f={f} r={r} entries={photoEntries(f, r, value)} lang={lang} /></Suspense>}
       <SizeDrawing f={f} r={r} pn={value?.pn ?? ''} lang={lang} layout={value?.layout} />
       {f.photos && <FamPhotos ids={f.photos} lang={lang} />}
       {show3d && <><button onClick={() => setOpen3d(!open3d)}>{open3d ? t.hide3d : t.show3d}</button>
@@ -102,6 +104,12 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
   </div>
 }
 
+// cable entries of the design for the photo composite: the JB layout per face, or the DB glands on the bottom
+function photoEntries(f: SizeFam, r: SizeRow, v: SizeSel | null): { face: 'W' | 'Y' | 'X' | 'Z'; thread: string; metal: boolean }[] {
+  if (v?.layout) return v.layout.filter(e => e.kind !== 'b').map(e => ({ face: e.face, thread: e.thread, metal: (e.mat ?? v.fill?.gland ?? 'metal') === 'metal' }))
+  if (v?.db && f.dbcat) return judgeDb(f, r, v.db).glands.map(g => ({ face: 'Y' as const, thread: g.thread ?? 'M25', metal: v.db!.gland === 'metal' }))
+  return []
+}
 export function Sized3D({ f, r, lang, layout, req, db, lcs }: { f: SizeFam; r: SizeRow; lang: 'en' | 'ar'; layout?: Placed[]; req?: FillReq; db?: DbReq; lcs?: LcsReq }) {
   const parts = useMemo(() => buildSized(f, r, undefined, layout, req, db, lcs), [f, r, layout, req, db, lcs])
   const vt = V3D_TX[lang]

@@ -6,9 +6,9 @@ import { useEffect, useState } from 'react'
 import type { SizeFam, SizeRow } from '../lib/sizes'
 import { areasOf, labelOf, judgeLcs, type LcsCat, type LcsReq } from '../lib/lcsFill'
 
-type Kit = Record<string, HTMLImageElement>
+export type Kit = Record<string, HTMLImageElement>
 let kitP: Promise<Kit | null> | null = null
-function loadKit(): Promise<Kit | null> {
+export function loadKit(): Promise<Kit | null> {
   kitP ??= fetch('eaton/kit.json').then(r => (r.ok ? r.json() : null)).then(async (j: Record<string, string> | null) => {
     if (!j) return null
     const out: Kit = {}

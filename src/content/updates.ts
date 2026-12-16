@@ -21,6 +21,7 @@ export const UPDATES: Update[] = [
       { s: 'eto', sub: 'rfq', k: 'product', t: ['Manual RFQ: control-station designer with CEAG order codes (Code 1-4), mounting-area and cable-entry checks per size.', 'طلب العرض اليدوي: مصمّم محطات التحكم برموز طلب CEAG (الرمز 1-4) وفحص مساحات التركيب ومداخل الكابلات لكل مقاس.'], link: '#eto/rfq' },
       { s: 'eto', sub: 'rfq', k: 'images', t: ['Photo composite of the configured station at the chosen size, from real catalogue photo parts.', 'صورة مركّبة للمحطة المصمّمة بالمقاس المختار من أجزاء صور حقيقية من الكتالوج.'], link: '#eto/rfq' },
       { s: 'eto', sub: 'rfq', k: 'model3d', t: ['Station 3D: operators per mounting area (meters span two), real lamp colours, labels, one gland per cable.', 'المحطة ثلاثية الأبعاد: مشغّل لكل مساحة تركيب (العداد يأخذ مساحتين)، ألوان المصابيح الحقيقية، اللوحات، جلند لكل كابل.'], link: '#eto/rfq' },
+      { s: 'eto', sub: 'rfq', k: 'images', t: ['Photo composite at the chosen size for every enclosure family with a clean catalogue photo (GHG 7, GHG 793, Ex-CELL, N-TB, S-TB, GHG 600, GHG 64, GboX), with the designed glands on their faces.', 'صورة مركّبة بالمقاس المختار لكل عائلة أغلفة لها صورة كتالوج نظيفة (GHG 7 و GHG 793 و Ex-CELL و N-TB و S-TB و GHG 600 و GHG 64 و GboX)، مع الجلندات المصمَّمة على أوجهها.'], link: '#eto/rfq' },
       { s: 'ex', k: 'images', t: ['Product photos shown as clean cut-outs (background, callouts and leader lines erased) on a studio backdrop.', 'صور المنتجات مقصوصة (مُسحت الخلفية وأرقام الإشارة وخطوطها) على خلفية استوديو.'] },
     ],
   },
