@@ -17,6 +17,9 @@ import { SizeDrawing, SizeStepper } from './SizePicker'
 import { pageOf, useSizes, type Sizes, type SizeSel } from '../lib/sizes'
 import { design, judge } from '../lib/gboxFill'
 import { designDb, judgeDb } from '../lib/dbFill'
+import { dxfOf, glbOf, offerHtml, type OfferItem } from '../lib/offerPack'
+import { buildSized, sizeText } from '../lib/sizes'
+import { productParts } from '../content/knowledge'
 import Icon from './Icon'
 import type { Family } from './RfqSite'
 
@@ -42,7 +45,7 @@ const TX = {
     fromArea: 'Filled from the area', items: '2. Items in the inquiry', add: 'Add item', product: 'Product', tag: 'Tag / item no.', qty: 'Quantity', cfg: 'Configuration', mat: 'Enclosure material', grp: 'GRP', ss: 'Stainless 316L', del: 'Remove',
     noEngine: 'No manufacturer catalog for this product is loaded yet, so no part number is proposed. The typical marking is shown; add the catalog in the AI Intelligence Centre.', typical: 'Typical marking',
     pkg: '3. The whole inquiry', bom: 'Bill of materials', copy: 'Copy BOM for Excel', csv: 'Download CSV', copied: 'Copied', drawings: 'Drawings', drawNote: 'One sheet per item, generated from the same 3D model: front and side elevations, exploded view in assembly order, balloons and parts list.',
-    svg: 'Download SVG', print: 'Print all drawings', learn: 'Learn it in 3D', open3d: 'Open in 3D', asm: '▶ Assembly', dis: '◀ Disassembly', route: 'Build the whole tray route in 3D', onSite: 'Show the inquiry on the facility', save: 'Save lessons to My Maps (private)', saved: 'Saved',
+    svg: 'Download SVG', dxf: 'DXF (CAD)', glb: '3D model (GLB)', offer: 'Technical offer (open, print to PDF)', offerNote: 'One document with every item: order numbers, quantities, technical data, checks and drawings; price columns left blank for your commercial offer. DXF / GLB per item below are drawn by this app from the catalogue dimensions (not manufacturer CAD).', print: 'Print all drawings', learn: 'Learn it in 3D', open3d: 'Open in 3D', asm: '▶ Assembly', dis: '◀ Disassembly', route: 'Build the whole tray route in 3D', onSite: 'Show the inquiry on the facility', save: 'Save lessons to My Maps (private)', saved: 'Saved',
     empty: 'Add the first item to start.', clear: 'Clear the inquiry', sure: 'Clear everything?', none: 'No line', confirm: 'confirm', cat: 'catalog rule',
   },
   ar: {
@@ -51,7 +54,7 @@ const TX = {
     fromArea: 'مُعبأ من المنطقة', items: '2. بنود الطلب', add: 'أضف بندًا', product: 'المنتج', tag: 'الوسم / رقم البند', qty: 'الكمية', cfg: 'التهيئة', mat: 'مادة الغلاف', grp: 'GRP', ss: 'ستانلس 316L', del: 'احذف',
     noEngine: 'لم يُحمّل بعد كتالوج مصنّع لهذا المنتج، لذا لا يُقترح رقم قطعة. تظهر العلامة النموذجية؛ أضف الكتالوج في مركز الذكاء الاصطناعي.', typical: 'العلامة النموذجية',
     pkg: '3. الطلب كاملًا', bom: 'قائمة المواد', copy: 'انسخ القائمة إلى Excel', csv: 'نزّل CSV', copied: 'تم النسخ', drawings: 'المخططات', drawNote: 'لوحة لكل بند مولّدة من النموذج ثلاثي الأبعاد نفسه: المسقط الأمامي والجانبي، والمنظر المفكك بترتيب التجميع، والأرقام وقائمة القطع.',
-    svg: 'نزّل SVG', print: 'اطبع كل المخططات', learn: 'تعلّمه ثلاثيًا', open3d: 'افتح ثلاثيًا', asm: '▶ التجميع', dis: '◀ التفكيك', route: 'ابنِ مسار الحوامل كاملًا ثلاثيًا', onSite: 'اعرض الطلب على المنشأة', save: 'احفظ الدروس في خرائطي (خاص)', saved: 'حُفظ',
+    svg: 'نزّل SVG', dxf: 'DXF (كاد)', glb: 'نموذج ثلاثي (GLB)', offer: 'العرض الفني (افتحه واطبعه PDF)', offerNote: 'مستند واحد بكل البنود: أرقام الطلب والكميات والبيانات الفنية والفحوص والمخططات؛ أعمدة السعر فارغة لعرضك التجاري. ملفات DXF / GLB لكل بند أدناه يرسمها التطبيق من أبعاد الكتالوج (ليست كاد المصنّع).', print: 'اطبع كل المخططات', learn: 'تعلّمه ثلاثيًا', open3d: 'افتح ثلاثيًا', asm: '▶ التجميع', dis: '◀ التفكيك', route: 'ابنِ مسار الحوامل كاملًا ثلاثيًا', onSite: 'اعرض الطلب على المنشأة', save: 'احفظ الدروس في خرائطي (خاص)', saved: 'حُفظ',
     empty: 'أضف البند الأول للبدء.', clear: 'امسح الطلب', sure: 'مسح كل شيء؟', none: 'لا بند', confirm: 'يحتاج تأكيدًا', cat: 'قاعدة الكتالوج',
   },
 }
@@ -153,6 +156,29 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
     addEventListener('afterprint', done); print(); setTimeout(done, 60000)
   }
 
+  const fname = (it: Item, i: number) => (it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')
+  const partsOf = (it: Item, q: Quote | null) => {
+    const sf = it.size && S?.[it.size.fam], sr = sf && sf.sizes.find(x => x.id === it.size!.id)
+    if (sf && sr) return buildSized(sf, sr, undefined, it.size!.layout, it.size!.fill, it.size!.db)
+    const p = prodOf(it, q)
+    return p ? productParts(p.key, p.variant, lang, it.material).parts : null
+  }
+  const offer = () => {
+    const A = lang === 'ar'
+    const items: OfferItem[] = rows.map(({ it, q }, i) => {
+      const sf = it.size && S?.[it.size.fam], sr = sf && sf.sizes.find(x => x.id === it.size!.id)
+      const el = svgs.current[it.id]
+      const data: [string, string][] = sf && sr ? [[A ? 'العائلة' : 'Family', sf.name], [A ? 'المقاس' : 'Size', `${sr.id} · ${sizeText(sr)}`], ...(sr.cap ? [[A ? 'السعة' : 'Capacity', sr.cap] as [string, string]] : []), ...(sf.marking ? [[A ? 'الوسم' : 'Marking', sf.marking] as [string, string]] : []), [A ? 'المصدر' : 'Source', `${sf.dsrc.replace(/\.pdf$/, '')} p. ${pageOf(sr)}`]] : []
+      return { no: i + 1, tag: it.tag, title: sf && sr ? `${sf.name}: ${sr.id}` : q?.title ?? kindName(it.kind), qty: it.qty, lines: q?.lines ?? [], checks: (q?.checks ?? []).map(c => ({ label: c.label, value: String(c.value), ok: c.ok, note: c.note })), svg: el ? new XMLSerializer().serializeToString(el) : undefined, data }
+    })
+    const site: [string, string][] = [[A ? 'المنشأة' : 'Facility', fac ? T(fac.n) : '—'], [A ? 'المنطقة' : 'Area', h.area || '—'], [A ? 'المنطقة الخطرة' : 'Zone', h.zone === 'safe' ? 'safe area' : 'Zone ' + h.zone], [A ? 'مجموعة الغاز' : 'Gas group', h.gas], ['T-class', 'T' + h.tclass], ['Ta max', h.taMax + ' °C'], ['IP', 'IP' + h.ip], [A ? 'بحري' : 'Offshore', h.offshore ? '✓' : '—'], ...(h.note ? [[A ? 'ملاحظة' : 'Note', h.note] as [string, string]] : [])]
+    const html = offerHtml({ ref: (fac ? T(fac.n) + ' ' : '') + new Date().toISOString().slice(0, 10), site, lang }, items)
+    const u = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+    const w = window.open(u, '_blank'); if (!w) download(new Blob([html], { type: 'text/html' }), 'technical-offer.html')
+    setTimeout(() => URL.revokeObjectURL(u), 120000)
+  }
+  const glb = async (it: Item, q: Quote | null, i: number) => { const parts = partsOf(it, q); if (parts) download(await glbOf(parts), `model-${fname(it, i)}.glb`) }
+
   return <div className="rfqman">
     <h2>{t.title}</h2>
     <p className="note">{t.intro}</p>
@@ -212,6 +238,8 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
         {trayRows.length > 1 && <button className="primary" onClick={() => openTraySystems(trayRows.map(({ it, q }) => ({ name: (it.tag ? it.tag + ' · ' : '') + `${it.tray.widthIn} in, ${it.tray.runM} m`, spec: it.tray, quote: q! })), lang)}>{lang === 'ar' ? `ابنِ أنظمة الحوامل الـ${trayRows.length} في مشروع ثلاثي واحد` : `Build all ${trayRows.length} tray systems as one 3D project`} →</button>}
         <button onClick={saveMaps} disabled={saved}>{saved ? '✓ ' + t.saved : t.save}</button>
       </div>
+      <div className="row"><button className="primary" onClick={offer}>⤓ {t.offer}</button></div>
+      <p className="note">{t.offerNote}</p>
 
       <h4>{t.learn}</h4>
       <ul className="learn3d">{rows.map(({ it, q }, i) => { const p = prodOf(it, q); return <li key={it.id}><Icon k={ICON[it.kind] ?? it.kind} size={22} /> <b>{label(it, i)}</b>
@@ -225,13 +253,15 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
         const sf = it.size && S?.[it.size.fam], sr = sf && sf.sizes.find(x => x.id === it.size!.id)
         if (sf && sr) return <figure key={it.id} className="drawing">
           <SizeDrawing ref={el => { svgs.current[it.id] = el }} f={sf} r={sr} pn={it.size!.pn} lang={lang} tag={it.tag || String(i + 1)} layout={it.size!.layout} />
-          <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button></figcaption>
+          <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button>
+            <button onClick={() => { const v = it.size!.db && sf.dbcat ? judgeDb(sf, sr, it.size!.db) : null; download(new Blob([dxfOf(sf, sr, it.size!.pn, it.tag || String(i + 1), it.size!.layout, v ? v.glands.map(g => g.thread ?? 'M25') : [])], { type: 'application/dxf' }), `drawing-${fname(it, i)}.dxf`) }}>⤓ {t.dxf}</button>
+            <button onClick={() => glb(it, q, i)}>⤓ {t.glb}</button></figcaption>
         </figure>
         if (!p) return null
         const pns: Record<string, string> = {}; q?.lines.forEach(l => { if (l.node && !pns[l.node]) pns[l.node] = l.pn })
         return <figure key={it.id} className="drawing">
           <PartsDrawing ref={el => { svgs.current[it.id] = el }} product={p.key} variant={p.variant} material={it.material} lang={lang} title={kindName(it.kind)} tag={it.tag || String(i + 1)} sheet={`${i + 1} / ${rows.filter(r => prodOf(r.it, r.q)).length}`} pns={pns} />
-          <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button></figcaption>
+          <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button><button onClick={() => glb(it, q, i)}>⤓ {t.glb}</button></figcaption>
         </figure> })}</div>
     </section>}
   </div>
