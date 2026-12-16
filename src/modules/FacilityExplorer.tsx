@@ -284,6 +284,44 @@ function ChainScene({ onFac, lang, hi }: { onFac: (id: string) => void; lang: 'e
   </group>
 }
 
+/* ---------- value chain: a clear flow, no tangled lines ---------- */
+const FLOW: Record<'up' | 'mid', Tx> = {
+  up: ['crude, gas and condensate', 'الخام والغاز والمكثفات'],
+  mid: ['crude, gas, NGL and LNG to market', 'الخام والغاز وسوائل الغاز والغاز المسال إلى السوق'],
+}
+const KEYS4: [It[], Tx][] = [[['lcs', 'esd', 'cs'], ['control stations', 'محطات تحكم']], [['jb', 'ijb'], ['junction boxes', 'صناديق توصيل']], [['light', 'flood', 'emlt'], ['Ex lights', 'إنارة Ex']], [['db', 'ldb', 'htp'], ['Ex DBs and panels', 'لوحات Ex']]]
+function worstZone(f: Facility) {
+  const z: string | undefined = f.skids.map(s => s.zone).filter(x => x === '0' || x === '1' || x === '2').sort()[0]
+  return z ?? 'safe'
+}
+function ChainBoard({ onFac, lang, hi }: { onFac: (id: string) => void; lang: 'en' | 'ar'; hi: Set<It> }) {
+  const T = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
+  const ar = lang === 'ar'
+  const card = (f: Facility) => {
+    const tot = facTotals(f), z = worstZone(f)
+    const n = [...hi].reduce((a, k) => a + (tot[k] ?? 0), 0)
+    return <button key={f.id} className="vc-card" style={{ ['--fc' as string]: f.color }} onClick={() => onFac(f.id)}>
+      <b>{T(f.n)}</b>
+      <span className="vc-zone"><i className={'z' + z}>{z === 'safe' ? (ar ? 'منطقة آمنة' : 'Safe area') : (ar ? 'المنطقة ' : 'Zone ') + z}</i> {f.gas !== '—' && <em>{f.gas} {f.t}</em>}</span>
+      <span className="vc-ex">{KEYS4.map(([ks, lab]) => { const v = ks.reduce((a, k) => a + (tot[k] ?? 0), 0); return v ? <span key={lab[0]}><strong>{v}</strong> {T(lab)}</span> : null })}</span>
+      {hi.size > 0 && n > 0 && <span className="vc-hi">{n} {ar ? 'من المحدد' : 'of the selected items'}</span>}
+      {f.opp[0] && <span className="vc-opp">{T(f.opp[0])}</span>}
+      {f.feeds.length > 0 && <span className="vc-feeds">→ {f.feeds.filter(id => FAC[id]).map(id => T(FAC[id].n).replace(/\s*\(.*\)\s*$/, '')).join(' · ')}</span>}
+      <span className="vc-go">{ar ? 'افتح ثلاثي الأبعاد ←' : 'Open in 3D →'}</span>
+    </button>
+  }
+  const col = (sg: 'up' | 'mid' | 'down') => <div className="vc-col" style={{ ['--sc' as string]: SEG[sg].c }}>
+    <h4>{T(SEG[sg].n)}</h4><p className="note">{T(SEG[sg].d)}</p>
+    {FACILITIES.filter(f => f.seg === sg).map(card)}
+  </div>
+  const arrow = (k: 'up' | 'mid') => <div className="vc-arrow" aria-hidden="true"><span>{T(FLOW[k])}</span></div>
+  return <div className="vc">
+    <p className="vc-lead">{ar ? 'تتدفق المنتجات من اليسار إلى اليمين. لكل منشأة: أسوأ منطقة خطرة فيها، وعدد معدات Ex النموذجي، وأهم فرصة لمورّد Ex. انقر منشأة لتدخلها ثلاثية الأبعاد.' : 'Product flows left to right. Each facility shows its worst hazardous zone, its typical count of Ex equipment and the main opportunity for an Ex supplier. Tap a facility to go inside it in 3D.'}</p>
+    <div className="vc-flow">{col('up')}{arrow('up')}{col('mid')}{arrow('mid')}{col('down')}</div>
+    <div className="vc-col vc-util" style={{ ['--sc' as string]: SEG.util.c }}><h4>{T(SEG.util.n)}</h4><div className="vc-row">{FACILITIES.filter(f => f.seg === 'util').map(card)}</div></div>
+  </div>
+}
+
 /* ---------- camera ---------- */
 function Cam({ box, k, chain }: { box: THREE.Box3; k: string; chain: boolean }) {
   const { camera, size } = useThree()
@@ -378,6 +416,7 @@ export default function FacilityExplorer() {
   return <div className="tx fx">
     <div className="tx-main">
       <div className="stagewrap">
+        {!f ? <ChainBoard onFac={go} lang={lang} hi={hi} /> : <>
         <div className="v3d tx-v3d fx-v3d">
           <Canvas shadows camera={{ fov: 40, position: [400, 300, 500] }} dpr={[1, 1.75]} gl={{ antialias: true }} onPointerMissed={() => setSkid(null)}>
             <SkyDome dim={theme !== 'light'} />
@@ -401,6 +440,7 @@ export default function FacilityExplorer() {
           {photoOn && phKey && <PhotoOverlay k={phKey} lang={lang} onClose={() => setPhotoOn(false)} />}
           {subtitle ? <div className="subtitle">{subtitle}</div> : (!s && <div className="tx-hint">{f ? t.tapIn : t.tap}</div>)}
         </div>
+        </>}
         <div className="vtools">
           <button onClick={() => (s ? setSkid(null) : go(null))} disabled={!f}>{lang === 'ar' ? '→' : '←'} {t.back}</button>
           <button className={zones ? 'on' : ''} aria-pressed={zones} onClick={() => setZones(z => !z)}><Icon k="zone" size={18} /> {t.zones}</button>

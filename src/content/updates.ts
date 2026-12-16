@@ -15,6 +15,15 @@ export const KIND_TX: Record<Kind, [string, string]> = {
 // Newest first
 export const UPDATES: Update[] = [
   {
+    id: 'u2026-12-16m', date: '2026-12-16', status: 'published',
+    summary: ['Easier to use: the 3D viewer no longer stays pinned over the page on phones and smaller screens, so the reading area is free; the lecture controls stay at the bottom of the screen. The value chain is now a clear left-to-right flow (upstream, midstream, downstream, power) instead of crossing lines: each facility shows its worst hazardous zone, gas group and T-class, its typical count of control stations, junction boxes, Ex lights and Ex DBs, the main opportunity for an Ex supplier and where its product goes. The ETO products in 3D now open with the real Eaton catalogue photos of the product family and of the parts that go into it; the 3D model below is for taking it apart.', 'أسهل في الاستخدام: عارض ثلاثي الأبعاد لم يعد مثبتًا فوق الصفحة على الهواتف والشاشات الصغيرة، فمساحة القراءة حرة، وأزرار المحاضرة في أسفل الشاشة. وسلسلة القيمة أصبحت تدفقًا واضحًا من اليسار إلى اليمين بدل الخطوط المتقاطعة: لكل منشأة أسوأ منطقة خطرة ومجموعة الغاز وفئة الحرارة، وعدد محطات التحكم وصناديق التوصيل وإنارة Ex ولوحات Ex، وأهم فرصة لمورّد Ex، ووجهة منتجها. ومنتجات ETO ثلاثية الأبعاد تبدأ الآن بصور كتالوج Eaton الحقيقية للعائلة وللأجزاء التي تدخل فيها.'],
+    changes: [
+      { s: 'og', k: 'fix', t: ['Value chain as a clear flow with Ex value per facility.', 'سلسلة القيمة كتدفق واضح مع قيمة Ex لكل منشأة.'], link: '#og' },
+      { s: 'eto', k: 'images', t: ['Real catalogue photos first in the 3D lab.', 'صور الكتالوج الحقيقية أولًا في مختبر ثلاثي الأبعاد.'], link: '#eto/3d' },
+      { s: 'og', k: 'fix', t: ['Viewer no longer covers the page on phones.', 'العارض لم يعد يغطي الصفحة على الهواتف.'], link: '#og' },
+    ],
+  },
+  {
     id: 'u2026-12-16l', date: '2026-12-16', status: 'published',
     summary: ['Checked every item in your junction-box, components and lighting lists against the libraries. Filled two gaps from official Eaton documents: conduit sealing fittings now show EYS / EZS pictures (IEC sheet 5F and the EYS61 product sheet), and breaker accessories and busbar accessories now list the FAZ order codes from the Eaton OEM catalogue (auxiliary contacts, shunt and undervoltage trips, busbars, shrouds, supply terminals, end caps). That page has no product pictures, so these two tiles show codes only.', 'راجعنا كل بنود قوائم صناديق التوصيل والمكونات والإنارة مقابل المكتبات، وأكملنا نقصين من وثائق Eaton الرسمية: صور تجهيزات إحكام المواسير EYS / EZS، ورموز طلب ملحقات القواطع وملحقات قضبان التوزيع لسلسلة FAZ من كتالوج Eaton للمصنّعين (بدون صور في تلك الصفحة).'],
     changes: [

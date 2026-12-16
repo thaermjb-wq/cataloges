@@ -17,6 +17,7 @@ import { setHandoff } from '../lib/handoff'
 import { isSteelTray, openTraySystem } from '../lib/trayLink'
 import { useProgress } from '../lib/progress'
 import { RealProductPanel, usePhoto } from './RealProduct'
+import CatalogueReal from './CatalogueReal'
 import { PHOTOS, PhotoFig, prodPhoto } from './Photo'
 import { EQUIPMENT } from '../content/equipment3d'
 const ALL: Product[] = [...PRODUCTS, ...EQUIPMENT]
@@ -328,6 +329,7 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
             <option value="grp">{t.grp}</option><option value="ss">{t.ss}</option></select></label>}
       </div>
       {key === 'ct' && <a className="tx-banner" href="#tray/project"><b>{lang === 'ar' ? 'المشروع الكامل ثلاثي الأبعاد' : 'The whole project in 3D'}</b><span>{lang === 'ar' ? 'مسار كامل على حامل أنابيب بكل قطعه وأرقامها: انقر أي جزء لتتعمق فيه' : 'A complete route on a pipe rack, every part numbered: tap any part to go deeper'}</span><i>→</i></a>}
+      <CatalogueReal pkey={key} lang={lang} />
       <div className="stagewrap">
         <div className="v3d" ref={v3d}>
         <Canvas camera={{ fov: 38 }} dpr={[1, 2]} gl={{ localClippingEnabled: true, antialias: true }} onPointerMissed={e => { if (!(e.target as HTMLElement)?.closest?.('.lb')) setSel(-1) }}>
