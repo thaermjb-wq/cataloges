@@ -10,12 +10,13 @@ type LItem = { id: string; name: string; std: string; docs: string[]; models: st
 type LSec = { id: string; en: string; ar: string; cat?: boolean; items: LItem[] }
 type Light = { sections: LSec[]; files: Record<string, string> }
 
-export type LibKind = 'light' | 'jb'
+export type LibKind = 'light' | 'jb' | 'db'
 const lp: Partial<Record<LibKind, Promise<Light | null>>> = {}
 const loadLight = (k: LibKind) => (lp[k] ??= fetch(`eaton/${k}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null))
 const HEAD = {
   light: { en: ['Lighting: every model in the catalogues', 'Grouped like your product list. Each product shows the pictures of all models found in the supplied catalogues (background erased where the cut-out keeps the whole product), the model designations its pages list, and the source page of every picture.'], ar: ['الإنارة: كل الموديلات في الكتالوجات', 'مرتبة حسب قائمة منتجاتك. لكل منتج صور جميع الموديلات الموجودة في الكتالوجات المزوّدة (مع إزالة الخلفية حيث يحتفظ القص بالمنتج كاملاً)، وتسميات الموديلات المذكورة في صفحاته، وصفحة المصدر لكل صورة.'] },
   jb: { en: ['Junction boxes: every model in the catalogues', 'Grouped like your junction-box list: GRP and stainless Ex e terminal boxes, flameproof metallic, aluminium, NEC/CEC, instrumentation, and the internal components and accessories. Each product shows the pictures of all models found in the supplied catalogues, with the order numbers its pages list and the source page of every picture.'], ar: ['صناديق التوصيل: كل الموديلات في الكتالوجات', 'مرتبة حسب قائمة صناديق التوصيل لديك: صناديق Ex e من البوليستر والفولاذ المقاوم للصدأ، والمعدنية المقاومة للهب، والألومنيوم، وNEC/CEC، والأجهزة، والمكونات الداخلية والملحقات. لكل منتج صور جميع الموديلات في الكتالوجات المزوّدة، وأرقام الطلب المذكورة في صفحاته، وصفحة المصدر لكل صورة.'] },
+  db: { en: ['DBs, panelboards and their components: every model in the catalogues', 'Grouped like your DB list: IECEx/ATEX distribution boards, NEC/CEC panelboards, IEC encapsulated and Ex d built-in components, mechanical enclosure accessories, NEC encapsulated components, cable entry and environmental protection accessories, and conventional Eaton internal components. Each product shows the pictures of all models found in the supplied catalogues, with the order numbers its pages list and the source page of every picture.'], ar: ['لوحات التوزيع ومكوناتها: كل الموديلات في الكتالوجات', 'مرتبة حسب قائمة لوحات التوزيع لديك: لوحات IECEx/ATEX، ولوحات NEC/CEC، والمكونات المغلفة ومكونات Ex d المدمجة، والملحقات الميكانيكية للحاويات، ومكونات NEC المغلفة، وملحقات مداخل الكابلات والحماية البيئية، والمكونات الداخلية التقليدية من Eaton. لكل منتج صور جميع الموديلات في الكتالوجات المزوّدة، وأرقام الطلب المذكورة في صفحاته، وصفحة المصدر لكل صورة.'] },
 }
 
 const TX = {
