@@ -1135,3 +1135,4 @@ img.cutout { background: radial-gradient(120% 90% at 50% 35%, #fbfcfd 0%, #e9edf
 .fd-it:disabled{cursor:default}
 .fd-why{padding-inline-start:18px}.fd-why li{margin:6px 0}
 .fd-score{font-size:18px}
+.exc-dim{margin:.3rem 0;display:flex;flex-wrap:wrap;gap:.4rem;align-items:baseline}.exc-dim span{opacity:.75}.exc-dim small{opacity:.7}

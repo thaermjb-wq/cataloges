@@ -221,8 +221,8 @@ function Model3D({ tx, name, t }: { tx: FamText; name: string; t: T }) {
       case 'jb': return jbox(d[1], d[2], d[3], d[4], tx.mat ?? 'grp', src, d[0])
       case 'exd': return exdBox(d[1], d[2], d[3], tx.mat ?? 'al', !!tx.round, src, d[0])
       case 'mcb': return mcb(Math.max(1, d[4]), d[0])
-      case 'linear': return linear(d[1], d[2], d[3], d[0])
-      default: return flood(d[1], d[2], d[3], d[0])
+      case 'linear': return linear(d[1], d[2], d[3], d[0], src === 'cat' ? 'catalogue ' + tx.dsrc : undefined)
+      default: return flood(d[1], d[2], d[3], d[0], src === 'cat' ? 'catalogue ' + tx.dsrc : undefined)
     }
   }, [tx, d, areaOps.join(','), src]) // eslint-disable-line react-hooks/exhaustive-deps
   const ctl = useRef<Ctl>({ explode: 0.5, anim: null, goal: null })

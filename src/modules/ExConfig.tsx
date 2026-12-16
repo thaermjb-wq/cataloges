@@ -7,7 +7,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useEnt, useLib, type FamText, type Lib, type Seg } from '../lib/eaton'
 import { loadLight, type LItem, type LImg, type Light } from './LightingLib'
 import { V3D_TX } from './PartsView3D'
-import { flood, jbox, linear } from '../content/eaton3d'
+import { flood, floodMod, jbox, linear, round } from '../content/eaton3d'
 import type { Part } from '../content/products3d'
 
 const PartsView3D = lazy(() => import('./PartsView3D'))
@@ -27,10 +27,10 @@ export const exConfigurable = (kind: string) => kind in FOR
 const TX = {
   en: { fam: 'Product family', model: 'Catalogue model', key: 'Ordering key (from the catalogue page)', code: 'Order code', confirm: 'confirm', ok: 'all segments from the catalogue', size: 'Size',
     cfNote: 'Some segments are not spelt out in the catalogue: confirm the complete code against the current ordering page before quoting.', listNote: 'Model designation as listed in the catalogue; the full order code with options is confirmed with the ordering page.',
-    none: 'The private catalogue register is not part of this build, so this item has no catalogue choice here.', photo: 'Catalogue picture', no3d: 'No 3D model for this family yet: the catalogue picture shows the product.', fixed: 'fixed', src: 'Source' },
+    none: 'The private catalogue register is not part of this build, so this item has no catalogue choice here.', photo: 'Catalogue picture', no3d: 'No catalogue dimension drawing has been read for this model yet, so there is no 3D model: the catalogue picture shows the product.', dims: 'Catalogue size', fixed: 'fixed', src: 'Source' },
   ar: { fam: 'عائلة المنتج', model: 'موديل الكتالوج', key: 'مفتاح الطلب (من صفحة الكتالوج)', code: 'رمز الطلب', confirm: 'للتأكيد', ok: 'كل المقاطع من الكتالوج', size: 'المقاس',
     cfNote: 'بعض المقاطع غير مفصّلة في الكتالوج: أكّد الرمز الكامل مع صفحة الطلب الحالية قبل التسعير.', listNote: 'تسمية الموديل كما في الكتالوج؛ ويُؤكد رمز الطلب الكامل مع الخيارات من صفحة الطلب.',
-    none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يوجد اختيار من الكتالوج لهذا البند هنا.', photo: 'صورة الكتالوج', no3d: 'لا يوجد نموذج ثلاثي الأبعاد لهذه العائلة بعد: صورة الكتالوج تُظهر المنتج.', fixed: 'ثابت', src: 'المصدر' },
+    none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يوجد اختيار من الكتالوج لهذا البند هنا.', photo: 'صورة الكتالوج', no3d: 'لم تُقرأ أبعاد هذا الموديل من رسم الكتالوج بعد، فلا يوجد نموذج ثلاثي الأبعاد: صورة الكتالوج تُظهر المنتج.', dims: 'المقاس من الكتالوج', fixed: 'ثابت', src: 'المصدر' },
 }
 
 // where each segment code sits in the catalogue's example code, so a new code keeps the catalogue's separators
@@ -61,14 +61,34 @@ const exSel = (segs: Seg[]) => segs.map(g => Math.max(0, g.o.findIndex(o => optC
 const usable = (tx?: FamText) => !!tx?.key && tx.key.segs.some(g => g.o.length > 1) && !!layout(tx.key.ex.split(/\s{2,}|\s\(/)[0], tx.key.segs)
 const exOf = (tx: FamText) => tx.key!.ex.split(/\s{2,}|\s\(/)[0]
 
-function partsFor(tx: FamText | undefined, kind: string, dim: number, name: string): Part[] | null {
+// catalogue outside dimensions per model (private register built from the dimension drawings)
+type LRow = { re: string; d: number[]; lab: string; src: string }
+type LDims = Record<string, { shape: 'linear' | 'flood' | 'mod' | 'round'; rows: LRow[] }>
+let ldP: Promise<LDims | null> | undefined
+const loadLd = () => (ldP ??= fetch('eaton/ldims.json').then(r => (r.ok ? r.json() : null)).catch(() => null))
+type Fit = { shape: LDims[string]['shape']; row: LRow }
+export function ldPick(ld: LDims | null | undefined, fam: string, pn: string, model: string): Fit | null {
+  const f = ld?.[fam]
+  if (!f?.rows) return null
+  for (const s of [pn, model]) {
+    if (!s) continue
+    const row = f.rows.find(r => new RegExp(r.re, 'i').test(s))
+    if (row) return { shape: f.shape, row }
+  }
+  return null
+}
+const dimTxt = (f: Fit) => (f.shape === 'round' ? `Ø ${f.row.d[0]} x ${f.row.d[1]} mm${f.row.d[2] ? ` + ${f.row.d[2]} mm hub` : ''}` : `${f.row.d[0]} x ${f.row.d[1]} x ${f.row.d[2]} mm`)
+
+function partsFor(fit: Fit | null, tx: FamText | undefined, dim: number, name: string): Part[] | null {
+  if (fit) {
+    const { d, lab, src } = fit.row
+    if (fit.shape === 'linear') return linear(d[0], d[1], d[2], lab, src, d[3] ?? 1)
+    if (fit.shape === 'flood') return flood(d[0], d[1], d[2], lab, src)
+    if (fit.shape === 'mod') return floodMod(d[0], d[1], d[2], d[3] ?? 1, lab, src)
+    return round(d[0], d[1], d[2] ?? 0, lab, src)
+  }
   const d = tx?.dims?.[Math.min(dim, (tx?.dims?.length ?? 1) - 1)]
-  const src = tx?.dsrc === 'confirm' ? 'approx' : 'cat'
-  if (d && tx?.model === 'linear') return linear(d[1], d[2], d[3], name)
-  if (d && tx?.model === 'flood') return flood(d[1], d[2], d[3], name)
-  if (d && tx?.model === 'jb') return jbox(d[1], d[2], d[3], d[4], tx.mat ?? 'grp', src, name)
-  if (kind === 'light') return linear(1300, 160, 110, name + ' (typical proportions)')
-  if (kind === 'flood') return flood(390, 300, 180, name + ' (typical proportions)')
+  if (d && tx?.model === 'jb') return jbox(d[1], d[2], d[3], d[4], tx.mat ?? 'grp', tx?.dsrc === 'confirm' ? 'approx' : 'cat', name)
   return null
 }
 
@@ -124,7 +144,10 @@ export default function ExConfig({ kind, value, onChange, lang }: { kind: string
     const toks = cur ? (cur.mode === 'key' ? [cur.pn, ...cur.pn.split(/[\s-]+/)] : [cur.pn, cur.model.split(':')[0]]) : []
     return imgs.find(i => toks.some(k => k.length > 1 && i.lab.includes(k))) ?? imgs[0]
   }, [item, cur])
-  const parts = useMemo(() => partsFor(tx, kind, cur?.dim ?? 0, cur?.name ?? ''), [tx, kind, cur?.dim, cur?.name])
+  const [ld, setLd] = useState<LDims | null | undefined>(undefined)
+  useEffect(() => { let on = true; loadLd().then(x => { if (on) setLd(x) }); return () => { on = false } }, [])
+  const fit = useMemo(() => (cur ? ldPick(ld, cur.fam, cur.pn, cur.model) : null), [ld, cur])
+  const parts = useMemo(() => partsFor(fit, tx, cur?.dim ?? 0, cur?.name ?? ''), [fit, tx, cur?.dim, cur?.name])
 
   if (lib === null && !lists.length) return <p className="note">{t.none}</p>
   if (!choices.length) return <p className="note">…</p>
@@ -136,7 +159,7 @@ export default function ExConfig({ kind, value, onChange, lang }: { kind: string
         <div className="exc-segs">{tx.key.segs.map((g, i) => <label key={i} className={g.cf ? 'cf' : ''}><span><code>{g.o.length ? optCode(g.o[cur.sel[i] ?? 0]?.[0] ?? '') || '∅' : g.c}</code> {g.t}</span>
           {g.o.length > 1 ? <select value={cur.sel[i] ?? 0} onChange={e => { const s = [...cur.sel]; s[i] = +e.target.value; onChange(make(cur.fam, s, undefined, cur.dim)) }}>{g.o.map((o, j) => <option key={j} value={j}>{o[0]} · {o[1]}</option>)}</select>
             : <small>{t.fixed}</small>}</label>)}</div>
-        {tx.dims && tx.dims.length > 1 && <label>{t.size}<select value={cur.dim} onChange={e => onChange({ ...cur, dim: +e.target.value })}>{tx.dims.map((d, i) => <option key={i} value={i}>{d[0]} · {d[1]} × {d[2]} × {d[3]} mm</option>)}</select></label>}
+        {tx.dims && tx.dims.length > 1 && tx.model === 'jb' && <label>{t.size}<select value={cur.dim} onChange={e => onChange({ ...cur, dim: +e.target.value })}>{tx.dims.map((d, i) => <option key={i} value={i}>{d[0]} · {d[1]} × {d[2]} × {d[3]} mm</option>)}</select></label>}
       </>}
       {ch?.mode === 'model' && item && cur && <>
         <label>{t.model}<select value={cur.model} onChange={e => onChange(make(cur.fam, undefined, e.target.value, tx?.dims ? Math.max(0, tx.dims.findIndex(d => e.target.value.startsWith(d[0]))) : 0))}>{item.models.map(m => <option key={m} value={m}>{m.length > 90 ? m.slice(0, 90) + '…' : m}</option>)}</select></label>
@@ -145,10 +168,11 @@ export default function ExConfig({ kind, value, onChange, lang }: { kind: string
       {cur && <p className="exc-pn"><span>{t.code}</span> <code className="pn">{cur.pn}</code> <em className={cur.cf ? 'cfm' : 'okm'}>{cur.cf ? t.confirm : t.ok}</em></p>}
       {cur?.mode === 'key' && cur.cf && <p className="note">{t.cfNote}</p>}
       {cur && <p className="note">{t.src}: {cur.src}</p>}
+      {fit && <p className="exc-dim"><span>{t.dims}</span> <b>{dimTxt(fit)}</b> <small>{fit.row.lab} · {fit.row.src}</small></p>}
     </div>
     <div className="exc-live">
       {pic && <figure><Pic img={pic} alt={cur?.name ?? ''} /><figcaption>{t.photo}: {pic.lab} · p. {pic.page}</figcaption></figure>}
-      {parts ? <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={(cur?.fam ?? '') + (cur?.dim ?? 0)} t={V3D_TX[lang]} tag={cur?.pn} list={false} /></Suspense></div>
+      {parts ? <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={(cur?.fam ?? '') + (fit?.row.lab ?? cur?.dim ?? 0)} t={V3D_TX[lang]} tag={cur?.pn} list={false} /></Suspense></div>
         : <p className="note">{t.no3d}</p>}
     </div>
   </div>

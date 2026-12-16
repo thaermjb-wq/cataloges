@@ -165,30 +165,71 @@ export function mcb(poles: number, name: string): Part[] {
   ]
 }
 
-// Linear luminaire
-export function linear(L: number, W: number, H: number, name: string): Part[] {
-  const l = L * U, w = W * U, h = H * U
+// Linear luminaire. L x W x H is the outside size; with a catalogue source (cs) the housing plus cover fill it exactly.
+export function linear(L: number, W: number, H: number, name: string, cs?: string, n = 1): Part[] {
+  const l = L * U, w = W * U, h = H * U, src = cs ? 'cat' : 'approx'
+  const size = cs ? `${L} x ${W} x ${H} mm (${cs})` : 'sizes here are proportions'
+  const hb = h * 0.62, zc = -h / 2 + hb // housing from the back to zc, cover from zc to the front
   return [
-    { node: 'body', name: 'Housing', step: 0, off: [0, 0, 0], shell: true, src: 'approx', desc: `${name}: robust housing; the catalogue gives weights and a dimension drawing, sizes here are proportions.`, prims: tub(l, w, h * 0.6, 0.04, MATS.grp, -h * 0.2) },
-    { node: 'clips', name: 'Mounting brackets', step: 0, off: [0, 0, -0.8], src: 'approx', desc: 'Ceiling/wall brackets or pipe clamps (ordered separately).', prims: [-1, 1].map(sx => box(0.12, w * 1.2, 0.04, SS, sx * l * 0.35, 0, -h * 0.5)) },
-    { node: 'driver', name: 'LED driver and terminal block', step: 1, off: [0, 0, 0.8], src: 'approx', desc: 'Driver and terminals (e.g. type 2410-4 up to 6 mm2) with through wiring for single- or twin-ended feed.', prims: [box(l * 0.3, w * 0.45, h * 0.25, GREY, -l * 0.25, 0, -h * 0.25), box(0.15, w * 0.3, 0.12, BLUE, l * 0.42, 0, -h * 0.25)] },
-    { node: 'leds', name: 'LED modules', step: 2, off: [0, 0, 1.2], src: 'approx', desc: 'LED boards replacing fluorescent tubes; lumen package from the order code.', prims: [box(l * 0.85, w * 0.35, 0.02, { c: '#f7f2d0' }, 0, 0, h * 0.05)] },
-    { node: 'cover', name: 'Glass cover', step: 3, off: [0, 0, 1.8], src: 'approx', desc: 'Clear or frosted glass (G / F) held by latches; it is the protective cover the Ex e concept relies on.', prims: [box(l * 0.98, w * 0.95, 0.03, GLASS, 0, 0, h * 0.15)] },
-    { node: 'gland', name: 'Cable entry', step: 3, off: [1, 0, 0], src: 'approx', desc: 'M25 plastic gland or M20/M25 metal thread, from the order code.', prims: [cyl(0.12, 0.15, BLK, l / 2 + 0.07, 0, -h * 0.2, 'x')] },
+    { node: 'body', name: 'Housing', step: 0, off: [0, 0, 0], shell: true, src, desc: `${name}: ${size}. Robust GRP / polyester housing.`, prims: [...tub(l, w, hb, 0.04, MATS.grp, -h / 2 + hb / 2), ...[-1, 1].map(sx => box(0.05, w * 0.9, hb * 0.9, MATS.grp, sx * (l / 2 - 0.025), 0, -h / 2 + hb / 2))] },
+    { node: 'clips', name: 'Mounting brackets', step: 0, off: [0, 0, -0.8], src: 'approx', desc: 'Ceiling/wall brackets or pipe clamps (ordered separately).', prims: [-1, 1].map(sx => box(0.12, w * 1.15, 0.03, SS, sx * l * 0.35, 0, -h / 2 - 0.015)) },
+    { node: 'driver', name: 'LED driver and terminal block', step: 1, off: [0, 0, 0.8], src: 'approx', desc: 'Driver and terminals with through wiring for single- or twin-ended feed (1/6 or 2/6 in the code).', prims: [box(l * 0.3, w * 0.45, hb * 0.4, GREY, -l * 0.25, 0, -h / 2 + hb * 0.3), box(0.15, w * 0.3, hb * 0.35, BLUE, l * 0.38, 0, -h / 2 + hb * 0.3)] },
+    { node: 'leds', name: n > 1 ? `LED modules (${n})` : 'LED module', step: 2, off: [0, 0, 1.2], src: 'approx', desc: `${n} LED board${n > 1 ? 's' : ''} (the -${n} in the code); lumen package from the order code.`, prims: Array.from({ length: n }, (_, i) => box((l * 0.85) / n - 0.05, w * 0.6, 0.02, { c: '#f7f2d0' }, -l * 0.425 + ((i + 0.5) * l * 0.85) / n, 0, zc - 0.03)) },
+    { node: 'cover', name: 'Cover', step: 3, off: [0, 0, 1.8], src, desc: 'Clear or frosted cover held by latches; it is the protective cover the Ex e concept relies on.', prims: [box(l * 0.97, w * 0.94, h - hb, GLASS, 0, 0, zc + (h - hb) / 2), ...[-1, 1].flatMap(sx => [-1, 1].map(sy => box(0.06, 0.03, 0.05, SS, sx * l * 0.3, sy * (w / 2 + 0.005), zc)))] },
+    { node: 'gland', name: 'Cable entry', step: 3, off: [1, 0, 0], src: 'approx', desc: 'M25 plastic gland or M20/M25 metal thread, from the order code.', prims: [cyl(0.12, 0.15, BLK, l / 2 + 0.07, 0, -h / 2 + hb / 2, 'x')] },
   ]
 }
 
-// Floodlight with yoke
-export function flood(W: number, H: number, D: number, name: string): Part[] {
-  const w = W * U, h = H * U, d = D * U
-  const fins: Prim[] = Array.from({ length: 9 }, (_, i) => box(0.03, h * 0.9, d * 0.45, MATS.al, -w * 0.4 + (i * w * 0.8) / 8, 0, -d * 0.3))
+// Floodlight with yoke. W x H x D is the outside size; with a catalogue source (cs) the body fills it.
+export function flood(W: number, H: number, D: number, name: string, cs?: string): Part[] {
+  const w = W * U, h = H * U, d = D * U, src = cs ? 'cat' : 'approx'
+  const fins: Prim[] = Array.from({ length: 9 }, (_, i) => box(0.03, h * 0.9, d * 0.5, MATS.al, -w * 0.4 + (i * w * 0.8) / 8, 0, -d * 0.25))
   return [
-    { node: 'housing', name: 'Die-cast housing and heat sink', step: 0, off: [0, 0, 0], src: 'cat', desc: `${name}: ${W} x ${H} x ${D} mm (catalogue). The fins carry LED heat away; the T-class depends on it.`, prims: [box(w, h, d * 0.35, MATS.al, 0, 0, 0.05), ...fins] },
-    { node: 'driver', name: 'Driver compartment', step: 1, off: [0, 0, -1], src: 'approx', desc: 'Separate driver chamber; replacement driver kits by voltage (UNV1 / UNV34).', prims: [box(w * 0.5, h * 0.35, d * 0.25, MATS.al, 0, -h * 0.25, -d * 0.45)] },
-    { node: 'leds', name: 'LED array and optics', step: 2, off: [0, 0, 0.8], src: 'approx', desc: 'LED board with the optic set from the code (7x6 or 3x3 floodlight pattern).', prims: [box(w * 0.8, h * 0.75, 0.04, { c: '#f7f2d0' }, 0, 0, d * 0.2)] },
-    { node: 'lens', name: 'Glass lens', step: 3, off: [0, 0, 1.4], src: 'approx', desc: 'Clear glass standard; S891 diffused glass or S903 polycarbonate.', prims: [box(w * 0.92, h * 0.88, 0.03, GLASS, 0, 0, d * 0.26)] },
-    { node: 'yoke', name: 'Yoke', step: 4, off: [0, -1.4, 0], src: 'approx', desc: 'Adjustable yoke (Y) for aiming; slipfitter and wall adapters are accessories.', prims: [box(w * 1.15, 0.06, 0.12, SS, 0, -h / 2 - 0.25, -0.05), ...[-1, 1].map(sx => box(0.06, h * 0.6, 0.12, SS, sx * w * 0.575, -h * 0.25, -0.05))] },
-    { node: 'entry', name: 'Entry', step: 4, off: [0, -1, -0.8], src: 'approx', desc: '3/4 in NPT, or M20 / M25 by code.', prims: [cyl(0.11, 0.15, BLK, 0, -h * 0.42 - 0.08, -d * 0.45, 'y')] },
+    { node: 'housing', name: 'Die-cast housing and heat sink', step: 0, off: [0, 0, 0], src, desc: `${name}: ${W} x ${H} x ${D} mm${cs ? ` (${cs})` : ''}. The fins carry LED heat away; the T-class depends on it.`, prims: [box(w, h, d * 0.44, MATS.al, 0, 0, d * 0.22), ...fins] },
+    { node: 'driver', name: 'Driver compartment', step: 1, off: [0, 0, -1], src: 'approx', desc: 'Separate driver chamber; replacement driver kits by voltage.', prims: [box(w * 0.5, h * 0.35, d * 0.3, MATS.al, 0, -h * 0.25, -d * 0.33)] },
+    { node: 'leds', name: 'LED array and optics', step: 2, off: [0, 0, 0.8], src: 'approx', desc: 'LED board with the optic set from the code.', prims: [box(w * 0.8, h * 0.75, 0.02, { c: '#f7f2d0' }, 0, 0, d * 0.45)] },
+    { node: 'lens', name: 'Glass lens', step: 3, off: [0, 0, 1.4], src: 'approx', desc: 'Clear glass standard; diffused glass or polycarbonate options.', prims: [box(w * 0.92, h * 0.88, d * 0.04, GLASS, 0, 0, d * 0.48)] },
+    { node: 'yoke', name: 'Yoke', step: 4, off: [0, -1.4, 0], src: 'approx', desc: 'Adjustable yoke for aiming; slipfitter and wall adapters are accessories.', prims: [box(w * 1.1, 0.06, 0.12, SS, 0, -h / 2 - 0.25, -0.05), ...[-1, 1].map(sx => box(0.06, h * 0.6, 0.12, SS, sx * w * 0.55, -h * 0.25, -0.05))] },
+    { node: 'entry', name: 'Entry', step: 4, off: [0, -1, -0.8], src: 'approx', desc: 'NPT or metric entry, by code.', prims: [cyl(0.11, 0.15, BLK, 0, -h / 2 - 0.07, -d * 0.33, 'y')] },
+  ]
+}
+
+// Modular LED floodlight (PXLED style): n round LED modules on a frame; W x H x D from the dimension drawing.
+// Columns as drawn: one module for 5L, two side by side for 10L, then two rows with the odd module alone on the left.
+export function floodMod(W: number, H: number, D: number, n: number, name: string, cs: string): Part[] {
+  const CAST: Mat = { ...MATS.al, c: '#4a5056' }
+  const w = W * U, h = H * U, d = D * U
+  const cols = n <= 2 ? n : Math.ceil(n / 2), rows = n <= 2 ? 1 : 2, cw = w / cols, ch = h / rows
+  const cells: [number, number][] = []
+  for (let c = 0; c < cols; c++) {
+    const single = n > 2 && n % 2 === 1 && c === 0
+    const x = -w / 2 + cw * (c + 0.5)
+    if (rows === 1 || single) cells.push([x, 0]); else cells.push([x, ch / 2], [x, -ch / 2])
+  }
+  const m = Math.min(cw, ch) * 0.9, r = m * 0.36
+  return [
+    { node: 'frame', name: 'Swivel frame', step: 0, off: [0, 0, -0.8], src: 'cat', desc: `${name}: ${W} x ${H} x ${D} mm (${cs}). Frame and swivel bracket carry the modules.`, prims: [box(w, 0.05, d * 0.3, MATS.al, 0, -h / 2 + 0.025, -d * 0.35), box(w, 0.05, d * 0.3, MATS.al, 0, h / 2 - 0.025, -d * 0.35), ...[-1, 1].map(sx => box(0.05, h, d * 0.3, SS, sx * (w / 2 - 0.025), 0, -d * 0.35))] },
+    { node: 'modules', name: `LED systems (${n})`, step: 1, off: [0, 0, 0], shell: true, src: 'cat', desc: `${n} LED system${n > 1 ? 's' : ''}: each a die-cast housing with cooling fins behind (catalogue: ${n} x 49 W).`, prims: cells.flatMap(([x, y]) => [box(m, m, d * 0.45, CAST, x, y, d * 0.05), ...Array.from({ length: 5 }, (_, i) => box(0.025, m * 0.8, d * 0.22, CAST, x - m * 0.32 + i * m * 0.16, y, -d * 0.28))]) },
+    { node: 'leds', name: 'LED boards', step: 2, off: [0, 0, 0.8], src: 'approx', desc: 'LED board per module, narrow (N) or wide (W) beam.', prims: cells.map(([x, y]) => cyl(r * 0.85, 0.02, { c: '#f7f2d0' }, x, y, d * 0.29)) },
+    { node: 'glass', name: 'Round glass windows', step: 3, off: [0, 0, 1.4], src: 'approx', desc: 'Toughened glass per module, held by a screw ring.', prims: cells.flatMap(([x, y]) => [cyl(r, 0.04, GLASS, x, y, d * 0.31), cyl(r * 1.12, 0.05, CAST, x, y, d * 0.3, 'z', r * 1.12, 24)]) },
+    { node: 'entry', name: 'Cable entries', step: 4, off: [0, -1, 0], src: 'approx', desc: '2 x M25 glands or plugs (E01 / E05 in the code).', prims: [-1, 1].map(sx => cyl(0.1, 0.14, BLK, sx * Math.min(0.6, w * 0.2), -h / 2 - 0.07, -d * 0.1, 'y')) },
+  ]
+}
+
+// Round pendant / high-bay / low-bay (HPL, HPLN, LPL, NLE, VMVL): Ø D, height H below the hub; hub height above it.
+export function round(D: number, H: number, hub: number, name: string, cs: string): Part[] {
+  const r = (D * U) / 2, h = H * U, hb = hub * U
+  const top = h / 2, sink = h * 0.55, body = h * 0.2
+  const fins: Prim[] = Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * Math.PI * 2
+    return { t: 'box', s: [r * 0.42, sink * 0.9, 0.025], p: [Math.cos(a) * r * 0.74, top - sink / 2, Math.sin(a) * r * 0.74], ry: -a, mat: MATS.al } as Prim
+  })
+  return [
+    { node: 'sink', name: 'Heat sink', step: 0, off: [0, 0.8, 0], src: 'cat', desc: `${name}: Ø ${D} x ${H} mm${hub ? ` + ${hub} mm hub` : ''} (${cs}). Radial fins carry LED heat away; the T-class depends on it.`, prims: [cyl(r * 0.5, sink, MATS.al, 0, top - sink / 2, 0, 'y'), ...fins] },
+    { node: 'body', name: 'Driver housing', step: 1, off: [0, 0, 0], shell: true, src: 'cat', desc: 'Flameproof / protected driver and terminal chamber.', prims: [cyl(r, body, MATS.al, 0, top - sink - body / 2, 0, 'y', r, 48)] },
+    { node: 'leds', name: 'LED board', step: 2, off: [0, -0.6, 0], src: 'approx', desc: 'LED array; lumen package from the order code.', prims: [cyl(r * 0.8, 0.02, { c: '#f7f2d0' }, 0, top - sink - body - 0.01, 0, 'y')] },
+    { node: 'lens', name: 'Glass lens', step: 3, off: [0, -1.2, 0], src: 'cat', desc: 'Toughened glass or polycarbonate lens; a guard is optional.', prims: [cyl(r * 0.92, h - sink - body, GLASS, 0, -h / 2 + (h - sink - body) / 2, 0, 'y', r * 0.7, 48)] },
+    ...(hub ? [{ node: 'hub', name: 'Pendant hub', step: 4, off: [0, 1.2, 0] as [number, number, number], src: 'cat' as const, desc: `Pendant hub, ${hub} mm (catalogue), threaded for the conduit; ceiling, wall, stanchion and cone adapters change it.`, prims: [cyl(r * 0.28, hb, MATS.al, 0, top + hb / 2, 0, 'y')] }] : []),
   ]
 }
 
