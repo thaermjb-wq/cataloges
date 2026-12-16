@@ -145,12 +145,12 @@ function ModelView({ parts, objs, ctl, sel, labels, focus, notes, onPick, onStep
 }
 
 // Frames the whole model, or the parts the teacher is pointing at, and glides there.
-export function CamDirector({ parts, focus, explode, fitKey }: { parts: Part[]; focus: Set<number>; explode: number; fitKey: number }) {
+export function CamDirector({ parts, focus, explode, fitKey }: { parts: Part[]; focus: Set<number>; explode: number; fitKey: number | string }) {
   const { camera, size } = useThree()
   const controls = useThree(s => s.controls) as unknown as OrbitImpl | null
   const portrait = size.width < size.height
   const goal = useRef<{ t: THREE.Vector3; p: THREE.Vector3; t0: number } | null>(null)
-  const last = useRef<{ parts: Part[]; fitKey: number; fkey: string; portrait: boolean } | null>(null)
+  const last = useRef<{ parts: Part[]; fitKey: number | string; fkey: string; portrait: boolean } | null>(null)
   const fkey = [...focus].sort().join(',')
   useEffect(() => {
     if (!controls) return

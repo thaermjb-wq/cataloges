@@ -1,0 +1,151 @@
+// Catalogue size stepper for enclosures (junction boxes, distribution boards, control stations).
+// Up / down only move between the catalogue's own sizes; a requested size picks the smallest catalogue size
+// that is not smaller in any direction. The part number, the to-scale drawing and the 3D model all follow
+// the chosen row, and the 3D model's outside size is the catalogue size (checked by a test).
+import { forwardRef, lazy, Suspense, useMemo, useState } from 'react'
+import { buildSized, fitSize, fitTurned, mm, pageOf, sizeText, type SizeFam, type SizeRow, type Sizes, type SizeSel } from '../lib/sizes'
+import { V3D_TX } from './PartsView3D'
+
+const PartsView3D = lazy(() => import('./PartsView3D'))
+
+const TX = {
+  en: { fam: 'Enclosure family', size: 'Catalogue size', smaller: 'Smaller', larger: 'Larger', req: 'Size asked for in the inquiry (mm)', w: 'Width', h: 'Height', d: 'Depth', fit: 'Pick the catalogue size', exact: 'Exact catalogue size.',
+    over: (o: string) => `Next catalogue size up: ${o} larger than asked. The enclosure is never smaller than the request.`, none: 'No catalogue size in this family is that large: pick another family or split the scope.',
+    turned: (id: string) => `Turned 90° on the wall, ${id} would be smaller: check the mounting orientation with the inquiry.`, pn: 'Order number', key: 'Version', cap: 'Capacity', src: 'Source', fix: 'Fixing centres', wo: 'Width over fixing lugs',
+    inside: 'Nominal inside', noPn: 'No own order number for this size in the catalogue ("on request"): confirm with the manufacturer.', sizes: 'sizes', show3d: 'Show in 3D', hide3d: 'Hide 3D', none2: 'The private size register is not part of this build.',
+    note: 'Outside size from the catalogue drawing. Glands, hubs, operators and lugs stand outside it, as on the drawing.', page: 'p.', any: '— no exact size chosen —' },
+  ar: { fam: 'عائلة الغلاف', size: 'مقاس الكتالوج', smaller: 'أصغر', larger: 'أكبر', req: 'المقاس المطلوب في الطلب (مم)', w: 'العرض', h: 'الارتفاع', d: 'العمق', fit: 'اختر مقاس الكتالوج', exact: 'مقاس كتالوج مطابق.',
+    over: (o: string) => `أقرب مقاس أكبر في الكتالوج: أكبر بـ ${o} من المطلوب. لا يكون الغلاف أصغر من الطلب أبدًا.`, none: 'لا يوجد مقاس بهذا الحجم في هذه العائلة: اختر عائلة أخرى أو قسّم النطاق.',
+    turned: (id: string) => `لو دُوّر 90° على الجدار لكان ${id} أصغر: راجع اتجاه التركيب مع الطلب.`, pn: 'رقم الطلب', key: 'الإصدار', cap: 'السعة', src: 'المصدر', fix: 'مسافات التثبيت', wo: 'العرض مع أذرع التثبيت',
+    inside: 'المقاس الداخلي الاسمي', noPn: 'لا يوجد رقم طلب خاص بهذا المقاس في الكتالوج ("عند الطلب"): أكّد مع المصنّع.', sizes: 'مقاسات', show3d: 'اعرض ثلاثيًا', hide3d: 'أخفِ العرض ثلاثي الأبعاد', none2: 'سجل المقاسات الخاص ليس جزءًا من هذه النسخة.',
+    note: 'المقاس الخارجي من مخطط الكتالوج. الجلندات والمداخل والمشغلات والأذرع خارجه كما في المخطط.', page: 'ص', any: '— لم يُختر مقاس محدد —' },
+}
+
+export const pnOf = (_r: SizeRow, pn: string, keyCode?: string) => (keyCode && pn.includes('XX') ? pn.replace('XX', keyCode) : pn)
+
+export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = true }: { S: Sizes; types?: string[]; fams?: string[]; value: SizeSel | null; onChange: (v: SizeSel | null) => void; lang: 'en' | 'ar'; show3d?: boolean }) {
+  const t = TX[lang]
+  const list = Object.entries(S).filter(([k, f]) => (fams ? fams.includes(k) : !types || types.includes(f.type)))
+  const [famId, setFam] = useState(value?.fam && S[value.fam] ? value.fam : list[0]?.[0] ?? '')
+  const f = S[famId]
+  const idx = f ? f.sizes.findIndex(s => s.id === value?.id) : -1
+  const [req, setReq] = useState<{ w?: number; h?: number; d?: number }>({})
+  const [msg, setMsg] = useState('')
+  const [open3d, setOpen3d] = useState(false)
+  if (!f) return null
+  const r = idx >= 0 ? f.sizes[idx] : null
+  const keyCode = value?.pn.match(/R02(\d\d)$/)?.[1]
+  const choose = (row: SizeRow | null, fid = famId, pn?: string) => {
+    if (!row) { onChange(null); return }
+    const base = row.pns[0] ?? ''
+    onChange({ fam: fid, id: row.id, pn: pn ?? (row.key ? pnOf(row, base, keyCode ?? row.key[0][0]) : base) })
+  }
+  const step = (dir: 1 | -1) => { const i = idx < 0 ? (dir > 0 ? 0 : f.sizes.length - 1) : Math.max(0, Math.min(f.sizes.length - 1, idx + dir)); setMsg(''); choose(f.sizes[i]) }
+  const fit = () => {
+    const a = fitSize(f, req), b = fitTurned(f, req)
+    if (!a) { setMsg(t.none); choose(null); return }
+    choose(a.row)
+    const o = a.over.map((x, i) => (x > 0 ? `${['W', 'H', 'D'][i]} +${mm(x)} mm` : '')).filter(Boolean).join(', ')
+    setMsg((a.exact ? t.exact : t.over(o)) + (b && b.row.vol < a.row.vol && b.row.id !== a.row.id ? ' ' + t.turned(b.row.id) : ''))
+  }
+  return <div className="szp">
+    <div className="qform">
+      <label>{t.fam}<select value={famId} onChange={e => { setFam(e.target.value); setMsg(''); onChange(null) }}>{list.map(([k, x]) => <option key={k} value={k}>{x.name} · {x.std} ({x.sizes.length} {t.sizes})</option>)}</select></label>
+      <div className="szstep">
+        <span className="lbl">{t.size}</span>
+        <button aria-label={t.smaller} title={t.smaller} disabled={idx === 0} onClick={() => step(-1)}>▼</button>
+        <select value={idx} onChange={e => { setMsg(''); choose(+e.target.value >= 0 ? f.sizes[+e.target.value] : null) }}>
+          <option value={-1}>{t.any}</option>
+          {f.sizes.map((s, i) => <option key={s.id} value={i}>{s.id} · {mm(s.w)} × {mm(s.h)} × {mm(s.d)}</option>)}
+        </select>
+        <button aria-label={t.larger} title={t.larger} disabled={idx === f.sizes.length - 1} onClick={() => step(1)}>▲</button>
+      </div>
+    </div>
+    <div className="qform szreq"><span className="lbl">{t.req}</span>
+      {(['w', 'h', 'd'] as const).map(k => <label key={k}>{t[k]}<input type="number" min={0} inputMode="decimal" value={req[k] ?? ''} onChange={e => setReq({ ...req, [k]: e.target.value === '' ? undefined : Math.max(0, +e.target.value) })} /></label>)}
+      <button onClick={fit} disabled={!req.w && !req.h && !req.d}>{t.fit}</button>
+    </div>
+    {msg && <p className="note szmsg" role="status">{msg}</p>}
+    {r && <div className="szcard">
+      <div className="szhead"><b>{r.id}</b> <span className="sztxt">{sizeText(r)}</span></div>
+      <dl>
+        <dt>{t.pn}</dt><dd>{r.pns.length ? <select value={value?.pn.replace(/R02\d\d$/, 'R02XX') ?? ''} onChange={e => choose(r, famId, r.key ? pnOf(r, e.target.value, keyCode ?? r.key[0][0]) : e.target.value)}>{r.pns.map(p => <option key={p} value={p}>{p}</option>)}</select> : <i>{t.noPn}</i>}
+          {r.key && <select aria-label={t.key} value={keyCode ?? r.key[0][0]} onChange={e => choose(r, famId, pnOf(r, r.pns[0], e.target.value))}>{r.key.map(([c, l]) => <option key={c} value={c}>{c} · {l}</option>)}</select>}
+          {value?.pn && <code className="pn">{value.pn}</code>}</dd>
+        {r.cap && <><dt>{t.cap}</dt><dd>{r.cap}</dd></>}
+        {r.fx && <><dt>{t.fix}</dt><dd>X {mm(r.fx[0])} × X {mm(r.fx[1])} mm</dd></>}
+        {r.wo && <><dt>{t.wo}</dt><dd>{mm(r.wo)} mm</dd></>}
+        {r.inside && <><dt>{t.inside}</dt><dd>{r.inside.join(' × ')} mm</dd></>}
+        <dt>{t.src}</dt><dd>{f.dsrc.replace(/\.pdf$/, '')} {t.page} {pageOf(r)}</dd>
+      </dl>
+      <p className="note">{t.note}{f.note ? ' ' + f.note : ''}</p>
+      <SizeDrawing f={f} r={r} pn={value?.pn ?? ''} lang={lang} />
+      {show3d && <><button onClick={() => setOpen3d(!open3d)}>{open3d ? t.hide3d : t.show3d}</button>
+        {open3d && <Sized3D f={f} r={r} lang={lang} />}</>}
+    </div>}
+  </div>
+}
+
+export function Sized3D({ f, r, lang }: { f: SizeFam; r: SizeRow; lang: 'en' | 'ar' }) {
+  const parts = useMemo(() => buildSized(f, r), [f, r])
+  const vt = V3D_TX[lang]
+  return <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={r.id} t={vt} tag={`${r.id} · ${sizeText(r)}`} /></Suspense></div>
+}
+
+// Standard drawing scales; the sheet is laid out in millimetres of an A4 landscape page, so printing at
+// 100 % gives the stated scale.
+const SCALES = [1, 2, 2.5, 4, 5, 10, 15, 20]
+type DProps = { f: SizeFam; r: SizeRow; pn: string; lang: 'en' | 'ar'; tag?: string }
+export const SizeDrawing = forwardRef<SVGSVGElement, DProps>(function SizeDrawing({ f, r, pn, lang, tag }, ref) {
+  const L = lang === 'ar'
+  const W = 297, H = 210, m = 10, tbH = 30
+  const sideGap = 22
+  const ow = r.wo ?? r.w
+  const k = SCALES.find(s => (ow + r.d) / s + sideGap + 50 <= W - 2 * m && r.h / s + 56 <= H - 2 * m - tbH) ?? 20
+  const fw = r.w / k, fh = r.h / k, fd = r.d / k, fwo = ow / k
+  const x0 = m + 24 + (fwo - fw) / 2, y0 = m + 22
+  const xs = m + 24 + fwo + sideGap + 10
+  const dim = (xa: number, ya: number, xb: number, yb: number, label: string, off: number, vert = false) => {
+    const lx = vert ? xa + off : (xa + xb) / 2, ly = vert ? (ya + yb) / 2 : ya + off
+    return <g className="dim">
+      {vert ? <><line x1={xa} y1={ya} x2={xa + off} y2={ya} /><line x1={xb} y1={yb} x2={xb + off} y2={yb} /><line x1={xa + off} y1={ya} x2={xb + off} y2={yb} markerStart="url(#ar)" markerEnd="url(#ar)" /></>
+        : <><line x1={xa} y1={ya} x2={xa} y2={ya + off} /><line x1={xb} y1={yb} x2={xb} y2={yb + off} /><line x1={xa} y1={ya + off} x2={xb} y2={yb + off} markerStart="url(#ar)" markerEnd="url(#ar)" /></>}
+      <text x={lx} y={ly} transform={vert ? `rotate(-90 ${lx} ${ly})` : undefined} dy={-1.2} textAnchor="middle">{label}</text>
+    </g>
+  }
+  const fx = r.fx && r.fx[0] <= (r.wo ?? r.w) && r.fx[1] <= r.h + 60 ? r.fx : null
+  return <svg ref={ref} className="szdraw" viewBox={`0 0 ${W} ${H}`} xmlns="http://www.w3.org/2000/svg" role="img" aria-label={`${r.id} ${sizeText(r)}`}>
+    <defs><marker id="ar" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6 z" /></marker></defs>
+    <rect x={2} y={2} width={W - 4} height={H - 4} className="frame" />
+    <text x={x0 + fw / 2} y={y0 - 12} textAnchor="middle" className="vt">{L ? 'المسقط الأمامي' : 'FRONT VIEW'}</text>
+    {r.wo && <rect x={x0 - (fwo - fw) / 2} y={y0 + fh * 0.12} width={fwo} height={fh * 0.76} className="lug" />}
+    <rect x={x0} y={y0} width={fw} height={fh} rx={Math.min(2, fw * 0.03)} className="body" />
+    <rect x={x0 + fw * 0.06} y={y0 + fh * 0.06} width={fw * 0.88} height={fh * 0.88} rx={1} className="inner" />
+    {fx && <g className="fix">{[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy], i) => <circle key={i} cx={x0 + fw / 2 + sx * fx[0] / k / 2} cy={y0 + fh / 2 + sy * fx[1] / k / 2} r={Math.max(0.7, 4 / k)} />)}
+      <line x1={x0 + fw / 2 - fx[0] / k / 2} y1={y0 + fh / 2} x2={x0 + fw / 2 + fx[0] / k / 2} y2={y0 + fh / 2} className="cl" /><line x1={x0 + fw / 2} y1={y0 + fh / 2 - fx[1] / k / 2} x2={x0 + fw / 2} y2={y0 + fh / 2 + fx[1] / k / 2} className="cl" /></g>}
+    {dim(x0, y0 + fh, x0 + fw, y0 + fh, mm(r.w), 9)}
+    {r.wo && dim(x0 - (fwo - fw) / 2, y0 + fh, x0 + fw + (fwo - fw) / 2, y0 + fh, mm(r.wo), 17)}
+    {dim(x0, y0, x0, y0 + fh, mm(r.h), -9 - (fwo - fw) / 2, true)}
+    {fx && dim(x0 + fw / 2 - fx[0] / k / 2, y0, x0 + fw / 2 + fx[0] / k / 2, y0, 'X ' + mm(fx[0]), -4)}
+    {fx && dim(x0 + fw + (fwo - fw) / 2, y0 + fh / 2 - fx[1] / k / 2, x0 + fw + (fwo - fw) / 2, y0 + fh / 2 + fx[1] / k / 2, 'X ' + mm(fx[1]), 6, true)}
+    <text x={xs + fd / 2} y={y0 - 12} textAnchor="middle" className="vt">{L ? 'المسقط الجانبي' : 'SIDE VIEW'}</text>
+    <rect x={xs} y={y0} width={fd} height={fh} className="body" />
+    <line x1={xs + fd * (f.model === 'exd' ? 0.72 : f.model === 'station' ? 0.68 : 0.78)} y1={y0} x2={xs + fd * (f.model === 'exd' ? 0.72 : f.model === 'station' ? 0.68 : 0.78)} y2={y0 + fh} className="split" />
+    {dim(xs, y0 + fh, xs + fd, y0 + fh, mm(r.d), 9)}
+    <g className="tb" transform={`translate(${m} ${H - m - tbH})`}>
+      <rect width={W - 2 * m} height={tbH} />
+      <line x1={0} y1={10} x2={W - 2 * m} y2={10} /><line x1={110} y1={0} x2={110} y2={tbH} /><line x1={200} y1={0} x2={200} y2={tbH} />
+      <text x={3} y={7} className="tbh">{f.name}</text>
+      <text x={3} y={17}>{r.id}{tag ? ` · ${tag}` : ''}</text>
+      <text x={3} y={25} className="pn">{pn || (L ? 'رقم الطلب: يُؤكد' : 'Order no.: confirm')}</text>
+      <text x={113} y={7} className="tbh">{L ? 'المقاس الخارجي (مم)' : 'OUTSIDE SIZE (mm)'}</text>
+      <text x={113} y={17}>{mm(r.w)} W × {mm(r.h)} H × {mm(r.d)} D</text>
+      <text x={113} y={25}>{fx ? `X ${mm(fx[0])} × X ${mm(fx[1])}` : ''}</text>
+      <text x={203} y={7} className="tbh">{L ? 'المقياس / المصدر' : 'SCALE / SOURCE'}</text>
+      <text x={203} y={17}>1:{k} {L ? '(على A4 بالحجم 100٪)' : '(A4 at 100 %)'}</text>
+      <text x={203} y={25}>{f.dsrc.replace(/^crouse-hinds-|\.pdf$/g, '').slice(0, 30)} {L ? 'ص' : 'p.'} {pageOf(r)}</text>
+    </g>
+  </svg>
+})
+
+export function SizeMissing({ lang }: { lang: 'en' | 'ar' }) { return <p className="note">{TX[lang].none2}</p> }

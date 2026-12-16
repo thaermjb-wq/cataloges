@@ -25,6 +25,7 @@ export type Part = {
   prims: Prim[]
   src?: 'cat' | 'approx' // size taken from a catalog, or estimated
   pn?: string // catalog number
+  env?: boolean // forms the outside envelope that must equal the catalogue size
 }
 export type Material = 'grp' | 'ss'
 export type BuildOpts = { variant: number; material: Material }

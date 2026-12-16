@@ -11,6 +11,8 @@ import { parseSrc, useEnt, useLib, type Ent, type Fam, type FamText, type Img, t
 import { CamDirector, CutPlane, ProceduralModel, Studio, type Ctl, type ViewProps } from './Lab3D'
 import { OPS, exdBox, flood, jbox, linear, mcb, station, type Op } from '../content/eaton3d'
 import type { Part } from '../content/products3d'
+import { famsFor, useSizes, type Sizes, type SizeSel } from '../lib/sizes'
+import { Sized3D, SizeStepper } from './SizePicker'
 
 const TYPES: [string, string, string][] = [['lcs', 'Control stations', 'محطات التحكم'], ['sw', 'Switches and isolators', 'المفاتيح والعوازل'], ['db', 'DBs and enclosures', 'لوحات التوزيع والصناديق'], ['comp', 'Internal components', 'المكونات الداخلية'], ['jb', 'Junction boxes', 'صناديق التوصيل'], ['light', 'Lighting', 'الإنارة'], ['plug', 'Plugs and sockets', 'القوابس والمقابس'], ['acc', 'Accessories', 'الملحقات']]
 const TX = {
@@ -88,7 +90,9 @@ function Family({ lib, f, t, lang, onBack, onOpen }: { lib: Lib; f: Fam; t: T; l
   const photos = imgs.filter(i => i.k === 'pho'), drawings = imgs.filter(i => i.k === 'drw')
   const pages = useMemo(() => lib.pages.filter(p => p.fam === f.id && p.src), [lib, f])
   const docs = useMemo(() => [...new Set(lib.pages.filter(p => p.fam === f.id).map(p => p.doc))].map(d => lib.docs.find(x => x.id === d)!).filter(Boolean), [lib, f])
-  const has3d = !!(tx.model && tx.dims?.length)
+  const S = useSizes()
+  const sf = S ? famsFor(S, f.id) : []
+  const has3d = !!(tx.model && tx.dims?.length) || sf.length > 0
   const tabs: [string, string][] = [['ov', t.ov], ['key', t.key], ['pho', `${t.pho} (${photos.length})`], ...(drawings.length ? [['drw', `${t.drw} (${drawings.length})`] as [string, string]] : []), ['pages', `${t.pages} (${pages.length})`], ...(has3d ? [['m3d', t.m3d] as [string, string]] : [])]
   const [tab, setTab] = useState('ov')
   const openSrc = (s: string) => { const r = parseSrc(s)[0]; if (!r) return; const p = lib.pages.find(x => x.doc === r.doc && x.page === r.page); if (p) onOpen({ page: p }) }
@@ -106,7 +110,7 @@ function Family({ lib, f, t, lang, onBack, onOpen }: { lib: Lib; f: Fam; t: T; l
     {tab === 'pho' && <Pics list={photos} onOpen={onOpen} />}
     {tab === 'drw' && <Pics list={drawings} onOpen={onOpen} />}
     {tab === 'pages' && <div className="eat-pages">{pages.map(p => <button key={p.doc + p.page} className="eat-pg" onClick={() => onOpen({ page: p })}><Pic e={p.src} alt={p.title} /><small>{p.doc} · {t.page}{p.page}{p.dim ? ' · ⌀' : ''}{p.order ? ' · #' : ''}<br />{p.title}</small></button>)}</div>}
-    {tab === 'm3d' && has3d && <Model3D tx={tx} name={f.name} t={t} />}
+    {tab === 'm3d' && has3d && (S && sf.length ? <SizedLib S={S} fams={sf} lang={lang} /> : <Model3D tx={tx} name={f.name} t={t} />)}
   </article>
 }
 
@@ -183,6 +187,13 @@ function Viewer({ lib, t, at, onClose }: { lib: Lib; t: T; at: { img?: Img; page
     {showPage && page?.src ? <Pic e={page.src} alt={page.title} cls="eat-big" /> : at.img ? <Pic e={at.img.pk} alt={at.img.cap} cls="eat-big" /> : <p className="note">{page?.title}</p>}
     {at.img && <div className="eat-vcap"><b>{at.img.cap}</b>{at.img.codes.length > 0 && <p>{at.img.codes.map(c => <code key={c}>{c}</code>)}</p>}{at.img.row && <p className="note">{at.img.row}</p>}</div>}
   </dialog>
+}
+
+// Families with an exact size register: step through the catalogue sizes; drawing and 3D follow
+function SizedLib({ S, fams, lang }: { S: Sizes; fams: string[]; lang: 'en' | 'ar' }) {
+  const [v, setV] = useState<SizeSel | null>(() => { const r = S[fams[0]].sizes[0]; return { fam: fams[0], id: r.id, pn: r.pns[0]?.replace('XX', r.key?.[0][0] ?? 'XX') ?? '' } })
+  const f = v ? S[v.fam] : null, r = f?.sizes.find(x => x.id === v!.id)
+  return <div className="eat-sized"><SizeStepper S={S} fams={fams} value={v} onChange={setV} lang={lang} show3d={false} />{f && r && <Sized3D key={f.name} f={f} r={r} lang={lang} />}</div>
 }
 
 const DEF_OPS: Op[] = ['SIL', 'DRT', 'SGTE', 'SCT']

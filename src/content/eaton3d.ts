@@ -191,3 +191,135 @@ export function flood(W: number, H: number, D: number, name: string): Part[] {
     { node: 'entry', name: 'Entry', step: 4, off: [0, -1, -0.8], src: 'approx', desc: '3/4 in NPT, or M20 / M25 by code.', prims: [cyl(0.11, 0.15, BLK, 0, -h * 0.42 - 0.08, -d * 0.45, 'y')] },
   ]
 }
+
+/* ---------------- exact-size enclosures ----------------
+ * Built from one catalogue size row: w = front-view width, h = front-view height, d = depth, all mm, as read
+ * from the dimension drawing. Parts marked env together fill exactly w x h x d (checked by a test); fixing
+ * lugs, glands, hubs and operators stand outside it, as on the drawing. */
+export type Sz = { id: string; w: number; h: number; d: number; fx?: number[]; wo?: number; areas?: number; n?: number; lug?: number; pns?: string[] }
+const fixHoles = (fx: number[] | undefined, w: number, h: number, z: number): Prim[] => {
+  const [a, b] = fx && fx.length === 2 ? [fx[0] * U, fx[1] * U] : [w * 0.8, h * 0.8]
+  if (a > w || b > h) return [] // fixing centres outside the body: drawn as external lugs instead
+  return [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => cyl(0.035, 0.02, BLK, sx * a / 2, sy * b / 2, z, 'z'))
+}
+const extLugs = (s: Sz, h: number, z: number, m: Mat): Prim[] => {
+  if (!s.wo) return []
+  const wo = s.wo * U, b = (s.fx?.[1] ?? s.h * 0.8) * U
+  return [-1, 1].flatMap(sx => [-1, 1].map(sy => box((wo - s.w * U) / 2, 0.16, 0.03, m, sx * (s.w * U / 2 + (wo - s.w * U) / 4), sy * Math.min(b / 2, h / 2 - 0.08), z)))
+}
+
+export function stationX(s: Sz, ops: Op[], mat: string, name: string): Part[] {
+  const w = s.w * U, h = s.h * U, d = s.d * U, m = MATS[mat] ?? MATS.pa
+  const bd = d * 0.68, cd = d - bd, t = Math.min(0.04, w * 0.05)
+  const back = -d / 2, zb = back + bd / 2, zc = back + bd + cd / 2, front = d / 2
+  const n = ops.length, pitch = (h - 0.12) / Math.max(1, n)
+  const yAt = (i: number) => h / 2 - 0.06 - pitch * (i + 0.5)
+  const metal = mat === 'ss' || mat === 'al'
+  const P: Part[] = [
+    { node: 'body', name: 'Enclosure base', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', prims: tub(w, h, bd, t, m, zb),
+      desc: `${name}: ${s.w} mm wide x ${s.h} mm high x ${s.d} mm deep (catalogue drawing). ${metal ? 'Metal body with external earth.' : 'Impact-resistant polyamide, black; surface resistance below 1e9 ohm so it cannot hold a static charge.'}` },
+    { node: 'fix', name: s.wo ? 'External fixing lugs' : 'Fixing holes', step: 0, off: [0, 0, -0.8], src: 'cat', desc: s.fx ? `Fixing centres ${s.fx[0]} x ${s.fx[1]} mm (catalogue, X dimensions).` : 'Fixing points.', prims: s.wo ? extLugs(s, h, back + 0.015, SS) : fixHoles(s.fx, w, h, back + t + 0.012) },
+    { node: 'rail', name: 'Moulded mounting rail', step: 1, off: [-1.2, 0, 0.3], src: 'approx', desc: 'Rail in the base. Built-in components snap on; notches stop them twisting.', prims: [box(w * 0.55, h - 0.16, 0.03, GREY, 0, 0, back + t + 0.03)] },
+    { node: 'contacts', name: 'Flameproof contact elements', step: 2, off: [1.4, 0, 0.5], src: 'approx', desc: 'Each built-in component has its own Ex d contact element (switch block), so sparks stay inside a flameproof chamber while the enclosure is Ex e.',
+      prims: ops.flatMap((o, i) => (o === 'BLV' || o === 'AM72' ? [] : [box(w * 0.42, Math.min(pitch * 0.7, 0.3), bd * 0.5, WHITE, 0, yAt(i), zb + bd * 0.05)])) },
+    { node: 'terminals', name: 'Terminals and earth', step: 2, off: [-1.4, -0.5, 0.5], src: 'approx', desc: 'Ex e terminals and the protective-earth terminal.', prims: [0, 1, 2].map(i => box(0.05, 0.1, 0.1, i === 2 ? PE : BLUE, -w * 0.22 + i * 0.065, -h / 2 + 0.12, zb)) },
+    { node: 'gland', name: 'Cable entry', step: 3, off: [0, -0.9, 0], src: 'approx', desc: 'Cable gland in the bottom wall (M20 / M25 by order); it stands outside the catalogue body size.',
+      prims: [cyl(0.15, 0.05, BLK, 0, -h / 2 - 0.025, zb, 'y'), cyl(0.12, 0.14, BLK, 0, -h / 2 - 0.12, zb, 'y'), cyl(0.1, 0.06, BLK, 0, -h / 2 - 0.22, zb, 'y', 0.08)] },
+    { node: 'cover', name: 'Cover', step: 5, off: [0, 0, 1.6], shell: true, env: true, src: 'cat', desc: 'Cover with the operator openings.', prims: [box(w, h, t, m, 0, 0, front - t / 2), ...ring(w, h, t, cd - t, m, zc - t / 2)] },
+    ...ops.map((o, i): Part => ({ node: `op${i}`, name: `${OPS.find(x => x[0] === o)?.[1] ?? o} (area ${i + 1})`, step: 6, off: [0, 0, 2.6], src: 'approx', desc: OPDESC[o], prims: operator(o, yAt(i) + (o === 'AM72' ? -pitch * 0.5 : 0), front, Math.min(0.8, Math.min(w, pitch) / 0.42)) })),
+    { node: 'label', name: 'Label and marking', step: 7, off: [0, 0.6, 2.4], src: 'approx', desc: 'Type label with the marking for the fitted components.', prims: [plate(s.id, Math.min(w * 0.8, 0.9), 0.08, 0, -h / 2 + 0.07, front + 0.006)] },
+  ]
+  return P.filter(p => p.prims.length)
+}
+
+export function jboxX(s: Sz, mat: string, name: string): Part[] {
+  const w = s.w * U, h = s.h * U, d = s.d * U, m = MATS[mat] ?? MATS.grp
+  const cd = Math.min(d * 0.25, 0.4), bd = d - cd, t = Math.min(0.05, Math.min(w, h) * 0.04)
+  const back = -d / 2, zb = back + bd / 2, front = d / 2
+  const nT = s.n ?? 0
+  const rails = h > 4 ? Math.max(1, Math.round(h / 2.7)) : 1, perRail = Math.max(4, Math.min(60, Math.floor((w - 0.3) / 0.06)))
+  const tw = Math.min(0.06, (w - 0.3) / perRail)
+  const termP: Prim[] = []
+  for (let r = 0; r < rails; r++) {
+    const y = rails === 1 ? 0 : h / 2 - (h / rails) * (r + 0.5)
+    termP.push(box(w - 0.3, 0.035, 0.08, SS, 0, y, back + t + 0.04))
+    for (let i = 0; i < perRail; i++) termP.push(box(tw * 0.9, Math.min(0.36, h * 0.3), Math.min(0.3, bd * 0.5), (i + 1) % 8 === 0 ? PE : BLUE, -(perRail - 1) * tw / 2 + i * tw, y, back + t + Math.min(0.2, bd * 0.35)))
+  }
+  const ng = Math.max(1, Math.min(8, Math.floor(w / 0.45)))
+  const glands: Prim[] = []
+  for (let i = 0; i < ng; i++) { const x = -((ng - 1) * 0.4) / 2 + i * 0.4; glands.push(cyl(0.13, 0.05, BLK, x, -h / 2 - 0.025, zb, 'y'), cyl(0.1, 0.14, BLK, x, -h / 2 - 0.11, zb, 'y'), cyl(0.085, 0.06, BLK, x, -h / 2 - 0.21, zb, 'y', 0.07)) }
+  return [
+    { node: 'body', name: 'Enclosure body', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', prims: tub(w, h, bd, t, m, zb), desc: `${name}: ${s.w} mm wide x ${s.h} mm high x ${s.d} mm deep (catalogue drawing). ${mat === 'ss' ? 'Stainless steel, IP66.' : mat === 'al' ? 'Light-alloy die casting.' : 'Glass-fibre reinforced polyester, black.'}` },
+    { node: 'fix', name: s.wo ? 'External fixing lugs' : 'Fixing holes', step: 0, off: [0, 0, -0.8], src: 'cat', desc: s.fx ? `Fixing centres ${s.fx[0]} x ${s.fx[1]} mm (catalogue).` : 'Fixing holes or welded lugs (centres in the catalogue row).', prims: s.wo ? extLugs(s, h, back + 0.015, SS) : fixHoles(s.fx, w, h, back + t + 0.012) },
+    { node: 'terminals', name: `Rail with Ex e terminals${nT ? ` (up to ${nT})` : ''}`, step: 1, off: [0, 0, 0.7], src: 'approx', desc: `Certified Ex e terminals on ${rails} rail${rails > 1 ? 's' : ''}${nT ? `; the catalogue allows up to ${nT} terminals of 2.5 mm2 in this size` : ''}. The certificate limits terminals and current because both make heat (T-class).`, prims: termP },
+    { node: 'glands', name: 'Cable glands', step: 2, off: [0, -1.1, 0], src: 'approx', desc: 'Glands drilled to order in the drilling area; they stand outside the catalogue body size.', prims: glands },
+    { node: 'gasket', name: 'Lid gasket', step: 3, off: [0, 0, 1.2], shell: true, src: 'approx', desc: 'Seal that keeps IP66.', prims: ring(w - 0.02, h - 0.02, t, 0.015, ORANGE, back + bd - 0.008) },
+    { node: 'lid', name: 'Lid', step: 4, off: [0, 0, 2], shell: true, env: true, src: 'cat', desc: 'Lid closing the terminal space.', prims: [box(w, h, cd, m, 0, 0, front - cd / 2)] },
+    { node: 'screws', name: 'Captive lid screws', step: 4, off: [0, 0, 2.3], src: 'approx', desc: 'Captive stainless lid screws; the heads sit proud of the lid face.', prims: [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => cyl(0.04, 0.02, SS, sx * (w / 2 - 0.08), sy * (h / 2 - 0.08), front + 0.01)) },
+    { node: 'label', name: 'Marking label', step: 5, off: [0, 0.5, 2.4], src: 'approx', desc: 'Ex marking label.', prims: [plate(s.id, Math.min(1.2, w * 0.6), 0.1, 0, h / 2 - 0.12, front + 0.006)] },
+  ]
+}
+
+// Flameproof (Ex d) box from its OUTSIDE size: flange and cover fill w x h, the body sits behind them
+export function exdX(s: Sz, mat: string, name: string): Part[] {
+  const lug = (s.lug ?? 0) * U
+  const w = s.w * U, h = s.h * U, d = s.d * U, m = MATS[mat] ?? MATS.al
+  const hb = h - 2 * lug // body height without the top / bottom lugs
+  const cvt = Math.min(0.3, d * 0.18), fl = Math.min(0.25, Math.min(w, hb) * 0.07), flt = Math.min(0.25, d * 0.12)
+  const back = -d / 2, front = d / 2, bodyD = d - cvt - flt
+  const zb = back + bodyD / 2, zf = back + bodyD + flt / 2, zc = front - cvt / 2
+  const bolts: Prim[] = []
+  const nx = Math.max(2, Math.round(w / 0.9)), ny = Math.max(2, Math.round(hb / 0.9))
+  for (let i = 0; i <= nx; i++) for (const sy of [-1, 1]) bolts.push(cyl(0.045, 0.05, SS, -w / 2 + fl / 2 + (i * (w - fl)) / nx, sy * (hb / 2 - fl / 2), front + 0.025))
+  for (let i = 1; i < ny; i++) for (const sx of [-1, 1]) bolts.push(cyl(0.045, 0.05, SS, sx * (w / 2 - fl / 2), -hb / 2 + fl / 2 + (i * (hb - fl)) / ny, front + 0.025))
+  const devs = Array.from({ length: Math.max(2, Math.min(12, Math.floor((w - 2 * fl) * 0.75 / 0.2))) }, (_, i) => i)
+  return [
+    { node: 'body', name: 'Body', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', desc: `${name}: outside ${s.w} mm wide x ${s.h} mm high x ${s.d} mm deep (catalogue). Thick cast walls contain an internal explosion; the wide machined joint (flame path) cools escaping gas below ignition temperature.`,
+      prims: [...tub(w - 2 * fl * 0.5, hb - 2 * fl * 0.5, bodyD, Math.max(0.08, fl * 0.6), m, zb), ...ring(w, hb, fl, flt, m, zf), ...(lug ? [-1, 1].map(sy => box(w * 0.5, lug, 0.06, m, 0, sy * (hb / 2 + lug / 2), back + 0.03)) : [])] },
+    { node: 'plate', name: 'Mounting plate', step: 1, off: [0, 0, 0.8], src: 'approx', desc: 'Mounting plate that carries rails and devices.', prims: [box((w - 2 * fl) * 0.85, (hb - 2 * fl) * 0.85, 0.03, { c: '#d9dde0', m: 0.4 }, 0, 0, back + 0.12)] },
+    { node: 'devices', name: 'DIN rail and devices', step: 2, off: [0, 0, 1.4], src: 'approx', desc: 'Breakers, terminals or a starter inside; the whole box is the explosion barrier.',
+      prims: [box((w - 2 * fl) * 0.75, 0.05, 0.05, SS, 0, hb * 0.12, back + 0.17), ...devs.map(i => box(0.17, Math.min(0.5, hb * 0.3), Math.min(0.45, bodyD * 0.6), WHITE, -((devs.length - 1) * 0.2) / 2 + i * 0.2, hb * 0.12, back + 0.2 + Math.min(0.45, bodyD * 0.6) / 2))] },
+    { node: 'hubs', name: 'Entries', step: 3, off: [0, -1.2, 0], src: 'approx', desc: 'Threaded entries drilled and tapped to the arrangement ordered; they stand outside the catalogue body size.', prims: [cyl(0.18, 0.18, m, 0, -hb / 2 - 0.09, zb, 'y'), cyl(0.12, 0.05, BLK, 0, -hb / 2 - 0.2, zb, 'y')] },
+    { node: 'cover', name: 'Bolted cover', step: 4, off: [0, 0, 2.2], shell: true, env: true, src: 'cat', desc: 'Flat cover with a matching machined face. Never paint, gasket or damage the flame path; every bolt must be fitted.', prims: [box(w, hb, cvt, m, 0, 0, zc)] },
+    { node: 'bolts', name: 'Cover bolts', step: 5, off: [0, 0, 2.8], src: 'approx', desc: 'Stainless cover bolts, all fitted.', prims: bolts },
+    { node: 'label', name: 'Marking label', step: 5, off: [0, 0.5, 2.6], src: 'approx', desc: 'Ex d marking label.', prims: [plate(s.id, Math.min(1.2, w * 0.5), 0.1, 0, hb / 2 - fl - 0.1, front + 0.006)] },
+  ]
+}
+
+// Ex e distribution (GHG 600): mounting areas stacked, each with an actuating flap
+export function distX(s: Sz, mat: string, name: string): Part[] {
+  const w = s.w * U, h = s.h * U, d = s.d * U, m = MATS[mat] ?? MATS.grp
+  const areas = Math.max(1, s.areas ?? 1), cd = Math.min(0.35, d * 0.25), bd = d - cd, t = 0.05
+  const back = -d / 2, zb = back + bd / 2, front = d / 2
+  const mod = h / areas
+  const flaps: Prim[] = [], mcbs: Prim[] = []
+  for (let i = 0; i < areas; i++) {
+    const y = h / 2 - mod * (i + 0.5)
+    flaps.push(box(w * 0.86, Math.min(0.9, mod * 0.32), 0.04, { c: '#3b3f44', r: 0.5 }, 0, y + mod * 0.18, front + 0.02), box(w * 0.7, Math.min(0.3, mod * 0.1), 0.012, GLASS, 0, y + mod * 0.18, front + 0.045))
+    const nm = Math.max(1, Math.floor((w * 0.8) / 0.18))
+    for (let k = 0; k < nm; k++) mcbs.push(box(0.17, Math.min(0.85, mod * 0.3), Math.min(0.7, bd * 0.6), { c: '#e7e7e2' }, -((nm - 1) * 0.18) / 2 + k * 0.18, y + mod * 0.18, back + t + Math.min(0.7, bd * 0.6) / 2))
+  }
+  return [
+    { node: 'body', name: 'Enclosure body', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', prims: tub(w, h, bd, t, m, zb), desc: `${name}: ${s.w} mm wide x ${s.h} mm high x ${s.d} mm deep (catalogue drawing), ${areas} mounting area${areas > 1 ? 's' : ''}.` },
+    { node: 'fix', name: s.wo ? 'External fixing lugs' : 'Fixing holes', step: 0, off: [0, 0, -0.8], src: 'cat', desc: s.fx ? `Fixing centres ${s.fx[0]} x ${s.fx[1]} mm (catalogue).` : 'Fixing points.', prims: s.wo ? extLugs(s, h, back + 0.015, SS) : fixHoles(s.fx, w, h, back + t + 0.012) },
+    { node: 'mcbs', name: 'Ex d breakers on rails (GHG 61 / 62)', step: 1, off: [0, 0, 0.9], src: 'approx', desc: 'Encapsulated breakers on a rail per mounting area; terminals below.', prims: mcbs },
+    { node: 'glands', name: 'Cable glands', step: 2, off: [0, -1.1, 0], src: 'approx', desc: 'Glands in the bottom wall; outside the catalogue body size.', prims: [-1, 0, 1].flatMap(i => [cyl(0.16, 0.16, BLK, i * w * 0.3, -h / 2 - 0.08, zb, 'y')]) },
+    { node: 'cover', name: 'Cover', step: 3, off: [0, 0, 1.8], shell: true, env: true, src: 'cat', desc: 'Cover; an actuating flap per mounting area lets the breakers be switched without opening it.', prims: [box(w, h, cd, m, 0, 0, front - cd / 2)] },
+    { node: 'flaps', name: 'Actuating flaps', step: 4, off: [0, 0, 2.4], src: 'approx', desc: 'Lockable flap with a window over each row of breakers.', prims: flaps },
+  ]
+}
+
+export type Envelope = { w: number; h: number; d: number }
+// outside size of the parts marked env, in mm, from the primitives' geometry
+export function envelope(parts: Part[]): Envelope {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity
+  for (const p of parts) if (p.env) for (const q of p.prims) {
+    let ex = 0, ey = 0, ez = 0
+    if (q.t === 'box') [ex, ey, ez] = [q.s[0] / 2, q.s[1] / 2, q.s[2] / 2]
+    else if (q.t === 'cyl') { const r = Math.max(q.r, q.r2 ?? 0); [ex, ey, ez] = q.ax === 'x' ? [q.h / 2, r, r] : q.ax === 'y' ? [r, q.h / 2, r] : [r, r, q.h / 2] }
+    else continue
+    x0 = Math.min(x0, q.p[0] - ex); x1 = Math.max(x1, q.p[0] + ex); y0 = Math.min(y0, q.p[1] - ey); y1 = Math.max(y1, q.p[1] + ey); z0 = Math.min(z0, q.p[2] - ez); z1 = Math.max(z1, q.p[2] + ez)
+  }
+  const r = (v: number) => Math.round(v / U * 10) / 10
+  return { w: r(x1 - x0), h: r(y1 - y0), d: r(z1 - z0) }
+}

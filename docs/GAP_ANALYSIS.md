@@ -232,6 +232,16 @@ Still open: mobile pass on every page; product catalogues (IEC and NEC) to be su
 | Exact product images with captions and order codes; catalogue pages | Done: about 2,400 images, 930 pages, private portal only |
 | Part-number logic from ordering pages and certificates | Done for 21 families; others show the catalogue's order-number tables and a code finder |
 | 3D assembly / disassembly from catalogue sizes | Done for 6 model types (stations, Ex e boxes, Ex d boxes, breaker modules, linear, floodlight) |
-| Still open | Decoders for the remaining families; Arabic for the family texts; mobile pass; catalogues not yet supplied (Switchrack, emergency lighting, lighting master catalogues, Pauluhn, Hazard-Gard, PowerPlus EPL/D2L, D2PB, ECP, FlexStation, GHG 6277, MTL FCS-9000, N-TB, EGJ) |
+| Still open | Decoders for the remaining families; Arabic for the family texts; mobile pass; catalogues not yet supplied (Switchrack, emergency lighting, lighting master catalogues, Pauluhn, Hazard-Gard, PowerPlus EPL/D2L, D2PB, ECP, FlexStation, GHG 6277, MTL FCS-9000, EGJ) |
+
+## Round 3b: exact enclosure sizes in the RFQ (2026-12-16)
+
+| Item | Status |
+|---|---|
+| Size tables read from each dimension drawing (catalogue "L x W x H" columns are not consistent between pages) | Done: 131 sizes, 13 families (GHG 7, GHG 793/723, Ex-CELL, N-TB, S-TB, GHG 600 GRP and metal, GHG 64, GHG 66, EJB, GHG 41/43, GHG 413, GHG 414) |
+| Size up / down only through catalogue rows; requested size picks the smallest size not smaller in any direction | Done |
+| Order number, to-scale drawing and 3D follow the chosen size | Done; automated check that every 3D model's outside size equals its catalogue size |
+| Gas group of the chosen enclosure checked against the site | Done where the catalogue states it (IIB / IIB + H2 flagged on IIC sites); others say confirm |
+| Still open | Sizes for GboX, AboX, NXT, NJB, MEDC, GUB, GHG 619 assemblies and the NEC stations (EFS / EDS / N2S: the catalogue marks their dimensions approximate); GHG 66 order numbers are "on request" |
 
 Eaton material lives only in `public/eaton/` and `private/` (both gitignored) and in the private artifact.

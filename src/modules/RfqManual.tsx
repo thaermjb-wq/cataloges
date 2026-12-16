@@ -13,11 +13,15 @@ import { saveMap, type MapNode } from '../lib/maps'
 import type { ItemMap } from '../lib/rfqReview'
 import QuotePanel, { tsv } from './QuotePanel'
 import PartsDrawing from './PartsDrawing'
+import { SizeDrawing, SizeStepper } from './SizePicker'
+import { pageOf, useSizes, type Sizes, type SizeSel } from '../lib/sizes'
 import Icon from './Icon'
 import type { Family } from './RfqSite'
 
 type Kind = 'st' | 'exd' | 'db' | 'sg' | 'tray' | It
-type Item = { id: string; tag: string; kind: Kind; qty: number; variant: number; material: Material; tray: TraySpec }
+type Item = { id: string; tag: string; kind: Kind; qty: number; variant: number; material: Material; tray: TraySpec; size?: SizeSel | null }
+// which enclosure families can carry each kind of item (exact catalogue sizes)
+const SIZE_TYPES: Partial<Record<Kind, string[]>> = { st: ['lcs'], exd: ['lcs', 'db'], db: ['db'], jb: ['jb'] }
 type Head = { fac: string; area: string; zone: string; gas: string; tclass: string; taMax: string; ip: string; offshore: boolean; note: string }
 type State = { head: Head; items: Item[] }
 const KEY = 'exa.manualRfq.v1'
@@ -61,6 +65,23 @@ function quoteOf(it: Item, h: Head): Quote | null {
   }
   return null
 }
+// the chosen catalogue size as the first BOM line of the item
+function withSize(it: Item, q: Quote | null, S: Sizes | null | undefined, lang: 'en' | 'ar', site: Site): Quote | null {
+  const f = it.size && S?.[it.size.fam], r = f && f.sizes.find(x => x.id === it.size!.id)
+  if (!f || !r) return q
+  const line: Line = { pn: it.size!.pn || r.id, qty: it.qty, unit: 'pc', status: it.size!.pn ? 'cat' : 'confirm', src: `${f.dsrc.replace(/\.pdf$/, '')} p. ${pageOf(r)}`,
+    desc: `${f.name}: ${r.id}, outside ${r.w} W × ${r.h} H × ${r.d} D mm`,
+    why: lang === 'ar' ? 'المقاس المختار من جدول مقاسات الكتالوج؛ المخطط والنموذج ثلاثي الأبعاد بهذا المقاس نفسه.' : 'Size chosen from the catalogue size table; the drawing and the 3D model are built to this same size.' }
+  // the chosen enclosure replaces the series-level product line; accessories and options stay
+  const checks = [...(q?.checks ?? [])]
+  if (site.gas) {
+    const g = f.gas, h2 = g === 'IIB+H2' || (g === 'IIB' && /R02(02|14|26|38)$/.test(it.size!.pn))
+    const ok = !g ? null : site.gas === 'IIC' ? false : true
+    checks.unshift({ label: lang === 'ar' ? 'مجموعة الغاز (الغلاف المختار)' : 'Gas group (chosen enclosure)', value: site.gas, ok: g === 'IIC' ? true : ok,
+      note: !g ? (lang === 'ar' ? 'أكّد مجموعة الغاز من شهادة هذه العائلة' : 'confirm the gas group on this family\'s certificate') : g === 'IIC' ? (f.marking ?? 'IIC') : site.gas === 'IIC' ? `${f.marking}: ${lang === 'ar' ? 'لا يغطي IIC' : 'does not cover IIC'}${h2 ? (lang === 'ar' ? ' (H2 يغطي الهيدروجين فقط، لا الأسيتيلين)' : ' (H2 covers hydrogen only, not acetylene)') : ''}` : (f.marking ?? g) })
+  }
+  return q ? { ...q, checks, lines: [line, ...q.lines.slice(1)] } : { title: f.name, lines: [line], checks, notes: [], product: '', variant: 0 }
+}
 const prodOf = (it: Item, q: Quote | null) => (it.kind === 'tray' ? (q ? { key: 'ct', variant: q.variant } : null) : ['st', 'exd', 'db', 'sg'].includes(it.kind) ? { key: it.kind, variant: it.variant } : null)
 
 function download(blob: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000) }
@@ -71,6 +92,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
   const [copied, setCopied] = useState(false)
   const [saved, setSaved] = useState(false)
   const [sure, setSure] = useState(false)
+  const S = useSizes()
   const svgs = useRef<Record<string, SVGSVGElement | null>>({})
   useEffect(() => { try { localStorage.setItem(KEY + ':' + family, JSON.stringify(st)) } catch { /* full */ } }, [st, family])
   const h = st.head
@@ -85,7 +107,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
     const gas = (s.gas ?? fac.gas)
     setH({ area: id, zone: s.zone === 'safe' ? 'safe' : s.zone === '0' || s.zone === '1' || s.zone === '2' ? s.zone : h.zone, gas: ['IIA', 'IIB', 'IIC'].includes(gas) ? gas : h.gas, tclass: /T(\d)/.exec(s.t ?? fac.t)?.[1] ?? h.tclass, offshore: fac.id === 'offshore' || fac.id === 'jetty' || h.offshore })
   }
-  const rows = useMemo(() => st.items.map(it => ({ it, q: quoteOf(it, h) })), [st.items, h])
+  const rows = useMemo(() => st.items.map(it => { const q = quoteOf(it, h); return { it, q0: q, q: withSize(it, q, S, lang, siteOf(h)) } }), [st.items, h, S, lang])
   const label = (it: Item, i: number) => (it.tag || `${t.product} ${i + 1}`) + ' — ' + kindName(it.kind)
   const allTsv = () => tsv(rows.filter(r => r.q).map((r, i) => ({ item: label(r.it, i), q: r.q! })))
   const explain = (it: Item, q: Quote | null, play?: 'assemble' | 'disassemble') => {
@@ -134,20 +156,24 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
 
     <section className="card"><h3>{t.items}</h3>
       {!st.items.length && <p className="note">{t.empty}</p>}
-      {rows.map(({ it, q }, i) => {
+      {rows.map(({ it, q0, q }, i) => {
+        const gasCk = it.size ? q?.checks.find(c => c.label.startsWith('Gas group (chosen') || c.label.startsWith('مجموعة الغاز (الغلاف')) : undefined
         const P = PRODUCTS.find(p => p.key === it.kind)
         const m: ItemMap = { id: it.id, engine: it.kind === 'tray' ? 'tray' : (['st', 'exd', 'db', 'sg'].includes(it.kind) ? it.kind : 'none') as ItemMap['engine'], qty: it.qty, tray: it.tray, site: siteOf(h), assumptions: [] }
         return <div key={it.id} className="mitem">
           <div className="qform">
-            <label>{t.product}<select value={it.kind} onChange={e => setI(it.id, { kind: e.target.value as Kind, variant: 0 })}>{KINDS[family].map(k => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
+            <label>{t.product}<select value={it.kind} onChange={e => setI(it.id, { kind: e.target.value as Kind, variant: 0, size: null })}>{KINDS[family].map(k => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
             <label>{t.tag}<input value={it.tag} placeholder="e.g. LCS-101" onChange={e => setI(it.id, { tag: e.target.value })} /></label>
             {it.kind !== 'tray' && <label>{t.qty}<input type="number" min={1} value={it.qty} onChange={e => setI(it.id, { qty: Math.max(1, +e.target.value) })} /></label>}
             {P && P.variants && P.key !== 'ct' && <label>{t.cfg}<select value={it.variant} onChange={e => setI(it.id, { variant: +e.target.value })}>{P.variants.map((v, j) => <option key={j} value={j}>{v}</option>)}</select></label>}
             {P?.materials && <label>{t.mat}<select value={it.material} onChange={e => setI(it.id, { material: e.target.value as Material })}><option value="grp">{t.grp}</option><option value="ss">{t.ss}</option></select></label>}
             <button className="del" onClick={() => setSt(s => ({ ...s, items: s.items.filter(x => x.id !== it.id) }))}>{t.del}</button>
           </div>
+          {SIZE_TYPES[it.kind] && (S ? <div className="szbox"><h4 className="szsum">{lang === 'ar' ? 'المقاس الدقيق من الكتالوج (يتغيّر رقم القطعة والمخطط والنموذج معه)' : 'Exact catalogue size (the part number, drawing and 3D follow it)'}{it.size ? <> — <b>{it.size.id}</b> <code className="pn">{it.size.pn}</code></> : null}</h4>
+            <SizeStepper S={S} types={SIZE_TYPES[it.kind]} value={it.size ?? null} onChange={v => setI(it.id, { size: v })} lang={lang} />
+            {gasCk && <p className={'szgas ' + (gasCk.ok === false ? 'bad' : gasCk.ok ? 'ok' : 'cf')}>{gasCk.ok === false ? '✗' : gasCk.ok ? '✓' : '?'} <b>{gasCk.label}: {gasCk.value}</b> — {gasCk.note}</p>}</div> : null)}
           {it.kind === 'tray' ? <QuotePanel m={m} lang={lang} label={label(it, i)} openInputs onChange={x => setI(it.id, { tray: x.tray })} />
-            : q ? <QuotePanel m={m} lang={lang} label={label(it, i)} onChange={x => { setI(it.id, { qty: x.qty }); const s = x.site; setH({ zone: s.zone == null ? h.zone : String(s.zone), gas: s.gas ?? h.gas, tclass: s.tclass ? String(s.tclass) : h.tclass, taMax: s.taMax != null ? String(s.taMax) : h.taMax, ip: s.ip ? String(s.ip) : h.ip, offshore: !!s.offshore }) }} />
+            : q0 ? <QuotePanel m={m} lang={lang} label={label(it, i)} onChange={x => { setI(it.id, { qty: x.qty }); const s = x.site; setH({ zone: s.zone == null ? h.zone : String(s.zone), gas: s.gas ?? h.gas, tclass: s.tclass ? String(s.tclass) : h.tclass, taMax: s.taMax != null ? String(s.taMax) : h.taMax, ip: s.ip ? String(s.ip) : h.ip, offshore: !!s.offshore }) }} />
             : <div className="callout"><p><Icon k={it.kind} size={24} /> <b>{kindName(it.kind)}</b> — {t.typical}: {ITEMS[it.kind as It]?.ex}</p><p className="note">{t.noEngine}</p></div>}
         </div>
       })}
@@ -178,7 +204,13 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
       <h4>{t.drawings}</h4>
       <p className="note">{t.drawNote}</p>
       <div className="row"><button onClick={printAll}>⎙ {t.print}</button></div>
-      <div className="drawings">{rows.map(({ it, q }, i) => { const p = prodOf(it, q); if (!p) return null
+      <div className="drawings">{rows.map(({ it, q }, i) => { const p = prodOf(it, q)
+        const sf = it.size && S?.[it.size.fam], sr = sf && sf.sizes.find(x => x.id === it.size!.id)
+        if (sf && sr) return <figure key={it.id} className="drawing">
+          <SizeDrawing ref={el => { svgs.current[it.id] = el }} f={sf} r={sr} pn={it.size!.pn} lang={lang} tag={it.tag || String(i + 1)} />
+          <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button></figcaption>
+        </figure>
+        if (!p) return null
         const pns: Record<string, string> = {}; q?.lines.forEach(l => { if (l.node && !pns[l.node]) pns[l.node] = l.pn })
         return <figure key={it.id} className="drawing">
           <PartsDrawing ref={el => { svgs.current[it.id] = el }} product={p.key} variant={p.variant} material={it.material} lang={lang} title={kindName(it.kind)} tag={it.tag || String(i + 1)} sheet={`${i + 1} / ${rows.filter(r => prodOf(r.it, r.q)).length}`} pns={pns} />
