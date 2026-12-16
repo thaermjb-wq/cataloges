@@ -294,9 +294,12 @@ function worstZone(f: Facility) {
   const z: string | undefined = f.skids.map(s => s.zone).filter(x => x === '0' || x === '1' || x === '2').sort()[0]
   return z ?? 'safe'
 }
-function ChainBoard({ onFac, lang, hi }: { onFac: (id: string) => void; lang: 'en' | 'ar'; hi: Set<It> }) {
+type Loc3 = 'up' | 'mid' | 'down'
+const LOC3: Loc3[] = ['up', 'mid', 'down']
+function ChainBoard({ onFac, lang, hi, seg, setSeg }: { onFac: (id: string) => void; lang: 'en' | 'ar'; hi: Set<It>; seg: Loc3 | null; setSeg: (s: Loc3 | null) => void }) {
   const T = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
   const ar = lang === 'ar'
+  const sum = (fs: Facility[]) => KEYS4.map(([ks, lab]) => [fs.reduce((a, f) => { const tot = facTotals(f); return a + ks.reduce((b, k) => b + (tot[k] ?? 0), 0) }, 0), lab] as const)
   const card = (f: Facility) => {
     const tot = facTotals(f), z = worstZone(f)
     const n = [...hi].reduce((a, k) => a + (tot[k] ?? 0), 0)
@@ -307,18 +310,33 @@ function ChainBoard({ onFac, lang, hi }: { onFac: (id: string) => void; lang: 'e
       {hi.size > 0 && n > 0 && <span className="vc-hi">{n} {ar ? 'من المحدد' : 'of the selected items'}</span>}
       {f.opp[0] && <span className="vc-opp">{T(f.opp[0])}</span>}
       {f.feeds.length > 0 && <span className="vc-feeds">→ {f.feeds.filter(id => FAC[id]).map(id => T(FAC[id].n).replace(/\s*\(.*\)\s*$/, '')).join(' · ')}</span>}
-      <span className="vc-go">{ar ? 'افتح ثلاثي الأبعاد ←' : 'Open in 3D →'}</span>
+      <span className="vc-go">{ar ? 'ادخل ثلاثي الأبعاد ←' : 'Go inside in 3D →'}</span>
     </button>
   }
-  const col = (sg: 'up' | 'mid' | 'down') => <div className="vc-col" style={{ ['--sc' as string]: SEG[sg].c }}>
-    <h4>{T(SEG[sg].n)}</h4><p className="note">{T(SEG[sg].d)}</p>
-    {FACILITIES.filter(f => f.seg === sg).map(card)}
-  </div>
-  const arrow = (k: 'up' | 'mid') => <div className="vc-arrow" aria-hidden="true"><span>{T(FLOW[k])}</span></div>
-  return <div className="vc">
-    <p className="vc-lead">{ar ? 'تتدفق المنتجات من اليسار إلى اليمين. لكل منشأة: أسوأ منطقة خطرة فيها، وعدد معدات Ex النموذجي، وأهم فرصة لمورّد Ex. انقر منشأة لتدخلها ثلاثية الأبعاد.' : 'Product flows left to right. Each facility shows its worst hazardous zone, its typical count of Ex equipment and the main opportunity for an Ex supplier. Tap a facility to go inside it in 3D.'}</p>
-    <div className="vc-flow">{col('up')}{arrow('up')}{col('mid')}{arrow('mid')}{col('down')}</div>
+  if (!seg) return <div className="vc">
+    <p className="vc-lead">{ar ? 'اختر موقعًا: تظهر كل منشآته جاهزة لتدخلها.' : 'Pick a location: all its facilities open, ready to explore.'}</p>
+    <div className="vc-locs">{LOC3.map((sg, n) => { const fs = FACILITIES.filter(f => f.seg === sg); return <div key={sg} className="vc-locw">
+      <button className="vc-loc" style={{ ['--sc' as string]: SEG[sg].c }} onClick={() => setSeg(sg)}>
+        <small>{n + 1}</small><b>{T(SEG[sg].n)}</b><span className="vc-locd">{T(SEG[sg].d)}</span>
+        <span className="vc-locf">{fs.map(f => T(f.n).replace(/\s*\(.*\)\s*$/, '')).join(' · ')}</span>
+        <span className="vc-ex">{sum(fs).map(([v, lab]) => v ? <span key={lab[0]}><strong>{v}</strong> {T(lab)}</span> : null)}</span>
+        <span className="vc-go">{fs.length} {ar ? 'منشآت، افتح ←' : 'facilities, open →'}</span>
+      </button>
+      {n < 2 && <div className="vc-arrow" aria-hidden="true"><span>{T(FLOW[sg as 'up' | 'mid'])}</span></div>}
+    </div> })}</div>
     <div className="vc-col vc-util" style={{ ['--sc' as string]: SEG.util.c }}><h4>{T(SEG.util.n)}</h4><div className="vc-row">{FACILITIES.filter(f => f.seg === 'util').map(card)}</div></div>
+  </div>
+  const k = LOC3.indexOf(seg)
+  return <div className="vc">
+    <div className="vc-nav">
+      <button onClick={() => setSeg(null)}>{ar ? '→ المواقع الثلاثة' : '← The three locations'}</button>
+      {LOC3.map(sg => <button key={sg} className={sg === seg ? 'on' : ''} style={{ ['--sc' as string]: SEG[sg].c }} onClick={() => setSeg(sg)}>{T(SEG[sg].n)}</button>)}
+    </div>
+    <div className="vc-col" style={{ ['--sc' as string]: SEG[seg].c }}>
+      <h4>{T(SEG[seg].n)}</h4><p className="note">{T(SEG[seg].d)}</p>
+      <div className="vc-row">{FACILITIES.filter(f => f.seg === seg).map(card)}</div>
+    </div>
+    {k < 2 && <button className="vc-next" onClick={() => setSeg(LOC3[k + 1])}>{ar ? 'التالي: ' : 'Next: '}{T(SEG[LOC3[k + 1]].n)} {ar ? '←' : '→'} <small>{T(FLOW[seg as 'up' | 'mid'])}</small></button>}
   </div>
 }
 
@@ -376,6 +394,7 @@ export default function FacilityExplorer() {
   const q0 = useMemo(hashQuery, [])
   const f0 = q0.get('f'), s0 = q0.get('s')
   const [fac, setFac] = useState<string | null>(f0 && FAC[f0] ? f0 : null)
+  const [seg, setSeg] = useState<Loc3 | null>(null)
   const [skid, setSkid] = useState<string | null>(f0 && FAC[f0]?.skids.some(x => x.id === s0) ? s0 : null)
   const [hi, setHi] = useState<Set<It>>(() => new Set((q0.get('i') ?? '').split(',').filter((x): x is It => x in ITEMS)))
   const [zones, setZones] = useState(q0.get('z') === '1')
@@ -397,7 +416,7 @@ export default function FacilityExplorer() {
     if (s) { const b = new THREE.Box3(); L.insts.filter(i => i.skid.id === s.id).forEach(i => b.expandByPoint(new THREE.Vector3(i.x - i.w / 2 - 4, 0, i.z - i.d / 2 - 4)).expandByPoint(new THREE.Vector3(i.x + i.w / 2 + 4, i.h, i.z + i.d / 2 + 4))); return b.translate(up) }
     return L.box.clone().expandByScalar(6).translate(up)
   }, [f, L, s, chainBox])
-  const go = (id: string | null) => { setFac(id); setSkid(null); setSaved('') }
+  const go = (id: string | null) => { if (!id && fac && FAC[fac] && FAC[fac].seg !== 'util') setSeg(FAC[fac].seg as Loc3); setFac(id); setSkid(null); setSaved('') }
   const toggle = (k: It) => setHi(h => { const n = new Set(h); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const view: FView = { fac: fac ?? undefined, skid: skid ?? undefined, items: [...hi], zones }
   const applyView = useCallback((v: AnyView) => {
@@ -416,7 +435,7 @@ export default function FacilityExplorer() {
   return <div className="tx fx">
     <div className="tx-main">
       <div className="stagewrap">
-        {!f ? <ChainBoard onFac={go} lang={lang} hi={hi} /> : <>
+        {!f ? <ChainBoard onFac={go} lang={lang} hi={hi} seg={seg} setSeg={setSeg} /> : <>
         <div className="v3d tx-v3d fx-v3d">
           <Canvas shadows camera={{ fov: 40, position: [400, 300, 500] }} dpr={[1, 1.75]} gl={{ antialias: true }} onPointerMissed={() => setSkid(null)}>
             <SkyDome dim={theme !== 'light'} />
