@@ -15,6 +15,14 @@ export const KIND_TX: Record<Kind, [string, string]> = {
 // Newest first
 export const UPDATES: Update[] = [
   {
+    id: 'u2026-12-16l', date: '2026-12-16', status: 'published',
+    summary: ['Checked every item in your junction-box, components and lighting lists against the libraries. Filled two gaps from official Eaton documents: conduit sealing fittings now show EYS / EZS pictures (IEC sheet 5F and the EYS61 product sheet), and breaker accessories and busbar accessories now list the FAZ order codes from the Eaton OEM catalogue (auxiliary contacts, shunt and undervoltage trips, busbars, shrouds, supply terminals, end caps). That page has no product pictures, so these two tiles show codes only.', 'راجعنا كل بنود قوائم صناديق التوصيل والمكونات والإنارة مقابل المكتبات، وأكملنا نقصين من وثائق Eaton الرسمية: صور تجهيزات إحكام المواسير EYS / EZS، ورموز طلب ملحقات القواطع وملحقات قضبان التوزيع لسلسلة FAZ من كتالوج Eaton للمصنّعين (بدون صور في تلك الصفحة).'],
+    changes: [
+      { s: 'ex', k: 'images', t: ['Conduit sealing fittings: EYS / EZS pictures.', 'تجهيزات إحكام المواسير: صور EYS / EZS.'], link: '#ex/eaton?lt=comp' },
+      { s: 'ex', k: 'product', t: ['Breaker and busbar accessories: FAZ order codes.', 'ملحقات القواطع وقضبان التوزيع: رموز طلب FAZ.'], link: '#ex/eaton?lt=comp' },
+    ],
+  },
+  {
     id: 'u2026-12-16k', date: '2026-12-16', status: 'published',
     summary: ['Your three lists are now three libraries. DBs and enclosures: CEAG enclosures (GHG 60, GHG 64, GHG 66, GHG 74, EJB/EJW, EJBA), complete distribution boards and switchgear assemblies (AGP17, GHG 619, GHG 62, GHG 66, GHG 64, EJB/EJW panelboards) and NEC/CEC panelboards. Internal components: IECEx/ATEX components (GHG 62 MCB, GHG 624 RCD, GHG 625 RCBO, GHG 6277, GHG 61, GHG 758, GHG 635), NEC/CEC components (SynergEX/EZFlex, PowerPlus EXD/D2D, PowerPlus EPL, EBMB, EIB), operators and control accessories (EMP/EMPS/EMPX, CEAG built-in controls), mechanical, NEC encapsulated, cable entry and conventional Eaton components. Control stations: GHG 41, GHG 414 stainless, GHG 43, GHG 44, CEAG EFS, and NEC/CEC EDS/EDSX, EFS Group B, N2S/N2SC, DSD/DSDX, OAC and EMN.', 'قوائمك الثلاث أصبحت ثلاث مكتبات. لوحات التوزيع والحاويات: حاويات CEAG ولوحات التوزيع الكاملة ولوحات NEC/CEC. المكونات الداخلية: مكونات IECEx/ATEX ومكونات NEC/CEC والمشغلات وملحقات التحكم والملحقات الميكانيكية ومكونات NEC المغلفة وملحقات مداخل الكابلات ومكونات Eaton التقليدية. محطات التحكم: GHG 41 وGHG 414 وGHG 43 وGHG 44 وCEAG EFS، وEDS/EDSX وEFS للمجموعة B وN2S/N2SC وDSD/DSDX وOAC وEMN.'],
     changes: [
