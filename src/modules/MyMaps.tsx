@@ -232,7 +232,7 @@ export function MasterMaps() {
 }
 
 /* ---------- Ask & Generate ---------- */
-const ICONS = 'lcs esd cs jb ijb db ldb sock light flood emlt htp ht tray motor mcc swg vsd ups gland beacon fgd zone market rfq book wellhead hsep column tank sphere flare comp pumps bldg'
+const ICONS = 'lcs esd cs jb ijb db ldb sock light flood emlt tray mcc swg vsd ups gland zone market rfq book wellhead hsep column tank sphere flare comp pumps bldg'
 function cleanMapJson(v: unknown, depth = 0): MapNode | null {
   if (!v || typeof v !== 'object' || depth > 5) return null
   const o = v as Record<string, unknown>

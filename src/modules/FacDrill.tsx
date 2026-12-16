@@ -13,7 +13,7 @@ const KEY = 'exa.manualRfq.v1'
 const TO: Partial<Record<It, ['eto' | 'ex' | 'tray', string]>> = {
   lcs: ['eto', 'st'], esd: ['eto', 'st'], cs: ['eto', 'exd'], db: ['eto', 'db'], ldb: ['eto', 'db'], mcc: ['eto', 'sg'], swg: ['eto', 'sg'],
   jb: ['ex', 'jb'], ijb: ['ex', 'ijb'], light: ['ex', 'light'], flood: ['ex', 'flood'], emlt: ['ex', 'emlt'], sock: ['ex', 'sock'], gland: ['ex', 'gland'],
-  beacon: ['ex', 'beacon'], mac: ['ex', 'mac'], fgd: ['ex', 'fgd'], cctv: ['ex', 'cctv'], motor: ['ex', 'motor'], ht: ['ex', 'ht'], tray: ['tray', 'tray'],
+  mac: ['ex', 'mac'], tray: ['tray', 'tray'],
 }
 const TX = {
   en: { fac: 'Facility', area: 'Area / skid', pick: '— choose —', q: 'Which electrical items does this area need? Tick them, then check.', check: 'Check my answer', again: 'Try another area',
@@ -53,7 +53,7 @@ export default function FacDrill({ lang }: { lang: 'en' | 'ar' }) {
   const [sent, setSent] = useState<('eto' | 'ex' | 'tray')[]>([])
   const fac = fid ? FAC[fid] : null
   const s = fac?.skids.find(x => x.id === sid) ?? null
-  const need = useMemo(() => new Set(s ? (Object.keys(s.items) as It[]).filter(k => (s.items[k] ?? 0) > 0) : []), [s])
+  const need = useMemo(() => new Set(s ? (Object.keys(s.items) as It[]).filter(k => (s.items[k] ?? 0) > 0 && IT_ORDER.includes(k)) : []), [s])
   const reset = () => { setPick(new Set()); setShown(false); setSent([]) }
   const right = [...pick].filter(k => need.has(k)).length
   const gas = s?.gas ?? fac?.gas ?? 'IIB', tcl = s?.t ?? fac?.t ?? 'T3'

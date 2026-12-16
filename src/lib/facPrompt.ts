@@ -24,7 +24,7 @@ export function cleanFac(v: unknown): AnyView | undefined {
   const fac = FACILITIES.find(f => f.id === o.fac)
   if (fac) fv.fac = fac.id
   if (fac && typeof o.skid === 'string' && fac.skids.some(s => s.id === o.skid)) fv.skid = o.skid
-  if (Array.isArray(o.items)) fv.items = o.items.filter((x): x is It => typeof x === 'string' && x in ITEMS).slice(0, 8)
+  if (Array.isArray(o.items)) fv.items = o.items.filter((x): x is It => typeof x === 'string' && x in ITEMS && IT_ORDER.includes(x as It)).slice(0, 8)
   if (typeof o.zones === 'boolean') fv.zones = o.zones
   return { focus: toFocus(fv) }
 }

@@ -73,7 +73,7 @@ function EquipMesh({ i, sel = false, rackZ = true }: { i: Inst; sel?: boolean; r
 function ShapeMesh({ i }: { i: Inst }) { return <EquipMesh i={i} rackZ={false} /> }
 
 /* ---------- electrical markers: one instanced mesh per item type ---------- */
-const MARK: It[] = ['lcs', 'esd', 'cs', 'jb', 'ijb', 'db', 'sock', 'htp', 'light', 'flood', 'emlt', 'fgd', 'beacon', 'mcc', 'swg', 'vsd', 'ups', 'ldb']
+const MARK: It[] = ['lcs', 'esd', 'cs', 'jb', 'ijb', 'db', 'sock', 'light', 'flood', 'emlt', 'mcc', 'swg', 'vsd', 'ups', 'ldb']
 const INDOOR: It[] = ['mcc', 'swg', 'vsd', 'ups', 'ldb']
 const MSIZE: Partial<Record<It, [number, number, number, number]>> = { // w, h, d, mount height
   lcs: [0.5, 0.7, 0.3, 1.3], esd: [0.4, 0.4, 0.3, 1.3], cs: [0.9, 1, 0.4, 1.3], jb: [0.6, 0.5, 0.3, 1], ijb: [0.6, 0.5, 0.3, 1], db: [1, 1.6, 0.4, 0.9], sock: [0.4, 0.5, 0.3, 1.1],
@@ -319,7 +319,7 @@ const FLOW: Record<'up' | 'mid', Tx> = {
   up: ['crude, gas and condensate', 'الخام والغاز والمكثفات'],
   mid: ['crude, gas, NGL and LNG to market', 'الخام والغاز وسوائل الغاز والغاز المسال إلى السوق'],
 }
-const KEYS4: [It[], Tx][] = [[['lcs', 'esd', 'cs'], ['control stations', 'محطات تحكم']], [['jb', 'ijb'], ['junction boxes', 'صناديق توصيل']], [['light', 'flood', 'emlt'], ['Ex lights', 'إنارة Ex']], [['db', 'ldb', 'htp'], ['Ex DBs and panels', 'لوحات Ex']]]
+const KEYS4: [It[], Tx][] = [[['lcs', 'esd', 'cs'], ['control stations', 'محطات تحكم']], [['jb', 'ijb'], ['junction boxes', 'صناديق توصيل']], [['light', 'flood', 'emlt'], ['Ex lights', 'إنارة Ex']], [['db', 'ldb'], ['Ex DBs and panels', 'لوحات Ex']]]
 function worstZone(f: Facility) {
   const z: string | undefined = f.skids.map(s => s.zone).filter(x => x === '0' || x === '1' || x === '2').sort()[0]
   return z ?? 'safe'
@@ -402,7 +402,7 @@ const TT = {
 }
 // facilities that have a part-by-part model built from a reference photo
 const EQ_OF: Record<string, string> = { offshore: 'eq_offshore' }
-const CHIP_ITEMS: It[] = ['lcs', 'esd', 'cs', 'jb', 'ijb', 'db', 'sock', 'htp', 'light', 'flood', 'tray', 'mcc']
+const CHIP_ITEMS: It[] = ['lcs', 'esd', 'cs', 'jb', 'ijb', 'db', 'sock', 'light', 'flood', 'tray', 'mcc']
 
 export function facilityMap(f: Facility, lang: 'en' | 'ar'): MapNode {
   const T = (x: Tx) => (lang === 'ar' ? x[1] : x[0]), tot = facTotals(f)

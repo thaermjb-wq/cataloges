@@ -1,11 +1,11 @@
 import { DOWNSTREAM } from './downstream'
-import { IT_ORDER, ITEMS, LOC_TX, ZONE_TX } from './items'
+import { IT_ORDER, ITEMS, LOC_TX, SKIP, ZONE_TX } from './items'
 import { MIDSTREAM } from './midstream'
 import type { Facility, It, Seg, Skid, Tx } from './types'
 import { UPSTREAM } from './upstream'
 
 export * from './types'
-export { ITEMS, IT_ORDER, ZONE_TX, LOC_TX }
+export { ITEMS, IT_ORDER, SKIP, ZONE_TX, LOC_TX }
 
 export const FACILITIES: Facility[] = [...UPSTREAM, ...MIDSTREAM, ...DOWNSTREAM]
 export const FAC = Object.fromEntries(FACILITIES.map(f => [f.id, f])) as Record<string, Facility>
@@ -57,7 +57,7 @@ export function facilityLecture(lang: 'en' | 'ar', only?: string): FStep[] {
       const many = skidCount(s) > 1 ? (ar ? ` (عادة ${skidCount(s)} في المنشأة)` : ` (typically ${skidCount(s)} in the facility)`) : ''
       const where = `${L(LOC_TX[s.loc], lang)}, ${L(ZONE_TX[s.zone], lang)}${s.gas && s.gas !== f.gas ? `, ${s.gas}` : ''}`
       out.push({ view: { fac: f.id, skid: s.id }, text: `${L(s.n, lang)}${many}. ${L(s.d, lang)} ${ar ? 'الموقع' : 'Where'}: ${where}.` })
-      out.push({ view: { fac: f.id, skid: s.id, items: (Object.keys(s.items) as It[]).filter(k => ITEMS[k].ours) }, text: (ar ? 'كهربائيًا تحتاج كل واحدة عادة: ' : 'Electrically each one typically needs: ') + itemsLine(s.items, lang, 12, s.zone === 'safe') + '.' + (s.x ? ' ' + L(s.x, lang) : '') })
+      out.push({ view: { fac: f.id, skid: s.id, items: (Object.keys(s.items) as It[]).filter(k => ITEMS[k].ours && !SKIP.includes(k)) }, text: (ar ? 'كهربائيًا تحتاج كل واحدة عادة: ' : 'Electrically each one typically needs: ') + itemsLine(s.items, lang, 12, s.zone === 'safe') + '.' + (s.x ? ' ' + L(s.x, lang) : '') })
     }
     const tot = facTotals(f)
     out.push({ view: { fac: f.id, items: ['lcs', 'esd', 'db', 'sock', 'jb'] }, text: (ar ? `الإجمالي النموذجي لمثال ${L(f.n, lang)} المعروض: ` : `Typical totals for the example ${L(f.n, lang).toLowerCase()} shown here: `) + itemsLine(tot, lang, 10) + (ar ? '. هذه أرقام تعليمية؛ مخططات المشروع وصحائف بياناته هي المرجع.' : '. These are teaching figures; the project\'s own drawings and datasheets decide.') })

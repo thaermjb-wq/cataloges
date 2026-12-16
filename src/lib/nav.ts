@@ -5,7 +5,7 @@ export const goLab = (product?: string) => { location.hash = labHash(product) }
 export function productHash(prod: string | undefined, item: string): string | null {
   if (prod === 'ct') return '#tray/project'
   if (prod) return '#eto/3d'
-  return ['light', 'flood', 'emlt', 'gland', 'beacon', 'mac', 'fgd', 'cctv', 'pa', 'motor', 'sock'].includes(item) ? '#ex/products?i=' + item : null
+  return ['light', 'flood', 'emlt', 'gland', 'mac', 'pa', 'sock'].includes(item) ? '#ex/products?i=' + item : null
 }
 // Query part of a hash route, e.g. #og/facilities?f=gosp&i=lcs
 export const hashQuery = (): URLSearchParams => new URLSearchParams(location.hash.split('?')[1] ?? '')

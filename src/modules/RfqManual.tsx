@@ -32,11 +32,11 @@ const SIZE_TYPES: Partial<Record<Kind, string[]>> = { st: ['lcs'], exd: ['lcs', 
 type Head = { fac: string; area: string; zone: string; gas: string; tclass: string; taMax: string; ip: string; offshore: boolean; note: string }
 type State = { head: Head; items: Item[] }
 const KEY = 'exa.manualRfq.v1'
-const OTHER: It[] = ['light', 'flood', 'emlt', 'sock', 'jb', 'ijb', 'gland', 'beacon', 'mac', 'fgd', 'cctv', 'motor', 'ht']
+const OTHER: It[] = ['light', 'flood', 'emlt', 'sock', 'jb', 'ijb', 'gland', 'mac']
 const KINDS: Record<Family, Kind[]> = { eto: ['st', 'exd', 'db', 'sg'], tray: ['tray'], ex: OTHER }
 const ICON: Record<string, string> = { st: 'lcs', exd: 'cs', db: 'db', sg: 'mcc', tray: 'tray' }
 const blankHead: Head = { fac: '', area: '', zone: '1', gas: 'IIB', tclass: '4', taMax: '55', ip: '66', offshore: false, note: '' }
-const load = (f: Family): State => { try { const s = JSON.parse(localStorage.getItem(KEY + ':' + f) ?? 'null'); if (s?.head && Array.isArray(s.items)) return s } catch { /* none */ } return { head: blankHead, items: [] } }
+const load = (f: Family): State => { try { const s = JSON.parse(localStorage.getItem(KEY + ':' + f) ?? 'null'); if (s?.head && Array.isArray(s.items)) return { ...s, items: s.items.filter((i: Item) => KINDS[f].includes(i.kind)) } } catch { /* none */ } return { head: blankHead, items: [] } }
 let n = 0
 const nid = () => 'i' + Date.now().toString(36) + (n++)
 

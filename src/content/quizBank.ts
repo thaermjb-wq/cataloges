@@ -1,7 +1,7 @@
 // The practice question bank. Most questions are generated from the academy's own data (facilities, skids,
 // electrical items, standards), so every answer is one the lessons teach and the bank grows with the content.
 // The hand-written course questions (lessons.ts QUIZ) are included too.
-import { FACILITIES, ITEMS, LOC_TX, ZONE_TX, type It, type Tx } from './facilities'
+import { FACILITIES, ITEMS, IT_ORDER, LOC_TX, ZONE_TX, type It, type Tx } from './facilities'
 import { KB } from './facilities/analysis'
 import * as EN from './lessons'
 import * as AR from './lessons.ar'
@@ -38,10 +38,10 @@ function build(): Q[] {
       LOC_TX[s.loc], Object.keys(LOC_TX).filter(k => k !== s.loc).map(k => LOC_TX[k]),
       [s.d[0], s.d[1]]))
     // which item is needed most
-    const top = (Object.entries(s.items) as [It, number][]).filter(([k]) => k !== 'tray' && k !== 'gland').sort((a, b) => b[1] - a[1])[0]
+    const top = (Object.entries(s.items) as [It, number][]).filter(([k]) => k !== 'tray' && k !== 'gland' && IT_ORDER.includes(k)).sort((a, b) => b[1] - a[1])[0]
     if (top && top[1] > 1) {
       const safe = s.zone === 'safe'
-      const wrong = ((safe ? ['lcs', 'esd', 'htp', 'ht', 'ijb'] : ['mcc', 'swg', 'ldb', 'ups', 'tr']) as It[]).filter(k => !s.items[k]).slice(0, 3).map(k => ITEMS[k].n)
+      const wrong = ((safe ? ['lcs', 'esd', 'cs', 'jb', 'ijb'] : ['mcc', 'swg', 'ldb', 'ups', 'tr']) as It[]).filter(k => !s.items[k]).slice(0, 3).map(k => ITEMS[k].n)
       if (wrong.length === 3) out.push(mk(`i.${f.id}.${s.id}`, 'fac',
         safe ? [`Which of these is installed in the ${s.n[0]} (${f.n[0]})?`, `أي من هذه يركب في ${s.n[1]} (${f.n[1]})؟`]
           : [`Which of these is mounted out on the ${s.n[0]} itself (${f.n[0]}), not in the substation?`, `أي من هذه يركب على ${s.n[1]} نفسها (${f.n[1]})، وليس في المحطة الفرعية؟`],

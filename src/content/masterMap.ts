@@ -75,7 +75,7 @@ function trayMap(l: L): MapNode {
 
 function exMap(l: L): MapNode {
   const MM = l === 'ar' ? MM_AR : MM_EN, Z = l === 'ar' ? Z_AR : Z_EN, P = l === 'ar' ? P_AR : P_EN
-  const others: It[] = ['light', 'flood', 'emlt', 'sock', 'jb', 'gland', 'beacon', 'mac', 'fgd', 'cctv', 'motor', 'ht']
+  const others: It[] = ['light', 'flood', 'emlt', 'sock', 'jb', 'gland', 'mac']
   return { id: 'ex', t: T(MASTER_TITLE.ex, l), icon: 'zone', link: '#og/haz', kids: [
     { id: 'ex.z', t: ar(l, 'Zones', 'المناطق'), icon: 'zone', kids: Z.map(([a, b], i) => ({ id: 'ex.z' + i, t: a, d: b })) },
     { id: 'ex.p', t: ar(l, 'Protection concepts', 'طرق الحماية'), kids: P.slice(0, 10).map((r, i) => ({ id: 'ex.p' + i, t: r[0], d: r.slice(1).join(' · ') })) },

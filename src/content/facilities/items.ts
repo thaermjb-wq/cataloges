@@ -58,7 +58,10 @@ export const ITEMS: Record<It, ItemInfo> = {
   cp: { n: ['Cathodic protection rectifier', 'مقوّم الحماية الكاثودية'], c: '#66a80f', ours: false, ex: 'Ex d or safe area',
     d: ['Transformer-rectifiers that protect buried pipelines and tank bottoms from corrosion.', 'مقومات تحمي خطوط الأنابيب المدفونة وقيعان الخزانات من التآكل.'] },
 }
-export const IT_ORDER: It[] = ['lcs', 'esd', 'cs', 'jb', 'ijb', 'db', 'sock', 'htp', 'ht', 'light', 'flood', 'emlt', 'tray', 'mcc', 'swg', 'vsd', 'ups', 'motor', 'heater', 'gland', 'fgd', 'mac', 'beacon', 'pa', 'cctv', 'tr', 'cp']
+// Items the portal does not cover (no products for them here): kept in the facility data for the load narrative only
+export const SKIP: It[] = ['beacon', 'fgd', 'cctv', 'motor', 'ht', 'htp']
+const ALL_ORDER: It[] = ['lcs', 'esd', 'cs', 'jb', 'ijb', 'db', 'sock', 'htp', 'ht', 'light', 'flood', 'emlt', 'tray', 'mcc', 'swg', 'vsd', 'ups', 'motor', 'heater', 'gland', 'fgd', 'mac', 'beacon', 'pa', 'cctv', 'tr', 'cp']
+export const IT_ORDER: It[] = ALL_ORDER.filter(k => !SKIP.includes(k))
 
 export const ZONE_TX: Record<string, Tx> = {
   '0': ['Zone 0: inside tanks and vessels (gas present continuously)', 'المنطقة 0: داخل الخزانات والأوعية (الغاز موجود باستمرار)'],

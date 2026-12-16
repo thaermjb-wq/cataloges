@@ -64,7 +64,7 @@ export const SUGGEST: Record<string, { en: string[]; ar: string[] }> = {
     ar: ['لماذا يمكن لغلاف Ex e أن يحمل أزرار Ex d؟', 'ما الذي يحدد فئة الحرارة لهذه المحطة؟', 'كيف أختار مقاس جلب الكابلات؟'] },
   exd: { en: ['How does a flamepath stop an explosion?', 'Why must I never paint the flamepath?', 'When should I choose Ex d over Ex de?'],
     ar: ['كيف يوقف مسار اللهب الانفجار؟', 'لماذا لا يجوز طلاء مسار اللهب؟', 'متى أختار Ex d بدلاً من Ex de؟'] },
-  db: { en: ['Why put Ex d breakers inside an Ex e board?', 'How is the heat dissipation checked?', 'What earth-leakage rating suits heat tracing?'],
+  db: { en: ['Why put Ex d breakers inside an Ex e board?', 'How is the heat dissipation checked?', 'How many spare ways should a DB have?'],
     ar: ['لماذا توضع قواطع Ex d داخل لوحة Ex e؟', 'كيف يُتحقق من الحرارة المبددة؟', 'ما تيار التسرب الأرضي المناسب للتسخين الكهربائي؟'] },
   sg: { en: ['What does form 4 segregation mean?', 'Why is the internal arc test important?', 'Can this switchgear go in a Zone 2 area?'],
     ar: ['ماذا يعني الفصل من الشكل 4؟', 'لماذا اختبار القوس الداخلي مهم؟', 'هل يمكن تركيب هذه اللوحة في المنطقة 2؟'] },
