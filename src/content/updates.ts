@@ -15,6 +15,13 @@ export const KIND_TX: Record<Kind, [string, string]> = {
 // Newest first
 export const UPDATES: Update[] = [
   {
+    id: 'u2026-12-16n', date: '2026-12-16', status: 'published',
+    summary: ['The 3D value chain is back as the main view: three locations (upstream, midstream, downstream) in 3D with flow arrows. Tap a location and the camera moves to it with all its facilities labelled and ready to tap; tap a facility to go inside. Breadcrumbs and Back go up one level at a time. The cards with the Ex value per facility now sit below the 3D window.', 'عادت سلسلة القيمة ثلاثية الأبعاد كعرض رئيسي: ثلاثة مواقع (المنبع والوسط والمصب) مع أسهم التدفق. اضغط على موقع فتنتقل الكاميرا إليه وتظهر كل منشآته جاهزة للضغط، ثم اضغط على منشأة للدخول. مسار التنقل وزر الرجوع يصعدان مستوى واحدًا. وبطاقات قيمة Ex لكل منشأة أسفل نافذة ثلاثي الأبعاد.'],
+    changes: [
+      { s: 'og', k: 'fix', t: ['3D value chain: three locations, then facilities.', 'سلسلة القيمة ثلاثية الأبعاد: ثلاثة مواقع ثم المنشآت.'], link: '#og' },
+    ],
+  },
+  {
     id: 'u2026-12-16m', date: '2026-12-16', status: 'published',
     summary: ['Easier to use: the 3D viewer no longer stays pinned over the page on phones and smaller screens, so the reading area is free; the lecture controls stay at the bottom of the screen. The value chain is now a clear left-to-right flow (upstream, midstream, downstream, power) instead of crossing lines: each facility shows its worst hazardous zone, gas group and T-class, its typical count of control stations, junction boxes, Ex lights and Ex DBs, the main opportunity for an Ex supplier and where its product goes. The ETO products in 3D now open with the real Eaton catalogue photos of the product family and of the parts that go into it; the 3D model below is for taking it apart.', 'أسهل في الاستخدام: عارض ثلاثي الأبعاد لم يعد مثبتًا فوق الصفحة على الهواتف والشاشات الصغيرة، فمساحة القراءة حرة، وأزرار المحاضرة في أسفل الشاشة. وسلسلة القيمة أصبحت تدفقًا واضحًا من اليسار إلى اليمين بدل الخطوط المتقاطعة: لكل منشأة أسوأ منطقة خطرة ومجموعة الغاز وفئة الحرارة، وعدد محطات التحكم وصناديق التوصيل وإنارة Ex ولوحات Ex، وأهم فرصة لمورّد Ex، ووجهة منتجها. ومنتجات ETO ثلاثية الأبعاد تبدأ الآن بصور كتالوج Eaton الحقيقية للعائلة وللأجزاء التي تدخل فيها.'],
     changes: [

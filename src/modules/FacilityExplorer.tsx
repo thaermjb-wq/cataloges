@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitImpl } from 'three-stdlib'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { FAC, FACILITIES, ITEMS, IT_ORDER, LOC_TX, SEG, ZONE_TX, facTotals, facilityLecture, itemName, skidCount, type Facility, type FView, type It, type Shape, type Skid } from '../content/facilities'
+import { FAC, FACILITIES, ITEMS, IT_ORDER, LOC_TX, SEG, ZONE_TX, facTotals, facilityLecture, itemName, skidCount, type Facility, type FView, type It, type Seg, type Shape, type Skid } from '../content/facilities'
 import { useLang } from '../i18n'
 import { useTheme } from '../lib/theme'
 import { cleanFac, facTurns, fromFocus, toFocus } from '../lib/facPrompt'
@@ -261,24 +261,54 @@ function Declutter() {
   return null
 }
 
-/* ---------- the value chain map ---------- */
-const PX = 100, PZ = 100
-function ChainScene({ onFac, lang, hi }: { onFac: (id: string) => void; lang: 'en' | 'ar'; hi: Set<It> }) {
+type Loc3 = 'up' | 'mid' | 'down'
+const LOC3: Loc3[] = ['up', 'mid', 'down']
+/* ---------- the value chain map: three locations side by side, one flow arrow between them ---------- */
+const LOCX = { up: 0, mid: 380, down: 760, util: 380 } as const
+const LOCZ = { up: 0, mid: 0, down: 0, util: 330 } as const
+function chainPos(f: Facility): [number, number] {
+  const fs = FACILITIES.filter(x => x.seg === f.seg), i = fs.indexOf(f)
+  const cols = f.seg === 'util' ? 1 : 2, rows = Math.ceil(fs.length / cols)
+  const c = i % cols, r = Math.floor(i / cols)
+  return [LOCX[f.seg] + (cols === 1 ? 0 : c * 140 - 70), LOCZ[f.seg] + (r - (rows - 1) / 2) * 125]
+}
+function segBox(sg: Seg) {
+  const b = new THREE.Box3()
+  FACILITIES.filter(f => f.seg === sg).forEach(f => { const [x, z] = chainPos(f); b.expandByPoint(new THREE.Vector3(x - 55, 0, z - 45)).expandByPoint(new THREE.Vector3(x + 55, 30, z + 45)) })
+  return b
+}
+function FlowArrow({ x0, x1 }: { x0: number; x1: number }) {
+  const len = x1 - x0 - 30
+  return <group position={[(x0 + x1) / 2, 2, 0]}>
+    <mesh position={[-15, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[5, 5, len, 16]} /><meshStandardMaterial color="#f26a1b" /></mesh>
+    <mesh position={[len / 2, 0, 0]} rotation={[0, 0, -Math.PI / 2]}><coneGeometry args={[14, 30, 20]} /><meshStandardMaterial color="#f26a1b" /></mesh>
+  </group>
+}
+function ChainScene({ onFac, onSeg, seg, lang, hi }: { onFac: (id: string) => void; onSeg: (s: Loc3 | null) => void; seg: Loc3 | null; lang: 'en' | 'ar'; hi: Set<It> }) {
   const T = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
-  const links = FACILITIES.flatMap(f => f.feeds.filter(id => FAC[id]).map(id => [f, FAC[id]] as const))
   return <group>
-    {links.map(([a, b]) => {
-      const p = new THREE.Vector3(a.pos[0] * PX, 1.2, a.pos[1] * PZ), q = new THREE.Vector3(b.pos[0] * PX, 1.2, b.pos[1] * PZ)
-      const mid = p.clone().add(q).multiplyScalar(0.5), len = p.distanceTo(q)
-      const rot = new THREE.Euler(0, -Math.atan2(q.z - p.z, q.x - p.x), Math.PI / 2)
-      return <mesh key={a.id + b.id} position={mid} rotation={rot}><cylinderGeometry args={[1.1, 1.1, len, 10]} /><meshStandardMaterial color={SEG[a.seg].c} metalness={0.4} roughness={0.5} /></mesh>
+    {(['up', 'mid', 'down', 'util'] as Seg[]).map(sg => {
+      const b = segBox(sg), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3())
+      const on = sg === 'util' || !seg || seg === sg
+      return <group key={sg}>
+        <mesh position={[c.x, 0.3, c.z]} receiveShadow onClick={e => { if (e.delta > 6 || sg === 'util') return; e.stopPropagation(); onSeg(sg as Loc3) }}>
+          <boxGeometry args={[sz.x + 30, 0.6, sz.z + 40]} /><meshStandardMaterial color={SEG[sg].c} transparent opacity={on ? 0.28 : 0.1} roughness={0.9} />
+        </mesh>
+        {sg !== 'util' && !seg && <Html position={[c.x, 60, b.min.z - 30]} center zIndexRange={[12, 0]}>
+          <button className={'fx-loc' + (seg === sg ? ' on' : '')} style={{ ['--sc' as string]: SEG[sg].c }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onSeg(seg === sg ? null : sg as Loc3) }}>
+            <b>{T(SEG[sg].n)}</b><small>{FACILITIES.filter(f => f.seg === sg).length} {lang === 'ar' ? 'منشآت' : 'facilities'}</small>
+          </button></Html>}
+      </group>
     })}
+    <group position={[0, 0, segBox('up').min.z - 30]}><FlowArrow x0={LOCX.up + 110} x1={LOCX.mid - 110} /><FlowArrow x0={LOCX.mid + 110} x1={LOCX.down - 110} /></group>
     {FACILITIES.map(f => {
+      const [x, z] = chainPos(f)
       const tot = facTotals(f), n = [...hi].reduce((a, k) => a + (tot[k] ?? 0), 0)
-      return <group key={f.id} position={[f.pos[0] * PX, 0, f.pos[1] * PZ]} onClick={e => { if (e.delta > 6) return; e.stopPropagation(); onFac(f.id) }}>
-        <mesh position={[0, 0.5, 0]}><boxGeometry args={[60, 1, 44]} /><meshStandardMaterial color={f.color} roughness={0.9} /></mesh>
-        {f.skids.filter(s => s.zone !== 'safe').slice(0, 4).map((s, k) => { const [w, d, h] = DIM[s.shape]; const sc = Math.min(1, 16 / Math.max(w, d), 22 / h); return <group key={s.id} position={[-18 + k * 12, 1, k % 2 ? 8 : -8]} scale={sc}><ShapeMesh i={{ skid: s, k: 0, x: 0, z: 0, w, d, h, rot: 0 }} /></group> })}
-        <Html position={[0, 26, 0]} center zIndexRange={[10, 0]}><button className="fx-fac" data-dc={1 + FACILITIES.indexOf(f)} style={{ borderColor: f.color }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onFac(f.id) }}><b className="lfull">{T(f.n)}</b><b className="lshort">{T(f.n).replace(/\s*\(.*\)\s*$/, '')}</b><small>{T(SEG[f.seg].n)}{hi.size > 0 && n > 0 && <> · <em>{n}</em></>}</small></button></Html>
+      const show = f.seg === 'util' ? !!seg : seg === f.seg
+      return <group key={f.id} position={[x, 0, z]} onClick={e => { if (e.delta > 6) return; e.stopPropagation(); if (f.seg !== 'util' && seg !== f.seg) onSeg(f.seg as Loc3); else onFac(f.id) }}>
+        <mesh position={[0, 0.8, 0]}><boxGeometry args={[100, 1, 76]} /><meshStandardMaterial color={f.color} roughness={0.9} /></mesh>
+        {f.skids.filter(sk => sk.zone !== 'safe').slice(0, 6).map((sk, k) => { const [w, d, h] = DIM[sk.shape]; const sc = Math.min(1.4, 26 / Math.max(w, d), 30 / h); return <group key={sk.id} position={[-32 + (k % 3) * 32, 1.3, k < 3 ? -16 : 16]} scale={sc}><ShapeMesh i={{ skid: sk, k: 0, x: 0, z: 0, w, d, h, rot: 0 }} /></group> })}
+        {show && <Html position={[0, 34, 0]} center zIndexRange={[10, 0]}><button className="fx-fac" data-dc={1 + FACILITIES.indexOf(f)} style={{ borderColor: f.color }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onFac(f.id) }}><b className="lfull">{T(f.n)}</b><b className="lshort">{T(f.n).replace(/\s*\(.*\)\s*$/, '')}</b><small>{lang === 'ar' ? 'ادخل ←' : 'Go inside →'}{hi.size > 0 && n > 0 && <> · <em>{n}</em></>}</small></button></Html>}
       </group>
     })}
   </group>
@@ -294,8 +324,6 @@ function worstZone(f: Facility) {
   const z: string | undefined = f.skids.map(s => s.zone).filter(x => x === '0' || x === '1' || x === '2').sort()[0]
   return z ?? 'safe'
 }
-type Loc3 = 'up' | 'mid' | 'down'
-const LOC3: Loc3[] = ['up', 'mid', 'down']
 function ChainBoard({ onFac, lang, hi, seg, setSeg }: { onFac: (id: string) => void; lang: 'en' | 'ar'; hi: Set<It>; seg: Loc3 | null; setSeg: (s: Loc3 | null) => void }) {
   const T = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
   const ar = lang === 'ar'
@@ -409,7 +437,7 @@ export default function FacilityExplorer() {
   const s = f && skid ? f.skids.find(x => x.id === skid) ?? null : null
   const phKey = s ? skidPhoto(s) : f ? facPhoto(f.id) : null
   useEffect(() => setPhotoOn(false), [fac, skid])
-  const chainBox = useMemo(() => { const b = new THREE.Box3(); FACILITIES.forEach(x => b.expandByPoint(new THREE.Vector3(x.pos[0] * PX, 0, x.pos[1] * PZ))); return b.expandByScalar(40) }, [])
+  const chainBox = useMemo(() => (seg ? segBox(seg).expandByScalar(30) : (['up', 'mid', 'down', 'util'] as Seg[]).reduce((b, sg) => b.union(segBox(sg)), new THREE.Box3()).expandByScalar(20)), [seg])
   const camBox = useMemo(() => {
     if (!f || !L) return chainBox
     const up = new THREE.Vector3(0, L.lift, 0)
@@ -435,7 +463,6 @@ export default function FacilityExplorer() {
   return <div className="tx fx">
     <div className="tx-main">
       <div className="stagewrap">
-        {!f ? <ChainBoard onFac={go} lang={lang} hi={hi} seg={seg} setSeg={setSeg} /> : <>
         <div className="v3d tx-v3d fx-v3d">
           <Canvas shadows camera={{ fov: 40, position: [400, 300, 500] }} dpr={[1, 1.75]} gl={{ antialias: true }} onPointerMissed={() => setSkid(null)}>
             <SkyDome dim={theme !== 'light'} />
@@ -446,22 +473,22 @@ export default function FacilityExplorer() {
             {f?.id === 'offshore' ? <Ground w={5000} d={5000} x={0} y={0} tex="sea" tile={24} color="#4f7c99" />
               : f?.id === 'jetty' && L ? <><Ground w={5000} d={2500} x={0} y={-0.05} z={L.box.max.z + 33 - 1250} tex="sand" tile={8} color="#d9c6a0" /><Ground w={5000} d={2500} x={0} y={-0.8} z={L.box.max.z + 33 + 1250} tex="sea" tile={24} color="#4f7c99" /></>
               : <Ground w={5000} d={5000} x={f ? 0 : 300} y={-0.05} tex="sand" tile={8} color="#d9c6a0" />}
-            {f && L ? <FacilityScene f={f} L={L} marks={marks} skid={skid} hi={hi} zones={zones} onSkid={id => setSkid(x => (x === id ? null : id))} lang={lang} /> : <ChainScene onFac={go} lang={lang} hi={hi} />}
+            {f && L ? <FacilityScene f={f} L={L} marks={marks} skid={skid} hi={hi} zones={zones} onSkid={id => setSkid(x => (x === id ? null : id))} lang={lang} /> : <ChainScene onFac={go} onSeg={setSeg} seg={seg} lang={lang} hi={hi} />}
             <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI * 0.48} />
-            <Cam box={camBox} chain={!f} k={(fac ?? 'chain') + ':' + (skid ?? '')} />
+            <Cam box={camBox} chain={!f} k={(fac ?? 'chain:' + (seg ?? '')) + ':' + (skid ?? '')} />
             <Declutter />
           </Canvas>
           <nav className="crumbs" aria-label="breadcrumb">
-            <button className={!f ? 'on' : ''} onClick={() => go(null)}>{t.chain}</button>
+            <button className={!f && !seg ? 'on' : ''} onClick={() => { go(null); setSeg(null) }}>{t.chain}</button>
+            {(f ? f.seg !== 'util' : seg) && <><span>›</span><button className={!f && seg ? 'on' : ''} onClick={() => { const sg = (f ? f.seg : seg) as Loc3; go(null); setSeg(sg) }}>{T(SEG[(f ? f.seg : seg) as Loc3].n)}</button></>}
             {f && <><span>›</span><button className={!s ? 'on' : ''} onClick={() => setSkid(null)}>{T(f.n)}</button></>}
             {s && <><span>›</span><button className="on">{T(s.n)}</button></>}
           </nav>
           {photoOn && phKey && <PhotoOverlay k={phKey} lang={lang} onClose={() => setPhotoOn(false)} />}
-          {subtitle ? <div className="subtitle">{subtitle}</div> : (!s && <div className="tx-hint">{f ? t.tapIn : t.tap}</div>)}
+          {subtitle ? <div className="subtitle">{subtitle}</div> : (!s && <div className="tx-hint">{f ? t.tapIn : seg ? t.tap : (lang === 'ar' ? 'اختر موقعًا: المنبع أو الوسط أو المصب.' : 'Pick a location: upstream, midstream or downstream.')}</div>)}
         </div>
-        </>}
         <div className="vtools">
-          <button onClick={() => (s ? setSkid(null) : go(null))} disabled={!f}>{lang === 'ar' ? '→' : '←'} {t.back}</button>
+          <button onClick={() => (s ? setSkid(null) : f ? go(null) : setSeg(null))} disabled={!f && !seg}>{lang === 'ar' ? '→' : '←'} {t.back}</button>
           <button className={zones ? 'on' : ''} aria-pressed={zones} onClick={() => setZones(z => !z)}><Icon k="zone" size={18} /> {t.zones}</button>
           {phKey && <button className={photoOn ? 'on' : ''} aria-pressed={photoOn} onClick={() => setPhotoOn(o => !o)}>📷 {t.photo}</button>}
           {hi.size > 0 && <button onClick={() => setHi(new Set())}>⟲</button>}
@@ -473,6 +500,7 @@ export default function FacilityExplorer() {
         <p className="note fx-repr">{t.repr}</p>
         <div className="tbar" ref={setBarHost} />
       </div>
+      {!f && <div className="fx-board"><ChainBoard onFac={go} lang={lang} hi={hi} seg={seg} setSeg={setSeg} /></div>}
     </div>
     <aside className="tx-side">
       <div className="dcard" aria-live="polite">
