@@ -6,10 +6,12 @@ import { forwardRef, lazy, Suspense, useMemo, useState } from 'react'
 import { buildSized, fitSize, fitTurned, mm, pageOf, sizeText, type SizeFam, type SizeRow, type Sizes, type SizeSel } from '../lib/sizes'
 import { V3D_TX } from './PartsView3D'
 import { defaultReq, design, FACES, judge, judgeAll, THREADS, threadFor, type CableLine, type FillReq, type Placed, type SizeVerdict } from '../lib/gboxFill'
-import { useEnt, useLib } from '../lib/eaton'
+import { cutFor, useEnt, useLib } from '../lib/eaton'
 import { AUX, CURVES, defaultDb, designDb, judgeDb, judgeDbAll, modFor, ratings, type Circuit, type DbCat, type DbReq, type DbVerdict } from '../lib/dbFill'
+import { codeOf, defaultLcs, designLcs, judgeLcs, judgeLcsAll, LCS_TYPES, type LcsCat, type LcsReq, type LcsVerdict, type Opr } from '../lib/lcsFill'
 
 const PartsView3D = lazy(() => import('./PartsView3D'))
+const StationPhoto = lazy(() => import('./StationPhoto'))
 
 const TX = {
   en: { fam: 'Enclosure family', size: 'Catalogue size', smaller: 'Smaller', larger: 'Larger', req: 'Size asked for in the inquiry (mm)', w: 'Width', h: 'Height', d: 'Depth', fit: 'Pick the catalogue size', exact: 'Exact catalogue size.',
@@ -43,7 +45,8 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
     const base = row.pns[0] ?? ''
     const fill = fid === famId && row.fill ? value?.fill : undefined
     const db = fid === famId && S[fid].dbcat ? value?.db : undefined
-    onChange({ fam: fid, id: row.id, pn: pn ?? (row.key ? pnOf(row, base, keyCode ?? row.key[0][0]) : base), ...(fill ? { fill, layout: judge(S[fid], row, fill, S[fid].glandsrc).layout } : {}), ...(db ? { db } : {}) })
+    const lcs = fid === famId && S[fid].lcscat ? value?.lcs : undefined
+    onChange({ fam: fid, id: row.id, pn: pn ?? (row.key ? pnOf(row, base, keyCode ?? row.key[0][0]) : base), ...(fill ? { fill, layout: judge(S[fid], row, fill, S[fid].glandsrc).layout } : {}), ...(db ? { db } : {}), ...(lcs ? { lcs } : {}) })
   }
   const step = (dir: 1 | -1) => { const i = idx < 0 ? (dir > 0 ? 0 : f.sizes.length - 1) : Math.max(0, Math.min(f.sizes.length - 1, idx + dir)); setMsg(''); choose(f.sizes[i]) }
   const fit = () => {
@@ -73,6 +76,7 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
     {msg && <p className="note szmsg" role="status">{msg}</p>}
     {f.sizes[0]?.fill && <FillPanel f={f} value={value} lang={lang} onPick={(v, fill) => { setMsg(''); onChange(v ? { fam: famId, id: v.row.id, pn: v.row.pns[0] ?? '', fill, layout: v.layout } : null) }} onReq={fill => value && r ? onChange({ ...value, fill, layout: judge(f, r, fill, f.glandsrc).layout }) : undefined} />}
     {f.dbcat && <DbPanel f={f} value={value} lang={lang} onPick={(v, db) => { setMsg(''); onChange(v ? { fam: famId, id: v.row.id, pn: v.row.pns[0] ?? '', db } : null) }} onReq={db => value && r ? onChange({ ...value, db }) : undefined} />}
+    {f.lcscat && <LcsPanel f={f} value={value} lang={lang} onPick={(v, lcs) => { setMsg(''); onChange(v ? { fam: famId, id: v.row.id, pn: v.row.pns[0] ?? '', lcs } : null) }} onReq={lcs => value && r ? onChange({ ...value, lcs }) : undefined} />}
     {r && <div className="szcard">
       <div className="szhead"><b>{r.id}</b> <span className="sztxt">{sizeText(r)}</span></div>
       <dl>
@@ -88,18 +92,20 @@ export function SizeStepper({ S, types, fams, value, onChange, lang, show3d = tr
       <p className="note">{t.note}{f.note ? ' ' + f.note : ''}</p>
       {value?.fill && <DesignTable f={f} r={r} req={value.fill} lang={lang} />}
       {value?.db && f.dbcat && <DbDesignTable f={f} r={r} req={value.db} lang={lang} />}
+      {value?.lcs && f.lcscat && <><Suspense fallback={null}><StationPhoto f={f} r={r} req={value.lcs} lang={lang} /></Suspense><LcsDesignTable f={f} r={r} req={value.lcs} lang={lang} /></>}
+      {(r as SizeRow & { ph?: string[] }).ph && <FamPhotos ids={(r as SizeRow & { ph?: string[] }).ph ?? []} lang={lang} />}
       <SizeDrawing f={f} r={r} pn={value?.pn ?? ''} lang={lang} layout={value?.layout} />
       {f.photos && <FamPhotos ids={f.photos} lang={lang} />}
       {show3d && <><button onClick={() => setOpen3d(!open3d)}>{open3d ? t.hide3d : t.show3d}</button>
-        {open3d && <Sized3D f={f} r={r} lang={lang} layout={value?.layout} req={value?.fill} db={value?.db} />}</>}
+        {open3d && <Sized3D f={f} r={r} lang={lang} layout={value?.layout} req={value?.fill} db={value?.db} lcs={value?.lcs} />}</>}
     </div>}
   </div>
 }
 
-export function Sized3D({ f, r, lang, layout, req, db }: { f: SizeFam; r: SizeRow; lang: 'en' | 'ar'; layout?: Placed[]; req?: FillReq; db?: DbReq }) {
-  const parts = useMemo(() => buildSized(f, r, undefined, layout, req, db), [f, r, layout, req, db])
+export function Sized3D({ f, r, lang, layout, req, db, lcs }: { f: SizeFam; r: SizeRow; lang: 'en' | 'ar'; layout?: Placed[]; req?: FillReq; db?: DbReq; lcs?: LcsReq }) {
+  const parts = useMemo(() => buildSized(f, r, undefined, layout, req, db, lcs), [f, r, layout, req, db, lcs])
   const vt = V3D_TX[lang]
-  return <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={r.id + (layout?.length ?? '') + (db ? JSON.stringify(db).length : '')} t={vt} tag={`${r.id} · ${sizeText(r)}`} /></Suspense></div>
+  return <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={r.id + (layout?.length ?? '') + (db ? JSON.stringify(db).length : '') + (lcs ? JSON.stringify(lcs) : '')} t={vt} tag={`${r.id} · ${sizeText(r)}`} /></Suspense></div>
 }
 
 // Standard drawing scales; the sheet is laid out in millimetres of an A4 landscape page, so printing at
@@ -262,8 +268,8 @@ export function DesignTable({ f, r, req, lang }: { f: SizeFam; r: SizeRow; req: 
 }
 
 function Photo({ e, alt }: { e: [string, number, number]; alt: string }) {
-  const u = useEnt(e)
-  return u ? <img src={u} alt={alt} loading="lazy" /> : <span className="eat-ph" aria-hidden="true" />
+  const c = cutFor(e), u = useEnt(c ?? e)
+  return u ? <img className={c ? 'cutout' : undefined} src={u} alt={alt} loading="lazy" /> : <span className="eat-ph" aria-hidden="true" />
 }
 // real catalogue photos of the family (not drawn to the chosen size)
 export function FamPhotos({ ids, lang }: { ids: string[]; lang: 'en' | 'ar' }) {
@@ -339,5 +345,86 @@ export function DbDesignTable({ f, r, req, lang }: { f: SizeFam; r: SizeRow; req
       {row.inc ? <span className="dbmod inc" style={{ width: '100%' }}>{req.inc === 'switch' ? (A ? 'مفتاح رئيسي 40 أ' : 'Main switch 40 A') : 'NH 00'}</span>
         : row.mods.map((m, k) => <span key={k} className="dbmod" style={{ width: `${(m.w / row.w) * 100}%` }} title={m.pn}>{m.c.curve}{m.c.amps}<small>{m.c.poles}P</small></span>)}</div>)}</div>
     <div className="tblwrap"><table className="szverd"><thead><tr><th>{A ? 'رقم الطلب' : 'Order no.'}</th><th>{A ? 'الكمية' : 'Qty'}</th><th>{A ? 'الوصف' : 'Description'}</th><th>{A ? 'المصدر' : 'Source'}</th></tr></thead>
+      <tbody>{lines.map((l, i) => <tr key={i} className={l.status === 'cat' ? '' : 'conf'}><td><code className="pn">{l.pn}</code>{l.status === 'confirm' && <small> ({A ? 'يُؤكد' : 'confirm'})</small>}</td><td>{l.qty}</td><td>{l.desc}{l.why && <><br /><small>{l.why}</small></>}</td><td><small>{l.src}</small></td></tr>)}</tbody></table></div></div>
+}
+
+// Control station from the operators of the inquiry: CEAG order codes (Code 1-4) from the catalogue tables,
+// smallest station that holds the mounting areas and the cable entries
+const LT = {
+  en: { h: 'Design the control station from the operators (CEAG code tables)', comp: 'Component', opt: 'Options', code: 'Order code', zub: 'Label / padlock', legend: 'Label text', add: '+ operator', del: 'Remove', gold: 'gold contacts',
+    cab: 'Cables (qty × OD mm)', addc: '+ cable', gland: 'Cable glands', side: 'Entry position', minT: 'Min. ambient °C', go: 'Pick the station size', size: 'Size', codes: 'Codes', areas: 'Mounting areas', entries: 'Entries', ok: 'fits', fail: 'no',
+    best: (id: string) => `${id} is the smallest station that holds every operator and cable entry. Click any row to see it.`, none: 'No station size in this family holds these operators and entries: use another family or two stations.', no: '—' },
+  ar: { h: 'صمّم محطة التحكم من المشغّلات (جداول رموز CEAG)', comp: 'المكوّن', opt: 'الخيارات', code: 'رمز الطلب', zub: 'لوحة / قفل', legend: 'نص اللوحة', add: '+ مشغّل', del: 'حذف', gold: 'تلامس ذهبي',
+    cab: 'الكابلات (عدد × قطر مم)', addc: '+ كابل', gland: 'الجلندات', side: 'موضع الدخول', minT: 'أدنى حرارة محيطة °م', go: 'اختر مقاس المحطة', size: 'المقاس', codes: 'الرموز', areas: 'مساحات التركيب', entries: 'المداخل', ok: 'مناسب', fail: 'لا',
+    best: (id: string) => `${id} هي أصغر محطة تحمل كل المشغّلات ومداخل الكابلات. انقر أي صف لرؤيتها.`, none: 'لا يوجد مقاس في هذه العائلة يحمل هذه المشغّلات والمداخل: استخدم عائلة أخرى أو محطتين.', no: '—' },
+}
+type OptF = { k: keyof Opr; tab: Record<string, string>; n: string }
+function optFields(cat: LcsCat, o: Opr): OptF[] {
+  const c = cat.comps[o.t], am = o.t === 'AM72' ? cat.comps.AM45 : c, F: OptF[] = []
+  if (!c) return F
+  if (c.fmt.includes('{c}')) F.push({ k: 'ct', tab: Object.fromEntries(Object.keys(cat.contacts).map(k => [k, k])), n: 'contacts' })
+  if (c.labels) F.push({ k: 'd1', tab: cat.pb_labels, n: 'label' })
+  if (c.two) F.push({ k: 'd2', tab: cat.pb_labels, n: 'label 2' })
+  if (c.fn) F.push({ k: 'fn', tab: c.fn, n: 'function' })
+  if (c.systems) F.push({ k: 'sys', tab: c.systems, n: 'switching' }, { k: 'sct', tab: c.sctc ?? {}, n: 'contacts' }, { k: 'ins', tab: c.ins ?? {}, n: 'inscription' })
+  if (c.sls) F.push({ k: 'sls', tab: c.sls, n: 'contacts' }, { k: 'lab', tab: c.lab ?? {}, n: 'label' })
+  if (c.col) F.push({ k: 'col', tab: c.col, n: 'lens' }, { k: 'volt', tab: c.volt ?? {}, n: 'voltage' })
+  if (c.res) F.push({ k: 'res', tab: c.res, n: 'resistance' })
+  if (am.mv) F.push({ k: 'mv', tab: am.mv, n: 'movement' }, { k: 'rng', tab: am.rng ?? {}, n: 'range' })
+  return F
+}
+const withDefaults = (cat: LcsCat, o: Opr): Opr => { const n = { ...o } as Record<string, unknown>; for (const f of optFields(cat, o)) if (!n[f.k] || !(n[f.k] as string in f.tab)) n[f.k] = Object.keys(f.tab)[0]; return n as Opr }
+function CompPhoto({ id }: { id?: string }) {
+  const lib = useLib(), i = id && lib ? lib.imgs.find(x => x.id === id) : undefined
+  return i ? <span className="lcsph"><Photo e={i.pk} alt={i.title} /></span> : null
+}
+function LcsPanel({ f, value, lang, onPick, onReq }: { f: SizeFam; value: SizeSel | null; lang: 'en' | 'ar'; onPick: (v: LcsVerdict | null, q: LcsReq) => void; onReq: (q: LcsReq) => void }) {
+  const t = LT[lang], cat = f.lcscat as LcsCat
+  const [req, setReqS] = useState<LcsReq>(value?.lcs ?? { ...defaultLcs(), ops: defaultLcs().ops.map(o => withDefaults(cat, o)) })
+  const [res, setRes] = useState<LcsVerdict[] | null>(null)
+  const [note, setNote] = useState('')
+  const set = (n: LcsReq) => { setReqS(n); setRes(null); setNote(''); if (value?.lcs) onReq(n) }
+  const setO = (i: number, p: Partial<Opr>) => set({ ...req, ops: req.ops.map((o, j) => (j === i ? withDefaults(cat, p.t && p.t !== o.t ? { t: p.t } : { ...o, ...p }) : o)) })
+  const go = () => { const { all, best } = judgeLcsAll(f, req); setRes(all); setNote(best ? t.best(best.row.id) : t.none); onPick(best, req) }
+  return <details className="szfill" open>
+    <summary>{t.h}</summary>
+    <table className="szlines lcslines"><thead><tr><th>#</th><th>{t.comp}</th><th>{t.opt}</th><th>{t.zub}</th><th>{t.code}</th><th /></tr></thead>
+      <tbody>{req.ops.map((o, i) => { const c = codeOf(cat, o); return <tr key={i}>
+        <td>{i + 1}<CompPhoto id={cat.cph?.[o.t]} /></td>
+        <td><select value={o.t} onChange={e => setO(i, { t: e.target.value })}>{LCS_TYPES.filter(k => cat.comps[k]).map(k => <option key={k} value={k}>{k} · {cat.comps[k].n}</option>)}</select></td>
+        <td className="lcsopt">{optFields(cat, o).map(fl => <label key={fl.k}><small>{fl.n}</small><select value={(o[fl.k] as string) ?? ''} onChange={e => setO(i, { [fl.k]: e.target.value })}>{Object.entries(fl.tab).map(([k, v]) => <option key={k} value={k}>{k === v ? k : `${k} · ${v}`}</option>)}</select></label>)}
+          {cat.comps[o.t]?.fmt.includes('{c}') && <label><input type="checkbox" checked={!!o.gold} onChange={e => setO(i, { gold: e.target.checked })} /> <small>{t.gold}</small></label>}</td>
+        <td><select value={o.zub ?? ''} onChange={e => setO(i, { zub: e.target.value || undefined })}><option value="">{t.no}</option>{Object.entries(cat.zub).map(([k, v]) => <option key={k} value={k}>{k} · {v}</option>)}</select>
+          {(o.zub === 'ZUB 19' || o.zub === 'ZUB 20') && <input aria-label={t.legend} placeholder={t.legend} value={o.legend ?? ''} onChange={e => setO(i, { legend: e.target.value })} />}</td>
+        <td>{c.code ? <><code className="pn">{c.code}</code><br /><small>{c.desc}</small></> : <small className="bad">{c.why}</small>}</td>
+        <td>{req.ops.length > 1 && <button aria-label={t.del} title={t.del} onClick={() => set({ ...req, ops: req.ops.filter((_, j) => j !== i) })}>×</button>}</td>
+      </tr> })}</tbody></table>
+    <button onClick={() => set({ ...req, ops: [...req.ops, withDefaults(cat, { t: 'DRT' })] })}>{t.add}</button>
+    <div className="qform szopts">
+      <span className="lbl">{t.cab}</span>
+      {req.cables.map((c, i) => <span key={i} className="lcscab"><input aria-label="qty" type="number" min={1} value={c.qty} onChange={e => set({ ...req, cables: req.cables.map((x, j) => (j === i ? { ...x, qty: Math.max(1, +e.target.value || 1) } : x)) })} /> ×
+        <input aria-label="OD" type="number" min={3} step={0.5} value={c.od} onChange={e => set({ ...req, cables: req.cables.map((x, j) => (j === i ? { ...x, od: Math.max(3, +e.target.value || 3) } : x)) })} />
+        {req.cables.length > 1 && <button aria-label={t.del} onClick={() => set({ ...req, cables: req.cables.filter((_, j) => j !== i) })}>×</button>}</span>)}
+      <button onClick={() => set({ ...req, cables: [...req.cables, { qty: 1, od: 12 }] })}>{t.addc}</button>
+      <label>{t.gland}<select value={req.gland} onChange={e => set({ ...req, gland: e.target.value as LcsReq['gland'] })}>{(['GK', 'GM'] as const).map(k => <option key={k} value={k}>{k} · {cat.entry[k]}</option>)}</select></label>
+      <label>{t.side}<select value={req.side} onChange={e => set({ ...req, side: e.target.value })}>{Object.entries(cat.entry_side).map(([k, v]) => <option key={k} value={k}>{k} · {v}</option>)}</select></label>
+      <label>{t.minT}<input type="number" value={req.minT ?? -20} onChange={e => set({ ...req, minT: +e.target.value })} /></label>
+    </div>
+    <p className="note">{cat.rule} {cat.src}.</p>
+    <button className="primary" onClick={go} disabled={!req.ops.length}>{t.go}</button>
+    {note && <p className="note szmsg" role="status">{note}</p>}
+    {res && <div className="tblwrap"><table className="szverd"><thead><tr><th>{t.size}</th><th>{t.codes}</th><th>{t.areas}</th><th>{t.entries}</th><th /></tr></thead>
+      <tbody>{res.map(v => <tr key={v.row.id} className={`${v.status}${value?.id === v.row.id ? ' sel' : ''}`} onClick={() => onPick(v, req)}>
+        <th>{v.row.id}<br /><small>{mm(v.row.w)}×{mm(v.row.h)}×{mm(v.row.d)}</small></th>
+        {(['code', 'areas', 'entries'] as const).map(k => { const c = v.checks.find(x => x.k === k); return <td key={k} className={c ? (c.ok ? 'ok' : 'fail') : ''}>{c ? (c.ok ? '✓ ' : '✗ ') : ''}<small>{c?.msg}</small></td> })}
+        <td><b>{t[v.status]}</b></td></tr>)}</tbody></table></div>}
+  </details>
+}
+export function LcsDesignTable({ f, r, req, lang }: { f: SizeFam; r: SizeRow; req: LcsReq; lang: 'en' | 'ar' }) {
+  const v = useMemo(() => judgeLcs(f, r, req), [f, r, req])
+  const lines = useMemo(() => designLcs(f, r, req, v), [f, r, req, v])
+  const A = lang === 'ar'
+  return <div className="szdesign"><h5>{A ? 'المحطة المصمَّمة — رموز الطلب (Code 1-4) لكل محطة' : 'Designed station — order codes (Code 1-4) per station'} <small>{v.status === 'ok' ? '✓' : (A ? '✗ لا تتسع' : '✗ does not fit')}</small></h5>
+    <div className="tblwrap"><table className="szverd"><thead><tr><th>{A ? 'الرمز' : 'Code'}</th><th>{A ? 'الكمية' : 'Qty'}</th><th>{A ? 'الوصف' : 'Description'}</th><th>{A ? 'المصدر' : 'Source'}</th></tr></thead>
       <tbody>{lines.map((l, i) => <tr key={i} className={l.status === 'cat' ? '' : 'conf'}><td><code className="pn">{l.pn}</code>{l.status === 'confirm' && <small> ({A ? 'يُؤكد' : 'confirm'})</small>}</td><td>{l.qty}</td><td>{l.desc}{l.why && <><br /><small>{l.why}</small></>}</td><td><small>{l.src}</small></td></tr>)}</tbody></table></div></div>
 }

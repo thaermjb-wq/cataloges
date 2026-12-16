@@ -3,14 +3,15 @@
 // Stepping and size selection only ever land on a catalogue row: no size is interpolated or invented.
 import { useEffect, useState } from 'react'
 import { distX, exdX, gboxX, jboxX, stationX, type GbTerm, type Op, type Sz } from '../content/eaton3d'
+import { judgeLcs, stationPlan, type LcsCat, type LcsReq } from './lcsFill'
 import type { Part } from '../content/products3d'
 import type { FillData, FillReq, GlandCat, GlandSrc, Placed } from './gboxFill'
 import { areasOf, judgeDb, type DbCat, type DbReq } from './dbFill'
 
 export type SizeRow = Sz & { id: string; cap?: string; page: number | number[]; pns: string[]; vol: number; inside?: number[] | null; inch?: number[]; key?: [string, string][]; g?: number; fill?: FillData }
-export type SizeFam = { name: string; std: string; type: 'jb' | 'db' | 'lcs'; model: 'jb' | 'db' | 'exd' | 'station' | 'gbox'; mat: string; dsrc: string; note?: string; gas?: 'IIB' | 'IIB+H2' | 'IIC'; marking?: string; glandsrc?: GlandSrc; glandcat?: GlandCat; dbcat?: DbCat; photos?: string[]; sizes: SizeRow[] }
+export type SizeFam = { name: string; std: string; type: 'jb' | 'db' | 'lcs'; model: 'jb' | 'db' | 'exd' | 'station' | 'gbox'; mat: string; dsrc: string; note?: string; gas?: 'IIB' | 'IIB+H2' | 'IIC'; marking?: string; glandsrc?: GlandSrc; glandcat?: GlandCat; dbcat?: DbCat; lcscat?: LcsCat; photos?: string[]; sizes: SizeRow[] }
 export type Sizes = Record<string, SizeFam>
-export type SizeSel = { fam: string; id: string; pn: string; fill?: FillReq; layout?: Placed[]; db?: DbReq }
+export type SizeSel = { fam: string; id: string; pn: string; fill?: FillReq; layout?: Placed[]; db?: DbReq; lcs?: LcsReq }
 
 let p: Promise<Sizes | null> | null = null
 export function loadSizes(): Promise<Sizes | null> {
@@ -65,11 +66,14 @@ export function termsOf(r: SizeRow, req?: FillReq): GbTerm[] {
   return out
 }
 
-export function buildSized(f: SizeFam, r: SizeRow, ops?: Op[], layout?: Placed[], req?: FillReq, db?: DbReq): Part[] {
+export function buildSized(f: SizeFam, r: SizeRow, ops?: Op[], layout?: Placed[], req?: FillReq, db?: DbReq, lcs?: LcsReq): Part[] {
   const name = `${r.id}${r.pns[0] ? ' (' + r.pns[0] + ')' : ''}`
   if (f.model === 'gbox') { const rl = railOf(r); return gboxX(r, name, layout ?? [], termsOf(r, req), rl.rails, rl.len, (req?.gland ?? 'metal') === 'metal') }
   switch (f.model) {
-    case 'station': return stationX(r, ops ?? Array.from({ length: r.areas ?? 1 }, (_, i) => (['SIL', 'DRT', 'SGTE', 'SCT'] as Op[])[i % 4]), f.mat, name)
+    case 'station': {
+      if (lcs && f.lcscat) { const p = stationPlan(f.lcscat, lcs, judgeLcs(f, r, lcs), r.areas ?? 1); return stationX(r, p.ops, f.mat, name, p.plan) }
+      return stationX(r, ops ?? Array.from({ length: r.areas ?? 1 }, (_, i) => (['SIL', 'DRT', 'SGTE', 'SCT'] as Op[])[i % 4]), f.mat, name)
+    }
     case 'exd': return exdX(r, f.mat, name)
     case 'db': {
       const a = areasOf(r)

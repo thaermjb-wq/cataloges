@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 
 export type Ent = [string, number, number]
-export type Img = { id: string; pk: Ent; k: 'pho' | 'drw'; doc: string; page: number; fam: string; w: number; h: number; cap: string; row: string; codes: string[]; title: string; also?: number }
+export type Img = { id: string; pk: Ent; k: 'pho' | 'drw'; doc: string; page: number; fam: string; w: number; h: number; cap: string; row: string; codes: string[]; title: string; also?: number; cut?: Ent }
 export type Page = { doc: string; page: number; fam: string; title: string; src: Ent | null; codes: string[]; dim: boolean; order: boolean }
 export type Doc = { id: string; file: string; kind: 'cat' | 'bro' | 'coc' | 'oi' | 'sku'; fam: string | null; pages: number; title: string }
 export type Fam = { id: string; std: 'IEC' | 'NEC' | 'NEC+IEC' | 'IND'; type: string; name: string }
@@ -17,10 +17,16 @@ export type FamText = {
 export type Lib = { fams: Fam[]; docs: Doc[]; imgs: Img[]; pages: Page[]; std: Record<string, string>; text: Record<string, FamText>; generic: Record<string, string> }
 
 let libP: Promise<Lib | null> | null = null
+// photo entry -> its cut-out, so every place that shows a photo can show the cleaned product instead
+export const CUT = new Map<string, Ent>()
+export const cutFor = (e: Ent | null | undefined): Ent | null => (e ? CUT.get(e.join(':')) ?? null : null)
 export function loadLib(): Promise<Lib | null> {
-  libP ??= Promise.all([fetch('eaton/index.json'), fetch('eaton/fams.json')]).then(async ([a, b]) => {
+  libP ??= Promise.all([fetch('eaton/index.json'), fetch('eaton/fams.json'), fetch('eaton/cut.json').catch(() => null)]).then(async ([a, b, c]) => {
     if (!a.ok) return null
     const ix = await a.json(), f = b.ok ? await b.json() : { std: {}, fams: {}, generic: {} }
+    // product cut-outs derived from the photos (background, callouts and leader lines erased)
+    const cut: Record<string, Ent> = c?.ok ? await c.json().catch(() => ({})) : {}
+    for (const i of ix.imgs as Img[]) { const k = cut[i.id]; if (k) { i.cut = k; CUT.set(i.pk.join(':'), k) } }
     return { ...ix, std: f.std, text: f.fams, generic: f.generic } as Lib
   }).catch(() => null)
   return libP

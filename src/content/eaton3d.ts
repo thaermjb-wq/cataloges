@@ -208,12 +208,25 @@ const extLugs = (s: Sz, h: number, z: number, m: Mat): Prim[] => {
   return [-1, 1].flatMap(sx => [-1, 1].map(sy => box((wo - s.w * U) / 2, 0.16, 0.03, m, sx * (s.w * U / 2 + (wo - s.w * U) / 4), sy * Math.min(b / 2, h / 2 - 0.08), z)))
 }
 
-export function stationX(s: Sz, ops: Op[], mat: string, name: string): Part[] {
+export type StPlan = { glands: { thread: string; od: number }[]; labels?: string[]; lamps?: string[]; span?: number[]; metal?: boolean }
+// bottom-wall glands of a configured station, spaced across the width, each with its cable
+function stGlands(plan: StPlan, w: number, h: number, zb: number, bd: number): Part {
+  const n = plan.glands.length, sp = Math.min(0.42, (w - 0.1) / n), col = plan.metal ? BRASS : BLK
+  const prims: Prim[] = plan.glands.flatMap((g, i) => {
+    const x = -sp * (n - 1) / 2 + sp * i, r = thD(g.thread) * U / 2, c = Math.max(0.03, g.od * U / 2)
+    const zz = zb + Math.min(0, bd * 0.1)
+    return [cyl(r * 1.35, 0.04, col, x, -h / 2 - 0.02, zz, 'y'), cyl(r * 1.15, 0.12, col, x, -h / 2 - 0.1, zz, 'y', undefined, 6), cyl(r * 1.05, 0.08, col, x, -h / 2 - 0.2, zz, 'y'), cyl(c, 0.9, { c: '#2a2f36', r: 0.7 }, x, -h / 2 - 0.68, zz, 'y')]
+  })
+  return { node: 'gland', name: `Cable entries (${n})`, step: 3, off: [0, -0.9, 0], src: 'approx', desc: `${n} glands in the bottom wall: ${plan.glands.map(g => `${g.thread} for OD ${g.od} mm`).join(', ')}. Thread sizes and counts follow the catalogue limits for this enclosure.`, prims }
+}
+export function stationX(s: Sz, ops: Op[], mat: string, name: string, plan?: StPlan): Part[] {
   const w = s.w * U, h = s.h * U, d = s.d * U, m = MATS[mat] ?? MATS.pa
   const bd = d * 0.68, cd = d - bd, t = Math.min(0.04, w * 0.05)
   const back = -d / 2, zb = back + bd / 2, zc = back + bd + cd / 2, front = d / 2
-  const n = ops.length, pitch = (h - 0.12) / Math.max(1, n)
-  const yAt = (i: number) => h / 2 - 0.06 - pitch * (i + 0.5)
+  // a meter takes two mounting areas; every other component one
+  const sl = ops.map((o, i) => plan?.span?.[i] ?? (o === 'AM72' ? 2 : 1)), st = sl.map((_, i) => sl.slice(0, i).reduce((a, b) => a + b, 0))
+  const n = Math.max(1, sl.reduce((a, b) => a + b, 0)), pitch = (h - 0.12) / n
+  const yAt = (i: number) => h / 2 - 0.06 - pitch * (st[i] + sl[i] / 2)
   const metal = mat === 'ss' || mat === 'al'
   const P: Part[] = [
     { node: 'body', name: 'Enclosure base', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', prims: tub(w, h, bd, t, m, zb),
@@ -223,10 +236,17 @@ export function stationX(s: Sz, ops: Op[], mat: string, name: string): Part[] {
     { node: 'contacts', name: 'Flameproof contact elements', step: 2, off: [1.4, 0, 0.5], src: 'approx', desc: 'Each built-in component has its own Ex d contact element (switch block), so sparks stay inside a flameproof chamber while the enclosure is Ex e.',
       prims: ops.flatMap((o, i) => (o === 'BLV' || o === 'AM72' ? [] : [box(w * 0.42, Math.min(pitch * 0.7, 0.3), bd * 0.5, WHITE, 0, yAt(i), zb + bd * 0.05)])) },
     { node: 'terminals', name: 'Terminals and earth', step: 2, off: [-1.4, -0.5, 0.5], src: 'approx', desc: 'Ex e terminals and the protective-earth terminal.', prims: [0, 1, 2].map(i => box(0.05, 0.1, 0.1, i === 2 ? PE : BLUE, -w * 0.22 + i * 0.065, -h / 2 + 0.12, zb)) },
-    { node: 'gland', name: 'Cable entry', step: 3, off: [0, -0.9, 0], src: 'approx', desc: 'Cable gland in the bottom wall (M20 / M25 by order); it stands outside the catalogue body size.',
+    plan?.glands.length ? stGlands(plan, w, h, zb, bd) : { node: 'gland', name: 'Cable entry', step: 3, off: [0, -0.9, 0], src: 'approx', desc: 'Cable gland in the bottom wall (M20 / M25 by order); it stands outside the catalogue body size.',
       prims: [cyl(0.15, 0.05, BLK, 0, -h / 2 - 0.025, zb, 'y'), cyl(0.12, 0.14, BLK, 0, -h / 2 - 0.12, zb, 'y'), cyl(0.1, 0.06, BLK, 0, -h / 2 - 0.22, zb, 'y', 0.08)] },
     { node: 'cover', name: 'Cover', step: 5, off: [0, 0, 1.6], shell: true, env: true, src: 'cat', desc: 'Cover with the operator openings.', prims: [box(w, h, t, m, 0, 0, front - t / 2), ...ring(w, h, t, cd - t, m, zc - t / 2)] },
-    ...ops.map((o, i): Part => ({ node: `op${i}`, name: `${OPS.find(x => x[0] === o)?.[1] ?? o} (area ${i + 1})`, step: 6, off: [0, 0, 2.6], src: 'approx', desc: OPDESC[o], prims: operator(o, yAt(i) + (o === 'AM72' ? -pitch * 0.5 : 0), front, Math.min(0.8, Math.min(w, pitch) / 0.42)) })),
+    ...ops.map((o, i): Part => {
+      const sc = Math.min(0.8, Math.min(w, pitch) / 0.42), lb = plan?.labels?.[i], y = yAt(i) + (lb && o !== 'AM72' ? pitch * 0.1 : 0)
+      let pr = operator(o, y, front, sc)
+      const lc = plan?.lamps?.[i]
+      if (o === 'SIL' && lc) pr = pr.map((p, k) => (k === 1 ? { ...p, mat: { ...p.mat, c: lc } } : p))
+      if (lb) pr = [...pr, plate(lb, Math.min(w * 0.78, 0.9), Math.min(0.07, pitch * 0.2), 0, yAt(i) - pitch * sl[i] * 0.36, front + 0.006)]
+      return { node: `op${i}`, name: `${OPS.find(x => x[0] === o)?.[1] ?? o} (area ${st[i] + 1}${sl[i] > 1 ? '-' + (st[i] + sl[i]) : ''})`, step: 6, off: [0, 0, 2.6], src: 'approx', desc: OPDESC[o] + (lb ? ` Label: ${lb}.` : ''), prims: pr }
+    }),
     { node: 'label', name: 'Label and marking', step: 7, off: [0, 0.6, 2.4], src: 'approx', desc: 'Type label with the marking for the fitted components.', prims: [plate(s.id, Math.min(w * 0.8, 0.9), 0.08, 0, -h / 2 + 0.07, front + 0.006)] },
   ]
   return P.filter(p => p.prims.length)

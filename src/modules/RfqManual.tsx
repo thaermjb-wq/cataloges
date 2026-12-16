@@ -17,6 +17,7 @@ import { SizeDrawing, SizeStepper } from './SizePicker'
 import { pageOf, useSizes, type Sizes, type SizeSel } from '../lib/sizes'
 import { design, judge } from '../lib/gboxFill'
 import { designDb, judgeDb } from '../lib/dbFill'
+import { designLcs, judgeLcs } from '../lib/lcsFill'
 import { dxfOf, glbOf, offerHtml, type OfferItem } from '../lib/offerPack'
 import { buildSized, sizeText } from '../lib/sizes'
 import { productParts } from '../content/knowledge'
@@ -100,6 +101,14 @@ function withSize(it: Item, q: Quote | null, S: Sizes | null | undefined, lang: 
     for (const d of dl.slice(1)) extra.push({ pn: d.pn, qty: d.qty * it.qty, unit: 'pc', status: d.status, src: d.src, desc: d.desc, why: d.why })
     for (const c of v.checks) checks.push({ label: 'DB ' + c.k, value: r.id, ok: c.ok ? (c.eto ? null : true) : false, note: c.msg })
   }
+  if (it.size!.lcs && f.lcscat) {
+    // operators of the inquiry -> CEAG configured-station codes; Code 1 is the enclosure line
+    const v = judgeLcs(f, r, it.size!.lcs)
+    const dl = designLcs(f, r, it.size!.lcs, v)
+    line.pn = dl[0].pn; line.why += ' ' + dl[0].why
+    for (const d of dl.slice(1)) extra.push({ pn: d.pn, qty: d.qty * it.qty, unit: 'pc', status: d.status, src: d.src, desc: d.desc, why: d.why })
+    for (const c of v.checks) checks.push({ label: 'LCS ' + c.k, value: r.id, ok: c.ok, note: c.msg })
+  }
   return q ? { ...q, checks, lines: [line, ...extra, ...q.lines.slice(1)] } : { title: f.name, lines: [line, ...extra], checks, notes: [], product: '', variant: 0 }
 }
 const prodOf = (it: Item, q: Quote | null) => (it.kind === 'tray' ? (q ? { key: 'ct', variant: q.variant } : null) : ['st', 'exd', 'db', 'sg'].includes(it.kind) ? { key: it.kind, variant: it.variant } : null)
@@ -159,7 +168,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
   const fname = (it: Item, i: number) => (it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')
   const partsOf = (it: Item, q: Quote | null) => {
     const sf = it.size && S?.[it.size.fam], sr = sf && sf.sizes.find(x => x.id === it.size!.id)
-    if (sf && sr) return buildSized(sf, sr, undefined, it.size!.layout, it.size!.fill, it.size!.db)
+    if (sf && sr) return buildSized(sf, sr, undefined, it.size!.layout, it.size!.fill, it.size!.db, it.size!.lcs)
     const p = prodOf(it, q)
     return p ? productParts(p.key, p.variant, lang, it.material).parts : null
   }
@@ -254,7 +263,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
         if (sf && sr) return <figure key={it.id} className="drawing">
           <SizeDrawing ref={el => { svgs.current[it.id] = el }} f={sf} r={sr} pn={it.size!.pn} lang={lang} tag={it.tag || String(i + 1)} layout={it.size!.layout} />
           <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button>
-            <button onClick={() => { const v = it.size!.db && sf.dbcat ? judgeDb(sf, sr, it.size!.db) : null; download(new Blob([dxfOf(sf, sr, it.size!.pn, it.tag || String(i + 1), it.size!.layout, v ? v.glands.map(g => g.thread ?? 'M25') : [])], { type: 'application/dxf' }), `drawing-${fname(it, i)}.dxf`) }}>⤓ {t.dxf}</button>
+            <button onClick={() => { const v = it.size!.db && sf.dbcat ? judgeDb(sf, sr, it.size!.db) : null, vl = it.size!.lcs && sf.lcscat ? judgeLcs(sf, sr, it.size!.lcs) : null; download(new Blob([dxfOf(sf, sr, it.size!.pn, it.tag || String(i + 1), it.size!.layout, v ? v.glands.map(g => g.thread ?? 'M25') : vl ? vl.entries.map(e => e.thread ?? 'M20') : [])], { type: 'application/dxf' }), `drawing-${fname(it, i)}.dxf`) }}>⤓ {t.dxf}</button>
             <button onClick={() => glb(it, q, i)}>⤓ {t.glb}</button></figcaption>
         </figure>
         if (!p) return null

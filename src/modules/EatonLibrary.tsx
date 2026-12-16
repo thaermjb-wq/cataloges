@@ -7,7 +7,7 @@ import { OrbitControls } from '@react-three/drei'
 import { useLang } from '../i18n'
 import { hashQuery } from '../lib/nav'
 import { useTheme } from '../lib/theme'
-import { parseSrc, useEnt, useLib, type Ent, type Fam, type FamText, type Img, type Lib, type Page } from '../lib/eaton'
+import { cutFor, parseSrc, useEnt, useLib, type Ent, type Fam, type FamText, type Img, type Lib, type Page } from '../lib/eaton'
 import { CamDirector, CutPlane, ProceduralModel, Studio, type Ctl, type ViewProps } from './Lab3D'
 import { OPS, exdBox, flood, jbox, linear, mcb, station, type Op } from '../content/eaton3d'
 import type { Part } from '../content/products3d'
@@ -22,9 +22,11 @@ const TX = {
 type T = typeof TX.en
 const stdTag = (s: string) => <span className={'eat-std s-' + s.replace('+', '')}>{s === 'NEC+IEC' ? 'NEC + IEC' : s === 'IND' ? 'Industrial' : s}</span>
 
-function Pic({ e, alt, cls }: { e: Ent | null; alt: string; cls?: string }) {
-  const u = useEnt(e)
-  return u ? <img className={cls} src={u} alt={alt} loading="lazy" /> : <span className={'eat-ph ' + (cls ?? '')} aria-hidden="true" />
+// shows the cleaned product cut-out on a studio backdrop when there is one; drawings and pages stay as they are
+function Pic({ e, alt, cls, raw }: { e: Ent | null; alt: string; cls?: string; raw?: boolean }) {
+  const c = raw ? null : cutFor(e)
+  const u = useEnt(c ?? e)
+  return u ? <img className={(cls ?? '') + (c ? ' cutout' : '')} src={u} alt={alt} loading="lazy" /> : <span className={'eat-ph ' + (cls ?? '')} aria-hidden="true" />
 }
 
 export default function EatonLibrary() {
