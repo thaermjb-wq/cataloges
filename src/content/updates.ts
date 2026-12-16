@@ -15,6 +15,15 @@ export const KIND_TX: Record<Kind, [string, string]> = {
 // Newest first
 export const UPDATES: Update[] = [
   {
+    id: 'u2026-12-16k', date: '2026-12-16', status: 'published',
+    summary: ['Your three lists are now three libraries. DBs and enclosures: CEAG enclosures (GHG 60, GHG 64, GHG 66, GHG 74, EJB/EJW, EJBA), complete distribution boards and switchgear assemblies (AGP17, GHG 619, GHG 62, GHG 66, GHG 64, EJB/EJW panelboards) and NEC/CEC panelboards. Internal components: IECEx/ATEX components (GHG 62 MCB, GHG 624 RCD, GHG 625 RCBO, GHG 6277, GHG 61, GHG 758, GHG 635), NEC/CEC components (SynergEX/EZFlex, PowerPlus EXD/D2D, PowerPlus EPL, EBMB, EIB), operators and control accessories (EMP/EMPS/EMPX, CEAG built-in controls), mechanical, NEC encapsulated, cable entry and conventional Eaton components. Control stations: GHG 41, GHG 414 stainless, GHG 43, GHG 44, CEAG EFS, and NEC/CEC EDS/EDSX, EFS Group B, N2S/N2SC, DSD/DSDX, OAC and EMN.', 'قوائمك الثلاث أصبحت ثلاث مكتبات. لوحات التوزيع والحاويات: حاويات CEAG ولوحات التوزيع الكاملة ولوحات NEC/CEC. المكونات الداخلية: مكونات IECEx/ATEX ومكونات NEC/CEC والمشغلات وملحقات التحكم والملحقات الميكانيكية ومكونات NEC المغلفة وملحقات مداخل الكابلات ومكونات Eaton التقليدية. محطات التحكم: GHG 41 وGHG 414 وGHG 43 وGHG 44 وCEAG EFS، وEDS/EDSX وEFS للمجموعة B وN2S/N2SC وDSD/DSDX وOAC وEMN.'],
+    changes: [
+      { s: 'ex', k: 'images', t: ['DBs and enclosures by product list.', 'لوحات التوزيع والحاويات حسب القائمة.'], link: '#ex/eaton?lt=db' },
+      { s: 'ex', k: 'images', t: ['Internal components by product list, with accessory order codes.', 'المكونات الداخلية حسب القائمة مع رموز طلب الملحقات.'], link: '#ex/eaton?lt=comp' },
+      { s: 'ex', k: 'images', t: ['Control stations by product list: every model picture with order numbers and source pages.', 'محطات التحكم حسب القائمة: صور كل الموديلات مع أرقام الطلب وصفحات المصدر.'], link: '#ex/eaton?lt=lcs' },
+    ],
+  },
+  {
     id: 'u2026-12-16j', date: '2026-12-16', status: 'published',
     summary: ['DB library organised like your DB list: IECEx/ATEX distribution boards (GHG 619, GHG 62, AGP17, GHG 66/67, GHG 64, EJB/EJW, GHG 600), NEC/CEC panelboards (PowerPlus EXD/D2D, SynergEX, EBMB, EIB), IEC encapsulated and Ex d built-in components, mechanical enclosure accessories, NEC encapsulated GHG 623 / GHG 627 / STE, cable entry and environmental protection accessories, and conventional Eaton NZM / DILM / PKZM / overload relays. The junction-box library now follows your numbering (STB under stainless) and your 12 component tiles.', 'مكتبة لوحات التوزيع مرتبة حسب قائمتك: لوحات IECEx/ATEX (GHG 619 وGHG 62 وAGP17 وGHG 66/67 وGHG 64 وEJB/EJW وGHG 600)، ولوحات NEC/CEC (PowerPlus EXD/D2D وSynergEX وEBMB وEIB)، والمكونات المغلفة ومكونات Ex d، والملحقات الميكانيكية، ومكونات NEC المغلفة GHG 623 / GHG 627 / STE، وملحقات مداخل الكابلات والحماية البيئية، ومكونات Eaton التقليدية NZM / DILM / PKZM ومرحلات الحمل الزائد. ومكتبة صناديق التوصيل تتبع الآن ترقيمك (STB ضمن الفولاذ المقاوم للصدأ) وبطاقات المكونات الاثنتي عشرة.'],
     changes: [

@@ -40,7 +40,7 @@ export default function EatonLibrary() {
   const [fam, setFam] = useState<string>(q0.get('f') ?? '')
   const [q, setQ] = useState('')
   const [view, setView] = useState<{ img?: Img; page?: Page } | null>(null)
-  const [lt, setLt] = useState<'' | LibKind>(q0.get('lt') === '1' ? 'light' : q0.get('lt') === 'jb' ? 'jb' : q0.get('lt') === 'db' ? 'db' : '')
+  const [lt, setLt] = useState<'' | LibKind>(q0.get('lt') === '1' ? 'light' : q0.get('lt') === 'jb' ? 'jb' : (['db', 'comp', 'lcs'] as const).find(k => k === q0.get('lt')) ?? '')
   useEffect(() => { scrollTo(0, 0) }, [fam, lt])
   if (lib === undefined) return <div className="eat"><p className="note">{t.loading}</p></div>
   if (lib === null) return <div className="eat"><h2>{t.title}</h2><p className="note">{t.none}</p></div>
@@ -77,7 +77,9 @@ function Browse({ lib, t, lang, std, setStd, type, setType, q, setQ, onFam, onOp
       const fs = list.filter(f => f.type === k)
       if (!fs.length) return null
       return <section key={k} className="eat-type"><h3>{lang === 'ar' ? ar : en} <small>{fs.length} {t.fams}</small></h3>
-        {k === 'db' && <button className="eat-ltbtn" onClick={() => onLight('db')}>{lang === 'ar' ? 'لوحات التوزيع حسب القائمة: كل الموديلات وصورها والمكونات والملحقات ←' : 'DBs by product list: every model, its pictures, the components and accessories →'}</button>}
+        {k === 'lcs' && <button className="eat-ltbtn" onClick={() => onLight('lcs')}>{lang === 'ar' ? 'محطات التحكم حسب القائمة: كل الموديلات وصورها ←' : 'Control stations by product list: every model and its pictures →'}</button>}
+        {k === 'comp' && <button className="eat-ltbtn" onClick={() => onLight('comp')}>{lang === 'ar' ? 'المكونات الداخلية حسب القائمة: كل الموديلات وصورها والملحقات ←' : 'Internal components by product list: every model, its pictures and the accessories →'}</button>}
+        {k === 'db' && <button className="eat-ltbtn" onClick={() => onLight('db')}>{lang === 'ar' ? 'لوحات التوزيع والحاويات حسب القائمة: كل الموديلات وصورها ←' : 'DBs and enclosures by product list: every model and its pictures →'}</button>}
         {k === 'jb' && <button className="eat-ltbtn" onClick={() => onLight('jb')}>{lang === 'ar' ? 'صناديق التوصيل حسب القائمة: كل الموديلات وصورها والمكونات ←' : 'Junction boxes by product list: every model, its pictures and the components →'}</button>}
         {k === 'light' && <button className="eat-ltbtn" onClick={() => onLight('light')}>{lang === 'ar' ? 'الإنارة حسب قائمة المنتجات: كل الموديلات وصورها ←' : 'Lighting by product list: every model and its pictures →'}</button>}
         <div className="eat-grid">{fs.map(f => <FamCard key={f.id} f={f} n={counts[f.id] ?? 0} img={cover[f.id]} t={t} onClick={() => onFam(f.id)} />)}</div></section>
