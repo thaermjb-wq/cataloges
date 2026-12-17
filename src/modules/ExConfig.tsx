@@ -10,6 +10,7 @@ import { loadLight, type LibKind, type LItem, type LImg, type Light } from './Li
 import { V3D_TX } from './PartsView3D'
 import { useDesign } from '../lib/design'
 import { flood, floodMod, jbox, lightDz, linear, round, type LightDz } from '../content/eaton3d'
+import { lookParts } from '../content/look3d'
 import type { Part } from '../content/products3d'
 
 const PartsView3D = lazy(() => import('./PartsView3D'))
@@ -157,7 +158,10 @@ export default function ExConfig({ kind, value, onChange, lang, only, liveHost }
   useEffect(() => { let on = true; loadLd().then(x => { if (on) setLd(x) }); return () => { on = false } }, [])
   const fit = useMemo(() => (cur ? ldPick(ld, cur.fam, cur.pn, cur.model) : null), [ld, cur])
   const dzs = useDesign()
-  const parts = useMemo(() => partsFor(fit, tx, cur?.dim ?? 0, cur?.name ?? '', cur ? dzs[cur.fam] : undefined), [fit, tx, cur?.dim, cur?.name, dzs, cur])
+  // no dimension table: the shape read off the product's photo (its own entry, then its family's)
+  const lookKey = only ? `${only.file}:${only.item}` : ''
+  const parts = useMemo(() => partsFor(fit, tx, cur?.dim ?? 0, cur?.name ?? '', cur ? dzs[cur.fam] : undefined)
+    ?? (cur ? lookParts(dzs[lookKey]?.look ?? dzs[cur.fam]?.look, cur.name.split(/[:(]/)[0].trim()) : null), [fit, tx, cur?.dim, cur?.name, dzs, cur, lookKey])
 
   const live = <div className="exc-live">
     {pic && <figure><Pic img={pic} alt={cur?.name ?? ''} /><figcaption>{t.photo}: {pic.lab} · p. {pic.page}</figcaption></figure>}

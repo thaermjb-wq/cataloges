@@ -25,6 +25,7 @@ import type { DeepChapter, Tx } from '../content/deep'
 import type { AnyView } from '../lib/teacher'
 import Teacher from './Teacher'
 import { ldPick, loadLd, partsFor, type ExSel, type LDims } from './ExConfig'
+import { lookParts } from '../content/look3d'
 const PartsView3D = lazy(() => import('./PartsView3D'))
 
 const ExConfig = lazy(() => import('./ExConfig'))
@@ -94,7 +95,7 @@ function Thumb({ e, alt, big }: { e?: Ent; alt: string; big?: boolean }) {
 
 const TT = {
   en: { sys: 'Electrical system', none: 'The private catalogue register is not part of this build, so the products explorer has nothing to show here.', req: 'Site', zone: 'Zone', gas: 'Gas', t: 'Temp.', any: 'any', back: 'Back',
-    learnH: 'Read from the catalogue drawings: how it is built', learnFrom: 'From', pg: 'p.',
+    learnH: 'Read from the catalogue drawings and photos: how it is built', learnFrom: 'From', pg: 'p.', photoOf: 'Catalogue photo',
     v3: '3D', v2: 'Map', stdP: 'Standard project', rfqP: 'Project from the RFQ', stdBack: 'Back to the standard project', openP: 'Open this product',
     n1: 'The standard project: one catalogue range per stage, each sized from its catalogue drawing. Tap a part, then open its product. Build a project on the RFQ page and this window shows the stages it covers.',
     n2: 'Every range of this stage that has a catalogue-sized model. Tap a part to see what it is and open its product.', no3: 'No catalogue-sized 3D model for this stage yet: shown as a map.',
@@ -104,7 +105,7 @@ const TT = {
     noModels: 'The catalogue pages provided list this range without model designations or an ordering key: quote it from the catalogue page and confirm the code.', src: 'Source', marking: 'Marking', where: 'Where it sits', stage: 'Stage', group: 'Group', ambient: 'Ambient', dust: 'Dust', nec: 'NEC listing',
     end: 'End equipment: not an Ex product here; it sets what the feeder needs', open: 'Open →', setReq: 'Set the site zone, gas group and temperature class above: every card then shows whether its catalogue marking fits.', pick: '— pick —', rows: 'lines', cfm: 'confirm' },
   ar: { sys: 'المنظومة الكهربائية', none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يعرض مستكشف المنتجات شيئًا هنا.', req: 'الموقع', zone: 'المنطقة', gas: 'الغاز', t: 'الحرارة', any: 'أي', back: 'رجوع',
-    learnH: 'مقروء من رسومات الكتالوج: كيف يُبنى', learnFrom: 'من', pg: 'ص',
+    learnH: 'مقروء من رسومات الكتالوج وصوره: كيف يُبنى', learnFrom: 'من', pg: 'ص', photoOf: 'صورة الكتالوج',
     v3: 'ثلاثي الأبعاد', v2: 'خريطة', stdP: 'المشروع القياسي', rfqP: 'المشروع من طلب العرض', stdBack: 'العودة إلى المشروع القياسي', openP: 'افتح هذا المنتج',
     n1: 'المشروع القياسي: مجموعة كتالوج واحدة لكل مرحلة، بمقاس من رسم الكتالوج. انقر جزءًا ثم افتح منتجه. أنشئ مشروعًا في صفحة طلب العرض فتعرض هذه النافذة المراحل التي يغطيها.',
     n2: 'كل مجموعة في هذه المرحلة لها نموذج بمقاس الكتالوج. انقر جزءًا لترى ما هو وافتح منتجه.', no3: 'لا نموذج ثلاثي الأبعاد بمقاس الكتالوج لهذه المرحلة بعد: تُعرض كخريطة.',
@@ -180,13 +181,14 @@ export default function ProductExplorer() {
   const dzs = useDesign()
   const [wmode, setWmode] = useState<'3d' | '2d'>('3d')
   const [useRfq, setUseRfq] = useState(true)
+  // a product's photo-read look: its own entry first, then its family's
+  const lookOf = (p: Prod) => dzs[p.ref]?.look ?? (p.fam ? dzs[p.fam]?.look : undefined)
   const modelOf = (p: Prod): { parts: Part[]; pn: string } | null => {
     try {
       const sfx = sizeFam(p)
       if (sfx && S) { const r = firstRow(sfx, p); return r ? { parts: buildSized(S[sfx], r), pn: r.pns[0] ?? '' } : null }
-      if (!p.fam) return null
       const m = p.models[0] ?? '', pn = m.includes(': ') ? m.slice(0, m.indexOf(': ')).trim() : m.trim()
-      const parts = partsFor(ldPick(ld, p.fam, pn, m), lib?.text[p.fam], 0, p.name, dzs[p.fam])
+      const parts = (p.fam ? partsFor(ldPick(ld, p.fam, pn, m), lib?.text[p.fam], 0, p.name, dzs[p.fam]) : null) ?? lookParts(lookOf(p), p.name.split(/[:(]/)[0].trim())
       return parts ? { parts, pn } : null
     } catch { return null }
   }
@@ -356,11 +358,20 @@ export default function ProductExplorer() {
   const canKey = !!(P?.fam && lib?.text[P.fam]?.key?.segs?.length)
   const mode: 'size' | 'cfg' | 'none' = !P ? 'none' : sf ? 'size' : P.models.length || canKey ? 'cfg' : 'none'
   const pn = mode === 'size' ? szv?.pn ?? '' : mode === 'cfg' ? exv?.pn ?? '' : ''
+  // the photo the shape was read from, shown in the window's corner
+  const lookPic = (p: Prod) => {
+    const f = (dzs[p.ref] ?? (p.fam ? dzs[p.fam] : undefined))?.from?.[0]
+    const im = f && lib?.imgs.find(i => i.id === f[0])
+    return im ? { e: (im.cut ?? im.pk) as Ent, cap: f[1], pg: f[2] } : p.pics[0] ? { e: p.pics[0], cap: '', pg: '' } : null
+  }
+  const lookNow = P && mode === 'none' ? lookParts(lookOf(P), P.name.split(/[:(]/)[0].trim()) : null
   const ProdIll = (p: Prod) => <div className="px-pi">
     <div className="px-plate"><b>{p.name}</b><ZoneBadge m={p.m} ar={ar} />{p.m.mark && <code>{p.m.mark}</code>}{p.m.dust && <code>{p.m.dust}</code>}{p.m.nec && <code>{p.m.nec}</code>}{pn && <span className="px-pn">{t.code}: <code className="pn">{pn}</code></span>}</div>
     {mode === 'size' && winRow && sf && S ? <Suspense fallback={<p className="note">…</p>}><Sized3D f={S[sf]} r={winRow} lang={lang} layout={szv?.layout} req={szv?.fill} db={szv?.db} lcs={szv?.lcs} table /></Suspense>
-      : <div className="px-gal">{p.pics.slice(0, mode === 'cfg' ? 0 : 6).map((e, i) => <Thumb key={i} e={e} alt={p.name} big={i === 0} />)}</div>}
-    <div className="px-live" ref={setLiveHost} />
+      : <div className="px-gal">{p.pics.slice(0, mode === 'cfg' || lookNow ? 0 : 6).map((e, i) => <Thumb key={i} e={e} alt={p.name} big={i === 0} />)}</div>}
+    <div className="px-live" ref={setLiveHost}>{mode === 'none' && lookNow && <div className="exc-live">
+      {lookPic(p) && <figure><Thumb e={lookPic(p)!.e} alt={p.name} /><figcaption>{t.photoOf}: {lookPic(p)!.cap} · {t.pg} {lookPic(p)!.pg}</figcaption></figure>}
+      <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={lookNow} fitKey={'lk' + p.ref} t={V3D_TX[lang]} list="table" /></Suspense></div></div>}</div>
   </div>
 
   // ---- cards
@@ -418,7 +429,7 @@ export default function ProductExplorer() {
           {subtitle ? <div className="subtitle">{subtitle}</div> : layer === 3 || wmode === '3d' ? null : <div className="tx-hint">{layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
         </div>
         {wmode === '3d' && layer < 3 && <p className="note px-3dnote">{layer === 1 ? (projParts ? t.n1 : t.no3) : stageParts ? t.n2 : t.no3}</p>}
-        {wmode === '3d' && learned(layer === 3 && P ? dzs[sizeFam(P) ?? ''] ?? dzs[P.fam ?? ''] : (layer === 1 ? projParts : stageParts) ? dzs.rack : undefined)}
+        {wmode === '3d' && learned(layer === 3 && P ? dzs[sizeFam(P) ?? ''] ?? dzs[P.ref] ?? dzs[P.fam ?? ''] : (layer === 1 ? projParts : stageParts) ? dzs.rack : undefined)}
         {reqBar}
         <div className="tbar" ref={setBarHost} />
       </div>
