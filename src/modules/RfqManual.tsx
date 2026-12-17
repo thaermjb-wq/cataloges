@@ -3,6 +3,7 @@
 // item generated from the 3D model, and 3D assembly / disassembly to learn from.
 // Everything stays in this browser.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { FAC, FACILITIES, ITEMS, LOC_TX, type It } from '../content/facilities'
 import { PRODUCTS, type Material } from '../content/products3d'
 import { TRAY_DEFAULT, quoteEx, quoteTray, type Line, type Quote, type Site, type TraySpec } from '../content/quoteCatalog'
@@ -130,7 +131,7 @@ const prodOf = (it: Item, q: Quote | null) => (it.kind === 'tray' ? (q ? { key: 
 
 function download(blob: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000) }
 
-export default function RfqManual({ family, lang }: { family: Family; lang: 'en' | 'ar' }) {
+export default function RfqManual({ family, lang, winHost }: { family: Family; lang: 'en' | 'ar'; winHost?: HTMLElement | null }) {
   const t = TX[lang], T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
   const [st, setSt] = useState<State>(() => load(family))
   const [copied, setCopied] = useState(false)
@@ -224,7 +225,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
       </div>}
   </section>
   return <div className="rfqman">
-    {win}
+    {winHost ? createPortal(win, winHost) : win}
     <h2>{t.title}</h2>
     <p className="note">{t.intro}</p>
     <section className="card"><h3>{t.site}</h3>

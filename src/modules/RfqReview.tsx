@@ -2,7 +2,7 @@ import { goLab } from '../lib/nav'
 // RFQ review: upload an enquiry, get every requirement checked against the course's
 // catalogs and standards notes (then the web, then general knowledge), with technical
 // queries, deviations, documents, and a link to explain each item on the 3D model.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLang } from '../i18n'
 import { setHandoff } from '../lib/handoff'
 import { isSteelTray, openTraySystem, openTraySystems } from '../lib/trayLink'
@@ -81,7 +81,7 @@ let saved: State | null = null // kept while the app is open, so going to the 3D
 
 const Chip = ({ s, t }: { s: Status; t: Record<Status, string> }) => <span className={'stc st-' + s}>{t[s]}</span>
 
-export default function RfqReview({ family = 'eto' }: { family?: Family }) {
+export default function RfqReview({ family = 'eto', hint }: { family?: Family; hint?: ReactNode }) {
   const { lang } = useLang()
   const t = TX[lang]
   const [sample, setSample] = useState<SampleFn | null>(null)
@@ -233,12 +233,17 @@ export default function RfqReview({ family = 'eto' }: { family?: Family }) {
     <button role="tab" aria-selected={mode === 'manual'} className={mode === 'manual' ? 'on' : ''} onClick={() => setMode('manual')}>{lang === 'ar' ? '✎ ابنِ الطلب يدويًا' : '✎ Build the RFQ manually'}</button>
     <button role="tab" aria-selected={mode === 'upload'} className={mode === 'upload' ? 'on' : ''} onClick={() => setMode('upload')}>{lang === 'ar' ? '⤒ ارفع ملفات الطلب' : '⤒ Upload RFQ files'}</button>
   </div>
-  if (mode === 'manual') return <div className="rfq"><RfqHead family={family} lang={lang} step={1} />{tabs}<RfqManual family={family} lang={lang} /></div>
+  const [top, setTop] = useState<HTMLElement | null>(null)
 
   return (
     <div className="rfq">
-      <RfqHead family={family} lang={lang} step={!ex ? 0 : phase === 'done' ? 7 : st.maps.length ? 3 : 2} />
+      {/* the live 3D window of the RFQ: always first on the page, whichever way the RFQ is entered */}
+      <div ref={setTop} className="rfq-top" />
+      {hint}
+      <RfqHead family={family} lang={lang} step={mode === 'manual' ? 1 : !ex ? 0 : phase === 'done' ? 7 : st.maps.length ? 3 : 2} />
       {tabs}
+      <div style={mode === 'manual' ? undefined : { display: 'none' }}><RfqManual family={family} lang={lang} winHost={top} /></div>
+      {mode === 'upload' && <>
       {ai === 'none' && <p className="card note">{t.noAI}</p>}
       {ai === 'off' && <p className="card note">{t.off}</p>}
 
@@ -334,6 +339,7 @@ export default function RfqReview({ family = 'eto' }: { family?: Family }) {
         </>}
         {st.sources.length > 0 && <section className="card srcs2"><h2>{t.sources}</h2><ul>{st.sources.map((s, i) => <li key={i}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title || s.url}</a></li>)}</ul></section>}
         <p className="note">{t.legend}</p>
+      </>}
       </>}
     </div>
   )

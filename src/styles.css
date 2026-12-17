@@ -1433,3 +1433,21 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 /* one product (layer 3): the window grows with its card, 3D, tools and parts list instead of scrolling inside */
 .stagewrap .v3d.px-ill:has(.px-pi){height:auto;min-height:480px;overflow:visible}
 .px-ill:has(.px-pi) .px-live .v3d{height:clamp(380px,56vh,560px)}
+/* 3D windows on every screen: the step caption stays short, the part card can be closed */
+.v3d .stepcap{font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.selcap{padding-inline-end:34px}
+.selcap .selx{position:absolute;top:4px;inset-inline-end:4px;min-height:26px;width:26px;padding:0;border-radius:50%;font-size:16px;line-height:1}
+.eat-pdet>summary{cursor:pointer;font-weight:600;padding:8px 4px}
+.px-3dnote{margin:6px 2px 10px}
+@media(max-width:760px){
+ .tx .vtools{flex-wrap:wrap;overflow:visible}
+ .tx .vtools .vt-r{flex:1 1 100%}
+ .tx .vtools .vt-r input{width:auto}
+ .v3d .stepcap{font-size:12px;top:48px}
+ .selcap{font-size:12px;max-height:30%;padding:6px 34px 6px 10px}
+ .selcap b{font-size:13px}
+ .px .crumbs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+ .px .crumbs button{flex:none}
+ .px-ill:has(.px-pi) .px-live .v3d,.px-ill:has(.px-pi) .eat-3d .v3d{height:46svh}
+}
+@media(max-width:1099px){.tx>.tx-main>.px-rfq{order:1}}

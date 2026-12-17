@@ -26,7 +26,7 @@ export default function PartsView3D({ parts, fitKey, t, tag, list = true, onOpen
   const nSteps = Math.max(...parts.map(p => p.step)) + 1
   const play = (dir: 1 | -1) => { ctl.current.goal = null; ctl.current.anim = { dir, t0: performance.now(), dur: 900 * nSteps } }
   const view: ViewProps = { parts, ctl, sel, labels, focus, notes: {}, onPick: setSel, onStep: setCap,
-    stepText: (dir, k, n, names) => `${dir > 0 ? t.assemble : t.disassemble} ${k}/${n}: ${names.join(', ')}`, onAnimEnd: e => { setExplode(e); setTimeout(() => setCap(''), 1500) } }
+    stepText: (dir, k, n, names) => `${dir > 0 ? t.assemble : t.disassemble} ${k}/${n}: ${names.slice(0, 2).map(x => x.split(': ').pop()).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`, onAnimEnd: e => { setExplode(e); setTimeout(() => setCap(''), 1500) } }
   const s = sel >= 0 ? parts[sel] : null
   return <>
     <div className="stagewrap"><div className={'v3d' + (tall ? ' v3d-tall' : '')}>
@@ -41,7 +41,7 @@ export default function PartsView3D({ parts, fitKey, t, tag, list = true, onOpen
         <Studio parts={parts} />
       </Canvas>
       {tag && <span className="modeltag">{tag}</span>}
-      {s && <div className="selcap"><b>{s.name}</b><span>{s.desc}</span>{s.pn && <code>{s.pn}</code>}<em className={'src ' + s.src}>{s.src === 'cat' ? t.cat : t.approx}</em>{onOpen && <button className="primary" onClick={() => onOpen(s.node)}>{openLabel} →</button>}</div>}
+      {s && <div className="selcap"><button className="selx" aria-label="close" onClick={() => setSel(-1)}>×</button><b>{s.name}</b><span>{s.desc}</span>{s.pn && <code>{s.pn}</code>}<em className={'src ' + s.src}>{s.src === 'cat' ? t.cat : t.approx}</em>{onOpen && <button className="primary" onClick={() => onOpen(s.node)}>{openLabel} →</button>}</div>}
       <div className="stepcap" aria-live="polite">{cap}</div>
     </div>
     <div className="vtools">
@@ -50,9 +50,9 @@ export default function PartsView3D({ parts, fitKey, t, tag, list = true, onOpen
       <label className="vt-r"><span>{t.cut}</span><input type="range" min={0} max={100} value={Math.round(cut * 100)} onChange={e => setCut(+e.target.value / 100)} /></label>
       <button className={labels ? 'on' : ''} aria-pressed={labels} onClick={() => setLabels(!labels)}>{t.labels}</button>
     </div></div>
-    {list === 'table' ? <table className="facts eat-ptab"><thead><tr><th>{(pnHead ?? t.ph)?.[0]}</th><th>{(pnHead ?? t.ph)?.[1]}</th><th>{(pnHead ?? t.ph)?.[2]}</th></tr></thead><tbody>
+    {list === 'table' ? <details className="eat-pdet" open={innerWidth >= 700}><summary>{(pnHead ?? t.ph)?.[0] ?? 'Parts'} ({parts.length})</summary><table className="facts eat-ptab"><thead><tr><th>{(pnHead ?? t.ph)?.[0]}</th><th>{(pnHead ?? t.ph)?.[1]}</th><th>{(pnHead ?? t.ph)?.[2]}</th></tr></thead><tbody>
       {parts.map((p, i) => <tr key={p.node} className={i === sel ? 'on' : ''} onClick={() => setSel(i)}><td><b>{p.name}</b></td><td>{p.desc} <small className={'src ' + p.src}>{p.src === 'cat' ? t.cat : t.approx}</small></td><td>{p.pn ? <code>{p.pn}</code> : '—'}</td></tr>)}
-    </tbody></table>
+    </tbody></table></details>
     : list && <ol className="eat-parts">{parts.map((p, i) => <li key={p.node}><button className={i === sel ? 'on' : ''} onClick={() => setSel(i)}><b>{p.name}</b> <small className={'src ' + p.src}>{p.src === 'cat' ? t.cat : t.approx}</small></button></li>)}</ol>}
   </>
 }

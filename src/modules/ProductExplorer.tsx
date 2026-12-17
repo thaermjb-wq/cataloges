@@ -96,7 +96,7 @@ const TT = {
   en: { sys: 'Electrical system', none: 'The private catalogue register is not part of this build, so the products explorer has nothing to show here.', req: 'Site', zone: 'Zone', gas: 'Gas', t: 'Temp.', any: 'any', back: 'Back',
     learnH: 'Read from the catalogue drawings: how it is built', learnFrom: 'From', pg: 'p.',
     v3: '3D', v2: 'Map', stdP: 'Standard project', rfqP: 'Project from the RFQ', stdBack: 'Back to the standard project', openP: 'Open this product',
-    n1: 'The standard project: one catalogue range per stage, each sized from its catalogue drawing. Tap a part, then open its product. Make the project RFQ below and the window shows the stages it covers.',
+    n1: 'The standard project: one catalogue range per stage, each sized from its catalogue drawing. Tap a part, then open its product. Build a project on the RFQ page and this window shows the stages it covers.',
     n2: 'Every range of this stage that has a catalogue-sized model. Tap a part to see what it is and open its product.', no3: 'No catalogue-sized 3D model for this stage yet: shown as a map.',
     hint1: 'Follow the power from the supply to the field: tap a stage.', hint2: 'Tap a catalogue range to open it.', hint3: 'Try the sizes and options below: the code, picture and 3D follow. The RFQ itself is on the RFQ page.',
     ov: 'Overview', ask: 'Ask', deep: 'In depth', rfq1: 'Project RFQ: the whole inquiry', cfgH: 'Try the sizes and options: the 3D and the code follow', rfqOne: 'The RFQ, for a whole project or a single item, is in one place: the RFQ section, with the live 3D window at its top.', rfqGo: 'Open the RFQ', rfq2: 'Stage RFQ', rfq3: 'Product RFQ', ranges: 'catalogue ranges', models: 'catalogue models', noCat: 'Named in the system map; no catalogue for it in the set provided',
@@ -106,7 +106,7 @@ const TT = {
   ar: { sys: 'المنظومة الكهربائية', none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يعرض مستكشف المنتجات شيئًا هنا.', req: 'الموقع', zone: 'المنطقة', gas: 'الغاز', t: 'الحرارة', any: 'أي', back: 'رجوع',
     learnH: 'مقروء من رسومات الكتالوج: كيف يُبنى', learnFrom: 'من', pg: 'ص',
     v3: 'ثلاثي الأبعاد', v2: 'خريطة', stdP: 'المشروع القياسي', rfqP: 'المشروع من طلب العرض', stdBack: 'العودة إلى المشروع القياسي', openP: 'افتح هذا المنتج',
-    n1: 'المشروع القياسي: مجموعة كتالوج واحدة لكل مرحلة، بمقاس من رسم الكتالوج. انقر جزءًا ثم افتح منتجه. أنشئ طلب المشروع بالأسفل فتعرض النافذة المراحل التي يغطيها.',
+    n1: 'المشروع القياسي: مجموعة كتالوج واحدة لكل مرحلة، بمقاس من رسم الكتالوج. انقر جزءًا ثم افتح منتجه. أنشئ مشروعًا في صفحة طلب العرض فتعرض هذه النافذة المراحل التي يغطيها.',
     n2: 'كل مجموعة في هذه المرحلة لها نموذج بمقاس الكتالوج. انقر جزءًا لترى ما هو وافتح منتجه.', no3: 'لا نموذج ثلاثي الأبعاد بمقاس الكتالوج لهذه المرحلة بعد: تُعرض كخريطة.',
     hint1: 'تتبّع الطاقة من التغذية إلى الموقع: اختر مرحلة.', hint2: 'اختر مجموعة منتجات من الكتالوج لتفتحها.', hint3: 'جرّب المقاسات والخيارات بالأسفل: يتبعها الرمز والصورة والمجسم. أما طلب العرض نفسه ففي صفحة طلب العرض.',
     ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', cfgH: 'جرّب المقاسات والخيارات: يتبعها النموذج والرمز', rfqOne: 'طلب العرض، لمشروع كامل أو لبند واحد، في مكان واحد: قسم طلب العرض مع نافذة ثلاثية الأبعاد حية في أعلاه.', rfqGo: 'افتح طلب العرض', rfq2: 'طلب المرحلة', rfq3: 'طلب المنتج', ranges: 'مجموعات في الكتالوج', models: 'موديلات في الكتالوج', noCat: 'مذكور في خريطة المنظومة؛ لا كتالوج له في المجموعة المتوفرة',
@@ -415,8 +415,9 @@ export default function ProductExplorer() {
             {pStage && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go(pStage.id)}>{T(pStage.n)}</button></>}
             {P && <><span>›</span><button className="on">{P.name.split(/[:(]/)[0]}</button></>}
           </nav>
-          {subtitle ? <div className="subtitle">{subtitle}</div> : layer === 3 ? null : <div className="tx-hint">{wmode === '3d' && layer === 1 && projParts ? t.n1 : wmode === '3d' && layer === 2 ? (stageParts ? t.n2 : t.no3) : layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
+          {subtitle ? <div className="subtitle">{subtitle}</div> : layer === 3 || wmode === '3d' ? null : <div className="tx-hint">{layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
         </div>
+        {wmode === '3d' && layer < 3 && <p className="note px-3dnote">{layer === 1 ? (projParts ? t.n1 : t.no3) : stageParts ? t.n2 : t.no3}</p>}
         {wmode === '3d' && learned(layer === 3 && P ? dzs[sizeFam(P) ?? ''] ?? dzs[P.fam ?? ''] : (layer === 1 ? projParts : stageParts) ? dzs.rack : undefined)}
         {reqBar}
         <div className="tbar" ref={setBarHost} />

@@ -103,8 +103,7 @@ export const TrayAsk = () => <Ask topics={['tray']} suggest={{
 // the tray RFQ in one place: the window at its top builds the system in 3D with its B-Line numbers as you edit
 export function TrayPractice() {
   return <>
-    <PracticeHint en="One RFQ for the tray: a whole project or a single item. The window at the top builds the system in 3D with its B-Line part numbers; change a width, a run, the material, a cover or a fitting and the structure, components and numbers change at once. Or upload the RFQ files." ar="طلب واحد للحوامل: مشروع كامل أو بند واحد. تبني النافذة في الأعلى المنظومة ثلاثيًا بأرقام B-Line؛ غيّر العرض أو المسار أو المادة أو الغطاء أو أحد الملحقات فتتغير البنية والمكونات والأرقام فورًا. أو ارفع ملفات الطلب." />
-    <RfqReview family="tray" />
+    <RfqReview family="tray" hint={<PracticeHint en="One RFQ for the tray: a whole project or a single item. The window at the top builds the system in 3D with its B-Line part numbers; change a width, a run, the material, a cover or a fitting and the structure, components and numbers change at once. Or upload the RFQ files." ar="طلب واحد للحوامل: مشروع كامل أو بند واحد. تبني النافذة في الأعلى المنظومة ثلاثيًا بأرقام B-Line؛ غيّر العرض أو المسار أو المادة أو الغطاء أو أحد الملحقات فتتغير البنية والمكونات والأرقام فورًا. أو ارفع ملفات الطلب." />} />
     <Fold title={['The detailed route on a pipe rack (the RFQ opens it here)', 'المسار التفصيلي على حامل الأنابيب (يفتحه الطلب هنا)']} open><TrayProject /></Fold>
     <Fold title={['Look up a part in the catalogue register', 'ابحث عن قطعة في سجل الكتالوج']}><TrayCatalog /></Fold>
   </>
@@ -128,7 +127,6 @@ export const ExAsk = () => <Ask topics={['prod', 'std', 'haz']} suggest={{
 // with the live 3D window at its top
 export function ExPractice() {
   return <>
-    <PracticeHint en="One RFQ for everything: a whole project or a single MRO item, ETO and standard Ex products together. The window at the top shows the item you are editing in 3D with its part numbers; change a size, an operator, a circuit or an option and both update at once. Or upload the RFQ files." ar="طلب واحد لكل شيء: مشروع كامل أو بند صيانة واحد، منتجات ETO والقياسية معًا. تعرض النافذة في الأعلى البند الذي تعدّله ثلاثيًا مع أرقام قطعه؛ غيّر مقاسًا أو مشغّلًا أو دائرة أو خيارًا فيتحدثان معًا. أو ارفع ملفات الطلب." />
-    <RfqReview family="eto" />
+    <RfqReview family="eto" hint={<PracticeHint en="One RFQ for everything: a whole project or a single MRO item, ETO and standard Ex products together. The window at the top shows the item you are editing in 3D with its part numbers; change a size, an operator, a circuit or an option and both update at once. Or upload the RFQ files." ar="طلب واحد لكل شيء: مشروع كامل أو بند صيانة واحد، منتجات ETO والقياسية معًا. تعرض النافذة في الأعلى البند الذي تعدّله ثلاثيًا مع أرقام قطعه؛ غيّر مقاسًا أو مشغّلًا أو دائرة أو خيارًا فيتحدثان معًا. أو ارفع ملفات الطلب." />} />
   </>
 }
