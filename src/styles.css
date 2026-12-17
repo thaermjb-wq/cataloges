@@ -1451,3 +1451,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
  .px-ill:has(.px-pi) .px-live .v3d,.px-ill:has(.px-pi) .eat-3d .v3d{height:46svh}
 }
 @media(max-width:1099px){.tx>.tx-main>.px-rfq{order:1}}
+/* no 3D for this model: the catalogue picture is the window, full size, not a corner card */
+.px-live .exc-live:not(:has(.v3d)) figure{position:static;width:auto;max-width:560px;margin:10px auto;padding:8px;box-shadow:none}
+.px-live .exc-live:not(:has(.v3d)) figure .exc-pic{max-height:min(52vh,460px)}
+.px-live .exc-live:not(:has(.v3d)) figcaption{font-size:12px}
