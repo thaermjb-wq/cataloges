@@ -1275,3 +1275,25 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 [dir=rtl] .eyebrow,[dir=rtl] .navh{font-family:"IBM Plex Sans Arabic",Barlow,sans-serif;font-size:13px}
 [dir=rtl] .logo-t small{font-family:"IBM Plex Sans Arabic",Barlow,sans-serif;font-size:11px;direction:rtl;text-align:right}
 .next .pv{align-items:flex-start;text-align:start}
+
+/* In depth for one place: chapter layers, one light box per idea, press and hold to ask */
+.fx-step{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-size:1.05rem}
+.fx-step span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#111;font-size:.85rem;font-weight:700;flex:none}
+.dl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.dl-tabs button{display:flex;align-items:center;gap:6px;text-align:start;font-size:.85rem;padding:6px 10px}
+.dl-tabs button span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc-soft);color:var(--acct);font-size:.72rem;font-weight:700;flex:none}
+.dl-tabs button.on{border-color:var(--acc);background:var(--acc-soft)}
+.dl-tabs button.on span{background:var(--acc);color:#111}
+.dl-h{margin:6px 0 8px}
+.dl-boxes{display:grid;gap:8px;margin:10px 0}
+.dl-box{position:relative;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--acc-soft);background:color-mix(in srgb,var(--acc) 6%,var(--card));-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:context-menu}
+.dl-box p{margin:0;line-height:1.55}
+.dl-box:focus-visible,.dl-box:hover{border-color:var(--acc);outline:none}
+.dl-box.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.dl-lead p{font-weight:600}
+.dl-fact{background:var(--card)}
+.dl-ex{border-color:var(--acc)}
+.dl-bh{display:block;margin-bottom:4px;color:var(--acct);font-size:.85rem}
+.dl-pop{position:absolute;z-index:20;inset-inline-end:8px;top:-14px}
+.dl-pop button{box-shadow:var(--sh2);padding:6px 12px;font-size:.85rem;white-space:nowrap}
+.dl-hint{font-size:.8rem;margin:0 0 6px}

@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react'
-import { deepFor, SOURCES, type Track } from '../content/deep'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type React from 'react'
+import { DEEP, deepFor, SOURCES, type Track } from '../content/deep'
+
+const deepIds = (ids: string[]) => ids.map(id => DEEP.find(c => c.id === id)).filter((c): c is (typeof DEEP)[number] => !!c)
 import { saveMap } from '../lib/maps'
 import { useLang } from '../i18n'
 import DeepFig from './DeepFigs'
@@ -62,6 +65,67 @@ export default function DeepLib({ track }: { track: Track }) {
           {i < all.length - 1 && <button className="primary" onClick={() => go(all[i + 1].id)}>{lang === 'ar' ? 'التالي ←' : 'Next →'}</button>}
         </div>
       </article>
+    </div>
+  </div>
+}
+
+// press and hold (or right-click) a box for "Ask about this"; a hold is not also a tap
+function useHold(onHold: (k: string) => void) {
+  const t = useRef(0), at = useRef<[number, number]>([0, 0])
+  const stop = () => window.clearTimeout(t.current)
+  return (k: string) => ({
+    onPointerDown: (e: React.PointerEvent) => { at.current = [e.clientX, e.clientY]; stop(); t.current = window.setTimeout(() => { onHold(k); navigator.vibrate?.(15) }, 480) },
+    onPointerMove: (e: React.PointerEvent) => { if (Math.abs(e.clientX - at.current[0]) + Math.abs(e.clientY - at.current[1]) > 10) stop() },
+    onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); stop(); onHold(k) },
+  })
+}
+
+// In depth for one place only: its chapters as layers (1, 2, 3 …); inside a chapter every idea is a light box,
+// and a long press on a box offers "Ask about this" for exactly that idea.
+export function DeepLayers({ ids, place, onAsk }: { ids: string[]; place: [string, string]; onAsk: (q: string) => void }) {
+  const { lang } = useLang()
+  const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
+  const all = useMemo(() => deepIds(ids), [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [open, setOpen] = useState(0)
+  const [pop, setPop] = useState<string | null>(null)
+  const hold = useHold(setPop)
+  useEffect(() => { setOpen(0); setPop(null) }, [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!pop) return
+    const off = (e: Event) => { if (!(e.target as Element).closest?.('.dl-pop')) setPop(null) }
+    const tm = window.setTimeout(() => document.addEventListener('pointerdown', off), 0)
+    return () => { window.clearTimeout(tm); document.removeEventListener('pointerdown', off) }
+  }, [pop])
+  if (!all.length) return null
+  const c = all[Math.min(open, all.length - 1)]
+  // a paragraph is cut at its sentences; a short sentence stays with the next one
+  const cut = (s: string) => s.split(/(?<=[.!?؟])\s+(?=\S)/).reduce<string[]>((a, x) => { if (a.length && a[a.length - 1].length < 70) a[a.length - 1] += ' ' + x; else a.push(x); return a }, [])
+  const boxes: { k: string; text: string; cls?: string; head?: string }[] = [
+    { k: 'lead', text: T(c.lead), cls: 'dl-lead' },
+    ...c.p.flatMap((p, i) => cut(T(p)).map((x, j) => ({ k: `p${i}-${j}`, text: x }))),
+    ...(c.facts ? c.facts.rows.map((r, i) => ({ k: `f${i}`, text: `${T(r[0])}: ${T(r[1])}`, cls: 'dl-fact' })) : []),
+    { k: 'ex', text: T(c.ex), cls: 'dl-ex', head: lang === 'ar' ? 'ماذا يعني لمورد معدات Ex' : 'What it means for an Ex supplier' },
+  ]
+  const ask = (text: string) => onAsk(lang === 'ar'
+    ? `في ${T(place)} («${T(c.t)}»): اشرح هذه الفكرة بالتفصيل وماذا تعني لمنتجات Ex: «${text}»`
+    : `In the ${T(place)} ("${T(c.t)}"): explain this idea in detail and what it means for Ex products: "${text}"`)
+  return <div className="dl">
+    <div className="dl-tabs" role="tablist" aria-label={lang === 'ar' ? 'الفصول' : 'Chapters'}>
+      {all.map((x, i) => <button key={x.id} role="tab" aria-selected={i === open} className={i === open ? 'on' : ''} onClick={() => { setOpen(i); setPop(null) }}><span>{i + 1}</span>{T(x.t)}</button>)}
+    </div>
+    <h4 className="dl-h">{T(c.t)}</h4>
+    {c.confirm && <p className="deep-cf">{lang === 'ar' ? 'يحتاج تأكيدًا: ملخص تعليمي لقواعد السلامة، يتحقق منه مهندس مؤهل مقابل الإصدار الحالي من IEC 60079 أو NEC/CEC.' : 'To confirm: a teaching summary of safety rules; a competent engineer checks it against the current IEC 60079 or NEC/CEC.'}</p>}
+    {c.fig && <DeepFig f={c.fig} />}
+    <div className="dl-boxes">{boxes.map(b => <div key={b.k} className={'dl-box ' + (b.cls ?? '') + (pop === b.k ? ' on' : '')} tabIndex={0} {...hold(b.k)}>
+      {b.head && <b className="dl-bh">{b.head}</b>}<p>{b.text}</p>
+      {pop === b.k && <span className="dl-pop" role="menu"><button role="menuitem" className="primary" onClick={() => { setPop(null); ask(b.text) }}>{lang === 'ar' ? 'اسأل عن هذا' : 'Ask about this'}</button></span>}
+    </div>)}</div>
+    <p className="note dl-hint">{lang === 'ar' ? 'اضغط مطولًا على أي فكرة لتسأل عنها.' : 'Press and hold any idea to ask about it.'}</p>
+    <p className="deep-src">{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</p>
+    <div className="row">
+      {open > 0 && <button onClick={() => setOpen(open - 1)}>{lang === 'ar' ? '→ السابق' : '← Previous'}</button>}
+      {open < all.length - 1 && <button className="primary" onClick={() => setOpen(open + 1)}>{lang === 'ar' ? 'التالي ←' : 'Next →'}: {T(all[open + 1].t)}</button>}
     </div>
   </div>
 }

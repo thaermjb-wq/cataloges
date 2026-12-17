@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildSite, equip, groundTex, matX, mats, rack, type Part, type ShapeKey } from './fx/equip'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
@@ -17,6 +17,7 @@ import Icon from './Icon'
 import Teacher from './Teacher'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
+const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 type Tx = [string, string]
@@ -414,6 +415,21 @@ export function facilityMap(f: Facility, lang: 'en' | 'ar'): MapNode {
   ] }
 }
 
+// In depth for each facility: only the chapters about that place, then the hazardous-area chapters that apply there
+const FAC_DEEP: Record<string, string[]> = {
+  wellpad: ['og-tree', 'og-life', 'ex-class', 'ex-groups'],
+  manifold: ['og-sep', 'og-pipe', 'ex-class'],
+  gosp: ['og-sep', 'og-gas', 'ex-class', 'ex-groups', 'ex-select'],
+  offshore: ['og-offshore', 'og-tree', 'og-sep', 'ex-class'],
+  gasplant: ['og-gas', 'ex-groups', 'ex-class', 'ex-select'],
+  pipeline: ['og-pipe', 'ex-class'],
+  tankfarm: ['og-tanks', 'ex-class', 'ex-groups'],
+  jetty: ['og-pipe', 'og-tanks', 'ex-class'],
+  lng: ['og-gas', 'og-pipe', 'ex-groups', 'ex-class'],
+  refinery: ['og-refine', 'ex-groups', 'ex-class', 'ex-select'],
+  petchem: ['og-refine', 'ex-groups', 'ex-other', 'ex-class'],
+  power: ['ex-select', 'ex-install', 'ex-inspect'],
+}
 export default function FacilityExplorer() {
   const { lang } = useLang()
   const t = TT[lang], T = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
@@ -510,6 +526,7 @@ export default function FacilityExplorer() {
             <div className="kids">{FACILITIES.filter(x => x.seg === sg).map(x => <button key={x.id} onClick={() => go(x.id)}><Icon k={x.skids[0]?.shape} size={18} /> {T(x.n)}</button>)}</div></div>)}
         </>}
         {f && !s && tot && <>
+          <h3 className="fx-step"><span>1</span>{lang === 'ar' ? 'نظرة عامة' : 'Overview'}</h3>
           <h3>{T(f.n)}</h3>
           <p className="note">{T(SEG[f.seg].n)} · {f.gas !== '—' ? `${f.gas} ${f.t}` : T(ZONE_TX.safe)}</p>
           <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
@@ -551,12 +568,17 @@ export default function FacilityExplorer() {
           <div className="row"><button onClick={() => setSkid(null)}>{lang === 'ar' ? '→' : '←'} {t.back}</button><button className="primary" onClick={() => ask(lang === 'ar' ? `اشرح ${T(s.n)} في ${T(f.n)}: ما وظيفتها، وأين المناطق الخطرة حولها، وما المعدات الكهربائية التي تحتاجها ولماذا؟` : `Explain the ${T(s.n)} in the ${T(f.n)}: what it does, where the hazardous zones are around it, and which electrical items it needs and why.`)}>{t.ask}</button></div>
         </>}
       </div>
+      {f && !s && <h3 className="fx-step fx-ask-h"><span>2</span>{lang === 'ar' ? `اسأل عن ${T(f.n)}` : `Ask about the ${T(f.n)}`}</h3>}
       <Teacher ctxKey="facilities" resetKey={fac ?? 'chain'} handoffProduct="fac" barHost={barHost} lecture={lecture} clean={cleanFac} onView={applyView} onSubtitle={setSubtitle}
         lectureLabel={f ? t.facLecture : t.lecture} askPh={t.ph}
         turns={(q, step, web, history, extra) => facTurns({ lang, q, step, web, history, extra, view })}
         suggest={lang === 'ar'
           ? ['ما الفرق بين معمل فصل الغاز ومعمل معالجة الغاز؟', 'لماذا تحتاج المصفاة معدات IIC؟', 'أين أجد أكبر عدد من محطات التحكم المحلية في مزرعة الخزانات؟', 'ما المعدات الكهربائية في محطة الضغط؟']
           : ['What is the difference between a GOSP and a gas plant?', 'Why does a refinery need IIC equipment?', 'Where are most of the LCS in a tank farm?', 'Which electrical items does a compressor station need?']} />
+      {f && !s && FAC_DEEP[f.id] && <section className="dcard fx-deep">
+        <h3 className="fx-step"><span>3</span>{lang === 'ar' ? `بعمق: ${T(f.n)}` : `In depth: the ${T(f.n)}`}</h3>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={FAC_DEEP[f.id]} place={f.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
+      </section>}
     </aside>
   </div>
 }
