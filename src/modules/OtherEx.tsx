@@ -1,7 +1,7 @@
 // Other hazardous-area electrical products: lighting, emergency lighting, sockets, junction boxes, glands,
 // alarm and detection devices. Lecture and teacher built from the facility knowledge; the 3D is the facility
 // model with the product highlighted where it is installed.
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FACILITIES, ITEMS, ZONE_TX, facTotals, type It } from '../content/facilities'
 import { useLang } from '../i18n'
 import { cleanFac, facTurns, fromFocus, toFocus } from '../lib/facPrompt'
@@ -10,6 +10,7 @@ import type { AnyView, Seg } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
 import { PHOTOS, PhotoFig, itemPhoto } from './Photo'
+import { onViewBus, showView } from '../lib/viewBus'
 
 export const OTHER: It[] = ['light', 'flood', 'emlt', 'sock', 'jb', 'ijb', 'gland', 'mac', 'pa']
 const TX = {
@@ -45,6 +46,8 @@ export default function OtherEx() {
     }
     return out
   }
+  useEffect(() => onViewBus((fo, _k, src) => { const k = fo.find(x => x.startsWith('item:'))?.slice(5) as It | undefined; if (src === 'card' && k && OTHER.includes(k)) setSel(k) }), [])
+  useEffect(() => { showView(['item:' + sel], '3d') }, [sel])
   const onView = useCallback((v: AnyView) => { const fv = fromFocus(v.focus ?? []); const k = fv.items?.find(x => OTHER.includes(x)); if (k) setSel(k) }, [])
   return <div className="tx">
     <div className="tx-main">

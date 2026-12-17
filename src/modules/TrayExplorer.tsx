@@ -16,6 +16,7 @@ import type { AnyView, Seg } from '../lib/teacher'
 import { sysTurns, TOUR } from '../lib/trayPrompt'
 import Teacher from './Teacher'
 import { useBackLayer } from '../lib/back'
+import { onViewBus, showView } from '../lib/viewBus'
 
 const MM = 0.001
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -313,6 +314,8 @@ export default function TrayExplorer() {
     if (f.length === 1) { const [p, k] = f[0].split('.'); setSt({ drill: p, kid: k && byId[p].kids.some(x => x.id === k) ? k : null, focus: [] }) }
     else setSt({ drill: null, kid: null, focus: f.map(x => x.split('.')[0]) })
   }, [byId])
+  useEffect(() => onViewBus((fo, _k, src) => { const p = fo.find(x => x.startsWith('part:'))?.slice(5); if (src === 'card' && p && byId[p]) setSt({ drill: p, kid: null, focus: [] }) }), [byId])
+  useEffect(() => { showView(st.drill ? ['part:' + st.drill] : [], '3d') }, [st.drill])
   const clean = useCallback((v: unknown): AnyView | undefined => {
     if (!v || typeof v !== 'object') return undefined
     const o = v as Record<string, unknown>, r: AnyView = {}

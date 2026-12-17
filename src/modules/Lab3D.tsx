@@ -24,6 +24,7 @@ const ALL: Product[] = [...PRODUCTS, ...EQUIPMENT]
 import { useLang } from '../i18n'
 import { localizeProduct, shortAr } from '../content/products3d.ar'
 import { useBackLayer } from '../lib/back'
+import { onViewBus, showView } from '../lib/viewBus'
 
 const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e4)
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -302,6 +303,10 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
     if (v.cut != null) setCut(v.cut)
     if (v.play) { const dur = 1100 * 6, dir = v.play === 'assemble' ? 1 : -1; ctl.current.goal = null; ctl.current.anim = { dir, t0: performance.now() - (RM ? dur : 0), dur } }
   }, [key, variant])
+  const applyRef = useRef(applyView)
+  applyRef.current = applyView
+  useEffect(() => onViewBus((fo, _k, src) => { const p = fo.find(x => x.startsWith('prod:'))?.slice(5); if (src === 'card' && p) applyRef.current({ product: p }) }), [])
+  useEffect(() => { showView(['prod:' + key], '3d') }, [key])
   const pick = (i: number) => { setSel(i); if (i >= 0) { setFocusNodes([]); explorePart(key, parts[i].node) } }
   const view: ViewProps = {
     parts, ctl, sel, labels, focus, notes, onPick: pick,

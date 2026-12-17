@@ -23,8 +23,24 @@ const H: Record<string, [Tx, Tx, Tx?]> = {
 }
 const ORDER = ['out', 'where', 'hist', 'parts', 'link', 'fac', 'inout', 'serve', 'need', 'tech', 'size'] as const
 
+// which detail of the illustration window each written card stands for (same order as content/overview.ts)
+const F = (fac: string, skid?: string) => ['fac:' + fac, ...(skid ? ['skid:' + skid] : [])]
+const VIEWS: Partial<Record<SubjectId, Partial<Record<'parts' | 'link' | 'out', (string[] | null)[]>>>> = {
+  up: { parts: [F('wellpad'), F('wellpad', 'tree'), F('wellpad', 'pumpjack'), F('manifold'), F('gosp'), F('offshore'), F('gosp', 'sub')],
+    link: [F('wellpad'), F('wellpad', 'tree'), F('manifold'), F('gosp'), F('gosp', 'crudepumps')] },
+  mid: { parts: [F('gasplant'), F('pipeline'), F('tankfarm'), F('jetty'), F('lng')],
+    link: [F('gasplant', 'slug'), F('gasplant'), F('pipeline'), F('tankfarm'), F('jetty')] },
+  down: { parts: [F('refinery', 'cdu'), F('refinery', 'fcc'), F('refinery', 'sulfur'), F('refinery', 'ccr'), F('refinery', 'blend'), F('petchem')],
+    link: [F('refinery', 'blend'), F('refinery', 'cdu'), F('refinery', 'hcu'), F('refinery', 'blend'), F('refinery', 'blend')] },
+  eto: { parts: [['prod:st'], ['prod:st'], ['prod:st'], ['prod:db'], ['prod:st'], ['prod:st']],
+    link: [['prod:sg'], null, null, ['prod:st'], null] },
+  tray: { parts: [['part:s1'], ['part:hb'], ['part:trapeze'], ['part:splice'], null],
+    link: [null, ['part:s1'], ['part:branch'], ['part:vo']] },
+  ex: { parts: [['item:light'], ['item:sock'], ['item:jb'], ['item:gland'], ['item:mac']],
+    link: [null, ['item:gland'], ['item:jb'], ['item:light']] },
+}
 const first = (s: string) => (s.match(/^.*?[.!?؟](\s|$)/)?.[0] ?? s).trim()
-const toIdeas = (cs: OCard[], pre: string): Idea[] => cs.map((x, i) => ({ id: `${pre}${i}`, t: x.t, g: x.g, b: [x.b] }))
+const toIdeas = (cs: OCard[], pre: string, vs?: (string[] | null)[]): Idea[] => cs.map((x, i) => ({ id: `${pre}${i}`, t: x.t, g: x.g, b: [x.b], v: vs?.[i] ?? undefined }))
 const sum = (t: Partial<Record<It, number>>, ks: It[]) => ks.reduce((a, k) => a + (t[k] ?? 0), 0)
 
 function ItemTable({ rows, lang }: { rows: [It, number][]; lang: 'en' | 'ar' }) {
@@ -53,7 +69,7 @@ export default function Overview({ subject, visual, visualAt = 'fac' }: { subjec
     const fs = isSeg ? facs : [...facs].sort((a, b) => sum(facTotals(b), uk) - sum(facTotals(a), uk)).filter(f => sum(facTotals(f), keys) > 0)
     return fs.map(f => {
       const tot = facTotals(f)
-      return { id: 'f-' + f.id, t: f.n, g: isSeg ? [first(f.d[0][0]), first(f.d[0][1])] as Tx : [`${sum(tot, uk)} ${unit[0]} in one typical facility`, `${sum(tot, uk)} ${unit[1]} في منشأة نموذجية واحدة`] as Tx,
+      return { id: 'f-' + f.id, t: f.n, v: isSeg ? F(f.id) : undefined, g: isSeg ? [first(f.d[0][0]), first(f.d[0][1])] as Tx : [`${sum(tot, uk)} ${unit[0]} in one typical facility`, `${sum(tot, uk)} ${unit[1]} في منشأة نموذجية واحدة`] as Tx,
         b: f.d.slice(0, 2),
         extra: <>
           {f.feeds.length > 0 && <p><b>{lang === 'ar' ? 'يرسل المنتج إلى: ' : 'Sends product to: '}</b>{f.feeds.map(x => FAC[x] ? T(FAC[x].n) : x).join(lang === 'ar' ? '، ' : ', ')}</p>}
@@ -71,7 +87,7 @@ export default function Overview({ subject, visual, visualAt = 'fac' }: { subjec
     const so = sum(o, uk), si = sum(i, uk)
     if (!isSeg && so + si === 0) return null
     const line = (sk: Facility['skids']) => <ul className="oio">{sk.map(s => { const its = keys.filter(k => s.items[k]); return its.length ? <li key={s.id}><b>{T(s.n)}{(s.n2 ?? 1) > 1 ? ` ×${s.n2}` : ''}</b> <small>{T(LOC_TX[s.loc])} · {s.zone === 'safe' ? (lang === 'ar' ? 'منطقة آمنة' : 'safe area') : `Zone ${s.zone}`}</small><br />{its.map(k => `${s.items[k]! * (s.n2 ?? 1)} × ${T(ITEMS[k].n)}`).join(lang === 'ar' ? '، ' : ', ')}</li> : null })}</ul>
-    return { id: 'io-' + f.id, t: f.n, g: [`Outdoors ${so} · indoors ${si} ${unit[0]}`, `في الخارج ${so} · في الداخل ${si} ${unit[1]}`] as Tx,
+    return { id: 'io-' + f.id, t: f.n, v: isSeg ? F(f.id) : undefined, g: [`Outdoors ${so} · indoors ${si} ${unit[0]}`, `في الخارج ${so} · في الداخل ${si} ${unit[1]}`] as Tx,
       extra: <div className="ocols"><div><h5>{lang === 'ar' ? 'في الخارج (منطقة العملية)' : 'Outdoors (process area)'}</h5>{line(side('out'))}</div><div><h5>{lang === 'ar' ? 'في الداخل والمظلات' : 'Indoors and shelters'}</h5>{line(side('in'))}</div></div>,
       b: f.opp.slice(0, 2) } as Idea
   }).filter(Boolean) as Idea[], [facs, keys, isSeg, lang]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -82,7 +98,7 @@ export default function Overview({ subject, visual, visualAt = 'fac' }: { subjec
     const rows = keys.filter(k => tot[k] && ITEMS[k]).map(k => [k, tot[k]!] as [It, number])
     if (!rows.length) return null
     const zones = [...new Set(f.skids.map(s => s.zone))].sort()
-    return { id: 'n-' + f.id, t: f.n, g: [`Gas group ${f.gas}, ${f.t} · ${zones.map(z => z === 'safe' ? 'safe area' : 'Zone ' + z).join(', ')}`, `مجموعة الغاز ${f.gas}، ${f.t} · ${zones.map(z => z === 'safe' ? 'منطقة آمنة' : 'النطاق ' + z).join('، ')}`] as Tx,
+    return { id: 'n-' + f.id, t: f.n, v: isSeg ? F(f.id) : undefined, g: [`Gas group ${f.gas}, ${f.t} · ${zones.map(z => z === 'safe' ? 'safe area' : 'Zone ' + z).join(', ')}`, `مجموعة الغاز ${f.gas}، ${f.t} · ${zones.map(z => z === 'safe' ? 'منطقة آمنة' : 'النطاق ' + z).join('، ')}`] as Tx,
       b: [f.area], warn: zones.includes('0') || zones.includes('1'),
       extra: <>
         <ul className="oz">{zones.map(z => <li key={z}><b>{z === 'safe' ? (lang === 'ar' ? 'منطقة آمنة' : 'Safe area') : T(ZONE_TX[z] ?? [z, z])}</b>: {f.skids.filter(s => s.zone === z).map(s => T(s.n)).join(lang === 'ar' ? '، ' : ', ')}</li>)}</ul>
@@ -114,7 +130,7 @@ export default function Overview({ subject, visual, visualAt = 'fac' }: { subjec
   ]
 
   const ideas: Record<string, Idea[]> = {
-    out: toIdeas(S.out, 'o'), where: toIdeas(S.where, 'w'), hist: toIdeas(S.hist, 'h'), parts: toIdeas(S.parts, 'p'), link: toIdeas(S.link, 'l'),
+    out: toIdeas(S.out, 'o'), where: toIdeas(S.where, 'w'), hist: toIdeas(S.hist, 'h'), parts: toIdeas(S.parts, 'p', VIEWS[sid]?.parts), link: toIdeas(S.link, 'l', VIEWS[sid]?.link),
     fac: facIdeas, inout: ioIdeas, serve: toIdeas(S.serve, 's'), need: needIdeas, tech: toIdeas(S.tech, 't'), size: sizeIdeas,
   }
   const chain = new Set(['hist', 'link'])

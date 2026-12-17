@@ -18,6 +18,7 @@ import Teacher from './Teacher'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
 import { useBackLayer } from '../lib/back'
+import { onViewBus, showView } from '../lib/viewBus'
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 type Tx = [string, string]
@@ -459,6 +460,9 @@ export default function FacilityExplorer() {
     setHi(new Set(fv.items ?? []))
     if (fv.zones != null) setZones(fv.zones)
   }, [])
+  // stay on the same detail as the idea cards: a card opens here, going inside here opens its cards
+  useEffect(() => onViewBus((fo, _k, src) => { if (src === 'card' && fo.some(x => x.startsWith('fac:'))) applyView({ focus: fo }) }), [applyView])
+  useEffect(() => { showView(fac ? ['fac:' + fac, ...(skid ? ['skid:' + skid] : [])] : [], '3d') }, [fac, skid])
   const lecture = () => facilityLecture(lang, fac ?? undefined).map(x => ({ text: x.text, view: { focus: toFocus(x.view) } }))
   const ask = (q: string) => setHandoff({ view: { product: 'fac', focus: toFocus(view) }, question: q, context: '' })
   const save = () => { if (!f) return; saveMap(T(f.n), facilityMap(f, lang), 'Oil & Gas Academy'); setSaved(T(f.n)) }
