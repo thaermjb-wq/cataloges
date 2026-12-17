@@ -16,6 +16,7 @@ import type { AnyView } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
+import { FAC_CH } from '../content/deep/fac'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 
@@ -417,7 +418,7 @@ export function facilityMap(f: Facility, lang: 'en' | 'ar'): MapNode {
 
 // In depth for each facility: only the chapters about that place, then the hazardous-area chapters that apply there
 const FAC_DEEP: Record<string, string[]> = {
-  wellpad: ['og-tree', 'og-life', 'ex-class', 'ex-groups'],
+  wellpad: FAC_CH.wellpad,
   manifold: ['og-sep', 'og-pipe', 'ex-class'],
   gosp: ['og-sep', 'og-gas', 'ex-class', 'ex-groups', 'ex-select'],
   offshore: ['og-offshore', 'og-tree', 'og-sep', 'ex-class'],
