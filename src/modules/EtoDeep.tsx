@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { useLang } from '../i18n'
 import { IdeaFlow, type Idea, type Tx } from './Ideas'
 
-export default function EtoDeep() {
+// families: which design families to show (by position); flow: also show the enquiry-to-site workflow
+export default function EtoDeep({ families, flow: withFlow = true }: { families?: number[]; flow?: boolean } = {}) {
   const { lang, L } = useLang()
   const ar = lang === 'ar'
-  const keys = Object.keys(L.ETO)
+  const keys = Object.keys(L.ETO).filter((_, i) => !families || families.includes(i))
   const [k, setK] = useState(0)
   const f = L.ETO[keys[k]]
   const s = (x: string): Tx => [x, x]
@@ -28,10 +29,10 @@ export default function EtoDeep() {
     { id: 'docs', t: ar ? ['الوثائق التي تُسلَّم', 'الوثائق التي تُسلَّم'] : ['The documents you hand over', 'The documents you hand over'], g: s(L.DOCS.slice(0, 3).join(' · ')), extra: list(L.DOCS) },
   ]
   return <div className="deep">
-    <div className="osub" role="tablist">{keys.map((x, i) => <button key={x} role="tab" aria-selected={i === k} className={i === k ? 'on' : ''} onClick={() => setK(i)}>{x}</button>)}</div>
+    {keys.length > 1 && <div className="osub" role="tablist">{keys.map((x, i) => <button key={x} role="tab" aria-selected={i === k} className={i === k ? 'on' : ''} onClick={() => setK(i)}>{x}</button>)}</div>}
     <IdeaFlow key={keys[k]} ideas={ideas} chain ctx={fam} first="types" />
-    <h4 className="deep-sub">{ar ? 'من الاستفسار إلى الموقع' : 'From enquiry to site'}</h4>
+    {withFlow && <><h4 className="deep-sub">{ar ? 'من الاستفسار إلى الموقع' : 'From enquiry to site'}</h4>
     <IdeaFlow ideas={flow} chain ctx={ar ? ['سير عمل ETO', 'سير عمل ETO'] : ['the ETO workflow', 'the ETO workflow']} />
-    <IdeaFlow ideas={checks} ctx={ar ? ['تصميم ETO', 'تصميم ETO'] : ['ETO design', 'ETO design']} />
+    <IdeaFlow ideas={checks} ctx={ar ? ['تصميم ETO', 'تصميم ETO'] : ['ETO design', 'ETO design']} /></>}
   </div>
 }

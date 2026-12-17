@@ -18,11 +18,11 @@ const TO: Partial<Record<It, ['eto' | 'ex' | 'tray', string]>> = {
 const TX = {
   en: { fac: 'Facility', area: 'Area / skid', pick: '— choose —', q: 'Which electrical items does this area need? Tick them, then check.', check: 'Check my answer', again: 'Try another area',
     right: 'Correct', miss: 'Missed', extra: 'Not typical here', score: (a: number, b: number) => `${a} of ${b} right`, why: 'Why', send: 'Send this area to the RFQs', sent: 'Added to the RFQs: open each one to get the part numbers, the offer and the live design.',
-    open: 'Open', fam: { eto: 'ETO RFQ (stations, DBs, switchgear)', ex: 'Ex products RFQ (JBs, lights, glands …)', tray: 'Cable tray RFQ' }, cond: 'Conditions', typical: 'typical quantity for one such skid',
+    open: 'Open', fam: { prod: 'Ex products: the bulk project RFQ (all groups)', tray: 'Cable tray RFQ' }, cond: 'Conditions', typical: 'typical quantity for one such skid',
     note: 'Typical items for teaching, from the academy\'s facility data; a real inquiry follows the project drawings and datasheets.' },
   ar: { fac: 'المنشأة', area: 'المنطقة / الوحدة', pick: '— اختر —', q: 'ما المعدات الكهربائية التي تحتاجها هذه المنطقة؟ علّمها ثم تحقق.', check: 'تحقق من إجابتي', again: 'جرّب منطقة أخرى',
     right: 'صحيح', miss: 'فاتك', extra: 'غير معتاد هنا', score: (a: number, b: number) => `${a} من ${b} صحيحة`, why: 'السبب', send: 'أرسل هذه المنطقة إلى طلبات العروض', sent: 'أُضيفت إلى طلبات العروض: افتح كل طلب لتحصل على أرقام القطع والعرض والتصميم الحي.',
-    open: 'افتح', fam: { eto: 'طلب ETO (المحطات واللوحات والمفاتيح)', ex: 'طلب منتجات Ex (الصناديق والإنارة والجلندات …)', tray: 'طلب حوامل الكابلات' }, cond: 'الظروف', typical: 'الكمية المعتادة لوحدة واحدة',
+    open: 'افتح', fam: { prod: 'منتجات Ex: طلب المشروع الشامل (كل المجموعات)', tray: 'طلب حوامل الكابلات' }, cond: 'الظروف', typical: 'الكمية المعتادة لوحدة واحدة',
     note: 'معدات نموذجية للتعليم من بيانات المنشآت في الأكاديمية؛ والطلب الحقيقي يتبع مخططات المشروع وأوراق البيانات.' },
 }
 
@@ -34,14 +34,15 @@ function seed(fac: string, s: Skid, gas: string, t: string, offshore: boolean) {
   for (const k of IT_ORDER) {
     const q = s.items[k], to = TO[k]
     if (!q || !to) continue
-    const [f, kind] = to
+    const [f0, kind] = to
+    const f = f0 === 'tray' ? 'tray' : 'prod'
     const st = by[f] ??= (() => { try { const o = JSON.parse(localStorage.getItem(KEY + ':' + f) ?? 'null'); if (o?.head && Array.isArray(o.items)) return { head, items: o.items } } catch { /* none */ } return { head, items: [] } })()
     st.head = head
     st.items.push({ id: 'f' + Date.now().toString(36) + (n++), tag: `${s.id.toUpperCase()}-${k.toUpperCase()}`, kind, qty: kind === 'tray' ? 1 : q, variant: 0, material: offshore ? 'ss' : 'grp',
       tray: { ...TRAY_DEFAULT, ...(kind === 'tray' ? { runM: q } : {}) } })
   }
   for (const [f, st] of Object.entries(by)) try { localStorage.setItem(KEY + ':' + f, JSON.stringify(st)) } catch { /* full */ }
-  return Object.keys(by) as ('eto' | 'ex' | 'tray')[]
+  return Object.keys(by) as ('prod' | 'tray')[]
 }
 
 export default function FacDrill({ lang }: { lang: 'en' | 'ar' }) {
@@ -50,7 +51,7 @@ export default function FacDrill({ lang }: { lang: 'en' | 'ar' }) {
   const [sid, setSid] = useState('')
   const [pick, setPick] = useState<Set<It>>(new Set())
   const [shown, setShown] = useState(false)
-  const [sent, setSent] = useState<('eto' | 'ex' | 'tray')[]>([])
+  const [sent, setSent] = useState<('prod' | 'tray')[]>([])
   const fac = fid ? FAC[fid] : null
   const s = fac?.skids.find(x => x.id === sid) ?? null
   const need = useMemo(() => new Set(s ? (Object.keys(s.items) as It[]).filter(k => (s.items[k] ?? 0) > 0 && IT_ORDER.includes(k)) : []), [s])
@@ -78,7 +79,7 @@ export default function FacDrill({ lang }: { lang: 'en' | 'ar' }) {
         {s.x && <p className="callout">{T(s.x)}</p>}
         <ul className="fd-why">{[...need].map(k => <li key={k}><Icon k={k} size={18} /> <b>{T(ITEMS[k].n)}</b> × {s.items[k]} <small>({t.typical})</small> — {T(ITEMS[k].d)}</li>)}</ul>
         <div className="row"><button className="primary" onClick={() => setSent(seed(fac.id, s, gas, tcl, fac.id === 'offshore' || fac.id === 'jetty'))}>{t.send} →</button><button onClick={reset}>{t.again}</button></div>
-        {sent.length > 0 && <><p className="note">{t.sent}</p><div className="row">{sent.map(f => <a key={f} className="btn" href={`#${f}/practice`}>{t.open}: {t.fam[f]} →</a>)}</div></>}
+        {sent.length > 0 && <><p className="note">{t.sent}</p><div className="row">{sent.map(f => <a key={f} className="btn" href={f === 'tray' ? '#tray/practice' : '#eto/practice'}>{t.open}: {t.fam[f]} →</a>)}</div></>}
       </>}
       <p className="note">{t.note}</p>
     </>}

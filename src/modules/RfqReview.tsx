@@ -18,6 +18,7 @@ import { cleanMap, mapPrompt, quoteBrief, type ItemMap } from '../lib/rfqReview'
 import { linesToFocus, type Quote } from '../content/quoteCatalog'
 import { learnQuoteEdit, logInquiry, quoteLessonsFor } from '../lib/memory'
 import RfqSite, { RfqHead, type Family } from './RfqSite'
+import type { Kind } from './RfqManual'
 import RfqManual from './RfqManual'
 
 const TX = {
@@ -80,7 +81,7 @@ let saved: State | null = null // kept while the app is open, so going to the 3D
 
 const Chip = ({ s, t }: { s: Status; t: Record<Status, string> }) => <span className={'stc st-' + s}>{t[s]}</span>
 
-export default function RfqReview({ family = 'eto' }: { family?: Family }) {
+export default function RfqReview({ family = 'eto', kinds, title }: { family?: Family; kinds?: Kind[]; title?: string }) {
   const { lang } = useLang()
   const t = TX[lang]
   const [sample, setSample] = useState<SampleFn | null>(null)
@@ -231,11 +232,11 @@ export default function RfqReview({ family = 'eto' }: { family?: Family }) {
     <button role="tab" aria-selected={mode === 'manual'} className={mode === 'manual' ? 'on' : ''} onClick={() => setMode('manual')}>{lang === 'ar' ? '✎ ابنِ الطلب يدويًا' : '✎ Build the RFQ manually'}</button>
     <button role="tab" aria-selected={mode === 'upload'} className={mode === 'upload' ? 'on' : ''} onClick={() => setMode('upload')}>{lang === 'ar' ? '⤒ ارفع ملفات الطلب' : '⤒ Upload RFQ files'}</button>
   </div>
-  if (mode === 'manual') return <div className="rfq"><RfqHead family={family} lang={lang} step={1} />{tabs}<RfqManual family={family} lang={lang} /></div>
+  if (mode === 'manual') return <div className="rfq"><RfqHead family={family} lang={lang} step={1} title={title} />{tabs}<RfqManual family={family} lang={lang} kinds={kinds} /></div>
 
   return (
     <div className="rfq">
-      <RfqHead family={family} lang={lang} step={!ex ? 0 : phase === 'done' ? 7 : st.maps.length ? 3 : 2} />
+      <RfqHead family={family} title={title} lang={lang} step={!ex ? 0 : phase === 'done' ? 7 : st.maps.length ? 3 : 2} />
       {tabs}
       {ai === 'none' && <p className="card note">{t.noAI}</p>}
       {ai === 'off' && <p className="card note">{t.off}</p>}

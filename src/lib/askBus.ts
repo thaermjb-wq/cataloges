@@ -6,7 +6,8 @@ export function onAsk(f: Fn) { subs.add(f); return () => { subs.delete(f) } }
 export function askAbout(q: string) {
   if (subs.size) { subs.forEach(f => f(q)); return }
   const sec = location.hash.slice(1).split(/[/?]/)[0] || 'og'
-  location.hash = `#${sec}/ask?q=${encodeURIComponent(q)}`
+  const g = new URLSearchParams(location.hash.split('?')[1] ?? '').get('g') // stay in the same product group
+  location.hash = `#${sec}/learn?${g ? `g=${g}&` : ''}q=${encodeURIComponent(q)}` // the Ask box sits on the Learn page
 }
 // a question waiting in the address (#sec/ask?q=…), read once
 export function pendingAsk(): string {

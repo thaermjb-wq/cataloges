@@ -5,10 +5,12 @@
 // data (src/content/facilities), so the numbers there always come with their logic.
 // Teaching-level facts written in our own words; dates are the commonly cited ones.
 import type { It } from './facilities'
+import { COMP, DBS, JBS, LCS, LIGHT } from './overviewGroups'
 
 export type Tx = [string, string]
 export type OCard = { t: Tx; g: Tx; b: Tx }
-export type SubjectId = 'up' | 'mid' | 'down' | 'eto' | 'tray' | 'ex'
+export type GroupId = 'lcs' | 'db' | 'comp' | 'jb' | 'light'
+export type SubjectId = 'up' | 'mid' | 'down' | 'tray' | GroupId
 export type Subject = {
   id: SubjectId; n: Tx; lead: Tx
   out: OCard[]; where: OCard[]; hist: OCard[]; parts: OCard[]; link: OCard[]; serve: OCard[]; tech: OCard[]
@@ -180,51 +182,6 @@ const DOWN: Subject = {
   ],
 }
 
-const ETO: Subject = {
-  id: 'eto', n: ['ETO products', 'منتجات ETO'], items: ['lcs', 'esd', 'cs', 'jb', 'db', 'sock'],
-  lead: ['Engineered-to-order control and distribution equipment for hazardous areas: built for each project from certified parts.', 'معدات تحكم وتوزيع مصممة حسب الطلب للمناطق الخطرة: تُبنى لكل مشروع من أجزاء معتمدة.'],
-  out: [
-    c(['Safe local control', 'تحكم محلي آمن'], ['Operators start, stop and isolate machines beside them.', 'يشغّل المشغلون الآلات ويوقفونها ويعزلونها بجانبها.'], ['A local control station or control panel puts the controls where the operator can see the machine, in the hazardous area, without becoming a source of ignition.', 'تضع محطة التحكم المحلية أو لوحة التحكم الأزرار حيث يرى المشغل الآلة، داخل المنطقة الخطرة، دون أن تصبح مصدر اشتعال.']),
-    c(['Safe distribution and connection', 'توزيع وتوصيل آمن'], ['Power for lighting and sockets; cables joined in the field.', 'كهرباء للإنارة والمقابس، ووصل الكابلات في الموقع.'], ['Ex distribution boards feed the area\'s circuits; junction boxes join and split cables, all certified for the zone.', 'تغذي لوحات توزيع Ex دوائر المنطقة، وتوصل صناديق التوصيل الكابلات وتفرّعها، وكلها معتمدة للنطاق.']),
-    c(['Emergency shutdown at hand', 'إيقاف طارئ في المتناول'], ['Red stations on escape routes and platform edges.', 'محطات حمراء على طرق الهروب وحواف المنصات.'], ['They trip the process or an area through the shutdown system.', 'تفصل العملية أو المنطقة عبر نظام الإيقاف.']),
-  ],
-  where: [
-    c(['Beside every motor', 'بجانب كل محرك'], ['One local control station per motor in the field.', 'محطة تحكم محلية لكل محرك في الموقع.'], ['Pumps, compressors, fans, mixers and conveyors each get one.', 'لكل مضخة وضاغط ومروحة وخلاط وسير واحدة.']),
-    c(['On every skid and area', 'على كل وحدة ومنطقة'], ['Junction boxes on skids; a DB per area; sockets every 30–50 m.', 'صناديق توصيل على الوحدات، ولوحة لكل منطقة، ومقابس كل 30–50 م.'], ['The layout and the cable schedule decide the exact numbers.', 'المخطط وجدول الكابلات يحددان الأعداد الدقيقة.']),
-    c(['In every segment', 'في كل قطاع'], ['From well pads to refineries and terminals.', 'من منصات الآبار إلى المصافي والمحطات.'], ['The more motors and platforms a facility has, the more it needs.', 'كلما زادت محركات المنشأة ومنصاتها زادت حاجتها.']),
-  ],
-  hist: [
-    c(['Early 1900s: flameproof enclosures', 'أوائل القرن العشرين: الأغلفة المقاومة للهب'], ['Born in coal mines to stop explosions spreading.', 'وُلدت في مناجم الفحم لمنع انتشار الانفجار.'], ['A strong box with tight flame paths lets an internal explosion cool before it escapes.', 'صندوق متين بممرات لهب ضيقة يسمح للانفجار الداخلي أن يبرد قبل خروجه.']),
-    c(['IEC 60079: one family of standards', 'IEC 60079: عائلة معايير واحدة'], ['Each protection type gets its own part.', 'لكل نوع حماية جزء خاص.'], ['Ex d, Ex e, Ex i and the others are defined in parts of IEC 60079, used worldwide.', 'تُعرّف Ex d وEx e وEx i وغيرها في أجزاء IEC 60079 المستخدمة عالميًا.']),
-    c(['1996 and 2003: IECEx and ATEX', '1996 و2003: IECEx وATEX'], ['International and European certification schemes.', 'نظاما الاعتماد الدولي والأوروبي.'], ['IECEx started in 1996; ATEX became mandatory in Europe in 2003. Gulf projects usually ask for IECEx and often ATEX too.', 'بدأ IECEx عام 1996، وأصبح ATEX إلزاميًا في أوروبا عام 2003. وتطلب مشاريع الخليج عادة IECEx وغالبًا ATEX أيضًا.']),
-  ],
-  parts: [
-    c(['Enclosure', 'الغلاف'], ['GRP, stainless 316L or aluminium box.', 'صندوق من GRP أو ستانلس 316L أو ألمنيوم.'], ['An Ex e enclosure is sealed (IP66) and stops sparks and hot spots; an Ex d enclosure contains an explosion. The size is chosen from the components and the cable entries.', 'غلاف Ex e محكم (IP66) ويمنع الشرر والنقاط الساخنة، وغلاف Ex d يحتوي الانفجار. ويُختار المقاس حسب المكونات ومداخل الكابلات.']),
-    c(['Operators and indicators', 'المشغّلات والمؤشرات'], ['Pushbuttons, selectors, lamps, meters.', 'أزرار ومفاتيح اختيار ولمبات وعدادات.'], ['Each is a small certified Ex d or Ex e component, so it can sit in an Ex e enclosure; contacts switch inside their own flameproof chamber.', 'كل منها مكوّن صغير معتمد Ex d أو Ex e فيمكن تركيبه في غلاف Ex e، وتتحول التلامسات داخل حجرة مقاومة للهب خاصة بها.']),
-    c(['Terminals and wiring', 'الأطراف والأسلاك'], ['Ex e terminals with rules for spacing and size.', 'أطراف Ex e بقواعد للمسافات والمقاسات.'], ['The number of terminals and the wire sizes decide the space and the heat inside.', 'عدد الأطراف ومقاسات الأسلاك تحدد المساحة والحرارة الداخلية.']),
-    c(['Breakers', 'القواطع'], ['Encapsulated MCBs and RCBOs inside Ex DBs.', 'قواطع MCB وRCBO مغلفة داخل لوحات Ex.'], ['The switching part is sealed in its own Ex d chamber, so the board can be Ex e.', 'جزء الفصل مغلق في حجرة Ex d خاصة، فتكون اللوحة Ex e.']),
-    c(['Cable entries and accessories', 'مداخل الكابلات والملحقات'], ['Certified glands, stoppers, breathers and drains.', 'جلندات وسدادات ومنافس ومصارف معتمدة.'], ['Every hole needs a certified gland or stopper of the right type; breathers stop condensation.', 'يحتاج كل ثقب جلندًا أو سدادة معتمدة من النوع الصحيح، وتمنع المنافس التكثف.']),
-    c(['Marking and certificate', 'العلامة والشهادة'], ['The label and the certificate make it legal to install.', 'اللوحة والشهادة تجعلان التركيب قانونيًا.'], ['The marking shows protection type, gas group, T-class and EPL; the certificate covers the assembly.', 'تُظهر العلامة نوع الحماية ومجموعة الغاز وفئة الحرارة ومستوى الحماية، وتغطي الشهادة التجميعة.']),
-  ],
-  link: [
-    c(['Substation MCC', 'مركز التحكم بالمحركات'], ['The starter for each motor, in the safe area.', 'مشغّل كل محرك في المنطقة الآمنة.'], ['It sends power out and takes control signals back.', 'يرسل الكهرباء ويستقبل إشارات التحكم.']),
-    c(['Cable on tray', 'الكابل على الحامل'], ['Power and control cables run on the rack.', 'تمتد كابلات القدرة والتحكم على الرف.'], ['They enter each device through certified glands.', 'تدخل كل جهاز عبر جلندات معتمدة.']),
-    c(['Junction box (where needed)', 'صندوق التوصيل (عند الحاجة)'], ['Joins or splits cables in the field.', 'يوصل الكابلات أو يفرّعها في الموقع.'], ['Used for long runs, motor terminations and loop wiring.', 'يُستخدم للمسارات الطويلة ونهايات المحركات والتوصيل الحلقي.']),
-    c(['Local control station', 'محطة التحكم المحلية'], ['Beside the motor: start, stop, lock-off.', 'بجانب المحرك: تشغيل وإيقاف وقفل.'], ['Its contacts are wired back into the MCC control circuit.', 'تُوصل تلامساتها إلى دائرة تحكم المركز.']),
-    c(['Motor and area loads', 'المحرك وأحمال المنطقة'], ['The machine runs; the DB feeds lights and sockets around it.', 'تعمل الآلة، وتغذي اللوحة الإنارة والمقابس حولها.'], ['Each area DB is fed from the substation board.', 'تُغذى لوحة كل منطقة من لوحة المحطة الفرعية.']),
-  ],
-  serve: [
-    c(['Operations', 'التشغيل'], ['Local control and isolation for every machine.', 'تحكم وعزل محلي لكل آلة.'], ['Operators test and start machines where they can see them.', 'يختبر المشغلون الآلات ويشغلونها حيث يرونها.']),
-    c(['Maintenance', 'الصيانة'], ['Sockets for tools, lock-off for safe work.', 'مقابس للأدوات وقفل للعمل الآمن.'], ['Interlocked sockets and lockable stops make maintenance safe.', 'المقابس المتشابكة والإيقاف القابل للقفل تجعل الصيانة آمنة.']),
-    c(['Safety', 'السلامة'], ['Emergency stops and certified equipment.', 'إيقاف طارئ ومعدات معتمدة.'], ['Every certified box is one less source of ignition.', 'كل صندوق معتمد هو مصدر اشتعال أقل.']),
-  ],
-  tech: [
-    c(['Networked stations', 'محطات متصلة بالشبكة'], ['Fieldbus and Ethernet to the control system.', 'شبكات ميدانية وEthernet إلى نظام التحكم.'], ['They require certified communication modules and fewer, smarter cables.', 'تتطلب وحدات اتصال معتمدة وكابلات أقل وأذكى.']),
-    c(['Corrosion-proof materials', 'مواد مقاومة للتآكل'], ['GRP and 316L for coast and offshore.', 'GRP و316L للساحل والبحر.'], ['They require UV-stable GRP and stainless hardware for desert sun and salt air.', 'تتطلب GRP مستقرًا للأشعة فوق البنفسجية ومعادن ستانلس لشمس الصحراء والهواء المالح.']),
-    c(['Modular certified components', 'مكونات معتمدة معيارية'], ['Build any layout from certified parts.', 'بناء أي ترتيب من أجزاء معتمدة.'], ['Faster engineering, but each combination must stay within the certificate (sizes, heat, spacing).', 'هندسة أسرع، لكن يجب أن يبقى كل تركيب ضمن الشهادة (المقاسات والحرارة والمسافات).']),
-  ],
-}
-
 const TRAY: Subject = {
   id: 'tray', n: ['Cable tray', 'حوامل الكابلات'], items: ['tray'],
   lead: ['Cable tray and ladder carry and protect the cables that connect every piece of equipment on a site.', 'حوامل وسلالم الكابلات تحمل وتحمي الكابلات التي تربط كل معدات الموقع.'],
@@ -265,45 +222,4 @@ const TRAY: Subject = {
   ],
 }
 
-const EX: Subject = {
-  id: 'ex', n: ['Ex products', 'منتجات Ex'], items: ['light', 'flood', 'emlt', 'sock', 'jb', 'ijb', 'gland', 'mac', 'pa'],
-  lead: ['The everyday electrical products of a hazardous area, lighting, sockets, junction boxes, glands, call points and speakers, each built so it cannot ignite the gas or dust around it.', 'المنتجات الكهربائية اليومية في المنطقة الخطرة: الإنارة والمقابس وصناديق التوصيل والجلندات ونقاط النداء والسماعات، وكل منها مصمم بحيث لا يشعل الغاز أو الغبار حوله.'],
-  out: [
-    c(['Light', 'الإنارة'], ['Safe work and safe escape, day and night.', 'عمل آمن وهروب آمن ليلًا ونهارًا.'], ['Area lighting, floodlights and emergency lighting keep platforms, stairs and escape routes visible.', 'إنارة المناطق والكشافات وإنارة الطوارئ تبقي المنصات والسلالم وطرق الهروب مرئية.']),
-    c(['Power and connection', 'القدرة والتوصيل'], ['Sockets for tools; boxes and glands to connect cables.', 'مقابس للأدوات، وصناديق وجلندات لتوصيل الكابلات.'], ['Every cable into a hazardous area ends in a certified box or device through a certified gland.', 'كل كابل يدخل منطقة خطرة ينتهي في صندوق أو جهاز معتمد عبر جلند معتمد.']),
-    c(['Alarm and communication', 'الإنذار والاتصال'], ['Call points and loudspeakers.', 'نقاط النداء والسماعات.'], ['People raise the alarm and hear instructions anywhere on site.', 'يطلق الناس الإنذار ويسمعون التعليمات في أي مكان بالموقع.']),
-  ],
-  where: [
-    c(['Every hazardous area', 'كل منطقة خطرة'], ['Zone 1 and Zone 2 around process equipment.', 'النطاق 1 والنطاق 2 حول معدات العملية.'], ['Lighting on every walkway and platform, sockets in every maintenance area, boxes on every skid.', 'إنارة على كل ممر ومنصة، ومقابس في كل منطقة صيانة، وصناديق على كل وحدة.']),
-    c(['Dust areas too', 'ومناطق الغبار أيضًا'], ['Zones 21 and 22 at silos, sulfur and polymer handling.', 'النطاقان 21 و22 عند الصوامع ومناولة الكبريت والبوليمر.'], ['Dust-protected (Ex t) versions are needed there.', 'تحتاج هناك نسخًا محمية من الغبار (Ex t).']),
-  ],
-  hist: [
-    c(['1815: the safety lamp', '1815: مصباح الأمان'], ['A metal gauze stops the flame reaching mine gas.', 'شبكة معدنية تمنع اللهب من بلوغ غاز المنجم.'], ['The same idea, cooling a flame through narrow gaps, is behind today\'s flameproof enclosures.', 'الفكرة نفسها، تبريد اللهب عبر فجوات ضيقة، وراء الأغلفة المقاومة للهب اليوم.']),
-    c(['Protection types defined', 'تعريف أنواع الحماية'], ['Ex d, e, i, m, p, t in the IEC 60079 family.', 'Ex d وe وi وm وp وt في عائلة IEC 60079.'], ['Each type is a different way to avoid ignition; marking tells which one a product uses.', 'كل نوع طريقة مختلفة لتجنب الاشتعال، والعلامة تبيّن أيها يستخدم المنتج.']),
-    c(['2010s: LED replaces lamps', 'العقد الثاني من القرن 21: LED يحل محل المصابيح'], ['Less power, less heat, longer life.', 'قدرة أقل وحرارة أقل وعمر أطول.'], ['LED made better T-classes easier and cut maintenance in hard-to-reach places.', 'سهّل LED فئات حرارة أفضل وقلل الصيانة في الأماكن صعبة الوصول.']),
-  ],
-  parts: [
-    c(['Luminaires', 'وحدات الإنارة'], ['Linear, floodlight, high-bay, emergency.', 'خطية وكشافات وعالية التعليق وطوارئ.'], ['Ex eb or Ex db eb housings keep the LED driver from igniting gas; emergency versions add a certified battery.', 'أغلفة Ex eb أو Ex db eb تمنع مشغّل LED من إشعال الغاز، وتضيف نسخ الطوارئ بطارية معتمدة.']),
-    c(['Sockets and plugs', 'المقابس والقوابس'], ['Interlocked so a plug is never pulled live.', 'متشابكة فلا تُسحب القابس وهو مكهرب.'], ['The switch must be off to insert or remove the plug, so no spark forms at the pins.', 'يجب أن يكون المفتاح مطفأ لإدخال القابس أو إخراجه، فلا تتكون شرارة عند الأطراف.']),
-    c(['Junction boxes', 'صناديق التوصيل'], ['Ex e boxes with certified terminals; Ex i boxes for IS circuits.', 'صناديق Ex e بأطراف معتمدة، وصناديق Ex i للدوائر الآمنة ذاتيًا.'], ['Terminal count and wire size are limited by the certificate.', 'عدد الأطراف ومقاس السلك محدودان بالشهادة.']),
-    c(['Cable glands', 'جلندات الكابلات'], ['Seal and hold the cable at every entry.', 'تحكم وتمسك الكابل عند كل مدخل.'], ['The gland must match the cable (armoured or not), the enclosure\'s protection type and, for some Ex d entries, needs a barrier compound.', 'يجب أن يطابق الجلند الكابل (مدرّع أو لا) ونوع حماية الغلاف، وبعض مداخل Ex d تحتاج مركب حاجز.']),
-    c(['Call points and speakers', 'نقاط النداء والسماعات'], ['Ex d or Ex i alarm devices.', 'أجهزة إنذار Ex d أو Ex i.'], ['They connect to the fire alarm and PA systems in the control building.', 'تتصل بنظامي إنذار الحريق والنداء في مبنى التحكم.']),
-  ],
-  link: [
-    c(['Area DB', 'لوحة المنطقة'], ['Feeds lighting and socket circuits.', 'تغذي دوائر الإنارة والمقابس.'], ['One board per area, fed from the substation.', 'لوحة لكل منطقة، تُغذى من المحطة الفرعية.']),
-    c(['Cable and glands', 'الكابل والجلندات'], ['Circuits run on tray and enter through glands.', 'تمتد الدوائر على الحامل وتدخل عبر الجلندات.'], ['Every entry is a certified gland.', 'كل مدخل جلند معتمد.']),
-    c(['Junction boxes', 'صناديق التوصيل'], ['Loop and branch the circuits.', 'تحلّق الدوائر وتفرّعها.'], ['Lighting circuits loop from fitting to fitting or through boxes.', 'تنتقل دوائر الإنارة من وحدة إلى أخرى أو عبر الصناديق.']),
-    c(['Lights and sockets', 'الإنارة والمقابس'], ['The end devices people use.', 'الأجهزة النهائية التي يستخدمها الناس.'], ['Their T-class must suit the gas; their IP rating the weather.', 'يجب أن تناسب فئة حرارتها الغاز، وتصنيف IP الطقس.']),
-  ],
-  serve: [
-    c(['Operations at night', 'التشغيل ليلًا'], ['Plants run 24 hours.', 'المصانع تعمل 24 ساعة.'], ['Without lighting no rounds, no maintenance, no loading.', 'بلا إنارة لا جولات ولا صيانة ولا تحميل.']),
-    c(['Evacuation', 'الإخلاء'], ['Emergency lights, call points and PA guide people out.', 'إنارة الطوارئ ونقاط النداء والنداء العام ترشد الناس للخروج.'], ['Their duration and coverage are set by the project\'s safety study.', 'مدتها وتغطيتها تحددهما دراسة السلامة للمشروع.']),
-  ],
-  tech: [
-    c(['LED with smart drivers', 'LED بمشغّلات ذكية'], ['Dimming, monitoring and long life.', 'تعتيم ومراقبة وعمر طويل.'], ['They require certified drivers for high ambient temperatures and surge protection on long circuits.', 'تتطلب مشغّلات معتمدة لحرارة محيطة عالية وحماية من التموجات في الدوائر الطويلة.']),
-    c(['Self-testing emergency lighting', 'إنارة طوارئ ذاتية الاختبار'], ['Lithium batteries and automatic tests.', 'بطاريات ليثيوم واختبارات تلقائية.'], ['They require Ex-certified batteries and test reporting to the control room.', 'تتطلب بطاريات معتمدة Ex وتقارير اختبار إلى غرفة التحكم.']),
-    c(['Ethernet-APL in hazardous areas', 'Ethernet-APL في المناطق الخطرة'], ['Two-wire Ethernet to field devices.', 'Ethernet بسلكين إلى الأجهزة الميدانية.'], ['It requires Ex i field switches and new junction box designs for intrinsically safe Ethernet.', 'يتطلب مبدّلات ميدانية Ex i وتصاميم جديدة لصناديق التوصيل للـEthernet الآمن ذاتيًا.']),
-  ],
-}
-
-export const SUBJECTS: Record<SubjectId, Subject> = { up: UP, mid: MID, down: DOWN, eto: ETO, tray: TRAY, ex: EX }
+export const SUBJECTS: Record<SubjectId, Subject> = { up: UP, mid: MID, down: DOWN, tray: TRAY, lcs: LCS, db: DBS, comp: COMP, jb: JBS, light: LIGHT }

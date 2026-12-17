@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { deepFor, SOURCES, type Track } from '../content/deep'
+import { deepFor, deepIds, SOURCES, type Track } from '../content/deep'
 import { saveMap } from '../lib/maps'
 import { useLang } from '../i18n'
 import DeepFig from './DeepFigs'
@@ -9,15 +9,18 @@ const NAME: Record<Track, [string, string]> = {
   og: ['Oil and gas in depth', 'النفط والغاز بعمق'],
   ex: ['Explosion protection in depth', 'الحماية من الانفجار بعمق'],
   tray: ['Cable tray practice in depth', 'ممارسة صواني الكابلات بعمق'],
+  prod: ['Ex products in depth', 'منتجات Ex بعمق'],
 }
-const HUB: Record<Track, string> = { og: 'Oil & Gas Academy', ex: 'Product Engineering Academy', tray: 'Product Engineering Academy' }
+const HUB: Record<Track, string> = { og: 'Oil & Gas Academy', ex: 'Product Engineering Academy', tray: 'Product Engineering Academy', prod: 'Product Engineering Academy' }
 
 // The in-depth library as idea cards: the chapters read as a chain of cards; the open chapter's ideas
 // (each paragraph, our own diagram, the fact table, what it means for an Ex supplier) are cards too, and each can be asked about.
-export default function DeepLib({ track }: { track: Track }) {
+// ids: exactly these chapters, in this order (a product group's own chapters, or a track plus shared ones)
+export default function DeepLib({ track, ids, plus, name }: { track: Track; ids?: string[]; plus?: string[]; name?: [string, string] }) {
   const { lang } = useLang()
   const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
-  const all = useMemo(() => deepFor(track), [track])
+  const all = useMemo(() => (ids ? deepIds(ids) : [...deepFor(track), ...deepIds(plus ?? [])]), [track, ids?.join(), plus?.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const NM = name ?? NAME[track]
   const [q, setQ] = useState('')
   const list = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -30,7 +33,7 @@ export default function DeepLib({ track }: { track: Track }) {
   const words = all.reduce((a, x) => a + x.p.reduce((b, p) => b + T(p).split(/\s+/).length, 0), 0)
   const go = (id: string) => { setOpen(id); document.getElementById('deep-read')?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
   const save = () => {
-    saveMap(T(NAME[track]), { id: 'r', t: T(NAME[track]), src: track, kids: all.map(x => ({ id: x.id, t: T(x.t), d: T(x.lead), src: track, kids: x.p.map((p, k) => ({ id: `${x.id}${k}`, t: T(p).split(/[.:،]/)[0].slice(0, 80), d: T(p), src: track })) })) }, HUB[track])
+    saveMap(T(NM), { id: 'r', t: T(NM), src: track, kids: all.map(x => ({ id: x.id, t: T(x.t), d: T(x.lead), src: track, kids: x.p.map((p, k) => ({ id: `${x.id}${k}`, t: T(p).split(/[.:،]/)[0].slice(0, 80), d: T(p), src: track })) })) }, HUB[track])
     setSaved(true)
   }
   // a paragraph becomes a card: its first clause is the title, its first sentence the gist
@@ -56,7 +59,7 @@ export default function DeepLib({ track }: { track: Track }) {
       <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={lang === 'ar' ? 'ابحث في الفصول…' : 'Search the chapters…'} aria-label={lang === 'ar' ? 'بحث' : 'Search'} />
       <button onClick={save}>{saved ? '✓ ' : ''}{lang === 'ar' ? 'احفظ كل الفصول في خرائطي' : 'Save all chapters to My Maps'}</button>
     </div>
-    <ol className="ideas chain chapters" aria-label={T(NAME[track])}>
+    <ol className="ideas chain chapters" aria-label={T(NM)}>
       {list.map((x, k) => <li key={x.id} className={'idea' + (x.id === c.id ? ' on' : '') + (x.confirm ? ' iw' : '')}>
         <button className="idea-c" aria-current={x.id === c.id} onClick={() => go(x.id)}>
           <span className="idea-n">{all.indexOf(x) + 1}</span>

@@ -4,8 +4,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useLang } from '../i18n'
 import { FAC, FACILITIES, ITEMS, IT_ORDER, LOC_TX, ZONE_TX, facTotals, type Facility, type It } from '../content/facilities'
-import { SUBJECTS, type OCard, type SubjectId } from '../content/overview'
+import { SUBJECTS, type GroupId, type OCard, type SubjectId } from '../content/overview'
+import { useGroupData, type GFam } from '../lib/groupData'
 import { IdeaFlow, Topic, type Idea, type Tx } from './Ideas'
+import { InLearn } from '../lib/embed'
 
 const H: Record<string, [Tx, Tx, Tx?]> = {
   // [title for a segment, title for a product subject, one-line lead]
@@ -19,9 +21,11 @@ const H: Record<string, [Tx, Tx, Tx?]> = {
   serve: [['How it serves other places', 'كيف يخدم الأماكن الأخرى'], ['How it serves the site', 'كيف يخدم الموقع']],
   need: [['What each area needs, why, and its zone rating', 'ماذا تحتاج كل منطقة، ولماذا، وتصنيف نطاقها'], ['What each facility needs, why, and its zone rating', 'ماذا تحتاج كل منشأة، ولماذا، وتصنيف نطاقها'], ['First the need and why, then the product: the gas group and temperature class set the rating the product must have.', 'الحاجة وسببها أولًا ثم المنتج: مجموعة الغاز وفئة الحرارة تحددان التصنيف المطلوب للمنتج.']],
   tech: [['New technology, and what it requires', 'التقنيات الجديدة وما تتطلبه'], ['New technology, and what it requires', 'التقنيات الجديدة وما تتطلبه']],
+  fams: [['The catalogue families', 'عائلات الكتالوج'], ['The catalogue families: IECEx / ATEX and NEC / CEC', 'عائلات الكتالوج: IECEx / ATEX وNEC / CEC'], ['From the manufacturer catalogues and the team\'s research, split by the two philosophies. Always check the latest catalogue revision and certificate before quoting.', 'من كتالوجات الصانع وبحث الفريق، مقسمة حسب الفلسفتين. تحقق دائمًا من أحدث إصدار للكتالوج والشهادة قبل التسعير.']],
   size: [['The opportunity size, and the logic behind it', 'حجم الفرصة والمنطق وراءه'], ['The opportunity size, and the logic behind it', 'حجم الفرصة والمنطق وراءه'], ['No guesses: quantities are counted from the facility models, and you set how many facilities you are looking at. Money is left out on purpose: prices come from your own commercial offer.', 'بلا تخمين: تُعد الكميات من نماذج المنشآت، وأنت تحدد عدد المنشآت التي تدرسها. والمال مستبعد عمدًا: الأسعار تأتي من عرضك التجاري.']],
 }
-const ORDER = ['out', 'where', 'hist', 'parts', 'link', 'fac', 'inout', 'serve', 'need', 'tech', 'size'] as const
+const ORDER = ['out', 'where', 'hist', 'parts', 'fams', 'link', 'fac', 'inout', 'serve', 'need', 'tech', 'size'] as const
+const GROUPS: SubjectId[] = ['lcs', 'db', 'comp', 'jb', 'light']
 
 // which detail of the illustration window each written card stands for (same order as content/overview.ts)
 const F = (fac: string, skid?: string) => ['fac:' + fac, ...(skid ? ['skid:' + skid] : [])]
@@ -32,12 +36,17 @@ const VIEWS: Partial<Record<SubjectId, Partial<Record<'parts' | 'link' | 'out', 
     link: [F('gasplant', 'slug'), F('gasplant'), F('pipeline'), F('tankfarm'), F('jetty')] },
   down: { parts: [F('refinery', 'cdu'), F('refinery', 'fcc'), F('refinery', 'sulfur'), F('refinery', 'ccr'), F('refinery', 'blend'), F('petchem')],
     link: [F('refinery', 'blend'), F('refinery', 'cdu'), F('refinery', 'hcu'), F('refinery', 'blend'), F('refinery', 'blend')] },
-  eto: { parts: [['prod:st'], ['prod:st'], ['prod:st'], ['prod:db'], ['prod:st'], ['prod:st']],
-    link: [['prod:sg'], null, null, ['prod:st'], null] },
+  lcs: { out: [['prod:st'], ['prod:st'], ['prod:st']], parts: [['prod:st'], ['prod:st'], ['prod:st'], ['prod:st'], ['prod:st'], ['prod:exd']],
+    link: [null, null, ['prod:st'], null] },
+  db: { out: [['prod:db'], ['prod:sg'], ['prod:db']], parts: [['prod:db'], ['prod:db'], ['prod:db'], ['prod:db'], ['prod:db'], null],
+    link: [['prod:sg'], ['prod:db'], ['prod:db'], null] },
+  comp: { parts: [['prod:db'], ['prod:db'], ['prod:db'], ['prod:db'], ['prod:db'], ['prod:db'], ['prod:db']], link: [['prod:db'], ['prod:db'], ['prod:db'], ['prod:db'], ['prod:db']] },
+  jb: { out: [['item:jb'], ['item:ijb'], ['item:ijb']], parts: [['item:jb'], ['item:jb'], ['item:jb'], ['item:jb'], ['item:jb'], ['item:ijb']],
+    link: [null, ['item:jb'], null, null] },
+  light: { out: [['item:light'], ['item:emlt'], null], parts: [['item:light'], ['item:flood'], ['item:light'], ['item:emlt'], ['item:light'], ['item:flood']],
+    link: [null, null, ['item:light'], ['item:emlt']] },
   tray: { parts: [['part:s1'], ['part:hb'], ['part:trapeze'], ['part:splice'], null],
     link: [null, ['part:s1'], ['part:branch'], ['part:vo']] },
-  ex: { parts: [['item:light'], ['item:sock'], ['item:jb'], ['item:gland'], ['item:mac']],
-    link: [null, ['item:gland'], ['item:jb'], ['item:light']] },
 }
 const first = (s: string) => (s.match(/^.*?[.!?؟](\s|$)/)?.[0] ?? s).trim()
 const toIdeas = (cs: OCard[], pre: string, vs?: (string[] | null)[]): Idea[] => cs.map((x, i) => ({ id: `${pre}${i}`, t: x.t, g: x.g, b: [x.b], v: vs?.[i] ?? undefined }))
@@ -129,18 +138,32 @@ export default function Overview({ subject, visual, visualAt = 'fac' }: { subjec
       extra: <ul className="oz">{[...facs].sort((a, b) => sum(facTotals(b), uk) * n(b.id) - sum(facTotals(a), uk) * n(a.id)).slice(0, 6).map(f => <li key={f.id}><b>{T(f.n)}</b>: {sum(facTotals(f), uk) * n(f.id)} {T(unit)}</li>)}</ul> },
   ]
 
+  // the catalogue families (private library) and the group's reference tables
+  const gd = useGroupData(GROUPS.includes(sid) ? (sid as GroupId) : undefined)
+  const famTab = (fs: GFam[]) => <div className="scroll-x"><table className="otab"><thead><tr><th>{lang === 'ar' ? 'العائلة' : 'Family'}</th><th>{lang === 'ar' ? 'الاستخدام' : 'What it is for'}</th></tr></thead>
+    <tbody>{fs.map(f => <tr key={f[0]}><td dir="ltr"><b>{f[0]}</b></td><td>{lang === 'ar' ? f[2] : f[1]}</td></tr>)}</tbody></table></div>
+  const famIdeas: Idea[] = !GROUPS.includes(sid) ? [] : gd === undefined ? [{ id: 'fm-wait', t: ['Loading the catalogue families…', 'جارٍ تحميل عائلات الكتالوج…'], g: ['', ''] }]
+    : !gd ? [{ id: 'fm-none', t: ['Catalogue families: in the private library', 'عائلات الكتالوج: في المكتبة الخاصة'], g: ['The family list comes from the private catalogue files, which are not part of this build.', 'قائمة العائلات تأتي من ملفات الكتالوج الخاصة، وليست ضمن هذا الإصدار.'] }]
+    : [
+      { id: 'fm-iec', t: ['IECEx / ATEX families (zones)', 'عائلات IECEx / ATEX (النطاقات)'], g: [`${gd.iec.length} families: ${gd.iec.slice(0, 4).map(f => f[0]).join(', ')}…`, `${gd.iec.length} عائلة: ${gd.iec.slice(0, 4).map(f => f[0]).join('، ')}…`], extra: famTab(gd.iec), tag: ['IEC', 'IEC'] },
+      { id: 'fm-nec', t: ['NEC / CEC families (Class / Division)', 'عائلات NEC / CEC (الفئة / القسم)'], g: [`${gd.nec.length} families: ${gd.nec.slice(0, 4).map(f => f[0]).join(', ')}…`, `${gd.nec.length} عائلة: ${gd.nec.slice(0, 4).map(f => f[0]).join('، ')}…`], extra: famTab(gd.nec), tag: ['NEC', 'NEC'] },
+      ...gd.tables.map((tb, i) => ({ id: 'fm-t' + i, t: tb.t, g: tb.g,
+        extra: <div className="scroll-x"><table className="otab"><thead><tr>{tb.h.map((h, k) => <th key={k}>{T(h)}</th>)}</tr></thead><tbody>{tb.rows.map((r, k) => <tr key={k}>{r.map((x, j) => <td key={j} dir={j ? 'ltr' : undefined}>{x}</td>)}</tr>)}</tbody></table></div> }) as Idea),
+    ]
   const ideas: Record<string, Idea[]> = {
-    out: toIdeas(S.out, 'o'), where: toIdeas(S.where, 'w'), hist: toIdeas(S.hist, 'h'), parts: toIdeas(S.parts, 'p', VIEWS[sid]?.parts), link: toIdeas(S.link, 'l', VIEWS[sid]?.link),
+    fams: famIdeas,
+    out: toIdeas(S.out, 'o', VIEWS[sid]?.out), where: toIdeas(S.where, 'w'), hist: toIdeas(S.hist, 'h'), parts: toIdeas(S.parts, 'p', VIEWS[sid]?.parts), link: toIdeas(S.link, 'l', VIEWS[sid]?.link),
     fac: facIdeas, inout: ioIdeas, serve: toIdeas(S.serve, 's'), need: needIdeas, tech: toIdeas(S.tech, 't'), size: sizeIdeas,
   }
   const chain = new Set(['hist', 'link'])
+  const OD = ORDER.filter(k => k !== 'fams' || GROUPS.includes(sid))
   const ctx = S.n
   return <div className="overview">
     {list.length > 1 && <div className="osub" role="tablist">{list.map(x => <button key={x} role="tab" aria-selected={x === sid} className={x === sid ? 'on' : ''} onClick={() => setSid(x)}>{T(SUBJECTS[x].n)}</button>)}</div>}
     <p className="olead">{T(S.lead)}</p>
-    <nav className="otoc" aria-label={lang === 'ar' ? 'محتويات النظرة العامة' : 'Overview contents'}>{ORDER.map((k, i) => <a key={k} href={`#ov-${k}`} onClick={e => { e.preventDefault(); document.getElementById(`ov-${sid}-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><span>{i + 1}</span>{T(H[k][isSeg ? 0 : 1])}</a>)}</nav>
-    {ORDER.map((k, i) => <Topic key={sid + k} id={`ov-${sid}-${k}`} n={i + 1} t={H[k][isSeg ? 0 : 1]} lead={H[k][2]}>
-      {k === visualAt && visual && <div className="ovis">{visual}</div>}
+    <nav className="otoc" aria-label={lang === 'ar' ? 'محتويات النظرة العامة' : 'Overview contents'}>{OD.map((k, i) => <a key={k} href={`#ov-${k}`} onClick={e => { e.preventDefault(); document.getElementById(`ov-${sid}-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><span>{i + 1}</span>{T(H[k][isSeg ? 0 : 1])}</a>)}</nav>
+    {OD.map((k, i) => <Topic key={sid + k} id={`ov-${sid}-${k}`} n={i + 1} t={H[k][isSeg ? 0 : 1]} lead={H[k][2]}>
+      {k === visualAt && visual && <div className="ovis"><InLearn.Provider value={true}>{visual}</InLearn.Provider></div>}
       {ideas[k].length ? <IdeaFlow key={sid + k} ideas={ideas[k]} chain={chain.has(k)} ctx={ctx} /> : <p className="note">—</p>}
     </Topic>)}
   </div>

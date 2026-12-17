@@ -19,6 +19,8 @@ import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
 import { useBackLayer } from '../lib/back'
 import { onViewBus, showView } from '../lib/viewBus'
+import { useInLearn } from '../lib/embed'
+import { askAbout } from '../lib/askBus'
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 type Tx = [string, string]
@@ -464,7 +466,8 @@ export default function FacilityExplorer() {
   useEffect(() => onViewBus((fo, _k, src) => { if (src === 'card' && fo.some(x => x.startsWith('fac:'))) applyView({ focus: fo }) }), [applyView])
   useEffect(() => { showView(fac ? ['fac:' + fac, ...(skid ? ['skid:' + skid] : [])] : [], '3d') }, [fac, skid])
   const lecture = () => facilityLecture(lang, fac ?? undefined).map(x => ({ text: x.text, view: { focus: toFocus(x.view) } }))
-  const ask = (q: string) => setHandoff({ view: { product: 'fac', focus: toFocus(view) }, question: q, context: '' })
+  const inLearn = useInLearn()
+  const ask = (q: string) => inLearn ? askAbout(q) : setHandoff({ view: { product: 'fac', focus: toFocus(view) }, question: q, context: '' })
   const save = () => { if (!f) return; saveMap(T(f.n), facilityMap(f, lang), 'Oil & Gas Academy'); setSaved(T(f.n)) }
   const tot = f ? facTotals(f) : null
   const prodLink = (k: It) => productHash(ITEMS[k].prod, k)
@@ -509,11 +512,12 @@ export default function FacilityExplorer() {
         <p className="note fx-repr">{t.repr}</p>
         <div className="tbar" ref={setBarHost} />
       </div>
-      {!f && <div className="fx-board"><ChainBoard onFac={go} lang={lang} hi={hi} seg={seg} setSeg={setSeg} /></div>}
+      {!f && !inLearn && <div className="fx-board"><ChainBoard onFac={go} lang={lang} hi={hi} seg={seg} setSeg={setSeg} /></div>}
     </div>
     <aside className="tx-side">
       <div className="dcard" aria-live="polite">
-        {!f && <>
+        {!f && inLearn && <p className="note">{lang === 'ar' ? 'انقر موقعًا ثم منشأة في الرسم لتدخلها. بطاقات المنشآت في الموضوع 6 أدناه تفتح هنا أيضًا.' : 'Tap a location, then a facility in the 3D to go inside. The facility cards in topic 6 below open here too.'}</p>}
+        {!f && !inLearn && <>
           <h3>{t.segs}</h3>
           {(['up', 'mid', 'down', 'util'] as const).map(sg => <div key={sg} className="fx-seg"><h4 style={{ color: SEG[sg].c }}>{T(SEG[sg].n)}</h4><p className="note">{T(SEG[sg].d)}</p>
             <div className="kids">{FACILITIES.filter(x => x.seg === sg).map(x => <button key={x.id} onClick={() => go(x.id)}><Icon k={x.skids[0]?.shape} size={18} /> {T(x.n)}</button>)}</div></div>)}

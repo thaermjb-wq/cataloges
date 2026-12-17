@@ -7,7 +7,7 @@ import { locateRfq, siteHash } from '../lib/rfqSite'
 import { saveMap, type MapNode } from '../lib/maps'
 import Icon from './Icon'
 
-export type Family = 'eto' | 'tray' | 'ex'
+export type Family = 'eto' | 'tray' | 'ex' | 'prod'
 const TX = {
   en: {
     where: 'Where this inquiry sits', none: 'The RFQ does not name a facility type clearly. Open the facility explorer and pick the closest one, or add the requisition\'s scope pages.',
@@ -15,8 +15,8 @@ const TX = {
     note: 'A keyword match, for orientation only. The project plot plan and area classification drawings decide where each item goes.',
     save: 'Save the lessons of this RFQ to My Maps (private)', saved: 'Saved to My Maps as a private sheet. It stays out of customer-facing exports.',
     steps: ['Understand', 'Application', 'Site', 'Part numbers', '3D', 'BOM', 'Offer', 'Lessons'],
-    fam: { eto: 'ETO products RFQ: control stations, LCS, DBs, LV switchgear', tray: 'Cable management RFQ: tray, ladder, fittings, supports, hardware', ex: 'Other Ex products RFQ: lighting, sockets, JBs, glands' } as Record<Family, string>,
-    shared: 'One shared RFQ engine serves all three product families; this page starts from the family you are studying.',
+    fam: { eto: 'ETO products RFQ: control stations, LCS, DBs, LV switchgear', tray: 'Cable management RFQ: tray, ladder, fittings, supports, hardware', ex: 'Other Ex products RFQ: lighting, sockets, JBs, glands', prod: 'Ex products RFQ' } as Record<Family, string>,
+    shared: 'One RFQ engine for every product: a group\'s RFQ shows only that group\'s items, and the whole-project RFQ shows them all.',
   },
   ar: {
     where: 'أين يقع هذا الطلب', none: 'الطلب لا يذكر نوع المنشأة بوضوح. افتح مستكشف المنشآت واختر الأقرب، أو أضف صفحات نطاق العمل.',
@@ -24,15 +24,15 @@ const TX = {
     note: 'مطابقة كلمات للتوجيه فقط. مخطط الموقع ورسومات تصنيف المناطق هي التي تحدد مكان كل بند.',
     save: 'احفظ دروس هذا الطلب في خرائطي (خاص)', saved: 'حُفظ في خرائطي كملخص خاص، ولا يدخل في تصدير العملاء.',
     steps: ['الفهم', 'التطبيق', 'الموقع', 'أرقام القطع', 'ثلاثي الأبعاد', 'قائمة المواد', 'العرض', 'الدروس'],
-    fam: { eto: 'طلبات منتجات التصنيع حسب الطلب: المحطات ولوحات التوزيع والمفاتيح', tray: 'طلبات إدارة الكابلات: الحوامل والوصلات والدعامات والبراغي', ex: 'طلبات منتجات Ex الأخرى: الإنارة والمقابس وصناديق التوصيل والجلندات' } as Record<Family, string>,
-    shared: 'محرك واحد مشترك لطلبات العروض يخدم العائلات الثلاث؛ تبدأ هذه الصفحة من العائلة التي تدرسها.',
+    fam: { eto: 'طلبات منتجات التصنيع حسب الطلب: المحطات ولوحات التوزيع والمفاتيح', tray: 'طلبات إدارة الكابلات: الحوامل والوصلات والدعامات والبراغي', ex: 'طلبات منتجات Ex الأخرى: الإنارة والمقابس وصناديق التوصيل والجلندات' , prod: 'طلب منتجات Ex' } as Record<Family, string>,
+    shared: 'محرك واحد لطلبات العروض لكل المنتجات: طلب المجموعة يعرض بنودها فقط، وطلب المشروع الكامل يعرضها كلها.',
   },
 }
 
-export function RfqHead({ family, lang, step }: { family: Family; lang: 'en' | 'ar'; step: number }) {
+export function RfqHead({ family, lang, step, title }: { family: Family; lang: 'en' | 'ar'; step: number; title?: string }) {
   const t = TX[lang]
   return <div className="rfqhead">
-    <b>{t.fam[family]}</b>
+    <b>{title ?? t.fam[family]}</b>
     <ol className="rfqsteps">{t.steps.map((s, i) => <li key={s} className={i < step ? 'done' : i === step ? 'on' : ''}>{s}</li>)}</ol>
     <p className="note">{t.shared}</p>
   </div>

@@ -5,13 +5,13 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useLang } from '../i18n'
 import type { Topic } from '../content/quizBank'
-import { PRODUCTS } from '../content/products3d'
 import { EQUIP_KEYS } from '../content/equipment3d'
-import Explainer from './Explainer'
+import { GROUPS, groupOf } from '../content/groups'
+import { IdeaFlow, type Idea } from './Ideas'
+import { useHashParam } from '../lib/nav'
 import TrayDesign from './TrayDesign'
 import Practice from './Practice'
 import FacDrill from './FacDrill'
-import { EtoProducts, Hazards } from './Sections'
 
 const Lab3D = lazy(() => import('./Lab3D'))
 const RfqReview = lazy(() => import('./RfqReview'))
@@ -25,7 +25,6 @@ const DeepLib = lazy(() => import('./DeepLib'))
 const Overview = lazy(() => import('./Overview'))
 const EtoDeep = lazy(() => import('./EtoDeep'))
 const AskMaps = lazy(() => import('./MyMaps').then(m => ({ default: m.AskMaps })))
-const ETO_KEYS = PRODUCTS.filter(x => x.key !== 'ct').map(x => x.key)
 
 type L = [string, string]
 // A folded block mounts its content only once it is opened, so the page stays short and fast.
@@ -42,17 +41,16 @@ function Step({ n, title, children }: { n: number; title: L; children: ReactNode
   const { lang } = useLang()
   return <><h2 className="stepH"><span className="stepN">{n}</span>{lang === 'ar' ? title[1] : title[0]}</h2><Suspense fallback={<p className="note">…</p>}>{children}</Suspense></>
 }
-function Ask({ topics, suggest }: { topics: Topic[]; suggest: { en: string[]; ar: string[] } }) {
+function Ask({ topics }: { topics: Topic[]; suggest?: unknown }) {
   const { lang } = useLang()
   return <>
-    <Step n={1} title={['Ask about the lecture: the answer comes back as an illustrated map', 'اسأل عن المحاضرة: يعود الجواب خريطة مصوّرة']}><AskMaps suggest={suggest[lang]} /></Step>
-    <Step n={2} title={['Check your understanding', 'اختبر فهمك']}><Practice topics={topics} /></Step>
-    <p className="note">{lang === 'ar' ? 'أثناء المحاضرة في خطوة «تعلّم» يمكنك أيضًا أن تسأل المعلم مباشرة عن أي جزء في النموذج ثلاثي الأبعاد.' : 'During the lecture in the Learn step you can also ask the teacher directly about any part of the 3D model.'}</p>
+    <p className="note">{lang === 'ar' ? 'الأسئلة تُطرح في خطوة «تعلّم» بجانب النظرة العامة. هنا تختبر فهمك لما تعلّمته.' : 'Questions are asked in the Learn step, next to the overview. Here you check what you understood.'}</p>
+    <Practice topics={topics} />
   </>
 }
 // Every Learn page: 1 the overview (the same eleven topics for every subject, as idea cards),
 // 2 ask about it right there (any card's "Ask about this" lands here), 3 the in-depth chapters as idea cards.
-function LearnPath({ overview, suggest, deep, extra }: { overview: ReactNode; suggest: { en: string[]; ar: string[] }; deep: ReactNode; extra?: ReactNode }) {
+function LearnPath({ overview, suggest, deep, rfq }: { overview: ReactNode; suggest: { en: string[]; ar: string[] }; deep: ReactNode; rfq?: ReactNode }) {
   const { lang } = useLang()
   return <div className="learnpath">
     <Step n={1} title={['Overview: the need first, then why, then the opportunity', 'نظرة عامة: الحاجة أولًا ثم السبب ثم الفرصة']}>{overview}</Step>
@@ -61,7 +59,7 @@ function LearnPath({ overview, suggest, deep, extra }: { overview: ReactNode; su
       <AskMaps suggest={suggest[lang]} listen />
     </Step>
     <Step n={3} title={['In depth: the chapters as connected idea cards', 'بعمق: الفصول بطاقات أفكار مترابطة']}>{deep}</Step>
-    {extra}
+    {rfq && <Step n={4} title={['The RFQ for this group', 'طلب العرض لهذه المجموعة']}>{rfq}</Step>}
   </div>
 }
 const PracticeHint = ({ en, ar }: { en: string; ar: string }) => { const { lang } = useLang(); return <p className="note stepHint">{lang === 'ar' ? ar : en}</p> }
@@ -69,10 +67,10 @@ const PracticeHint = ({ en, ar }: { en: string; ar: string }) => { const { lang 
 // ---- Oil & Gas
 export function OgLearn() {
   return <LearnPath overview={<Overview subject={['up', 'mid', 'down']} visual={<FacilityExplorer />} visualAt="fac" />}
-    suggest={OG_SUG} deep={<DeepLib track="og" />}
-    extra={<><Fold title={['Oil & gas 101: the value chain step by step', 'أساسيات النفط والغاز: سلسلة القيمة خطوة بخطوة']}><Explainer /></Fold>
-      <Fold title={['Hazardous areas: zones, gas groups, temperature classes', 'المناطق الخطرة: النطاقات ومجموعات الغاز وفئات الحرارة']}><Hazards /></Fold></>} />
+    suggest={OG_SUG} deep={<DeepLib track="og" plus={OG_EX} />} />
 }
+// the hazardous-area basics belong to the facilities: zones, gas groups and the NEC view are read from the plant
+const OG_EX = ['ex-basics', 'ex-class', 'ex-groups', 'ex-nec']
 const OG_SUG = {
   en: ['What does a GOSP do, skid by skid?', 'Which zones are around a wellhead and why?', 'What does a tank farm need electrically, area by area?', 'Compare a gas plant and a refinery for Ex products'],
   ar: ['ماذا يفعل معمل فصل الغاز وحدةً بوحدة؟', 'ما النطاقات حول رأس البئر ولماذا؟', 'ما الاحتياجات الكهربائية لمزرعة الخزانات منطقة بمنطقة؟', 'قارن بين معمل الغاز والمصفاة من حيث منتجات Ex'] }
@@ -86,29 +84,10 @@ export function OgPractice() {
   </>
 }
 
-// ---- ETO products (LCS, control stations, DBs, JBs, switchgear)
-export function EtoLearn() {
-  return <LearnPath overview={<Overview subject="eto" visual={<Lab3D only={ETO_KEYS} />} visualAt="parts" />}
-    suggest={ETO_SUG} deep={<EtoDeep />}
-    extra={<Fold title={['Real product examples for each family', 'أمثلة منتجات حقيقية لكل عائلة']}><EtoProducts /></Fold>} />
-}
-const ETO_SUG = {
-  en: ['How do I size a local control station from the inquiry?', 'Ex d vs Ex e enclosure for a distribution board', 'How many glands fit on a junction box face?', 'What is on the nameplate of an Ex control station?'],
-  ar: ['كيف أحدد مقاس محطة التحكم المحلية من الطلب؟', 'غلاف Ex d مقابل Ex e للوحة التوزيع', 'كم جلندًا يتسع على وجه صندوق التوصيل؟', 'ماذا يوجد على لوحة بيانات محطة تحكم Ex؟'] }
-export const EtoAsk = () => <Ask topics={['prod', 'std']} suggest={ETO_SUG} />
-export function EtoPractice() {
-  return <>
-    <PracticeHint en="Enter the inquiry item by item (or upload the RFQ files). Each item gets its catalogue part number and a technical offer. Change the size, or add an operator, circuit or cable line, and the 3D model, the drawing and the order code change in front of you." ar="أدخل الطلب بندًا بندًا (أو ارفع ملفات الطلب). يحصل كل بند على رقم الطلب من الكتالوج وعرض فني. غيّر المقاس أو أضف مشغّلًا أو دائرة أو سطر كابل فيتغير النموذج ثلاثي الأبعاد والمخطط ورمز الطلب أمامك." />
-    <RfqReview family="eto" />
-  </>
-}
-
 // ---- Cable tray
 export function TrayLearn() {
   return <LearnPath overview={<Overview subject="tray" visual={<TrayExplorer />} visualAt="parts" />}
-    suggest={TRAY_SUG} deep={<DeepLib track="tray" />}
-    extra={<><Fold title={['Every component in 3D: assemble and take apart', 'كل مكوّن ثلاثي الأبعاد: ركّب وفكّك']}><Lab3D only={['ct']} /></Fold>
-      <Fold title={['Sizing the system: width, load class, span', 'تصميم المنظومة: العرض وفئة الحمل والبحر']}><TrayDesign /></Fold></>} />
+    suggest={TRAY_SUG} deep={<DeepLib track="tray" />} />
 }
 const TRAY_SUG = {
   en: ['Ladder vs perforated tray: when to use each', 'How do I check cable fill and load class?', 'Which fittings does a tray route need?', 'Hot-dip galvanised vs stainless offshore'],
@@ -118,24 +97,49 @@ export function TrayPractice() {
   return <>
     <PracticeHint en="Paste or type the tray inquiry. The project is built in 3D with its part list; change a width, a run length or add a bend or a tee and the model and the bill of materials change in front of you." ar="الصق أو اكتب طلب الحوامل. يُبنى المشروع ثلاثيًا مع قائمة القطع؛ غيّر عرضًا أو طول مسار أو أضف كوعًا أو تفرعًا فيتغير النموذج وجدول الكميات أمامك." />
     <TrayProject />
+    <Fold title={['Size the system: width, load class, span', 'صمّم المنظومة: العرض وفئة الحمل والبحر']}><TrayDesign /></Fold>
     <Fold title={['Quote from the RFQ files: part numbers and technical offer', 'سعّر من ملفات الطلب: أرقام القطع والعرض الفني']}><RfqReview family="tray" /></Fold>
     <Fold title={['Look up a part in the catalogue register', 'ابحث عن قطعة في سجل الكتالوج']}><TrayCatalog /></Fold>
   </>
 }
 
-// ---- Ex products (lighting, sockets, JBs, glands, detection)
-export function ExLearn() {
-  return <LearnPath overview={<Overview subject="ex" visual={<OtherEx />} visualAt="parts" />}
-    suggest={EX_SUG} deep={<DeepLib track="ex" />}
-    extra={<Fold title={['Product library: families, sizes and order codes', 'مكتبة المنتجات: العائلات والمقاسات ورموز الطلب']}><EatonLibrary /></Fold>} />
-}
-const EX_SUG = {
-  en: ['Ex d vs Ex e vs Ex i in one map', 'How do I read an ATEX / IECEx marking?', 'Which gland for an armoured cable into Ex e?', 'What does T4 mean for a light fitting?'],
-  ar: ['Ex d مقابل Ex e مقابل Ex i في خريطة واحدة', 'كيف أقرأ علامة ATEX / IECEx؟', 'أي جلند لكابل مدرّع داخل Ex e؟', 'ماذا تعني T4 لوحدة إنارة؟'] }
-export const ExAsk = () => <Ask topics={['haz', 'std']} suggest={EX_SUG} />
-export function ExPractice() {
+
+// ---- Ex products: five catalogue groups in order. Each group: overview, ask, in depth, then its own RFQ.
+// The whole-project (bulk electrical) RFQ is the Practice step of this section.
+export function ProductsLearn() {
+  const { lang } = useLang()
+  const T = (x: L) => (lang === 'ar' ? x[1] : x[0])
+  const lt = useHashParam('lt') // old library links (#ex/eaton?lt=jb) open the matching group
+  const g = groupOf(useHashParam('g') ?? (lt === '1' ? 'light' : lt))
+  const pick = (id: string) => { const q = new URLSearchParams(location.hash.split('?')[1] ?? ''); q.set('g', id); q.delete('q'); location.hash = `#eto/learn?${q}` }
+  const check: Idea[] = g.check.map(([t, d], i) => ({ id: `${g.id}-c${i}`, t, g: d }))
+  const visual = g.lab ? <Lab3D only={g.lab} /> : <OtherEx only={g.items} />
   return <>
-    <PracticeHint en="Enter the inquiry item by item (or upload the RFQ files). Lights, floodlights, emergency lights, glands and accessories, and instrument junction boxes: walk the catalogue's ordering key and the order code, the catalogue picture and the 3D model change with every choice. Junction boxes: change the size or add a cable line and the box, the drawing and the order code follow. Every item goes into the BOM and the technical offer." ar="أدخل الطلب بندًا بندًا (أو ارفع ملفات الطلب). الإنارة والكشافات وإنارة الطوارئ والجلندات والملحقات وصناديق الأجهزة: امشِ في مفتاح الطلب من الكتالوج فيتغير رمز الطلب وصورة الكتالوج والنموذج ثلاثي الأبعاد مع كل اختيار. صناديق التوصيل: غيّر المقاس أو أضف سطر كابل فيتبعه الصندوق والمخطط ورمز الطلب. وكل بند يدخل جدول الكميات والعرض الفني." />
-    <RfqReview family="ex" />
+    <nav className="grp" aria-label={lang === 'ar' ? 'مجموعات المنتجات' : 'Product groups'}>
+      {GROUPS.map((x, i) => <button key={x.id} className={x.id === g.id ? 'on' : ''} aria-current={x.id === g.id} onClick={() => pick(x.id)}><span>{i + 1}</span>{T(x.short)}</button>)}
+    </nav>
+    <p className="note grp-bulk">{lang === 'ar' ? 'لمشروع فيه كميات كهربائية من كل المجموعات، استخدم طلب المشروع الكامل في ' : 'For a project with bulk electrical items from every group, use the whole-project RFQ in '}<a href="#eto/practice">{lang === 'ar' ? '«طبّق»' : 'Practice'}</a>.</p>
+    <h2 className="grp-h">{T(g.n)}</h2>
+    <LearnPath key={g.id}
+      overview={<Overview subject={g.id} visual={visual} visualAt="parts" />}
+      suggest={g.sug}
+      deep={<>
+        <DeepLib track="prod" ids={g.deep} name={[g.n[0] + ' in depth', g.n[1] + ' بعمق']} />
+        {g.eto && <><h4 className="deep-sub">{lang === 'ar' ? 'قواعد التصميم والأخطاء الشائعة' : 'Design rules and common mistakes'}</h4><EtoDeep families={g.eto} flow={!!g.flow} /></>}
+      </>}
+      rfq={<>
+        <p className="note">{lang === 'ar' ? 'اقرأ هذه البنود من الطلب أولًا، ثم أدخل بنود هذه المجموعة: يحصل كل بند على رقم الطلب والعرض الفني والتصميم الحي. البنود تُحفظ أيضًا في طلب المشروع الكامل.' : 'Read these points from the inquiry first, then enter this group\'s items: each gets its order code, the technical offer and the live design. The items are also kept in the whole-project RFQ.'}</p>
+        <IdeaFlow ideas={check} ctx={g.n} />
+        <RfqReview family="prod" kinds={g.kinds} title={T(g.n)} />
+        <Fold title={['Product library for this group: families, sizes and order codes', 'مكتبة منتجات هذه المجموعة: العائلات والمقاسات ورموز الطلب']}><EatonLibrary kind={g.lib} /></Fold>
+      </>} />
+  </>
+}
+export const ProductsAsk = () => <Ask topics={['prod', 'std', 'haz']} />
+export function ProductsPractice() {
+  return <>
+    <PracticeHint en="The whole-project RFQ, for a project with bulk electrical items: control stations, DBs and switchgear, components, junction boxes and lighting in one inquiry. Enter it item by item or upload the RFQ files; each item gets its catalogue order code, the technical offer and the live design. Items entered in a group's own RFQ appear here too." ar="طلب المشروع الكامل لمشروع فيه كميات كهربائية: محطات التحكم واللوحات والمفاتيح والمكونات وصناديق التوصيل والإنارة في طلب واحد. أدخله بندًا بندًا أو ارفع ملفات الطلب؛ يحصل كل بند على رمز الطلب من الكتالوج والعرض الفني والتصميم الحي. والبنود المدخلة في طلب أي مجموعة تظهر هنا أيضًا." />
+    <RfqReview family="prod" />
+    <Fold title={['Product library: all groups', 'مكتبة المنتجات: كل المجموعات']}><EatonLibrary /></Fold>
   </>
 }

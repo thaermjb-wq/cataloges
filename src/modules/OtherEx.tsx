@@ -30,30 +30,32 @@ const TX = {
   },
 }
 
-export default function OtherEx() {
+// only: a product group shows just its own items (junction boxes, or lights)
+export default function OtherEx({ only }: { only?: It[] } = {}) {
+  const LIST = only ?? OTHER
   const { lang } = useLang()
   const t = TX[lang], T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
   const q0 = useMemo(hashQuery, [])
-  const [sel, setSel] = useState<It>(() => { const i = q0.get('i') as It; return OTHER.includes(i) ? i : 'light' })
+  const [sel, setSel] = useState<It>(() => { const i = q0.get('i') as It; return LIST.includes(i) ? i : LIST[0] })
   const [sub, setSub] = useState('')
   const [bar, setBar] = useState<HTMLDivElement | null>(null)
   const where = useMemo(() => FACILITIES.map(f => ({ f, n: facTotals(f)[sel] ?? 0 })).filter(x => x.n > 0).sort((a, b) => b.n - a.n), [sel])
   const lecture = (): Seg[] => {
     const out: Seg[] = [{ text: t.intro, view: { focus: [] } }, { text: t.zoneRule, view: { focus: toFocus({ zones: true }) } }]
-    for (const k of OTHER) {
+    for (const k of LIST) {
       const w = FACILITIES.map(f => ({ f, n: facTotals(f)[k] ?? 0 })).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 4)
       out.push({ text: `${T(ITEMS[k].n)}. ${T(ITEMS[k].d)} ${t.marking}: ${ITEMS[k].ex}.${w.length ? ' ' + t.where + ': ' + w.map(x => `${T(x.f.n)} (${x.n})`).join(', ') + '.' : ''}`, view: { focus: toFocus({ items: [k] }) } })
     }
     return out
   }
-  useEffect(() => onViewBus((fo, _k, src) => { const k = fo.find(x => x.startsWith('item:'))?.slice(5) as It | undefined; if (src === 'card' && k && OTHER.includes(k)) setSel(k) }), [])
+  useEffect(() => onViewBus((fo, _k, src) => { const k = fo.find(x => x.startsWith('item:'))?.slice(5) as It | undefined; if (src === 'card' && k && LIST.includes(k)) setSel(k) }), [LIST])
   useEffect(() => { showView(['item:' + sel], '3d') }, [sel])
-  const onView = useCallback((v: AnyView) => { const fv = fromFocus(v.focus ?? []); const k = fv.items?.find(x => OTHER.includes(x)); if (k) setSel(k) }, [])
+  const onView = useCallback((v: AnyView) => { const fv = fromFocus(v.focus ?? []); const k = fv.items?.find(x => LIST.includes(x)); if (k) setSel(k) }, [LIST])
   return <div className="tx">
     <div className="tx-main">
       <div className="stagewrap">
         <div className="exgrid" role="listbox" aria-label="products">
-          {OTHER.map(k => <button key={k} role="option" aria-selected={k === sel} className={'excard' + (k === sel ? ' on' : '')} onClick={() => setSel(k)}>{itemPhoto(k) ? <img className="ex-thumb" src={`photos/${PHOTOS[itemPhoto(k)!].f}`} alt="" loading="lazy" /> : <Icon k={k} size={40} />}<b>{T(ITEMS[k].n)}</b><small>{ITEMS[k].ex}</small></button>)}
+          {LIST.map(k => <button key={k} role="option" aria-selected={k === sel} className={'excard' + (k === sel ? ' on' : '')} onClick={() => setSel(k)}>{itemPhoto(k) ? <img className="ex-thumb" src={`photos/${PHOTOS[itemPhoto(k)!].f}`} alt="" loading="lazy" /> : <Icon k={k} size={40} />}<b>{T(ITEMS[k].n)}</b><small>{ITEMS[k].ex}</small></button>)}
         </div>
         {sub && <div className="subtitle static">{sub}</div>}
         <div className="tbar" ref={setBar} />

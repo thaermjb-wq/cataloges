@@ -31,7 +31,8 @@ function Pic({ e, alt, cls, raw }: { e: Ent | null; alt: string; cls?: string; r
   return u ? <img className={(cls ?? '') + (c ? ' cutout' : '')} src={u} alt={alt} loading="lazy" /> : <span className={'eat-ph ' + (cls ?? '')} aria-hidden="true" />
 }
 
-export default function EatonLibrary() {
+// kind: a product group opens straight on its own catalogue list (no browse page, no way out of the group)
+export default function EatonLibrary({ kind }: { kind?: LibKind } = {}) {
   const { lang } = useLang()
   const t = TX[lang]
   const lib = useLib()
@@ -45,12 +46,13 @@ export default function EatonLibrary() {
   useBackLayer(!!view, () => setView(null))
   const [lt, setLt] = useState<'' | LibKind>(q0.get('lt') === '1' ? 'light' : q0.get('lt') === 'jb' ? 'jb' : (['db', 'comp', 'lcs'] as const).find(k => k === q0.get('lt')) ?? '')
   useBackLayer(!!lt, () => setLt(''))
-  useEffect(() => { scrollTo(0, 0) }, [fam, lt])
+  useEffect(() => { if (!kind) scrollTo(0, 0) }, [fam, lt, kind])
   if (lib === undefined) return <div className="eat"><p className="note">{t.loading}</p></div>
   if (lib === null) return <div className="eat"><h2>{t.title}</h2><p className="note">{t.none}</p></div>
   const F = lib.fams.find(f => f.id === fam)
   return <div className="eat">
-    {lt ? <LightingLib lib={lib} kind={lt} onBack={() => setLt('')} onPage={p => setView({ page: p })} />
+    {kind ? <LightingLib lib={lib} kind={kind} onPage={p => setView({ page: p })} />
+      : lt ? <LightingLib lib={lib} kind={lt} onBack={() => setLt('')} onPage={p => setView({ page: p })} />
       : F ? <Family lib={lib} f={F} t={t} lang={lang} onBack={() => setFam('')} onOpen={setView} />
       : <Browse lib={lib} t={t} lang={lang} std={std} setStd={setStd} type={type} setType={setType} q={q} setQ={setQ} onFam={setFam} onOpen={setView} onLight={setLt} />}
     {view && <Viewer lib={lib} t={t} at={view} onClose={() => setView(null)} />}

@@ -32,7 +32,7 @@ function Img({ e, cut, alt }: { e: Ent; cut?: Ent; alt: string }) {
   return u ? <img className={cut ? 'cutout' : ''} src={u} alt={alt} loading="lazy" /> : <span className="eat-ph" aria-hidden="true" />
 }
 
-export default function LightingLib({ lib, kind = 'light', onBack, onPage }: { lib: Lib; kind?: LibKind; onBack: () => void; onPage: (p: Page) => void }) {
+export default function LightingLib({ lib, kind = 'light', onBack, onPage }: { lib: Lib; kind?: LibKind; onBack?: () => void; onPage: (p: Page) => void }) {
   const { lang } = useLang()
   const t = TX[lang]
   const [L, setL] = useState<Light | null | undefined>(undefined)
@@ -42,12 +42,12 @@ export default function LightingLib({ lib, kind = 'light', onBack, onPage }: { l
   useEffect(() => { let live = true; setL(undefined); setSec('all'); loadLight(kind).then(x => { if (live) setL(x) }); return () => { live = false } }, [kind])
   const pageOf = useMemo(() => (im: LImg) => { const d = lib.docs.find(x => x.file === im.file); return d ? lib.pages.find(p => p.doc === d.id && p.page === im.page && p.src) : undefined }, [lib])
   if (L === undefined) return <p className="note">…</p>
-  if (L === null) return <><button className="linkish" onClick={onBack}>{t.back}</button><p className="note">{t.none}</p></>
+  if (L === null) return <>{onBack && <button className="linkish" onClick={onBack}>{t.back}</button>}<p className="note">{t.none}</p></>
   const isCat = (s: LSec) => s.cat ?? (s.id === 'spares' || s.id === 'mounting')
   const missing = L.sections.flatMap(s => s.items.filter(i => !i.docs.length && (!isCat(s) || !i.models.length)).map(i => i.name))
   const [h1, h2] = HEAD[kind][lang]
   return <div className="lt">
-    <button className="linkish" onClick={onBack}>{t.back}</button>
+    {onBack && <button className="linkish" onClick={onBack}>{t.back}</button>}
     <header className="eat-head"><h2>{h1}</h2><p>{h2}</p></header>
     <div className="eat-chips">{[{ id: 'all', en: t.all, ar: t.all }, ...L.sections].map(s => <button key={s.id} className={'chip' + (sec === s.id ? ' on' : '')} aria-pressed={sec === s.id} onClick={() => setSec(s.id)}>{lang === 'ar' ? s.ar : s.en}</button>)}</div>
     {L.sections.filter(s => sec === 'all' || s.id === sec).map(s => <section key={s.id} className="lt-sec">

@@ -1352,3 +1352,15 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .ib.backb.off{opacity:.35;cursor:default}
 @media (max-width:640px){.ib.backb span{display:none}.ib.backb{padding:0;width:40px;justify-content:center}}
 .ovis{scroll-margin-top:calc(var(--hdr) + 10px)}
+/* Ex products: the five catalogue groups, in order */
+.grp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:4px 0 8px}
+.grp button{display:flex;align-items:center;gap:8px;text-align:start;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;line-height:1.25;min-height:52px}
+.grp button span{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc-soft,var(--pan));color:var(--acct);font-size:13px}
+.grp button.on{background:var(--brand-ink,#14191f);color:#fff;border-color:var(--brand-ink,#14191f)}
+.grp button.on span{background:var(--acc);color:#111}
+[data-theme=dark] .grp button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+[data-theme=dark] .grp button.on span{background:#111;color:var(--acc)}
+.grp-bulk{margin:0 0 6px}
+.grp-h{margin:14px 0 2px;font-size:22px}
+@media (max-width:900px){.grp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.grp{grid-template-columns:1fr}.grp button{min-height:44px}}
