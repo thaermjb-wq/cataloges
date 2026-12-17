@@ -3,6 +3,9 @@ import { WELLPAD } from './wellpad'
 import { WELLPAD_PARTS } from './wellpad2'
 import { WELLPAD_MORE } from './wellpad3'
 import { MANIFOLD } from './manifold'
+import { POWER } from './power'
+import { PETCHEM } from './petchem'
+import { REFINERY } from './refinery'
 import { LNG } from './lng'
 import { JETTY } from './jetty'
 import { TANKFARM } from './tankfarm'
@@ -12,7 +15,7 @@ import { OFFSHORE } from './offshore'
 import { GOSP } from './gosp'
 
 // In depth for each facility, read on that facility's page in the 3D explorer
-export const DEEP_FAC: DeepChapter[] = [...WELLPAD, ...WELLPAD_PARTS, ...WELLPAD_MORE, ...MANIFOLD, ...GOSP, ...OFFSHORE, ...GASPLANT, ...PIPELINE, ...TANKFARM, ...JETTY, ...LNG]
+export const DEEP_FAC: DeepChapter[] = [...WELLPAD, ...WELLPAD_PARTS, ...WELLPAD_MORE, ...MANIFOLD, ...GOSP, ...OFFSHORE, ...GASPLANT, ...PIPELINE, ...TANKFARM, ...JETTY, ...LNG, ...REFINERY, ...PETCHEM, ...POWER]
 
 // Every facility's in depth follows the same three parts of the subject template:
 // 1 overview and fundamental understanding, 2 facilities and infrastructure,
@@ -37,5 +40,8 @@ export const FAC_PARTS: Record<string, FacPart[]> = {
   tankfarm: parts(['tf-why', 'tf-tank', 'tf-pumps', 'tf-load', 'tf-vru', 'tf-safe'], ['tf-areas', 'tf-serve'], ['tf-zones', 'tf-ex', 'tf-spec', 'tf-new', 'tf-size']),
   jetty: parts(['jt-why', 'jt-arms', 'jt-moor', 'jt-safe'], ['jt-areas', 'jt-serve'], ['jt-zones', 'jt-ex', 'jt-spec', 'jt-new', 'jt-size']),
   lng: parts(['ln-why', 'ln-treat', 'ln-liq', 'ln-tank', 'ln-safe'], ['ln-areas', 'ln-serve'], ['ln-zones', 'ln-ex', 'ln-spec', 'ln-new', 'ln-size']),
+  refinery: parts(['rf-why', 'rf-cdu', 'rf-conv', 'rf-treat', 'rf-off', 'rf-safe'], ['rf-areas', 'rf-serve'], ['rf-zones', 'rf-ex', 'rf-spec', 'rf-new', 'rf-size']),
+  petchem: parts(['pc-why', 'pc-crack', 'pc-poly', 'pc-safe'], ['pc-areas', 'pc-serve'], ['pc-zones', 'pc-ex', 'pc-spec', 'pc-new', 'pc-size']),
+  power: parts(['pw-why', 'pw-gen', 'pw-sub', 'pw-batt'], ['pw-areas', 'pw-serve'], ['pw-zones', 'pw-ex', 'pw-new', 'pw-size']),
 }
 export const FAC_CH: Record<string, string[]> = Object.fromEntries(Object.entries(FAC_PARTS).map(([k, v]) => [k, v.flatMap(p => p.ids)]))
