@@ -31,7 +31,7 @@ const Sized3D = lazy(() => import('./SizePicker').then(m => ({ default: m.Sized3
 type Grp = { id: string; n: Tx; refs: string[]; more: string[]; items: Tx[] }
 type Stage = { id: string; n: Tx; feeder?: boolean; g: Grp[] }
 type Tree = { stages: Stage[]; i2f: Record<string, string> }
-type Mark = { std?: string; mark?: string; src?: string; gas?: string[]; t?: string; dust?: string; zones?: string[]; zcf?: boolean; nec?: string; tcf?: boolean; amb?: string; asrc?: string; note?: string }
+type Mark = { std?: string; mark?: string; src?: string; gas?: string[]; t?: string; dust?: string; zones?: string[]; nec?: string; necd?: string; amb?: string; note?: string; acc?: boolean; bymodel?: boolean; necby?: boolean; typo?: string; zt?: boolean }
 type Marks = Record<string, Mark> & { _items?: Record<string, Mark> }
 type Prod = { ref: string; name: string; std: string; models: string[]; pics: Ent[]; fam?: string; file?: LibKind; item?: string; m: Mark; mFrom: 'own' | 'fam' | 'none'; docs: string }
 type Req = { zone: string; gas: string; t: string }
@@ -58,8 +58,8 @@ function useData() {
 const GR: Record<string, number> = { IIA: 1, IIB: 2, 'IIB+H2': 3, IIC: 4 }
 const tNum = (t?: string) => (t ? Math.max(...[...t.matchAll(/T([1-6])/g)].map(x => +x[1])) : 0)
 const gasMax = (m: Mark) => (m.gas ?? []).reduce((a, g) => (GR[g] > GR[a] ? g : a), m.gas?.[0] ?? '')
-const necShort = (s: string) => s.replace(/Class\s+I,?\s*/, 'Class I ').replace(/Divisions?\s*/, 'Div ').replace(/Div\.\s*/, 'Div ').replace(/,?\s*Groups?\s*/, ' · Gr ').replace(/\s*,\s*/g, ' ').replace(/\s+and\s+/g, ' & ')
-const necCf = (s?: string) => !!s && /Groups?\s+[AB]$|and C$/.test(s.trim())
+const necShort = (s: string) => s.split(' · ').map(x => x.replace(/^Class I, /, 'Cl I ').replace(/, Groups /, ' · Gr ').replace(/, /g, ' ')).join('; ')
+const gasTxt = (m: Mark) => (m.gas ?? []).join(' / ')
 // does a catalogue marking meet the site requirement? '?' when the pages provided do not say
 function suits(m: Mark, r: Req): 'ok' | 'no' | '?' {
   if (!r.zone && !r.gas && !r.t) return '?'
@@ -72,14 +72,15 @@ function suits(m: Mark, r: Req): 'ok' | 'no' | '?' {
 const zoneCls = (zs?: string[]) => (!zs?.length ? '' : zs.includes('0') ? 'z0' : zs.includes('1') || zs.includes('21') ? 'z1' : 'z2')
 
 function ZoneBadge({ m, ar, small }: { m: Mark; ar: boolean; small?: boolean }) {
-  const cf = m.zcf || m.tcf || necCf(m.nec)
+  if (m.acc) return <span className="vc-zone"><em>{ar ? 'ملحق: تنطبق علامة المنتج الذي يُركّب عليه' : 'Accessory: the marking of the product it fits applies'}</em></span>
   if (!m.zones?.length && !m.gas?.length && !m.nec) return <span className="vc-zone"><em>{m.note ? (ar ? 'غير Ex في الصفحات المتوفرة' : 'Not Ex in the pages provided') : (ar ? 'لا علامة Ex في الصفحات المتوفرة' : 'No Ex marking in the pages provided')}</em></span>
+  const by = m.bymodel || m.necby
   return <span className="vc-zone">
     {m.zones?.length ? <i className={zoneCls(m.zones)}>{ar ? 'المنطقة ' : 'Zone '}{m.zones.join(' · ')}</i> : null}
-    {(m.gas?.length || m.t) && <em>{gasMax(m)}{m.t ? ' ' + m.t : ''}</em>}
-    {m.nec && !small && <em className="px-nec">{necShort(m.nec)}</em>}
-    {m.nec && small && <em className="px-nec">NEC</em>}
-    {cf && <b className="px-cf">{ar ? 'للتأكيد' : 'confirm'}</b>}
+    {(m.gas?.length || m.t) && <em>{gasTxt(m)}{m.t ? ' ' + m.t : ''}</em>}
+    {m.nec && <em className="px-nec">{small ? 'NEC' : necShort(m.nec)}</em>}
+    {by && <b className="px-by">{ar ? 'حسب الموديل' : 'by model'}</b>}
+    {(m.typo || m.zt) && <b className="px-cf">{ar ? 'للتأكيد' : 'confirm'}</b>}
   </span>
 }
 function Thumb({ e, alt, big }: { e?: Ent; alt: string; big?: boolean }) {
@@ -138,13 +139,13 @@ export default function ProductExplorer() {
       if (ref.startsWith('f:')) {
         const id = ref.slice(2), m = data.marks[id] ?? {}
         const pics = (lib?.imgs ?? []).filter(i => i.fam === id && i.k === 'pho').slice(0, 8).map(i => i.cut ?? i.pk)
-        out[ref] = { ref, name: famName(id), std: famStd(id), models: [], pics, fam: id, m, mFrom: m.zones || m.gas || m.nec ? 'fam' : 'none', docs: [m.src, m.asrc].filter(Boolean).join(' · ') }
+        out[ref] = { ref, name: famName(id), std: famStd(id), models: [], pics, fam: id, m, mFrom: m.zones || m.gas || m.nec ? 'fam' : 'none', docs: [m.src].filter(Boolean).join(' · ') }
       } else {
         const it = items[ref]; if (!it) continue
         const [file, item] = ref.split(':') as [LibKind, string]
         const fam = data.tree.i2f[ref]
         const own = data.marks._items?.[ref] ?? {}
-        const hasOwn = !!(own.zones || own.gas || own.nec)
+        const hasOwn = !!(own.zones || own.gas || own.nec || own.acc || own.note)
         const m = hasOwn ? own : fam && data.marks[fam] ? data.marks[fam] : own
         const pics = it.imgs.filter((i: LImg) => i.k === 'pho').map((i: LImg) => i.cut ?? i.src)
         const pages = [...new Set(it.imgs.map((i: LImg) => `${i.doc} p.${i.page}`))].slice(0, 4).join(', ')
@@ -173,7 +174,8 @@ export default function ProductExplorer() {
     return { zones, gas, t: ts.length ? (Math.min(...ts) === Math.max(...ts) ? `T${ts[0]}` : `T${Math.min(...ts)}–T${Math.max(...ts)}`) : '', nec }
   }
   const rangeBadge = (refs: string[]) => { const r = range(refs); return r.zones.length || r.gas ? <span className="vc-zone">{r.zones.length > 0 && <i className={zoneCls(r.zones)}>{ar ? 'المنطقة ' : 'Zone '}{r.zones.join(' · ')}</i>}{r.gas && <em>{ar ? 'حتى ' : 'up to '}{r.gas}{r.t ? ' · ' + r.t : ''}</em>}{r.nec && <em className="px-nec">+ NEC</em>}</span> : null }
-  const fit = (m: Mark) => { if (m.note && !m.zones && !m.gas && !m.nec) return <span className="px-fit ?">{ar ? 'غير Ex بذاته: داخل غلاف Ex أو منطقة آمنة' : 'Not Ex on its own: inside an Ex enclosure or a safe area'}</span>
+  const fit = (m: Mark) => { if (m.acc) return null
+    if (m.note && !m.zones && !m.gas && !m.nec) return <span className="px-fit ?">{ar ? 'غير Ex بذاته: داخل غلاف Ex أو منطقة آمنة' : 'Not Ex on its own: inside an Ex enclosure or a safe area'}</span>
     const f = suits(m, req); return f === '?' && !req.zone && !req.gas && !req.t ? null : <span className={'px-fit ' + f}>{f === 'ok' ? '✓ ' + t.fits : f === 'no' ? '✗ ' + t.nofit : '? ' + t.unk}</span> }
 
   // ---- catalogue context for the teacher and the in-depth chapters
@@ -207,11 +209,11 @@ export default function ProductExplorer() {
       const drow: [Tx, Tx][] = sfam ? sfam.sizes.slice(0, 16).map(r => [same(r.id), same(`${r.w} × ${r.h} × ${r.d} mm${r.pns[0] ? ' · ' + r.pns[0] : ''}`)] as [Tx, Tx])
         : tx?.dims?.length ? tx.dims.slice(0, 16).map(d => [same(d[0]), same(`${d[1]} × ${d[2]} × ${d[3]} mm`)] as [Tx, Tx]) : P.models.slice(0, 16).map(m => [same(m.split(': ')[0]), same(m.split(': ').slice(1).join(': ') || '—')] as [Tx, Tx])
       if (drow.length) out.push(ch('p-sizes', sfam || tx?.dims?.length ? ['Sizes from the catalogue', 'المقاسات من الكتالوج'] : ['Models in the catalogue', 'الموديلات في الكتالوج'], same(`${sfam ? sfam.sizes.length : tx?.dims?.length ?? P.models.length} ${sfam || tx?.dims?.length ? 'catalogue sizes' : 'catalogue models'}`), [], ['Quote the exact catalogue code; a size that is not listed is a special and is confirmed with the factory.', 'سعّر بالرمز الدقيق من الكتالوج؛ المقاس غير المدرج خاص ويُؤكد مع المصنع.'], drow, sfam?.dsrc ?? P.docs))
-      const mrows: [Tx, Tx][] = [[['Gas marking', 'علامة الغاز'], same(P.m.mark ?? '—')], ...(P.m.dust ? [[['Dust marking', 'علامة الغبار'], same(P.m.dust)] as [Tx, Tx]] : []), ...(P.m.nec ? [[['NEC listing', 'إدراج NEC'], same(P.m.nec)] as [Tx, Tx]] : []),
+      const mrows: [Tx, Tx][] = [[['Gas marking', 'علامة الغاز'], same(P.m.mark ?? '—')], ...(P.m.dust ? [[['Dust marking', 'علامة الغبار'], same(P.m.dust)] as [Tx, Tx]] : []), ...(P.m.nec ? [[['NEC listing', 'إدراج NEC'], same(P.m.nec)] as [Tx, Tx]] : []), ...(P.m.necd ? [[['NEC dust listing', 'إدراج NEC للغبار'], same(P.m.necd)] as [Tx, Tx]] : []),
         [['Zones', 'المناطق'], same(P.m.zones?.join(', ') ?? '—')], [['Temperature class', 'فئة الحرارة'], same(P.m.t ?? '—')], ...(P.m.amb ? [[['Ambient', 'حرارة المحيط'], same(P.m.amb)] as [Tx, Tx]] : [])]
       out.push(ch('p-mark', ['Marking, zones and temperature class', 'العلامة والمناطق وفئة الحرارة'], mline(P), [tx?.cert ? same(tx.cert) : null, P.mFrom === 'fam' ? (['The marking shown is the family\'s, from its catalogue pages: confirm it for this exact model.', 'العلامة المعروضة هي علامة العائلة من صفحات كتالوجها: أكّدها لهذا الموديل بالتحديد.'] as Tx) : null,
-        P.m.zcf || P.m.tcf || necCf(P.m.nec) ? (['Part of this marking was read from loose catalogue text: confirm it against the certificate.', 'جزء من هذه العلامة قُرئ من نص كتالوج غير محدد: أكّده مقابل الشهادة.'] as Tx) : null].filter(Boolean) as Tx[],
-        ['Match the zone, the gas group and the temperature class to the area classification drawing before quoting.', 'طابق المنطقة ومجموعة الغاز وفئة الحرارة مع مخطط تصنيف المناطق قبل التسعير.'], mrows, [P.m.src, P.m.asrc].filter(Boolean).join(' · ') || P.docs, true))
+        P.m.bymodel || P.m.necby ? (['The rating differs between the models of this range: check it for the exact model.', 'تختلف العلامة بين موديلات هذه المجموعة: تحقق منها للموديل المحدد.'] as Tx) : null, P.m.typo ? (['The catalogue text also reads ' + P.m.typo + ', which looks like a printing error: confirm against the certificate.', 'نص الكتالوج يقرأ أيضًا ' + P.m.typo + '، ويبدو خطأ طباعيًا: أكّده مقابل الشهادة.'] as Tx) : null].filter(Boolean) as Tx[],
+        ['Match the zone, the gas group and the temperature class to the area classification drawing before quoting.', 'طابق المنطقة ومجموعة الغاز وفئة الحرارة مع مخطط تصنيف المناطق قبل التسعير.'], mrows, [P.m.src].filter(Boolean).join(' · ') || P.docs, true))
       if (tx?.key) out.push(ch('p-key', ['The ordering key', 'مفتاح الطلب'], same(`${tx.key.ex}`), tx.key.note ? [same(tx.key.note)] : [], ['Every segment comes from the catalogue page; a segment marked confirm is checked before quoting.', 'كل مقطع من صفحة الكتالوج؛ والمقطع المعلّم للتأكيد يُراجع قبل التسعير.'], tx.key.segs.map(s => [same(s.c), same(s.t + (s.o.length ? ': ' + s.o.map(o => o.join(' = ')).join('; ') : ''))] as [Tx, Tx]), tx.key.src))
       if (G && GROUP_TX[`${pStage!.id}.${G.id}`]) { const gt = GROUP_TX[`${pStage!.id}.${G.id}`]; out.push(ch('p-pick', ['How to select it from an inquiry', 'كيف تختاره من الطلب'], gt.pick[0], gt.pick.slice(1), gt.how, gt.pick.map((x, i) => [[`${i + 1}`, `${i + 1}`], x] as [Tx, Tx]), undefined, gt.cf)) }
       return out
@@ -425,7 +427,11 @@ export default function ProductExplorer() {
             <tr><th>{t.where}</th><td>{pStage ? T(pStage.n) : ''}{G ? ' › ' + T(G.n) : ''}</td></tr>
             <tr><th>{t.marking}</th><td>{P.m.mark ?? '—'}</td></tr>
             {P.m.dust && <tr><th>{t.dust}</th><td>{P.m.dust}</td></tr>}
-            {P.m.nec && <tr><th>{t.nec}</th><td>{P.m.nec}{necCf(P.m.nec) ? ` (${t.cfm})` : ''}</td></tr>}
+            {P.m.nec && <tr><th>{t.nec}</th><td>{P.m.nec}</td></tr>}
+            {P.m.necd && <tr><th>{ar ? 'NEC للغبار' : 'NEC dust'}</th><td>{P.m.necd}</td></tr>}
+            {(P.m.bymodel || P.m.necby) && <tr><th>{ar ? 'ملاحظة' : 'Note'}</th><td>{ar ? 'تختلف العلامة حسب الموديل: تحقق من موديل الطلب.' : 'The rating differs by model: check it for the model you quote.'}</td></tr>}
+            {P.m.zt && <tr><th>{t.cfm}</th><td>{ar ? 'المناطق من نص الكتالوج؛ لا توجد علامة Ex كاملة في الصفحات المتوفرة.' : 'Zones from the catalogue text; no full Ex marking in the pages provided.'}</td></tr>}
+            {P.m.typo && <tr><th>{t.cfm}</th><td>{ar ? 'نص الكتالوج يقرأ: ' : 'Catalogue text reads: '}<code>{P.m.typo}</code></td></tr>}
             {P.m.amb && <tr><th>{t.ambient}</th><td>{P.m.amb}</td></tr>}
             <tr><th>{t.models}</th><td>{P.models.length || '—'}</td></tr>
             <tr><th>{t.src}</th><td>{P.docs || '—'}{P.mFrom === 'fam' ? ` (${ar ? 'علامة العائلة' : 'family marking'})` : ''}</td></tr>

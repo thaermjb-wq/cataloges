@@ -1347,3 +1347,4 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .px-rfq{margin-top:12px}.px-tab input{width:100%;min-width:60px;box-sizing:border-box}.px-tab td{vertical-align:top}
 .px-rq{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.px-rq input{width:80px}
 .px-ol{padding-inline-start:20px}.px-ol li{margin:4px 0}
+.px-by{font-size:11px;color:#3b5bdb;border:1px solid #3b5bdb;border-radius:999px;padding:0 6px}
