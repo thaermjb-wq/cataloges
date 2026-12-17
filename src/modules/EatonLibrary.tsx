@@ -14,6 +14,7 @@ import type { Part } from '../content/products3d'
 import { famsFor, useSizes, type Sizes, type SizeSel } from '../lib/sizes'
 import { Sized3D, SizeStepper } from './SizePicker'
 import LightingLib, { type LibKind } from './LightingLib'
+import { useBackLayer } from '../lib/back'
 
 const TYPES: [string, string, string][] = [['lcs', 'Control stations', 'محطات التحكم'], ['sw', 'Switches and isolators', 'المفاتيح والعوازل'], ['db', 'DBs and enclosures', 'لوحات التوزيع والصناديق'], ['comp', 'Internal components', 'المكونات الداخلية'], ['jb', 'Junction boxes', 'صناديق التوصيل'], ['light', 'Lighting', 'الإنارة'], ['plug', 'Plugs and sockets', 'القوابس والمقابس'], ['acc', 'Accessories', 'الملحقات']]
 const TX = {
@@ -39,8 +40,11 @@ export default function EatonLibrary() {
   const [type, setType] = useState<string>(q0.get('type') ?? 'all')
   const [fam, setFam] = useState<string>(q0.get('f') ?? '')
   const [q, setQ] = useState('')
+  useBackLayer(!!fam, () => setFam(''))
   const [view, setView] = useState<{ img?: Img; page?: Page } | null>(null)
+  useBackLayer(!!view, () => setView(null))
   const [lt, setLt] = useState<'' | LibKind>(q0.get('lt') === '1' ? 'light' : q0.get('lt') === 'jb' ? 'jb' : (['db', 'comp', 'lcs'] as const).find(k => k === q0.get('lt')) ?? '')
+  useBackLayer(!!lt, () => setLt(''))
   useEffect(() => { scrollTo(0, 0) }, [fam, lt])
   if (lib === undefined) return <div className="eat"><p className="note">{t.loading}</p></div>
   if (lib === null) return <div className="eat"><h2>{t.title}</h2><p className="note">{t.none}</p></div>

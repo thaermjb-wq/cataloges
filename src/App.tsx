@@ -5,6 +5,7 @@ import { useLang } from './i18n'
 import { useProgress, type Progress } from './lib/progress'
 import { unseenSections, type Section } from './content/updates'
 import { EtoAsk, EtoLearn, EtoPractice, ExAsk, ExLearn, ExPractice, OgAsk, OgLearn, OgPractice, TrayAsk, TrayLearn, TrayPractice } from './modules/Steps'
+import { goBack, noteRoute, useCanGoBack } from './lib/back'
 
 type L = [string, string]
 type Sub = { id: 'learn' | 'ask' | 'practice'; C: ComponentType; done: (p: Progress) => number }
@@ -26,19 +27,19 @@ const Ring = ({ v }: { v: number }) => <svg className="ring" viewBox="0 0 36 36"
 const mk = (id: string, t: Key, C: [ComponentType, ComponentType, ComponentType], lead: Mod['lead']): Mod => { const subs = steps(id, C); return { id, t, subs, done: avg(subs), lead } }
 const MODS: Mod[] = [
   mk('og', 'oghub', [OgLearn, OgAsk, OgPractice], {
-    learn: ['The lecture: the value chain in 3D from the well to the refinery. Tap a facility, then a skid, and start the lecture. The chapters below go deeper.', 'المحاضرة: سلسلة القيمة ثلاثية الأبعاد من البئر إلى المصفاة. انقر منشأة ثم وحدة وابدأ المحاضرة. والفصول أدناه تتعمق أكثر.'],
+    learn: ['Overview, then ask, then in depth. Upstream, midstream and downstream each in the same eleven topics: what it produces, where, history, its parts and how they connect, the facilities, indoor and outdoor opportunities, what each area needs, why and its zone, new technology, and the opportunity size with its logic.', 'نظرة عامة ثم اسأل ثم بعمق. المنبع والنقل والمصب كلٌّ في الموضوعات الأحد عشر نفسها: ماذا ينتج، وأين، وتاريخه، وأجزاؤه وكيف ترتبط، والمنشآت، والفرص في الداخل والخارج، وما تحتاجه كل منطقة ولماذا ونطاقها، والتقنيات الجديدة، وحجم الفرصة بمنطقه.'],
     ask: ['Ask about what you learned: each answer is drawn as a map. Then check yourself on facilities and hazardous areas.', 'اسأل عما تعلّمته: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنشآت والمناطق الخطرة.'],
     practice: ['Equip an area of a facility, check your answer, then send it to the product RFQs.', 'جهّز منطقة في منشأة وتحقق من إجابتك، ثم أرسلها إلى طلبات عروض المنتجات.'] }),
   mk('eto', 'etohub', [EtoLearn, EtoAsk, EtoPractice], {
-    learn: ['The lecture: local control stations, control stations, distribution boards, junction boxes and switchgear in 3D, part by part. Design rules and workflow below.', 'المحاضرة: محطات التحكم المحلية ومحطات التحكم ولوحات التوزيع وصناديق التوصيل والمفاتيح ثلاثية الأبعاد قطعةً قطعة. قواعد التصميم وسير العمل أدناه.'],
+    learn: ['Overview, then ask, then in depth: what ETO products do, their parts in 3D and how they connect, where they go and why, then each family as connected idea cards and the workflow from enquiry to site.', 'نظرة عامة ثم اسأل ثم بعمق: ماذا تفعل منتجات ETO، وأجزاؤها ثلاثية الأبعاد وكيف ترتبط، وأين تُركّب ولماذا، ثم كل عائلة كبطاقات أفكار مترابطة وسير العمل من الاستفسار إلى الموقع.'],
     ask: ['Ask about the products: each answer is drawn as a map. Then check yourself on products and standards.', 'اسأل عن المنتجات: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنتجات والمعايير.'],
     practice: ['The real work: the inquiry becomes part numbers, a technical offer and a live design.', 'العمل الحقيقي: يتحول الطلب إلى أرقام قطع وعرض فني وتصميم حي.'] }),
   mk('tray', 'trayhub', [TrayLearn, TrayAsk, TrayPractice], {
-    learn: ['The lecture: a guided tray route in 3D. The chapters, components and sizing are below.', 'المحاضرة: مسار حوامل موجّه ثلاثي الأبعاد. الفصول والمكونات والتصميم أدناه.'],
+    learn: ['Overview, then ask, then in depth: the tray route in 3D, what it consists of and how it connects, where the metres are and why, then the chapters as idea cards.', 'نظرة عامة ثم اسأل ثم بعمق: مسار الحوامل ثلاثي الأبعاد، ومما يتكون وكيف يرتبط، وأين الأمتار ولماذا، ثم الفصول كبطاقات أفكار.'],
     ask: ['Ask about cable tray: each answer is drawn as a map. Then check yourself.', 'اسأل عن حوامل الكابلات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
     practice: ['The real work: the tray inquiry built in 3D with its part numbers, changing live as you edit.', 'العمل الحقيقي: طلب الحوامل مبنيًا ثلاثيًا بأرقام قطعه، ويتغير مباشرة أثناء التعديل.'] }),
   mk('ex', 'exhub', [ExLearn, ExAsk, ExPractice], {
-    learn: ['The lecture: lighting, sockets, junction boxes, glands and call points, with their marking and where they go. Chapters and the product library below.', 'المحاضرة: الإنارة والمقابس وصناديق التوصيل والجلندات ونقاط النداء، مع علاماتها وأماكن تركيبها. الفصول ومكتبة المنتجات أدناه.'],
+    learn: ['Overview, then ask, then in depth: lighting, sockets, junction boxes, glands and call points, what each needs and why, where they go, and the quantities with their logic; then the chapters as idea cards and the product library.', 'نظرة عامة ثم اسأل ثم بعمق: الإنارة والمقابس وصناديق التوصيل والجلندات ونقاط النداء، وما يحتاجه كلٌّ ولماذا، وأين تُركّب، والكميات بمنطقها؛ ثم الفصول كبطاقات أفكار ومكتبة المنتجات.'],
     ask: ['Ask about Ex protection and products: each answer is drawn as a map. Then check yourself.', 'اسأل عن حماية Ex والمنتجات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
     practice: ['The real work: the inquiry for Ex products becomes part numbers and a technical offer.', 'العمل الحقيقي: يتحول طلب منتجات Ex إلى أرقام قطع وعرض فني.'] }),
 ]
@@ -69,9 +70,10 @@ export default function App() {
   useEffect(() => { const on = () => { setRoute(fromHash()); setQuery(location.hash.split('?')[1] ?? '') }; addEventListener('hashchange', on); return () => removeEventListener('hashchange', on) }, [])
   const here = sub ? `${id}/${sub}` : id
   const fresh = useMemo(unseenSections, [here]) // recomputed after visiting What's new
-  useEffect(() => { visit(here); scrollTo(0, 0) }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { visit(here); noteRoute(here); scrollTo(0, 0) }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const theme = useTheme()
+  const canBack = useCanGoBack()
   const m = MODS.find(x => x.id === id)!
   const idx = MODS.indexOf(m)
   const total = Math.round((MODS.reduce((n, x) => n + Math.min(1, x.done(p)), 0) / MODS.length) * 100)
@@ -94,6 +96,7 @@ export default function App() {
       <header className="top">
         <a className="brand" href="#og/learn" aria-label={t.brand}><Logo tag={t.logoTag} /></a>
         <div className="topr">
+          <button className={'ib backb' + (canBack ? '' : ' off')} disabled={!canBack} onClick={goBack} aria-label={lang === 'ar' ? 'رجوع' : 'Back'} title={lang === 'ar' ? 'رجوع خطوة' : 'Back one step'}><Ico d={lang === 'ar' ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'} /><span>{lang === 'ar' ? 'رجوع' : 'Back'}</span></button>
           <div className="prog" title={t.progressTitle}><Ring v={total} /><span><b>{total}%</b><small>{lang === 'ar' ? 'من الدورة' : 'of the course'}</small></span></div>
           <button className="ib lang" lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.langSwitchLabel} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'EN' : 'ع'}</button>
           <button className="ib" aria-label={lang === 'ar' ? (theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح') : (theme === 'light' ? 'Dark mode' : 'Light mode')} title={lang === 'ar' ? 'المظهر' : 'Theme'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}><Ico d={theme === 'light' ? MOON : SUN} /></button>

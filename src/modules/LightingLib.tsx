@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLang } from '../i18n'
 import { useEnt, type Ent, type Lib, type Page } from '../lib/eaton'
+import { useBackLayer } from '../lib/back'
 
 export type LImg = { id: string; lab: string; doc: string; file: string; page: number; k: 'pho' | 'drw'; src: Ent; cut?: Ent }
 export type LItem = { id: string; name: string; std: string; docs: string[]; models: string[]; imgs: LImg[] }
@@ -37,6 +38,7 @@ export default function LightingLib({ lib, kind = 'light', onBack, onPage }: { l
   const [L, setL] = useState<Light | null | undefined>(undefined)
   const [sec, setSec] = useState('all')
   const [big, setBig] = useState<LImg | null>(null)
+  useBackLayer(!!big, () => setBig(null))
   useEffect(() => { let live = true; setL(undefined); setSec('all'); loadLight(kind).then(x => { if (live) setL(x) }); return () => { live = false } }, [kind])
   const pageOf = useMemo(() => (im: LImg) => { const d = lib.docs.find(x => x.file === im.file); return d ? lib.pages.find(p => p.doc === d.id && p.page === im.page && p.src) : undefined }, [lib])
   if (L === undefined) return <p className="note">…</p>

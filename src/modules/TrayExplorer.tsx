@@ -15,6 +15,7 @@ import { setHandoff, takeTrayHandoff, TRAY_EVENT } from '../lib/handoff'
 import type { AnyView, Seg } from '../lib/teacher'
 import { sysTurns, TOUR } from '../lib/trayPrompt'
 import Teacher from './Teacher'
+import { useBackLayer } from '../lib/back'
 
 const MM = 0.001
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -255,6 +256,8 @@ export default function TrayExplorer() {
   const built = useMemo(() => buildAll(sys.parts), [sys])
   useEffect(() => () => built.forEach(b => b.g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } })), [built])
   const [st, setSt] = useState<St>({ drill: null, kid: null, focus: [] })
+  useBackLayer(!!st.drill, () => setSt({ drill: null, kid: null, focus: [] }))
+  useBackLayer(!!st.kid, () => setSt(s => ({ ...s, kid: null })))
   const [hidden, setHidden] = useState<Set<Grp>>(new Set())
   const [sysEx, setSysEx] = useState(0)
   const [rules, setRules] = useState(false)

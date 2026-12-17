@@ -17,6 +17,7 @@ import Icon from './Icon'
 import Teacher from './Teacher'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
+import { useBackLayer } from '../lib/back'
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 type Tx = [string, string]
@@ -431,6 +432,10 @@ export default function FacilityExplorer() {
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
   const [open20, setOpen20] = useState(false)
   const [photoOn, setPhotoOn] = useState(false)
+  useBackLayer(!!seg, () => setSeg(null))
+  useBackLayer(!!fac, () => { const f1 = fac && FAC[fac]; setFac(null); setSkid(null); if (f1 && f1.seg !== 'util') setSeg(f1.seg as Loc3) })
+  useBackLayer(!!skid, () => setSkid(null))
+  useBackLayer(photoOn, () => setPhotoOn(false))
   const f = fac ? FAC[fac] : null
   const L = useMemo(() => (f ? layout(f) : null), [f])
   const marks = useMemo(() => (L ? buildMarks(L) : new Map() as Marks), [L])

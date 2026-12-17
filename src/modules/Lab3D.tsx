@@ -23,6 +23,7 @@ import { EQUIPMENT } from '../content/equipment3d'
 const ALL: Product[] = [...PRODUCTS, ...EQUIPMENT]
 import { useLang } from '../i18n'
 import { localizeProduct, shortAr } from '../content/products3d.ar'
+import { useBackLayer } from '../lib/back'
 
 const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e4)
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -235,6 +236,7 @@ export default function Lab3D({ only }: { only?: string[] } = {}) {
   const [cut, setCut] = useState(0)
   const [labels, setLabels] = useState(() => innerWidth >= 700) // crowded on phones; tap parts instead
   const [sel, setSel] = useState(-1)
+  useBackLayer(sel >= 0, () => setSel(-1))
   const [fitKey, setFitKey] = useState(0)
   const [cap, setCap] = useState('')
   const ctl = useRef<Ctl>({ explode: 0.55, anim: null, goal: null })

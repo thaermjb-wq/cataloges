@@ -10,7 +10,9 @@ import { combine, countNodes, deleteMap, fingerprint, ids, saveMap, updateMap, u
 import { getCapability, type SampleFn } from '../lib/teacher'
 import { useMemory } from '../lib/memory'
 import { markNodesSeen, newNodes } from '../content/updates'
+import { onAsk, pendingAsk } from '../lib/askBus'
 import Icon, { hasIcon } from './Icon'
+import { useBackLayer } from '../lib/back'
 
 type L = 'en' | 'ar'
 const TX = {
@@ -156,6 +158,7 @@ export function MapBoard({ root, title, notes = {}, hidden = [], star = [], sel,
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
   const [customer, setCustomer] = useState(false)
   const [present, setPresent] = useState<number | null>(null)
+  useBackLayer(present != null, () => setPresent(null))
   const [paper, setPaper] = useState<'A4' | 'A3'>('A3')
   const svg = useRef<SVGSVGElement>(null)
   const o: Opts = { fresh, level, open, hidden, customer, revision, revealed, notes, star }
@@ -275,7 +278,7 @@ function localMap(q: string, lang: L): MapNode | null {
   if (!cs.length) return null
   return { id: 'r', t: q.slice(0, 80), kids: cs.map((c, i) => ({ id: 'c' + i, t: c.title.slice(0, 80), kids: c.text.split(/(?<=[.!?؟])\s+/).filter(s => s.length > 25).slice(0, 5).map((s, j) => ({ id: `c${i}.${j}`, t: s.slice(0, 70) + (s.length > 70 ? '…' : ''), d: s })) })) }
 }
-export function AskMaps({ suggest }: { suggest?: string[] } = {}) {
+export function AskMaps({ suggest, listen = false }: { suggest?: string[]; listen?: boolean } = {}) {
   const { lang } = useLang()
   const t = TX[lang]
   const [q, setQ] = useState('')
@@ -314,7 +317,13 @@ QUESTION: ${qq}`
       if (l) setMap({ root: l, ai: false }); else setErr(t.empty)
     } finally { setBusy(false) }
   }
-  return <div className="mymaps">
+  // questions sent from an idea card ("Ask about this"), or waiting in the address
+  const box = useRef<HTMLDivElement>(null)
+  const goRef = useRef(go); goRef.current = go
+  const [pend, setPend] = useState(() => pendingAsk())
+  useEffect(() => (listen ? onAsk(qq => { setQ(qq); box.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); setPend(qq) }) : undefined), [listen])
+  useEffect(() => { if (pend && sample !== undefined) { const x = pend; setPend(''); void goRef.current(x) } }, [pend, sample])
+  return <div className="mymaps" ref={box}>
     <form className="askrow" onSubmit={e => { e.preventDefault(); go() }}>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder={t.ask} aria-label={t.ask} />
       <button className="primary" disabled={busy || !q.trim()}>{busy ? t.genning : t.gen}</button>
