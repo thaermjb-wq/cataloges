@@ -22,8 +22,8 @@ const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-mot
 
 /* ---------- what is selected ---------- */
 export type Sel = { t: 'none' } | { t: 'pn'; pn: string } | { t: 'id'; id: Exclude<Ident, 'item'> } | { t: 'kinds'; kinds: Kind[]; n: Tx }
-const NONE: Sel = { t: 'none' }
-const matches = (s: Sel, d: ItemDef, p: Piece) =>
+export const NONE: Sel = { t: 'none' }
+export const matches = (s: Sel, d: ItemDef, p: Piece) =>
   s.t === 'pn' ? d.pn === s.pn : s.t === 'id' ? p.ident === s.id : s.t === 'kinds' ? s.kinds.includes(d.kind) : false
 const selKey = (s: Sel) => (s.t === 'pn' ? 'pn:' + s.pn : s.t === 'id' ? 'id:' + s.id : s.t === 'kinds' ? 'kind:' + s.kinds.join(',') : '')
 
@@ -49,8 +49,8 @@ const HIDE: { k: Kind[]; n: Tx }[] = [{ k: ['cov', 'fcov', 'cclamp'], n: ['Cover
 
 /* ---------- meshes: one instanced mesh per piece of each catalog item ---------- */
 type Entry = { def: ItemDef; piece: Piece; base: THREE.InstancedMesh; hi: THREE.InstancedMesh; idxs: number[] }
-type Built = { root: THREE.Group; entries: Entry[]; mats: Record<Mat, THREE.MeshStandardMaterial>; hiMat: THREE.MeshStandardMaterial; boxes: Map<string, THREE.Box3> }
-function buildScene(p: Project): Built {
+export type Built = { root: THREE.Group; entries: Entry[]; mats: Record<Mat, THREE.MeshStandardMaterial>; hiMat: THREE.MeshStandardMaterial; boxes: Map<string, THREE.Box3> }
+export function buildScene(p: Project): Built {
   const mats = Object.fromEntries(Object.entries(KMATS).map(([k, m]) => [k, new THREE.MeshStandardMaterial({ color: m.c, metalness: m.m, roughness: m.r, side: THREE.DoubleSide })])) as Record<Mat, THREE.MeshStandardMaterial>
   const hiMat = new THREE.MeshStandardMaterial({ color: '#f0a020', emissive: '#7a3d00', emissiveIntensity: 0.55, metalness: 0.35, roughness: 0.45, side: THREE.DoubleSide })
   const root = new THREE.Group(), entries: Entry[] = [], boxes = new Map<string, THREE.Box3>()
@@ -78,11 +78,11 @@ function buildScene(p: Project): Built {
   }
   return { root, entries, mats, hiMat, boxes }
 }
-const instBox = (b: Built, p: Project, ix: number) => (b.boxes.get(p.insts[ix].item) ?? new THREE.Box3()).clone().applyMatrix4(p.insts[ix].m)
+export const instBox = (b: Built, p: Project, ix: number) => (b.boxes.get(p.insts[ix].item) ?? new THREE.Box3()).clone().applyMatrix4(p.insts[ix].m)
 
 /* ---------- the scene ---------- */
-type ViewSt = { sel: Sel; drill: number | null; cur: number | null; isolate: boolean; hide: Set<Kind> }
-function Scene({ proj, built, vs, onPick, onDrillPick, dpiece, labels, lang, onSys }: {
+export type ViewSt = { sel: Sel; drill: number | null; cur: number | null; isolate: boolean; hide: Set<Kind> }
+export function Scene({ proj, built, vs, onPick, onDrillPick, dpiece, labels, lang, onSys }: {
   onSys: (i: number) => void; proj: Project; built: Built; vs: ViewSt; onPick: (key: string, piece: string, ix: number) => void; onDrillPick: (piece: string) => void; dpiece: string | null; labels: number[]; lang: 'en' | 'ar'
 }) {
   const ex = useRef(0)
@@ -165,8 +165,8 @@ function Scene({ proj, built, vs, onPick, onDrillPick, dpiece, labels, lang, onS
 }
 
 /* ---------- camera: overview, a selection, one item, or a walk along the route ---------- */
-type Goal = { box: THREE.Box3 | null; key: string; walk: boolean }
-function Cam({ proj, goal }: { proj: Project; goal: Goal }) {
+export type Goal = { box: THREE.Box3 | null; key: string; walk: boolean }
+export function Cam({ proj, goal }: { proj: Project; goal: Goal }) {
   const { camera, size } = useThree()
   const controls = useThree(s => s.controls) as unknown as OrbitImpl | null
   const fly = useRef<{ t: THREE.Vector3; p: THREE.Vector3; t0: number } | null>(null)
@@ -221,7 +221,7 @@ function Cam({ proj, goal }: { proj: Project; goal: Goal }) {
   })
   return null
 }
-function Env() {
+export function Env() {
   const { gl, scene } = useThree()
   const light = useTheme() === 'light'
   useEffect(() => {

@@ -9,7 +9,11 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { useLang } from '../i18n'
 import { FAMS, KIND_CODE, SYSTEMS, lookup, type RFam } from '../lib/blineLookup'
 import { hashQuery } from '../lib/nav'
-import { setHandoff } from '../lib/handoff'
+import { peekTrayHandoff, setHandoff, TRAY_EVENT } from '../lib/handoff'
+import { SAMPLE, type TraySys } from '../lib/trayLayout'
+import type { TraySpec } from '../content/quoteCatalog'
+import { itemFor, KIND3D, mtlOfLine, type Built3D } from '../lib/trayFamily3d'
+import type { Kind } from '../lib/trayKit'
 import { RFQ_EVENT, rfqItems } from '../lib/rfqStore'
 import { cleanProd, pFromFocus, prodTurns, pToFocus, setKnown, type PView } from '../lib/prodPrompt'
 import { CAT_TX, KIND_ORDER, KIND_TX, MAT_TX, catOf, matsOf, type Cat, type Mat } from '../content/tray/kinds'
@@ -21,6 +25,8 @@ import Teacher from './Teacher'
 const RfqReview = lazy(() => import('./RfqReview'))
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 const TrayPartDrawing = lazy(() => import('./TrayPartDrawing'))
+const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
+const ItemWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ItemWin })))
 
 type Key = { page: string; ex: string; series: Record<string, string[]>; mat: [string, string][]; type: [string, string][]; width: string[]; len: Record<string, string>; note: string }
 type Keys = Record<string, Key>
@@ -28,6 +34,12 @@ type Sys = { id: string; title: string; cat: Cat; mats: Mat[]; fams: RFam[] }
 type KSel = { series: string; mat: string; type: string; width: string; len: string }
 type RSel = { row: number; tok: Record<string, string> }
 type Row = { x: string; qty: number; pn: string }
+// the standard project's options: material, width, cover, levels, bend radius
+type StdM = 'hdg' | 'pg' | 'al' | 'ss' | 'frp' | 'wm'
+type StdOpt = { m: StdM; w: number; cover: TraySpec['cover']; lv: number; r: number }
+const STD_M: [StdM, [string, string]][] = [['hdg', ['Steel, hot-dip galvanized', 'فولاذ مجلفن بالغمس الساخن']], ['pg', ['Steel, pre-galvanized', 'فولاذ مجلفن مسبقًا']], ['al', ['Aluminium', 'ألومنيوم']], ['ss', ['Stainless steel', 'فولاذ مقاوم للصدأ']], ['frp', ['Fibreglass (FRP)', 'ألياف زجاجية']], ['wm', ['Wire basket', 'سلة سلكية']]]
+const specOf = (o: StdOpt, base: TraySpec = SAMPLE): TraySpec => ({ ...base, system: o.m === 'frp' ? 'frp' : 'steel', finish: o.m === 'pg' ? 'P' : 'G', mtl: o.m === 'al' || o.m === 'ss' || o.m === 'wm' ? o.m : undefined, widthIn: o.w, cover: o.cover, levels: o.lv, radiusIn: o.r })
+const mOfMtl = (m: string): StdM => (m === 'al' ? 'al' : m === 'ss' ? 'ss' : m === 'frp' ? 'frp' : m === 'wm' ? 'wm' : 'hdg')
 type Req = { mat: '' | Mat; w: string }
 
 let keysP: Promise<Keys | null> | null = null
@@ -71,7 +83,11 @@ const TT = {
     fits: 'Fits the inquiry', nofit: 'Does not fit the inquiry', unk: 'Pages do not say: confirm', setReq: 'Set the material and width above: every card then shows whether the catalogue lists it.',
     fromDraw: 'No catalogue-number table for this family in the register (it is shown as a drawing or a key on the page): quote it from the catalogue page and confirm.', size: 'Size / row', fin: 'Finish codes', src: 'Source',
     tokH: 'Fill the code letters the catalogue leaves open', tokPre: 'prefix (series and material): defined on the catalogue\'s prefix page, confirm', tokOpt: 'option code: see the catalogue page', matches: 'matches the catalogue pattern', notMatch: 'not yet a full catalogue number',
-    series: 'Series', type: 'Type', len: 'Length', keyN: 'Part-numbering key', example: 'Catalogue example', drawN: 'Drawing from the 3D library (steel series only)', inRfq: 'in the project RFQ', fromRfq: 'From the project RFQ' },
+    series: 'Series', type: 'Type', len: 'Length', keyN: 'Part-numbering key', example: 'Catalogue example', drawN: 'Drawing from the 3D library (steel series only)', inRfq: 'in the project RFQ', fromRfq: 'From the project RFQ',
+    stdP: 'Standard project', stdBack: 'Back to the standard project', rfqP: 'Project from the RFQ', v3: '3D', v2: 'Map', cover: 'Cover', cNone: 'none', cSolid: 'solid', cVent: 'ventilated', lv: 'Levels', rad: 'Radius',
+    stdNote: 'A standard project from the 3D library, changed by the options; numbers show only where the B-Line register lists them. Make the project RFQ below and the window shows that project.',
+    lineN: 'This line\'s material on the standard project: the chips light up each component kind.', no3d: 'No 3D model for this line yet: its families are shown from the catalogue.', no3dF: 'No 3D model for this family yet: shown from the catalogue page.',
+    approx: '3D from the library, close to this family: confirm the details on the catalogue page.', asmN: 'Assemble and take apart: every piece with its B-Line number' },
   ar: { sys: 'منظومة حوامل الكابلات', none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يعرض مستكشف الحوامل شيئًا هنا.', back: 'رجوع', req: 'الطلب', mat: 'المادة', w: 'العرض', any: 'أي',
     hint1: 'اختر خط منتجات: الطبقات تتعمق من الخط إلى أنواع مكوناته ثم إلى عائلة واحدة.', hint2: 'اختر عائلة لتفتحها.', hint3: 'غيّر المدخلات في طلب المنتج بالأسفل: يتغير هنا رقم الكتالوج والمقاس والرسم.',
     ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', rfq2: 'طلب خط المنتجات', rfq3: 'طلب المنتج', fams: 'عائلة', nos: 'رقم كتالوج', open: 'افتح ←',
@@ -79,7 +95,11 @@ const TT = {
     fits: 'يناسب الطلب', nofit: 'لا يناسب الطلب', unk: 'الصفحات لا تذكر: للتأكيد', setReq: 'حدّد المادة والعرض بالأعلى: تُظهر كل بطاقة عندها هل يدرجها الكتالوج.',
     fromDraw: 'لا جدول أرقام كتالوج لهذه العائلة في السجل (تظهر في الصفحة رسمًا أو مفتاحًا): سعّرها من صفحة الكتالوج وأكّدها.', size: 'المقاس / السطر', fin: 'رموز التشطيب', src: 'المصدر',
     tokH: 'املأ رموز الحروف التي يتركها الكتالوج مفتوحة', tokPre: 'البادئة (السلسلة والمادة): معرّفة في صفحة البادئة في الكتالوج، للتأكيد', tokOpt: 'رمز خيار: راجع صفحة الكتالوج', matches: 'يطابق نمط الكتالوج', notMatch: 'ليس رقم كتالوج كاملًا بعد',
-    series: 'السلسلة', type: 'النوع', len: 'الطول', keyN: 'مفتاح ترقيم القطع', example: 'مثال الكتالوج', drawN: 'رسم من مكتبة النماذج (سلاسل الفولاذ فقط)', inRfq: 'في طلب المشروع', fromRfq: 'من طلب المشروع' },
+    series: 'السلسلة', type: 'النوع', len: 'الطول', keyN: 'مفتاح ترقيم القطع', example: 'مثال الكتالوج', drawN: 'رسم من مكتبة النماذج (سلاسل الفولاذ فقط)', inRfq: 'في طلب المشروع', fromRfq: 'من طلب المشروع',
+    stdP: 'المشروع القياسي', stdBack: 'العودة إلى المشروع القياسي', rfqP: 'المشروع من طلب العرض', v3: 'ثلاثي الأبعاد', v2: 'خريطة', cover: 'الغطاء', cNone: 'بدون', cSolid: 'مصمت', cVent: 'مهوّى', lv: 'المستويات', rad: 'نصف القطر',
+    stdNote: 'مشروع قياسي من مكتبة النماذج تغيّره الخيارات؛ تظهر الأرقام فقط حيث يذكرها سجل B-Line. أنشئ طلب المشروع بالأسفل فتعرض النافذة ذلك المشروع.',
+    lineN: 'مادة هذا الخط على المشروع القياسي: تضيء الشارات كل نوع من المكونات.', no3d: 'لا نموذج ثلاثي الأبعاد لهذا الخط بعد: تُعرض عائلاته من الكتالوج.', no3dF: 'لا نموذج ثلاثي الأبعاد لهذه العائلة بعد: تُعرض من صفحة الكتالوج.',
+    approx: 'نموذج من المكتبة قريب من هذه العائلة: أكّد التفاصيل من صفحة الكتالوج.', asmN: 'التجميع والتفكيك: كل قطعة برقم B-Line' },
 }
 
 export default function TrayProdExplorer() {
@@ -99,6 +119,13 @@ export default function TrayProdExplorer() {
   const [flash, setFlash] = useState('')
   const [pieces, setPieces] = useState<Piece[] | null>(null)
   const [rfqTick, setRfqTick] = useState(0)
+  // the project window: the standard project (options flip it) until a project RFQ hands over its systems
+  const [std, setStd] = useState<StdOpt>({ m: 'hdg', w: 24, cover: 'ventilated', lv: 2, r: 24 })
+  const [fromRfq, setFromRfq] = useState(() => !!peekTrayHandoff())
+  const [hTick, setHTick] = useState(0)
+  useEffect(() => { const f = () => { setFromRfq(true); setHTick(x => x + 1) }; window.addEventListener(TRAY_EVENT, f); return () => window.removeEventListener(TRAY_EVENT, f) }, [])
+  const [mode, setMode] = useState<'3d' | '2d'>('3d')
+  const [b3, setB3] = useState<Built3D | null | undefined>(undefined)
   useEffect(() => { const f = () => setRfqTick(x => x + 1); window.addEventListener(RFQ_EVENT, f); return () => window.removeEventListener(RFQ_EVENT, f) }, [])
   const rfq = useMemo(() => rfqItems('tray'), [rfqTick]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -153,7 +180,23 @@ export default function TrayProdExplorer() {
     return () => { on = false }
   }, [drawSpec])
 
+  // ---- the 3D window: whole project (layer 1), the line's material on it (layer 2), one item (layer 3)
+  const projSys = useMemo<TraySys[]>(() => { const h = fromRfq ? peekTrayHandoff() : null
+    if (h) return h.systems ?? [{ n: [h.quote.title, h.quote.title], spec: h.spec, quote: h.quote }]
+    return [{ n: ['Standard project', 'المشروع القياسي'], spec: specOf(std) }] }, [fromRfq, hTick, std]) // eslint-disable-line react-hooks/exhaustive-deps
+  const line3d = !!S && (S.cat === 'ladder' || S.cat === 'basket')
+  const lineSys = useMemo<TraySys[]>(() => (S && line3d ? [{ n: [S.title, S.title], spec: specOf({ ...std, m: mOfMtl(mtlOfLine(S.id)) }) }] : []), [S, line3d, std])
+  const chips = S ? kindsOf(S).filter(k => KIND3D[k]).map(k => ({ n: KIND_CODE[k], kinds: KIND3D[k] as Kind[] })) : []
+  const itemKey = F ? `${F.x}|${pn}|${kv ? JSON.stringify(kv) : ''}` : ''
+  useEffect(() => {
+    if (!F) { setB3(undefined); return }
+    try { setB3(itemFor(F, pn, kv)) } catch { setB3(null) }
+  }, [itemKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { b3?.def.pieces.forEach(p => p.geo.dispose()) }, [b3])
+  const openPn = (p: string) => { const h = lookup(p); if (h) go(h.fam.s, h.fam.x) }
+
   // ---- catalogue context for the teacher
+
   const ctx = useMemo(() => {
     const fl = (f: RFam) => `${f.x} = ${f.n} [${KIND_CODE[f.k]?.[0] ?? f.k}] page ${f.p}; ${f.v.length} catalogue numbers${f.v.length ? ' e.g. ' + f.v.slice(0, 4).map(v => `${v[0]} (${v[2]})`).join('; ') : ''}`
     if (F) return [`FAMILY ${fl(F)}`, `Line ${F.s} = ${SYSTEMS[F.s]}`, F.f.length ? `Catalogue notes: ${F.f.slice(0, 12).join(' | ')}` : '', F.v.length ? `Rows: ${F.v.slice(0, 40).map(v => `${v[0]} = ${v[2]}`).join('; ')}` : '',
@@ -247,8 +290,9 @@ export default function TrayProdExplorer() {
         {i < a.length - 1 && <span className="px-arr" aria-hidden="true">{ar ? '←' : '→'}</span>}
       </div> })}
   </div>
+  const plate = (f: RFam) => <div className="px-plate"><b>{f.n}</b>{badge(f)}<span className="px-pn">{t.code}: <code className="pn">{pn || '—'}</code>{pn && <b className={ok ? 'px-by' : 'px-cf'}>{ok ? t.matches : t.notMatch}</b>}</span><small>{t.ours}: {hit?.ours ?? f.x} · {t.page} {f.p}</small></div>
   const FamIll = (f: RFam) => <div className="px-pi">
-    <div className="px-plate"><b>{f.n}</b>{badge(f)}<span className="px-pn">{t.code}: <code className="pn">{pn || '—'}</code>{pn && <b className={ok ? 'px-by' : 'px-cf'}>{ok ? t.matches : t.notMatch}</b>}</span><small>{t.ours}: {hit?.ours ?? f.x} · {t.page} {f.p}</small></div>
+    {plate(f)}
     <div className="tpx-ill">
       {pieces && kv && <Suspense fallback={null}><figure className="tpx-draw"><figcaption>{t.drawN}</figcaption><TrayPartDrawing pieces={pieces} name={[f.n, f.n]} pn={pn} ours={f.x} page={K?.page ?? f.p} src="cat" lang={lang} /></figure></Suspense>}
       {img(f.x) && <img className="tpx-img" src={img(f.x)} alt={f.n} />}
@@ -316,19 +360,32 @@ export default function TrayProdExplorer() {
     {sRows(f.s).length > 0 && <p className="note">{t.rfq2} · {SYSTEMS[f.s]}: {sRows(f.s).length} {t.rows} — <button className="linkish" onClick={() => go(f.s)}>{t.open}</button></p>}
   </section>
 
+  // ---- the 3D window's options and notes
+  const is3d = mode === '3d' && (layer === 1 || (layer === 2 && line3d) || (layer === 3 && !!b3))
+  const note3d = mode !== '3d' ? '' : layer === 1 ? t.stdNote : layer === 2 ? (line3d ? t.lineN : t.no3d) : b3 ? (b3.approx ? t.approx : t.asmN) : b3 === null ? t.no3dF : ''
+  const optBar = fromRfq ? <div className="tw3-opt"><button onClick={() => setFromRfq(false)}>{t.stdBack}</button></div> : <div className="tw3-opt">
+    {peekTrayHandoff() && <button className="primary" onClick={() => setFromRfq(true)}>{t.rfqP}</button>}
+    <select aria-label={t.mat} value={std.m} onChange={e => setStd(o => ({ ...o, m: e.target.value as StdM }))}>{STD_M.map(([k, n]) => <option key={k} value={k}>{T(n)}</option>)}</select>
+    <select aria-label={t.w} value={std.w} onChange={e => setStd(o => ({ ...o, w: +e.target.value }))}>{[6, 9, 12, 18, 24, 30, 36].map(w => <option key={w} value={w}>{w}"</option>)}</select>
+    <select aria-label={t.cover} value={std.cover} onChange={e => setStd(o => ({ ...o, cover: e.target.value as TraySpec['cover'] }))}><option value="none">{t.cover}: {t.cNone}</option><option value="solid">{t.cover}: {t.cSolid}</option><option value="ventilated">{t.cover}: {t.cVent}</option></select>
+    <select aria-label={t.lv} value={std.lv} onChange={e => setStd(o => ({ ...o, lv: +e.target.value }))}>{[1, 2, 3].map(n => <option key={n} value={n}>{t.lv}: {n}</option>)}</select>
+    <select aria-label={t.rad} value={std.r} onChange={e => setStd(o => ({ ...o, r: +e.target.value }))}>{[12, 24, 36].map(n => <option key={n} value={n}>{t.rad}: {n}"</option>)}</select>
+  </div>
+
   return <div className="tx fx px tpx">
     <div className="tx-main">
       <div className="stagewrap">
-        <div className="v3d tx-v3d px-ill">
-          {layer === 1 && SystemSvg()}
-          {layer === 2 && S && LineIll(S)}
-          {layer === 3 && F && FamIll(F)}
+        <div className={'v3d tx-v3d px-ill' + (is3d ? ' tw3-on' : '')}>
+          {layer === 1 && (mode === '3d' ? <Suspense fallback={<p className="note">…</p>}><ProjectWin systems={projSys} lang={lang} title={fromRfq ? t.rfqP : t.stdP} onOpenPn={openPn} extra={optBar} note={note3d} /></Suspense> : SystemSvg())}
+          {layer === 2 && S && (mode === '3d' && line3d ? <Suspense fallback={<p className="note">…</p>}><ProjectWin systems={lineSys} chips={chips} lang={lang} title="" onOpenPn={openPn} note={note3d} /></Suspense> : LineIll(S))}
+          {layer === 3 && F && (mode === '3d' && b3 ? <Suspense fallback={<p className="note">…</p>}><ItemWin def={b3.def} fin={kv?.mat.startsWith('P') ? 'P' : 'G'} lang={lang} title="" note={note3d} pn={ok ? pn : ''} extra={plate(F)} /></Suspense> : FamIll(F))}
+          <span className="tw3-mode" role="group"><button className={mode === '3d' ? 'on' : ''} aria-pressed={mode === '3d'} onClick={() => setMode('3d')}>{t.v3}</button><button className={mode === '2d' ? 'on' : ''} aria-pressed={mode === '2d'} onClick={() => setMode('2d')}>{t.v2}</button></span>
           <nav className="crumbs" aria-label="breadcrumb">
             <button className={layer === 1 ? 'on' : ''} onClick={() => go(null)}>{t.sys}</button>
             {fS && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go(fS.id)}>{fS.title}</button></>}
             {F && <><span>›</span><button className="on">{F.n.slice(0, 40)}</button></>}
           </nav>
-          {subtitle ? <div className="subtitle">{subtitle}</div> : <div className="tx-hint">{layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
+          {subtitle ? <div className="subtitle">{subtitle}</div> : !is3d && <div className="tx-hint">{note3d || (layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3)}</div>}
         </div>
         {reqBar}
         <div className="tbar" ref={setBarHost} />

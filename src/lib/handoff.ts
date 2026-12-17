@@ -12,6 +12,8 @@ export const takeHandoff = () => { const h = pending; pending = null; return h }
 // A cable tray quote sent to the full 3D tray system: its inputs rebuild the route, its lines label the parts.
 export type TrayHandoff = { spec: TraySpec; quote: Quote; systems?: TraySys[] }
 let trayPending: TrayHandoff | null = null
+let trayLast: TrayHandoff | null = null
+export const peekTrayHandoff = () => trayLast
 export const TRAY_EVENT = 'ex-tray-handoff'
-export const setTrayHandoff = (h: TrayHandoff) => { trayPending = h; window.dispatchEvent(new Event(TRAY_EVENT)) }
+export const setTrayHandoff = (h: TrayHandoff) => { trayPending = h; trayLast = h; window.dispatchEvent(new Event(TRAY_EVENT)) }
 export const takeTrayHandoff = () => { const h = trayPending; trayPending = null; return h }
