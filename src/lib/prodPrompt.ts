@@ -23,10 +23,27 @@ export function cleanProd(v: unknown): AnyView | undefined {
 }
 
 const isArabic = (s: string) => /[؀-ۿ]/.test(s)
-export function prodTurns(o: { lang: 'en' | 'ar'; q: string; step: 'local' | 'web'; web: boolean; history: Turn[]; extra?: string; view: PView; ctx: string }) {
+export function prodTurns(o: { lang: 'en' | 'ar'; q: string; step: 'local' | 'web'; web: boolean; history: Turn[]; extra?: string; view: PView; ctx: string; intro?: string }) {
   const ar = o.lang === 'ar' || isArabic(o.q)
   const chunks = retrieve(o.q + ' ' + o.history.slice(-1).map(h => h.q).join(' '), { product: '', variant: -1, lang: o.lang, budget: 9000 })
-  const rules = `You are the lecturer of "Ex products" in an academy for engineers who sell hazardous-area (Ex) electrical products. The learner explores the products in the order of the electrical system: incoming power, switchrack / MCC, distribution boards, the motor, lighting and power feeders, instrumentation, and the common accessories. The screen shows ${o.view.p ? 'one catalogue range' : o.view.st ? 'one stage of the system' : 'the whole system diagram'}.
+  const rules = o.intro ? `${o.intro}
+
+${sourceBlock(o.step, o.web)}
+
+RULES: Every part number, size, material, finish, load and page you state must come from the CATALOGUE CONTEXT below (one manufacturer catalogue); if it is not there, say the catalogue pages do not show it. Never invent part numbers, dimensions, loads or prices. Design rules are a teaching summary that a competent engineer confirms.
+
+OUTPUT FORMAT (plain text; no Markdown headings, tables or bullet symbols):
+Line 1: @@TIER followed by the sources you actually used, in order, from: resources, web, training.
+Then 2 to 5 short paragraphs. Before EACH paragraph write one line:
+@@VIEW {"stage":"<system id or omit>","product":"<family id or omit>"}
+Use only the ids listed in the context. After the last paragraph write one line: @@NEXT followed by 3 short follow-up questions, separated by " | ".
+Write in ${ar ? 'Arabic (Modern Standard); keep codes and standards in Latin script' : 'plain, short English'}.
+
+CATALOGUE CONTEXT:
+${o.ctx}
+
+COURSE RESOURCES:
+${chunks.map((c, i) => `[S${i + 1}] ${c.title}\n${c.text}`).join('\n\n')}` : `You are the lecturer of "Ex products" in an academy for engineers who sell hazardous-area (Ex) electrical products. The learner explores the products in the order of the electrical system: incoming power, switchrack / MCC, distribution boards, the motor, lighting and power feeders, instrumentation, and the common accessories. The screen shows ${o.view.p ? 'one catalogue range' : o.view.st ? 'one stage of the system' : 'the whole system diagram'}.
 
 ${sourceBlock(o.step, o.web)}
 

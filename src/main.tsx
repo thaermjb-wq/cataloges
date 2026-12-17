@@ -5,12 +5,13 @@ import App from './App'
 import { ProgressProvider } from './lib/progress'
 import { LangProvider } from './i18n'
 import { startMemory } from './lib/memory'
+import { loadBline } from './lib/blineLookup'
 
 startMemory()
 
-createRoot(document.getElementById('root')!).render(
+void loadBline().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode><LangProvider><ProgressProvider><App /></ProgressProvider></LangProvider></StrictMode>,
-)
+))
 
 // On phones, .stack tables show each cell with its column heading.
 new MutationObserver(() => {

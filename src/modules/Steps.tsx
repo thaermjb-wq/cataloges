@@ -20,6 +20,7 @@ const TrayCatalog = lazy(() => import('./TrayCatalog'))
 const FacilityExplorer = lazy(() => import('./FacilityExplorer'))
 const OtherEx = lazy(() => import('./OtherEx'))
 const ProductExplorer = lazy(() => import('./ProductExplorer'))
+const TrayProdExplorer = lazy(() => import('./TrayProdExplorer'))
 const EatonLibrary = lazy(() => import('./EatonLibrary'))
 const DeepLib = lazy(() => import('./DeepLib'))
 const AskMaps = lazy(() => import('./MyMaps').then(m => ({ default: m.AskMaps })))
@@ -89,7 +90,8 @@ export function EtoPractice() {
 // ---- Cable tray
 export function TrayLearn() {
   return <>
-    <TrayExplorer />
+    <Suspense fallback={<p className="note">…</p>}><TrayProdExplorer /></Suspense>
+    <Fold title={['The tray system in 3D: every part on a pipe rack', 'منظومة الحامل ثلاثية الأبعاد: كل قطعة على حامل الأنابيب']}><TrayExplorer /></Fold>
     <Fold title={['In depth: ten chapters on tray types, loads, fill, fittings, earthing', 'بعمق: عشرة فصول عن الأنواع والأحمال والامتلاء والملحقات والتأريض']}><DeepLib track="tray" /></Fold>
     <Fold title={['Every component in 3D: assemble and take apart', 'كل مكوّن ثلاثي الأبعاد: ركّب وفكّك']}><Lab3D only={['ct']} /></Fold>
     <Fold title={['Sizing the system: width, load class, span', 'تصميم المنظومة: العرض وفئة الحمل والبحر']}><TrayDesign /></Fold>

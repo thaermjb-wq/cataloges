@@ -1348,3 +1348,11 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .px-rq{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.px-rq input{width:80px}
 .px-ol{padding-inline-start:20px}.px-ol li{margin:4px 0}
 .px-by{font-size:11px;color:#3b5bdb;border:1px solid #3b5bdb;border-radius:999px;padding:0 6px}
+/* cable tray products explorer */
+.tpx-ill{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;padding:8px}
+.tpx-img{max-width:min(100%,520px);max-height:430px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--line,#ddd)}
+.tpx-draw{flex:1 1 420px;margin:0;min-width:300px}.tpx-draw figcaption{font-size:.8rem;opacity:.75;margin-bottom:4px}.tpx-draw svg{width:100%;height:auto}
+.tpx-cfg .row{flex-wrap:wrap;gap:8px}.tpx-cfg label{display:flex;flex-direction:column;font-size:.85rem}.tpx-wide select{max-width:100%;width:100%}
+.tpx .px-th{object-fit:contain;background:#fff}
+.tpx .px-pi{padding-top:46px}.tpx-ill>.tpx-img{flex:1 1 300px;max-width:none;width:0;min-width:260px;max-height:380px}.tpx-ill>.tpx-draw{flex:1 1 300px;min-width:260px}
+.tpx-k rect{fill:var(--card);stroke:var(--line);stroke-width:1.5}.tpx-k text{fill:var(--fg)}

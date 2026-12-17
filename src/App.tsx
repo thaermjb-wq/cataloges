@@ -34,7 +34,7 @@ const MODS: Mod[] = [
     ask: ['Ask about ETO and standard Ex products and Ex protection: each answer is drawn as a map. Then check yourself on products and standards.', 'اسأل عن منتجات ETO ومنتجات Ex القياسية وحماية Ex: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنتجات والمعايير.'],
     practice: ['The real work: A, the ETO inquiry becomes part numbers, a technical offer and a live design; B, the standard Ex products inquiry becomes part numbers and a technical offer.', 'العمل الحقيقي: أ، يتحول طلب ETO إلى أرقام قطع وعرض فني وتصميم حي، وب، يتحول طلب منتجات Ex القياسية إلى أرقام قطع وعرض فني.'] }),
   mk('tray', 'trayhub', [TrayLearn, TrayAsk, TrayPractice], {
-    learn: ['The lecture: a guided tray route in 3D. The chapters, components and sizing are below.', 'المحاضرة: مسار حوامل موجّه ثلاثي الأبعاد. الفصول والمكونات والتصميم أدناه.'],
+    learn: ['Three layers from the B-Line catalogue: the product lines, one line with its component kinds, one family with its catalogue number. The 3D route, chapters and sizing are below.', 'ثلاث طبقات من كتالوج B-Line: خطوط المنتجات، ثم خط واحد بأنواع مكوناته، ثم عائلة واحدة برقم كتالوجها. المسار ثلاثي الأبعاد والفصول والتصميم أدناه.'],
     ask: ['Ask about cable tray: each answer is drawn as a map. Then check yourself.', 'اسأل عن حوامل الكابلات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
     practice: ['The real work: the tray inquiry built in 3D with its part numbers, changing live as you edit.', 'العمل الحقيقي: طلب الحوامل مبنيًا ثلاثيًا بأرقام قطعه، ويتغير مباشرة أثناء التعديل.'] }),
 ]

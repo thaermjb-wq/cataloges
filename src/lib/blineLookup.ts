@@ -1,11 +1,18 @@
 // Finds a catalog number in the B-Line component register (extracted from the catalog, one row per catalog number)
 // and gives the product name as printed, the catalog page and our own part number for it.
-import REG from '../content/blineRegister.json'
+// The register is manufacturer data, so it lives in the private folder (public/eaton/bline.json, never committed)
+// and is loaded once at start-up; without it the lists are empty and lookups find nothing.
 
 export type RFam = { x: string; n: string; k: string; s: string; p: string; f: string[]; v: [string, string, string][] }
-const R = REG as unknown as { fams: RFam[]; systems: Record<string, string> }
-export const FAMS = R.fams
-export const SYSTEMS = R.systems
+export let FAMS: RFam[] = []
+export let SYSTEMS: Record<string, string> = {}
+let loadP: Promise<void> | null = null
+export function loadBline(): Promise<void> {
+  loadP ??= fetch('eaton/bline.json').then(r => (r.ok ? r.json() : null)).then((j: { fams: RFam[]; systems: Record<string, string> } | null) => {
+    if (j) { FAMS = j.fams; SYSTEMS = j.systems; rows = null; cache.clear() }
+  }).catch(() => undefined)
+  return loadP
+}
 export type Hit = { fam: RFam; v: [string, string, string] | null; ours: string }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

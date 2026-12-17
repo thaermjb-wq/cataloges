@@ -30,3 +30,6 @@ public/models/cad/
 public/eaton/
 private/
 ldim-*.png
+src/content/blineRegister.json
+catalog/bline/register.json
+catalog/bline/*.xlsx
