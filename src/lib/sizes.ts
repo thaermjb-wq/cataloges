@@ -5,17 +5,20 @@ import { useEffect, useState } from 'react'
 import { distX, exdX, gboxX, jboxX, stationX, type GbTerm, type Op, type Sz } from '../content/eaton3d'
 import { judgeLcs, stationPlan, type LcsCat, type LcsReq } from './lcsFill'
 import type { Part } from '../content/products3d'
+import { loadDesign, type Design, type Designs } from './design'
 import type { FillData, FillReq, GlandCat, GlandSrc, Placed } from './gboxFill'
 import { areasOf, judgeDb, type DbCat, type DbReq } from './dbFill'
 
 export type SizeRow = Sz & { id: string; cap?: string; page: number | number[]; pns: string[]; vol: number; inside?: number[] | null; inch?: number[]; key?: [string, string][]; g?: number; fill?: FillData }
-export type SizeFam = { name: string; std: string; type: 'jb' | 'db' | 'lcs'; model: 'jb' | 'db' | 'exd' | 'station' | 'gbox'; mat: string; dsrc: string; note?: string; gas?: 'IIB' | 'IIB+H2' | 'IIC'; marking?: string; glandsrc?: GlandSrc; glandcat?: GlandCat; dbcat?: DbCat; lcscat?: LcsCat; photos?: string[]; sizes: SizeRow[] }
+export type SizeFam = { design?: Design; name: string; std: string; type: 'jb' | 'db' | 'lcs'; model: 'jb' | 'db' | 'exd' | 'station' | 'gbox'; mat: string; dsrc: string; note?: string; gas?: 'IIB' | 'IIB+H2' | 'IIC'; marking?: string; glandsrc?: GlandSrc; glandcat?: GlandCat; dbcat?: DbCat; lcscat?: LcsCat; photos?: string[]; sizes: SizeRow[] }
 export type Sizes = Record<string, SizeFam>
 export type SizeSel = { fam: string; id: string; pn: string; fill?: FillReq; layout?: Placed[]; db?: DbReq; lcs?: LcsReq }
 
 let p: Promise<Sizes | null> | null = null
 export function loadSizes(): Promise<Sizes | null> {
-  p ??= fetch('eaton/sizes.json').then(r => (r.ok ? r.json() : null)).catch(() => null)
+  // the design read off the catalogue drawings rides on each family, so every builder can follow it
+  p ??= Promise.all([fetch('eaton/sizes.json').then(r => (r.ok ? r.json() : null)).catch(() => null), loadDesign()])
+    .then(([S, D]: [Sizes | null, Designs]) => { if (S) for (const k of Object.keys(S)) if (D[k]) S[k].design = D[k]; return S })
   return p
 }
 export function useSizes() {
@@ -74,14 +77,14 @@ export function buildSized(f: SizeFam, r: SizeRow, ops?: Op[], layout?: Placed[]
       if (lcs && f.lcscat) { const p = stationPlan(f.lcscat, lcs, judgeLcs(f, r, lcs), r.areas ?? 1); return stationX(r, p.ops, f.mat, name, p.plan) }
       return stationX(r, ops ?? Array.from({ length: r.areas ?? 1 }, (_, i) => (['SIL', 'DRT', 'SGTE', 'SCT'] as Op[])[i % 4]), f.mat, name)
     }
-    case 'exd': return exdX(r, f.mat, name)
+    case 'exd': return exdX(r, f.mat, name, f.design?.exd)
     case 'db': {
       const a = areasOf(r)
       if (!db || !f.dbcat) return distX({ ...r, areas: r.areas ?? a.n }, f.mat, name)
       const v = judgeDb(f, r, db)
       return distX({ ...r, areas: a.n }, f.mat, name, { areaW: a.w, rows: v.rows.map(x => ({ inc: x.inc ? db.inc : undefined, mods: x.mods.map(m => ({ w: m.w, poles: m.c.poles, label: `${m.c.curve}${m.c.amps}`, aux: m.c.aux !== 'none' })) })), glands: v.glands.map(g => ({ thread: g.thread ?? 'M25', od: g.od })), metal: db.gland === 'metal' })
     }
-    default: return jboxX(r, f.mat, name, layout)
+    default: { const j = f.design?.jb; return jboxX(r, f.mat, name, layout, j && (!j.rows || new RegExp(j.rows).test(r.id)) ? j : undefined) }
   }
 }
 export const mm = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1))

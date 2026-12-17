@@ -1401,3 +1401,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .eat-ptab tr.on td{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .px-ill:has(.pxw3){padding:0;overflow:hidden;display:block}
 .stagewrap .v3d.px-ill:has(.pxw3){height:clamp(480px,72vh,780px)}
+.dz-learn{margin:8px 0 0;padding:8px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:10px;background:var(--s1,var(--bg));font-size:14px}
+.dz-learn summary{font-weight:600;cursor:pointer}
+.dz-learn ul{margin:6px 0;padding-inline-start:20px}
+.dz-learn small{opacity:.8}

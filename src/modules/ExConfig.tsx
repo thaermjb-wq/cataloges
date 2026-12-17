@@ -8,7 +8,8 @@ import { useEnt, useLib, type FamText, type Lib, type Seg } from '../lib/eaton'
 import { createPortal } from 'react-dom'
 import { loadLight, type LibKind, type LItem, type LImg, type Light } from './LightingLib'
 import { V3D_TX } from './PartsView3D'
-import { flood, floodMod, jbox, linear, round } from '../content/eaton3d'
+import { useDesign } from '../lib/design'
+import { flood, floodMod, jbox, lightDz, linear, round, type LightDz } from '../content/eaton3d'
 import type { Part } from '../content/products3d'
 
 const PartsView3D = lazy(() => import('./PartsView3D'))
@@ -80,7 +81,11 @@ export function ldPick(ld: LDims | null | undefined, fam: string, pn: string, mo
 }
 const dimTxt = (f: Fit) => (f.shape === 'round' ? `Ø ${f.row.d[0]} x ${f.row.d[1]} mm${f.row.d[2] ? ` + ${f.row.d[2]} mm hub` : ''}` : `${f.row.d[0]} x ${f.row.d[1]} x ${f.row.d[2]} mm`)
 
-export function partsFor(fit: Fit | null, tx: FamText | undefined, dim: number, name: string): Part[] | null {
+export function partsFor(fit: Fit | null, tx: FamText | undefined, dim: number, name: string, dz?: LightDz): Part[] | null {
+  if (fit) { const b = partsBase(fit, tx, dim, name); return b && lightDz(b, fit.shape, fit.row.d, dz) }
+  return partsBase(fit, tx, dim, name)
+}
+function partsBase(fit: Fit | null, tx: FamText | undefined, dim: number, name: string): Part[] | null {
   if (fit) {
     const { d, lab, src } = fit.row
     if (fit.shape === 'linear') return linear(d[0], d[1], d[2], lab, src, d[3] ?? 1)
@@ -151,7 +156,8 @@ export default function ExConfig({ kind, value, onChange, lang, only, liveHost }
   const [ld, setLd] = useState<LDims | null | undefined>(undefined)
   useEffect(() => { let on = true; loadLd().then(x => { if (on) setLd(x) }); return () => { on = false } }, [])
   const fit = useMemo(() => (cur ? ldPick(ld, cur.fam, cur.pn, cur.model) : null), [ld, cur])
-  const parts = useMemo(() => partsFor(fit, tx, cur?.dim ?? 0, cur?.name ?? ''), [fit, tx, cur?.dim, cur?.name])
+  const dzs = useDesign()
+  const parts = useMemo(() => partsFor(fit, tx, cur?.dim ?? 0, cur?.name ?? '', cur ? dzs[cur.fam] : undefined), [fit, tx, cur?.dim, cur?.name, dzs, cur])
 
   const live = <div className="exc-live">
     {pic && <figure><Pic img={pic} alt={cur?.name ?? ''} /><figcaption>{t.photo}: {pic.lab} · p. {pic.page}</figcaption></figure>}

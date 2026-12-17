@@ -296,11 +296,16 @@ export function stationX(s: Sz, ops: Op[], mat: string, name: string, plan?: StP
 export type Entry = { face: 'W' | 'Y' | 'X' | 'Z'; thread: string }
 // nominal thread diameter in mm (M20 -> 20)
 const thD = (t: string) => +t.slice(1) || 20
-export function jboxX(s: Sz, mat: string, name: string, entries?: Entry[]): Part[] {
+export type JbDz = { module?: number; bosses?: boolean; joints?: boolean; plates?: boolean }
+export function jboxX(s: Sz, mat: string, name: string, entries?: Entry[], dz?: JbDz): Part[] {
   const w = s.w * U, h = s.h * U, d = s.d * U, m = MATS[mat] ?? MATS.grp
   const cd = s.co ? s.co * U : Math.min(d * 0.25, 0.4), bd = d - cd, t = Math.min(0.05, Math.min(w, h) * 0.04)
   const back = -d / 2, zb = back + bd / 2, front = d / 2
   const nT = s.n ?? 0
+  // modules as drawn: one lid over n stacked square modules, screws at the corners and at every joint
+  const nMod = dz?.module ? Math.max(1, Math.round(s.h / dz.module)) : 1
+  const jointYs = Array.from({ length: nMod - 1 }, (_, k2) => -h / 2 + (h * (k2 + 1)) / nMod)
+  const screwYs = [h / 2 - 0.08, ...(dz?.joints ? jointYs : []), -h / 2 + 0.08]
   const rails = h > 4 ? Math.max(1, Math.round(h / 2.7)) : 1, perRail = Math.max(4, Math.min(60, Math.floor((w - 0.3) / 0.06)))
   const tw = Math.min(0.06, (w - 0.3) / perRail)
   const termP: Prim[] = []
@@ -333,35 +338,57 @@ export function jboxX(s: Sz, mat: string, name: string, entries?: Entry[]): Part
     { node: 'terminals', name: `Rail with Ex e terminals${nT ? ` (up to ${nT})` : ''}`, step: 1, off: [0, 0, 0.7], src: 'approx', desc: `Certified Ex e terminals on ${rails} rail${rails > 1 ? 's' : ''}${nT ? `; the catalogue allows up to ${nT} terminals of 2.5 mm2 in this size` : ''}. The certificate limits terminals and current because both make heat (T-class).`, prims: termP },
     { node: 'glands', name: entries?.length ? `Cable entries (${entries.length})` : 'Cable glands', step: 2, off: [0, -1.1, 0], src: 'approx', desc: entries?.length ? `${entries.length} entries as sized from the inquiry: ${(['W', 'Y', 'X', 'Z'] as const).map(fc => { const c: Record<string, number> = {}; entries.filter(e => e.face === fc).forEach(e => (c[e.thread] = (c[e.thread] ?? 0) + 1)); return Object.keys(c).length ? `${fc} face ${Object.entries(c).map(([t, n]) => n + ' x ' + t).join(' + ')}` : '' }).filter(Boolean).join('; ')}. Counts are within the catalogue maximum per face; positions are indicative and the glands stand outside the catalogue body size.` : 'Glands drilled to order in the drilling area; they stand outside the catalogue body size.', prims: glands },
     { node: 'gasket', name: 'Lid gasket', step: 3, off: [0, 0, 1.2], shell: true, src: 'approx', desc: 'Seal that keeps IP66.', prims: ring(w - 0.02, h - 0.02, t, 0.015, ORANGE, back + bd - 0.008) },
-    { node: 'lid', name: 'Lid', step: 4, off: [0, 0, 2], shell: true, env: true, src: 'cat', desc: 'Lid closing the terminal space.', prims: [box(w, h, cd, m, 0, 0, front - cd / 2)] },
-    { node: 'screws', name: 'Captive lid screws', step: 4, off: [0, 0, 2.3], src: 'approx', desc: 'Captive stainless lid screws; the heads sit proud of the lid face.', prims: [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => cyl(0.04, 0.02, SS, sx * (w / 2 - 0.08), sy * (h / 2 - 0.08), front + 0.01)) },
+    { node: 'lid', name: nMod > 1 ? `Lid (${nMod} modules)` : 'Lid', step: 4, off: [0, 0, 2], shell: true, env: true, src: 'cat', desc: nMod > 1 ? `One lid over ${nMod} stacked modules; the lines across it mark the module joints (catalogue drawing).` : 'Lid closing the terminal space.',
+      prims: [box(w, h, cd, m, 0, 0, front - cd / 2), ...jointYs.map(y => box(w * 0.98, 0.02, 0.012, BLK, 0, y, front + 0.004)), ...(dz?.bosses ? screwYs.flatMap(y => [-1, 1].map(sx => cyl(0.09, 0.03, m, sx * (w / 2 - 0.08), y, front + 0.012, 'z', undefined, 24))) : [])] },
+    { node: 'screws', name: `Captive lid screws (${screwYs.length * 2})`, step: 4, off: [0, 0, 2.3], src: dz ? 'cat' : 'approx', desc: dz ? `Captive lid screws in round bosses at the corners${dz.joints && nMod > 1 ? ' and at every module joint' : ''}, both sides (catalogue drawing).` : 'Captive stainless lid screws; the heads sit proud of the lid face.', prims: screwYs.flatMap(y => [-1, 1].map(sx => cyl(0.04, 0.02, SS, sx * (w / 2 - 0.08), y, front + 0.03))) },
+    ...(dz?.plates ? [{ node: 'plates', name: 'Flanged gland plates', step: 2, off: [0, -0.8, 0] as [number, number, number], src: 'cat' as const, desc: 'Flanged gland plates on the walls carry the cable entries; drawn dashed in the catalogue because they are fitted to order and add to the outside size.', prims: [box(w * 0.86, 0.04, bd * 0.8, m, 0, -h / 2 - 0.02, zb), box(w * 0.86, 0.04, bd * 0.8, m, 0, h / 2 + 0.02, zb)] }] : []),
     { node: 'label', name: 'Marking label', step: 5, off: [0, 0.5, 2.4], src: 'approx', desc: 'Ex marking label.', prims: [plate(s.id, Math.min(1.2, w * 0.6), 0.1, 0, h / 2 - 0.12, front + 0.006)] },
   ]
 }
 
 // Flameproof (Ex d) box from its OUTSIDE size: flange and cover fill w x h, the body sits behind them
-export function exdX(s: Sz, mat: string, name: string): Part[] {
+export type ExdDz = { mount: 'bars' | 'lugs'; pitchX: number; pitchY: number; boss?: boolean; oring?: boolean; taper?: number; hex?: boolean }
+export function exdX(s: Sz, mat: string, name: string, dz?: ExdDz): Part[] {
   const lug = (s.lug ?? 0) * U
   const w = s.w * U, h = s.h * U, d = s.d * U, m = MATS[mat] ?? MATS.al
-  const hb = h - 2 * lug // body height without the top / bottom lugs
+  const bars = dz?.mount === 'bars'
+  const hb = bars ? h : h - 2 * lug // body height without the top / bottom lugs
   const cvt = Math.min(0.3, d * 0.18), fl = Math.min(0.25, Math.min(w, hb) * 0.07), flt = Math.min(0.25, d * 0.12)
   const back = -d / 2, front = d / 2, bodyD = d - cvt - flt
   const zb = back + bodyD / 2, zf = back + bodyD + flt / 2, zc = front - cvt / 2
   const bolts: Prim[] = []
-  const nx = Math.max(2, Math.round(w / 0.9)), ny = Math.max(2, Math.round(hb / 0.9))
-  for (let i = 0; i <= nx; i++) for (const sy of [-1, 1]) bolts.push(cyl(0.045, 0.05, SS, -w / 2 + fl / 2 + (i * (w - fl)) / nx, sy * (hb / 2 - fl / 2), front + 0.025))
-  for (let i = 1; i < ny; i++) for (const sx of [-1, 1]) bolts.push(cyl(0.045, 0.05, SS, sx * (w / 2 - fl / 2), -hb / 2 + fl / 2 + (i * (hb - fl)) / ny, front + 0.025))
-  const devs = Array.from({ length: Math.max(2, Math.min(12, Math.floor((w - 2 * fl) * 0.75 / 0.2))) }, (_, i) => i)
+  const hr = 0.05, seg = dz?.hex ? 6 : undefined
+  if (dz) {
+    // as drawn: no bolt at the corners, the edges evenly pitched (catalogue drawing, read per family)
+    const nx = Math.max(2, Math.round((w * 0.62) / (dz.pitchX * U)) + 1), ny = Math.max(2, Math.round((hb * 0.84) / (dz.pitchY * U)) + 1)
+    for (let i = 0; i < nx; i++) for (const sy of [-1, 1]) bolts.push(cyl(hr, 0.06, SS, -w * 0.31 + (i * w * 0.62) / (nx - 1), sy * (hb / 2 - fl / 2), front + 0.03, 'z', undefined, seg))
+    for (let i = 0; i < ny; i++) for (const sx of [-1, 1]) bolts.push(cyl(hr, 0.06, SS, sx * (w / 2 - fl / 2), -hb * 0.42 + (i * hb * 0.84) / (ny - 1), front + 0.03, 'z', undefined, seg))
+  } else {
+    const nx = Math.max(2, Math.round(w / 0.9)), ny = Math.max(2, Math.round(hb / 0.9))
+    for (let i = 0; i <= nx; i++) for (const sy of [-1, 1]) bolts.push(cyl(0.045, 0.05, SS, -w / 2 + fl / 2 + (i * (w - fl)) / nx, sy * (hb / 2 - fl / 2), front + 0.025))
+    for (let i = 1; i < ny; i++) for (const sx of [-1, 1]) bolts.push(cyl(0.045, 0.05, SS, sx * (w / 2 - fl / 2), -hb / 2 + fl / 2 + (i * (hb - fl)) / ny, front + 0.025))
+  }
+  // body: drawn tapering to the back when the drawing shows it (two steps of the tub)
+  const tp = dz?.taper ?? 0, bt = Math.max(0.08, fl * 0.6), bw = w - fl, bh = hb - fl
+  const bodyP: Prim[] = tp ? [...tub(bw * (1 - tp), bh * (1 - tp), bodyD / 2, bt, m, back + bodyD / 4), ...ring(bw, bh, bt, bodyD / 2, m, back + bodyD * 0.75)] : tub(bw, bh, bodyD, bt, m, zb)
+  const mountP: Prim[] = bars
+    ? [-1, 1].flatMap(sy => [box(w * 1.16, 0.12, 0.05, m, 0, sy * hb * 0.4, back - 0.025), ...[-1, 1].map(sx => cyl(0.042, 0.055, BLK, sx * w * 0.545, sy * hb * 0.4, back - 0.025))])
+    : lug ? [-1, 1].map(sy => box(w * 0.5, lug, 0.06, m, 0, sy * (hb / 2 + lug / 2), back + 0.03)) : []
+  const learned = dz ? ' Construction as read off the catalogue drawing.' : ''
+  const nDev = Math.max(2, Math.min(12, Math.floor((w - 2 * fl) * 0.75 / 0.2)))
   return [
-    { node: 'body', name: 'Body', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', desc: `${name}: outside ${s.w} mm wide x ${s.h} mm high x ${s.d} mm deep (catalogue). Thick cast walls contain an internal explosion; the wide machined joint (flame path) cools escaping gas below ignition temperature.`,
-      prims: [...tub(w - 2 * fl * 0.5, hb - 2 * fl * 0.5, bodyD, Math.max(0.08, fl * 0.6), m, zb), ...ring(w, hb, fl, flt, m, zf), ...(lug ? [-1, 1].map(sy => box(w * 0.5, lug, 0.06, m, 0, sy * (hb / 2 + lug / 2), back + 0.03)) : [])] },
+    { node: 'body', name: 'Body', step: 0, off: [0, 0, 0], shell: true, env: true, src: 'cat', desc: `${name}: outside ${s.w} mm wide x ${s.h} mm high x ${s.d} mm deep (catalogue). Thick cast walls contain an internal explosion; the wide machined joint (flame path) cools escaping gas below ignition temperature.${learned}`,
+      prims: [...bodyP, ...ring(w, hb, fl, flt, m, zf)] },
+    ...(mountP.length ? [{ node: 'mount', name: bars ? 'Mounting bars' : 'Mounting lugs', step: 0, off: [0, 0, -0.9] as [number, number, number], src: (dz ? 'cat' : 'approx') as 'cat' | 'approx', desc: bars ? 'Two bars across the back, top and bottom, standing out past the body with a fixing hole at each end (catalogue drawing).' : 'Cast lugs for wall or frame mounting.', prims: mountP }] : []),
     { node: 'plate', name: 'Mounting plate', step: 1, off: [0, 0, 0.8], src: 'approx', desc: 'Mounting plate that carries rails and devices.', prims: [box((w - 2 * fl) * 0.85, (hb - 2 * fl) * 0.85, 0.03, { c: '#d9dde0', m: 0.4 }, 0, 0, back + 0.12)] },
     { node: 'devices', name: 'DIN rail and devices', step: 2, off: [0, 0, 1.4], src: 'approx', desc: 'Breakers, terminals or a starter inside; the whole box is the explosion barrier.',
-      prims: [box((w - 2 * fl) * 0.75, 0.05, 0.05, SS, 0, hb * 0.12, back + 0.17), ...devs.map(i => box(0.17, Math.min(0.5, hb * 0.3), Math.min(0.45, bodyD * 0.6), WHITE, -((devs.length - 1) * 0.2) / 2 + i * 0.2, hb * 0.12, back + 0.2 + Math.min(0.45, bodyD * 0.6) / 2))] },
+      prims: [box((w - 2 * fl) * 0.75, 0.05, 0.05, SS, 0, hb * 0.12, back + 0.17), ...Array.from({ length: nDev }, (_, i) => box(0.17, Math.min(0.5, hb * 0.3), Math.min(0.45, bodyD * 0.6), WHITE, -((nDev - 1) * 0.2) / 2 + i * 0.2, hb * 0.12, back + 0.2 + Math.min(0.45, bodyD * 0.6) / 2))] },
     { node: 'hubs', name: 'Entries', step: 3, off: [0, -1.2, 0], src: 'approx', desc: 'Threaded entries drilled and tapped to the arrangement ordered; they stand outside the catalogue body size.', prims: [cyl(0.18, 0.18, m, 0, -hb / 2 - 0.09, zb, 'y'), cyl(0.12, 0.05, BLK, 0, -hb / 2 - 0.2, zb, 'y')] },
-    { node: 'cover', name: 'Bolted cover', step: 4, off: [0, 0, 2.2], shell: true, env: true, src: 'cat', desc: 'Flat cover with a matching machined face. Never paint, gasket or damage the flame path; every bolt must be fitted.', prims: [box(w, hb, cvt, m, 0, 0, zc)] },
-    { node: 'bolts', name: 'Cover bolts', step: 5, off: [0, 0, 2.8], src: 'approx', desc: 'Stainless cover bolts, all fitted.', prims: bolts },
-    { node: 'label', name: 'Marking label', step: 5, off: [0, 0.5, 2.6], src: 'approx', desc: 'Ex d marking label.', prims: [plate(s.id, Math.min(1.2, w * 0.5), 0.1, 0, hb / 2 - fl - 0.1, front + 0.006)] },
+    ...(dz?.oring ? [{ node: 'oring', name: 'O-ring', step: 4, off: [0, 0, 1.8] as [number, number, number], shell: true, src: 'cat' as const, desc: 'O-ring in a groove in the cover face, outside the flame path: it keeps water out and is not part of the explosion protection (catalogue section drawing).', prims: ring(w - fl * 0.5, hb - fl * 0.5, 0.025, 0.02, BLK, front - cvt - 0.005) }] : []),
+    { node: 'cover', name: 'Bolted cover', step: 4, off: [0, 0, 2.2], shell: true, env: true, src: 'cat', desc: `Flat cover with a matching machined face${dz?.boss ? ' and a raised panel inside the bolt ring' : ''}. Never paint, gasket or damage the flame path; every bolt must be fitted.`,
+      prims: [box(w, hb, cvt, m, 0, 0, zc), ...(dz?.boss ? [box(w - 3.2 * fl, hb - 3.2 * fl, cvt * 0.4, m, 0, 0, front + cvt * 0.2)] : [])] },
+    { node: 'bolts', name: dz?.hex ? `Hex-head cover bolts (${bolts.length})` : 'Cover bolts', step: 5, off: [0, 0, 2.8], src: dz ? 'cat' : 'approx', desc: dz ? `${bolts.length} hex-head bolts through the cover flange into tapped holes in the body, evenly pitched along each edge, none at the corners (as drawn). All must be fitted.` : 'Stainless cover bolts, all fitted.', prims: bolts },
+    { node: 'label', name: 'Marking label', step: 5, off: [0, 0.5, 2.6], src: 'approx', desc: 'Ex d marking label.', prims: [plate(s.id, Math.min(1.2, w * 0.5), 0.1, 0, hb / 2 - fl - 0.1, front + (dz?.boss ? cvt * 0.4 + 0.006 : 0.006))] },
   ]
 }
 
@@ -545,4 +572,50 @@ export function gboxX(s: Sz, name: string, entries: GbEntry[] = [], terms: GbTer
     { node: 'screws', name: 'Captive lid screws', step: 7, off: [0, 0, 2.9], src: 'cat', desc: `4 captive stainless (304) lid screws M${scr * 2} (catalogue: M4 / M6).`, prims: screws },
   ]
   return P
+}
+
+/* ---------------- lights: construction read off the catalogue drawings ----------------
+   The base models above give the catalogue outside size; these add (or swap) the features each family's
+   dimension drawing shows, with the drawing named in the description. */
+export type LightDz = {
+  lin?: { caps?: boolean; gear?: boolean; fix?: number; thread?: string }
+  rnd?: { ring?: boolean; stem?: number; knuckle?: boolean; tbox?: boolean }
+  fl?: { guard?: boolean; yoke?: 'bottom'; driverBox?: boolean; glands?: number; fins?: 'v'; trunnion?: boolean; hinge?: boolean; wall?: boolean }
+}
+const DARK: Mat = { c: '#2b2f33', r: 0.5 }
+const CASTG: Mat = { c: '#9aa1a7', m: 0.5, r: 0.5, tx: 'cast' }
+export function lightDz(parts: Part[], shape: string, d: number[], dz: LightDz | undefined): Part[] {
+  if (!dz) return parts
+  const out = [...parts]
+  const P = (p: Part) => out.push(p)
+  if (shape === 'linear' && dz.lin) {
+    const l = d[0] * U, w = d[1] * U, h = d[2] * U, back = -h / 2
+    if (dz.lin.fix) { const i = out.findIndex(p => p.node === 'clips'); if (i >= 0) out.splice(i, 1)
+      P({ node: 'fix', name: `${dz.lin.thread ?? ''} fixing points (2)`.trim(), step: 0, off: [0, 0, -0.8], src: 'cat', desc: `Two ${dz.lin.thread ?? ''} fixing points on the top, ${dz.lin.fix} mm apart (catalogue drawing).`, prims: [-1, 1].flatMap(sx => [cyl(0.05, 0.12, SS, sx * dz.lin!.fix! * U / 2, 0, back - 0.06), cyl(0.09, 0.02, SS, sx * dz.lin!.fix! * U / 2, 0, back - 0.01, 'z', undefined, 6)]) }) }
+    if (dz.lin.caps) P({ node: 'caps', name: 'End caps', step: 3, off: [0, 0, 0.6], src: 'cat', desc: 'Dark end caps with rounded ends close the body; the cable entry sits in one of them (catalogue drawing).', prims: [-1, 1].map(sx => ({ ...box(Math.min(0.9, l * 0.12), w * 1.01, h * 1.01, DARK, sx * (l / 2 - Math.min(0.9, l * 0.12) / 2), 0, 0), rr: Math.min(w, h) * 0.2 } as Prim)) })
+    if (dz.lin.gear) { const n = d[0] > 850 ? 3 : 2, bw = Math.min(1.6, l * 0.2)
+      P({ node: 'gear', name: `Gear housings (${n})`, step: 1, off: [0, 0, -1.2], src: 'cat', desc: `${n} grey gear housings along the top hold the LED drivers (catalogue drawing).`, prims: Array.from({ length: n }, (_, i) => box(bw, w * 0.62, 0.22, CASTG, (i - (n - 1) / 2) * bw * 1.12, 0, back - 0.11)) }) }
+  }
+  if (shape === 'round' && dz.rnd) {
+    const r = d[0] * U / 2, h = d[1] * U, top = h / 2
+    if (dz.rnd.ring) P({ node: 'ring', name: 'Finned ring heat sink', step: 0, off: [0, 0.4, 0], src: 'cat', desc: 'A ring of fins round the outside carries the LED heat away (catalogue drawing).', prims: Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * Math.PI * 2; return { t: 'box', s: [r * 0.16, h * 0.32, 0.02], p: [Math.cos(a) * r * 0.93, -h * 0.05, Math.sin(a) * r * 0.93], ry: -a, mat: MATS.al } as Prim }) })
+    if (dz.rnd.stem) { const L = dz.rnd.stem * U
+      P({ node: 'stem', name: 'Pendant stem and swivel', step: 4, off: [0, 1.4, 0], src: 'cat', desc: 'Hung from a pendant stem; the knuckle swivels 0 to 90 degrees each way (catalogue drawing).', prims: [cyl(0.12, L, SS, 0, top + L / 2 + 0.15, 0, 'y'), ...(dz.rnd.knuckle ? [sph(0.17, SS, 0, top + 0.15, 0), cyl(0.06, 0.4, SS, 0, top + 0.15, 0, 'x')] : [])] }) }
+    if (dz.rnd.tbox) P({ node: 'tbox', name: 'Terminal box', step: 4, off: [0.9, 0.9, 0], src: 'cat', desc: 'Terminal box on the top beside the stem, with its cable entry (catalogue drawing).', prims: [box(r * 0.45, 0.32, r * 0.4, MATS.al, -r * 0.5, top + 0.16, 0), cyl(0.08, 0.14, BLK, -r * 0.5 - r * 0.225 - 0.07, top + 0.16, 0, 'x')] })
+  }
+  if (shape === 'flood' && dz.fl) {
+    const w = d[0] * U, h = d[1] * U, dd = d[2] * U, f = dz.fl
+    const drop = (node: string) => { const i = out.findIndex(p => p.node === node); if (i >= 0) out.splice(i, 1) }
+    if (f.trunnion || f.wall) drop('yoke')
+    if (f.guard) { const g: Prim[] = [], nx = 7, ny = 9
+      for (let i = 0; i < nx; i++) g.push(cyl(0.012, h * 0.86, SS, -w * 0.42 + (i * w * 0.84) / (nx - 1), 0, dd * 0.5 + 0.05, 'y'))
+      for (let j = 0; j < ny; j++) g.push(cyl(0.012, w * 0.86, SS, 0, -h * 0.42 + (j * h * 0.84) / (ny - 1), dd * 0.5 + 0.07, 'x'))
+      P({ node: 'guard', name: 'Wire guard', step: 5, off: [0, 0, 1.2], src: 'cat', desc: 'Wire guard grid over the front glass (catalogue drawing).', prims: g }) }
+    if (f.driverBox) P({ node: 'dbox', name: 'Driver box', step: 1, off: [0, -0.9, -0.4], src: 'cat', desc: `Driver box under the lamp head${f.glands ? ` with ${f.glands} cable entries` : ''} (catalogue drawing).`, prims: [box(w * 0.85, h * 0.2, dd * 0.6, CASTG, 0, -h / 2 - h * 0.1, -dd * 0.1), ...Array.from({ length: f.glands ?? 0 }, (_, i) => cyl(0.07, 0.12, BLK, (i - ((f.glands ?? 1) - 1) / 2) * w * 0.3, -h / 2 - h * 0.2 - 0.06, -dd * 0.1, 'y'))] })
+    if (f.fins === 'v') P({ node: 'vfins', name: 'Vertical cooling fins', step: 0, off: [0, 0, -0.7], src: 'cat', desc: 'Vertical fins over the whole back carry the heat; the T-class depends on them (catalogue drawing).', prims: Array.from({ length: 10 }, (_, i) => box(0.035, h * 0.88, dd * 0.28, CASTG, -w * 0.42 + (i * w * 0.84) / 9, 0, -dd / 2 + dd * 0.14)) })
+    if (f.trunnion) P({ node: 'trunnion', name: 'Trunnion brackets', step: 4, off: [0, 0, -1], src: 'cat', desc: 'Brackets on both sides, each with two fixing holes, carry and aim the housing (catalogue drawing).', prims: [-1, 1].flatMap(sx => [box(0.06, h * 0.5, dd * 0.5, SS, sx * (w / 2 + 0.03), 0, 0), box(w * 0.28, 0.05, dd * 0.5, SS, sx * (w / 2 + w * 0.14), -h * 0.25, 0), cyl(0.03, 0.06, BLK, sx * (w / 2 + w * 0.22), -h * 0.25, 0, 'y')]) })
+    if (f.wall) P({ node: 'wall', name: 'Wall plate', step: 4, off: [0, 0, -1.1], src: 'cat', desc: 'Wall plate with two fixing holes (catalogue drawing).', prims: [box(w * 0.3, h * 0.2, 0.05, SS, 0, 0, -dd / 2 - 0.05), ...[-1, 1].map(sx => cyl(0.035, 0.06, BLK, sx * w * 0.08, 0, -dd / 2 - 0.08))] })
+    if (f.hinge) P({ node: 'hinge', name: 'Hinge', step: 3, off: [0, -0.7, 0.4], src: 'cat', desc: 'Hinge at the bottom: the housing opens for the driver (catalogue drawing).', prims: [cyl(0.05, w * 0.2, SS, 0, -h / 2 - 0.03, dd * 0.2, 'x')] })
+  }
+  return out
 }

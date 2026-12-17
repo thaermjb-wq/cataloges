@@ -15,6 +15,7 @@ import { buildSized, useSizes, type SizeSel, type Sizes } from '../lib/sizes'
 import { layoutGroups, SEP, type ExGroup } from '../lib/exProject3d'
 import type { Part } from '../content/products3d'
 import { V3D_TX } from './PartsView3D'
+import { useDesign, type Design } from '../lib/design'
 import { hashQuery } from '../lib/nav'
 import { setHandoff } from '../lib/handoff'
 import { RFQ_EVENT, rfqItems } from '../lib/rfqStore'
@@ -94,6 +95,7 @@ function Thumb({ e, alt, big }: { e?: Ent; alt: string; big?: boolean }) {
 
 const TT = {
   en: { sys: 'Electrical system', none: 'The private catalogue register is not part of this build, so the products explorer has nothing to show here.', req: 'Site', zone: 'Zone', gas: 'Gas', t: 'Temp.', any: 'any', back: 'Back',
+    learnH: 'Read from the catalogue drawings: how it is built', learnFrom: 'From', pg: 'p.',
     v3: '3D', v2: 'Map', stdP: 'Standard project', rfqP: 'Project from the RFQ', stdBack: 'Back to the standard project', openP: 'Open this product',
     n1: 'The standard project: one catalogue range per stage, each sized from its catalogue drawing. Tap a part, then open its product. Make the project RFQ below and the window shows the stages it covers.',
     n2: 'Every range of this stage that has a catalogue-sized model. Tap a part to see what it is and open its product.', no3: 'No catalogue-sized 3D model for this stage yet: shown as a map.',
@@ -103,6 +105,7 @@ const TT = {
     noModels: 'The catalogue pages provided list this range without model designations or an ordering key: quote it from the catalogue page and confirm the code.', src: 'Source', marking: 'Marking', where: 'Where it sits', stage: 'Stage', group: 'Group', ambient: 'Ambient', dust: 'Dust', nec: 'NEC listing',
     end: 'End equipment: not an Ex product here; it sets what the feeder needs', open: 'Open →', setReq: 'Set the site zone, gas group and temperature class above: every card then shows whether its catalogue marking fits.', pick: '— pick —', rows: 'lines', cfm: 'confirm' },
   ar: { sys: 'المنظومة الكهربائية', none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يعرض مستكشف المنتجات شيئًا هنا.', req: 'الموقع', zone: 'المنطقة', gas: 'الغاز', t: 'الحرارة', any: 'أي', back: 'رجوع',
+    learnH: 'مقروء من رسومات الكتالوج: كيف يُبنى', learnFrom: 'من', pg: 'ص',
     v3: 'ثلاثي الأبعاد', v2: 'خريطة', stdP: 'المشروع القياسي', rfqP: 'المشروع من طلب العرض', stdBack: 'العودة إلى المشروع القياسي', openP: 'افتح هذا المنتج',
     n1: 'المشروع القياسي: مجموعة كتالوج واحدة لكل مرحلة، بمقاس من رسم الكتالوج. انقر جزءًا ثم افتح منتجه. أنشئ طلب المشروع بالأسفل فتعرض النافذة المراحل التي يغطيها.',
     n2: 'كل مجموعة في هذه المرحلة لها نموذج بمقاس الكتالوج. انقر جزءًا لترى ما هو وافتح منتجه.', no3: 'لا نموذج ثلاثي الأبعاد بمقاس الكتالوج لهذه المرحلة بعد: تُعرض كخريطة.',
@@ -177,15 +180,16 @@ export default function ProductExplorer() {
   // ---- the 3D window: products from their catalogue-sized models, laid out as a project (layer 1) or a stage (layer 2)
   const [ld, setLd] = useState<LDims | null | undefined>(undefined)
   useEffect(() => { let on = true; loadLd().then(x => { if (on) setLd(x) }); return () => { on = false } }, [])
+  const dzs = useDesign()
   const [wmode, setWmode] = useState<'3d' | '2d'>('3d')
   const [useRfq, setUseRfq] = useState(true)
   const modelOf = (p: Prod): { parts: Part[]; pn: string } | null => {
     try {
       const sfx = sizeFam(p)
-      if (sfx && S) { const r = S[sfx].sizes[0]; return r ? { parts: buildSized(S[sfx], r), pn: r.pns[0] ?? '' } : null }
+      if (sfx && S) { const r = firstRow(sfx, p); return r ? { parts: buildSized(S[sfx], r), pn: r.pns[0] ?? '' } : null }
       if (!p.fam) return null
       const m = p.models[0] ?? '', pn = m.includes(': ') ? m.slice(0, m.indexOf(': ')).trim() : m.trim()
-      const parts = partsFor(ldPick(ld, p.fam, pn, m), lib?.text[p.fam], 0, p.name)
+      const parts = partsFor(ldPick(ld, p.fam, pn, m), lib?.text[p.fam], 0, p.name, dzs[p.fam])
       return parts ? { parts, pn } : null
     } catch { return null }
   }
@@ -195,14 +199,16 @@ export default function ProductExplorer() {
     if (!data || layer !== 1) return null
     const list = data.tree.stages.filter(s => !(useRfq && hasRfq) || rfqBy[s.id]?.length)
     const gs = list.map(s => { for (const g of s.g) for (const r of g.refs) { const p = prods[r]; const x = p && grpOfProd(s.id + '|' + r, p); if (x) return x } return null }).filter(Boolean) as ExGroup[]
-    return gs.length ? layoutGroups(gs, 4) : null
-  }, [data, layer, ld, lib, S, prods, useRfq, hasRfq, rfqBy]) // eslint-disable-line react-hooks/exhaustive-deps
+    return gs.length ? layoutGroups(gs, 4, dzs.rack?.rack) : null
+  }, [data, layer, ld, lib, S, prods, useRfq, hasRfq, rfqBy, dzs]) // eslint-disable-line react-hooks/exhaustive-deps
   const stageParts = useMemo(() => {
     if (!stage) return null
     const seen = new Set<string>(), gs: ExGroup[] = []
     for (const g of stage.g) for (const r of g.refs) { const p = prods[r]; if (!p || seen.has(r) || gs.length >= 8) continue; seen.add(r); const x = grpOfProd(r, p); if (x) gs.push(x) }
-    return gs.length ? layoutGroups(gs, 4) : null
-  }, [stage, ld, lib, S, prods]) // eslint-disable-line react-hooks/exhaustive-deps
+    return gs.length ? layoutGroups(gs, 4, dzs.rack?.rack) : null
+  }, [stage, ld, lib, S, prods, dzs]) // eslint-disable-line react-hooks/exhaustive-deps
+  // what the catalogue drawings taught, listed under the window with the drawings it came from
+  const learned = (dz?: Design) => dz ? <details className="dz-learn" open><summary>{t.learnH}</summary><ul>{dz.learned.map((x, i) => <li key={i}>{T(x)}</li>)}</ul><small>{t.learnFrom}: {dz.from.map(f => `${f[1]} (${t.pg} ${f[2]})`).join(' · ')}</small></details> : null
   const openNode = (node: string) => { const k = node.split(SEP)[0]; if (k.includes('|')) { const [sid, r] = k.split('|'); go(sid, r) } else if (stage) go(stage.id, k) }
   const back = () => (P ? go(pStage?.id ?? null) : go(null))
 
@@ -277,9 +283,11 @@ export default function ProductExplorer() {
     return [0, 1, 2].map(i => ({ n: (stage?.g[i * k] ? stage.g[i * k].n : ['', '']) as Tx, ids: ids.slice(i * k, i * k + k) })).filter(p => p.ids.length)
   }, [chapters, layer, stage])
 
+  // the size row a product opens on: its own series first (GHG 74 inside the GHG 7 table), else the first row
+  function firstRow(sfx: string, p: Prod) { const rows = S?.[sfx]?.sizes ?? []; const k = (p.item ?? p.fam ?? '').toLowerCase(); return rows.find(r => r.id.replace(/\s/g, '').toLowerCase().startsWith(k)) ?? rows[0] ?? null }
   function sizeFam(p: Prod): string | null {
     if (!S) return null
-    const c = [p.fam, p.item, ...(p.item === 'ghg60' ? ['ghg600', 'ghg600m'] : [])].filter(Boolean) as string[]
+    const c = [p.fam, p.item, ...(p.item === 'ghg60' ? ['ghg600', 'ghg600m'] : []), ...(p.item === 'ghg74' || p.fam === 'ghg74' ? ['ghg7'] : [])].filter(Boolean) as string[]
     return c.find(x => S[x]) ?? null
   }
 
@@ -351,7 +359,7 @@ export default function ProductExplorer() {
   const szv = P ? sz[P.ref] ?? null : null
   const szRow = sf && S && szv ? S[sf].sizes.find(r => r.id === szv.id) ?? null : null
   // the window shows the first catalogue size until the product RFQ picks one
-  const winRow = szRow ?? (sf && S ? S[sf].sizes[0] ?? null : null)
+  const winRow = szRow ?? (sf && S && P ? firstRow(sf, P) : null)
   const exv = P ? cfg[P.ref] ?? null : null
   const canKey = !!(P?.fam && lib?.text[P.fam]?.key?.segs?.length)
   const mode: 'size' | 'cfg' | 'none' = !P ? 'none' : sf ? 'size' : P.models.length || canKey ? 'cfg' : 'none'
@@ -430,6 +438,7 @@ export default function ProductExplorer() {
           </nav>
           {subtitle ? <div className="subtitle">{subtitle}</div> : <div className="tx-hint">{wmode === '3d' && layer === 1 && projParts ? t.n1 : wmode === '3d' && layer === 2 ? (stageParts ? t.n2 : t.no3) : layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
         </div>
+        {wmode === '3d' && learned(layer === 3 && P ? dzs[sizeFam(P) ?? ''] ?? dzs[P.fam ?? ''] : (layer === 1 ? projParts : stageParts) ? dzs.rack : undefined)}
         {reqBar}
         <div className="tbar" ref={setBarHost} />
       </div>
