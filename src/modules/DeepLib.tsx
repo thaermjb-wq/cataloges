@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
-import { DEEP, deepFor, SOURCES, type Track } from '../content/deep'
+import { DEEP, deepFor, SOURCES, type DeepChapter, type Track } from '../content/deep'
 
 const deepIds = (ids: string[]) => ids.map(id => DEEP.find(c => c.id === id)).filter((c): c is (typeof DEEP)[number] => !!c)
 import { saveMap } from '../lib/maps'
@@ -59,7 +59,7 @@ export default function DeepLib({ track }: { track: Track }) {
           <tbody>{c.facts.rows.map((r, k) => <tr key={k}><td>{T(r[0])}</td><td>{T(r[1])}</td></tr>)}</tbody></table>
           <p className="note">{lang === 'ar' ? 'قيم نموذجية مقربة للتعليم.' : 'Typical values, rounded, for teaching.'}</p></div>}
         <div className="deep-ex"><b>{lang === 'ar' ? 'ماذا يعني لمورد معدات Ex' : 'What it means for an Ex supplier'}</b><p>{T(c.ex)}</p></div>
-        <p className="deep-src">{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</p>
+        <p className="deep-src">{c.cite ? <>{lang === 'ar' ? 'من صفحات الكتالوج: ' : 'From the catalogue pages: '}{c.cite}</> : <>{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</>}</p>
         <div className="row">
           {i > 0 && <button onClick={() => go(all[i - 1].id)}>{lang === 'ar' ? '→ السابق' : '← Previous'}</button>}
           {i < all.length - 1 && <button className="primary" onClick={() => go(all[i + 1].id)}>{lang === 'ar' ? 'التالي ←' : 'Next →'}</button>}
@@ -85,10 +85,10 @@ function useHold(onHold: (k: string) => void) {
 
 // In depth for one place only: its chapters as layers (1, 2, 3 …); inside a chapter every idea is a light box,
 // and a long press on a box offers "Ask about this" for exactly that idea.
-export function DeepLayers({ ids, parts, place, onAsk }: { ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void }) {
+export function DeepLayers({ ids, parts, place, onAsk, chapters }: { ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void; chapters?: DeepChapter[] }) {
   const { lang } = useLang()
   const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
-  const all = useMemo(() => deepIds(ids), [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useMemo(() => chapters ?? deepIds(ids), [ids.join(), chapters]) // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState(0)
   const [part, setPart] = useState(0)
   const [pop, setPop] = useState<string | null>(null)
@@ -135,7 +135,7 @@ export function DeepLayers({ ids, parts, place, onAsk }: { ids: string[]; parts?
       {pop === b.k && <span className="dl-pop" role="menu"><button role="menuitem" className="primary" onClick={() => { setPop(null); ask(b.text) }}>{lang === 'ar' ? 'اسأل عن هذا' : 'Ask about this'}</button></span>}
     </div>)}</div>
     <p className="note dl-hint">{lang === 'ar' ? 'اضغط مطولًا على أي فكرة لتسأل عنها.' : 'Press and hold any idea to ask about it.'}</p>
-    <p className="deep-src">{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</p>
+    <p className="deep-src">{c.cite ? <>{lang === 'ar' ? 'من صفحات الكتالوج: ' : 'From the catalogue pages: '}{c.cite}</> : <>{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</>}</p>
     <div className="row">
       {open > 0 && <button onClick={() => goCh(open - 1)}>{lang === 'ar' ? '→ السابق' : '← Previous'}</button>}
       {open < all.length - 1 && <button className="primary" onClick={() => goCh(open + 1)}>{lang === 'ar' ? 'التالي ←' : 'Next →'}: {T(all[open + 1].t)}</button>}

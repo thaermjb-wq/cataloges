@@ -5,7 +5,8 @@
 // Private data only (public/eaton, the owner's catalogues); without it the item says so.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useEnt, useLib, type FamText, type Lib, type Seg } from '../lib/eaton'
-import { loadLight, type LItem, type LImg, type Light } from './LightingLib'
+import { createPortal } from 'react-dom'
+import { loadLight, type LibKind, type LItem, type LImg, type Light } from './LightingLib'
 import { V3D_TX } from './PartsView3D'
 import { flood, floodMod, jbox, linear, round } from '../content/eaton3d'
 import type { Part } from '../content/products3d'
@@ -13,7 +14,7 @@ import type { Part } from '../content/products3d'
 const PartsView3D = lazy(() => import('./PartsView3D'))
 
 export type ExSel = { fam: string; mode: 'key' | 'model'; sel: number[]; dim: number; model: string; pn: string; desc: string; cf: boolean; src: string; name: string }
-type Src = { file: 'light' | 'jb' | 'comp'; secs: string[] }
+type Src = { file: LibKind; secs: string[] }
 // which catalogue families can be ordered for each RFQ item
 const FOR: Record<string, { keys: string[]; lists: Src[] }> = {
   light: { keys: ['exlin', 'vll', 'ellk'], lists: [{ file: 'light', secs: ['iec-linear', 'nec-linear'] }] },
@@ -97,14 +98,17 @@ function Pic({ img, alt }: { img: LImg | null; alt: string }) {
   return u ? <img className={'exc-pic' + (img?.cut ? ' cutout' : '')} src={u} alt={alt} /> : null
 }
 
-export default function ExConfig({ kind, value, onChange, lang }: { kind: string; value: ExSel | null | undefined; onChange: (v: ExSel | null) => void; lang: 'en' | 'ar' }) {
+// `only` narrows the choice to one catalogue range (the product explorer's third layer); `liveHost` moves the
+// picture and the 3D model into the explorer's illustration window, so they change there with every choice.
+export default function ExConfig({ kind, value, onChange, lang, only, liveHost }: { kind: string; value: ExSel | null | undefined; onChange: (v: ExSel | null) => void; lang: 'en' | 'ar'; only?: { file: LibKind; item: string; fam?: string }; liveHost?: HTMLElement | null }) {
   const t = TX[lang]
   const lib = useLib() as Lib | null | undefined
-  const cfg = FOR[kind]
+  const oKey = only ? `${only.file}:${only.item}:${only.fam ?? ''}` : ''
+  const cfg = useMemo<{ keys: string[]; lists: Src[] }>(() => (only ? { keys: only.fam ? [only.fam] : [], lists: [{ file: only.file, secs: ['*'] }] } : FOR[kind]), [kind, oKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const [lists, setLists] = useState<{ it: LItem; sec: string }[]>([])
   useEffect(() => {
     let on = true
-    Promise.all(cfg.lists.map(s => loadLight(s.file).then((d: Light | null) => (d?.sections ?? []).filter(x => s.secs.includes(x.id)).flatMap(x => x.items.filter(i => i.models.length).map(it => ({ it, sec: x.id }))))))
+    Promise.all(cfg.lists.map(s => loadLight(s.file).then((d: Light | null) => (d?.sections ?? []).filter(x => s.secs.includes('*') || s.secs.includes(x.id)).flatMap(x => x.items.filter(i => i.models.length && (!only || i.id === only.item)).map(it => ({ it, sec: x.id }))))))
       .then(r => { if (on) setLists(r.flat()) })
     return () => { on = false }
   }, [cfg])
@@ -149,6 +153,11 @@ export default function ExConfig({ kind, value, onChange, lang }: { kind: string
   const fit = useMemo(() => (cur ? ldPick(ld, cur.fam, cur.pn, cur.model) : null), [ld, cur])
   const parts = useMemo(() => partsFor(fit, tx, cur?.dim ?? 0, cur?.name ?? ''), [fit, tx, cur?.dim, cur?.name])
 
+  const live = <div className="exc-live">
+    {pic && <figure><Pic img={pic} alt={cur?.name ?? ''} /><figcaption>{t.photo}: {pic.lab} · p. {pic.page}</figcaption></figure>}
+    {parts ? <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={(cur?.fam ?? '') + (fit?.row.lab ?? cur?.dim ?? 0)} t={V3D_TX[lang]} tag={cur?.pn} list={false} /></Suspense></div>
+      : <p className="note">{t.no3d}</p>}
+  </div>
   if (lib === null && !lists.length) return <p className="note">{t.none}</p>
   if (!choices.length) return <p className="note">…</p>
   return <div className="exc">
@@ -170,10 +179,6 @@ export default function ExConfig({ kind, value, onChange, lang }: { kind: string
       {cur && <p className="note">{t.src}: {cur.src}</p>}
       {fit && <p className="exc-dim"><span>{t.dims}</span> <b>{dimTxt(fit)}</b> <small>{fit.row.lab} · {fit.row.src}</small></p>}
     </div>
-    <div className="exc-live">
-      {pic && <figure><Pic img={pic} alt={cur?.name ?? ''} /><figcaption>{t.photo}: {pic.lab} · p. {pic.page}</figcaption></figure>}
-      {parts ? <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={(cur?.fam ?? '') + (fit?.row.lab ?? cur?.dim ?? 0)} t={V3D_TX[lang]} tag={cur?.pn} list={false} /></Suspense></div>
-        : <p className="note">{t.no3d}</p>}
-    </div>
+    {liveHost ? createPortal(live, liveHost) : live}
   </div>
 }

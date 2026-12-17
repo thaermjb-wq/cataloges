@@ -1,0 +1,449 @@
+// Ex products in three layers, the same frame as the Oil & Gas Academy: the illustration window on top,
+// the cards under it, the RFQ under the cards, and Overview → Ask → In depth at the side.
+//   Layer 1: the whole electrical system (incoming power → switchrack / MCC → DB → motor, lighting and
+//            power feeders, instrumentation, accessories). RFQ = the project RFQ (all files, all items).
+//   Layer 2: one stage with its groups and every catalogue range in them. RFQ = the stage's list.
+//   Layer 3: one catalogue range. RFQ = the product itself: the inputs change the order code, the size,
+//            the picture and the 3D model in the illustration window.
+// Every range, marking, model, size and page comes from the owner's private catalogue register at run
+// time (public/eaton: tree.json, marks.json, the range lists); this file holds no catalogue data.
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useLang } from '../i18n'
+import { useEnt, useLib, type Ent, type Lib } from '../lib/eaton'
+import { loadLight, type LibKind, type LImg, type LItem, type Light } from './LightingLib'
+import { useSizes, type SizeSel, type Sizes } from '../lib/sizes'
+import { hashQuery } from '../lib/nav'
+import { setHandoff } from '../lib/handoff'
+import { RFQ_EVENT, rfqItems } from '../lib/rfqStore'
+import { cleanProd, pFromFocus, prodTurns, pToFocus, setKnown, type PView } from '../lib/prodPrompt'
+import { GROUP_TX, STAGE_TX, stageOfRfq } from '../content/products/stages'
+import type { DeepChapter, Tx } from '../content/deep'
+import type { AnyView } from '../lib/teacher'
+import Teacher from './Teacher'
+import type { ExSel } from './ExConfig'
+
+const ExConfig = lazy(() => import('./ExConfig'))
+const RfqReview = lazy(() => import('./RfqReview'))
+const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
+const SizeStepper = lazy(() => import('./SizePicker').then(m => ({ default: m.SizeStepper })))
+const Sized3D = lazy(() => import('./SizePicker').then(m => ({ default: m.Sized3D })))
+
+type Grp = { id: string; n: Tx; refs: string[]; more: string[]; items: Tx[] }
+type Stage = { id: string; n: Tx; feeder?: boolean; g: Grp[] }
+type Tree = { stages: Stage[]; i2f: Record<string, string> }
+type Mark = { std?: string; mark?: string; src?: string; gas?: string[]; t?: string; dust?: string; zones?: string[]; zcf?: boolean; nec?: string; tcf?: boolean; amb?: string; asrc?: string; note?: string }
+type Marks = Record<string, Mark> & { _items?: Record<string, Mark> }
+type Prod = { ref: string; name: string; std: string; models: string[]; pics: Ent[]; fam?: string; file?: LibKind; item?: string; m: Mark; mFrom: 'own' | 'fam' | 'none'; docs: string }
+type Req = { zone: string; gas: string; t: string }
+type Row = { ref: string; qty: number; pn: string }
+
+const KINDS: LibKind[] = ['light', 'jb', 'comp', 'db', 'lcs']
+let treeP: Promise<Tree | null> | null = null, marksP: Promise<Marks | null> | null = null
+const getJson = <T,>(u: string) => fetch(u).then(r => (r.ok ? r.json() as Promise<T> : null)).catch(() => null)
+function useData() {
+  const [d, setD] = useState<{ tree: Tree; marks: Marks; lists: Record<string, Light | null> } | null | undefined>(undefined)
+  useEffect(() => {
+    let on = true
+    treeP ??= getJson<Tree>('eaton/tree.json'); marksP ??= getJson<Marks>('eaton/marks.json')
+    Promise.all([treeP, marksP, ...KINDS.map(k => loadLight(k) as Promise<Light | null>)]).then(([tree, marks, ...ls]) => {
+      if (!on) return
+      if (!tree || !marks) { setD(null); return }
+      setD({ tree: tree as Tree, marks: marks as Marks, lists: Object.fromEntries(KINDS.map((k, i) => [k, ls[i] as Light | null])) })
+    })
+    return () => { on = false }
+  }, [])
+  return d
+}
+
+const GR: Record<string, number> = { IIA: 1, IIB: 2, 'IIB+H2': 3, IIC: 4 }
+const tNum = (t?: string) => (t ? Math.max(...[...t.matchAll(/T([1-6])/g)].map(x => +x[1])) : 0)
+const gasMax = (m: Mark) => (m.gas ?? []).reduce((a, g) => (GR[g] > GR[a] ? g : a), m.gas?.[0] ?? '')
+const necShort = (s: string) => s.replace(/Class\s+I,?\s*/, 'Class I ').replace(/Divisions?\s*/, 'Div ').replace(/Div\.\s*/, 'Div ').replace(/,?\s*Groups?\s*/, ' · Gr ').replace(/\s*,\s*/g, ' ').replace(/\s+and\s+/g, ' & ')
+const necCf = (s?: string) => !!s && /Groups?\s+[AB]$|and C$/.test(s.trim())
+// does a catalogue marking meet the site requirement? '?' when the pages provided do not say
+function suits(m: Mark, r: Req): 'ok' | 'no' | '?' {
+  if (!r.zone && !r.gas && !r.t) return '?'
+  let unknown = false
+  if (r.zone) { if (!m.zones?.length) unknown = true; else if (!m.zones.includes(r.zone)) return 'no' }
+  if (r.gas && !['21', '22'].includes(r.zone)) { const g = gasMax(m); if (!g) unknown = true; else if (GR[g] < GR[r.gas]) return 'no' }
+  if (r.t) { const n = tNum(m.t); if (!n) unknown = true; else if (n < +r.t.slice(1)) return 'no' }
+  return unknown ? '?' : 'ok'
+}
+const zoneCls = (zs?: string[]) => (!zs?.length ? '' : zs.includes('0') ? 'z0' : zs.includes('1') || zs.includes('21') ? 'z1' : 'z2')
+
+function ZoneBadge({ m, ar, small }: { m: Mark; ar: boolean; small?: boolean }) {
+  const cf = m.zcf || m.tcf || necCf(m.nec)
+  if (!m.zones?.length && !m.gas?.length && !m.nec) return <span className="vc-zone"><em>{m.note ? (ar ? 'غير Ex في الصفحات المتوفرة' : 'Not Ex in the pages provided') : (ar ? 'لا علامة Ex في الصفحات المتوفرة' : 'No Ex marking in the pages provided')}</em></span>
+  return <span className="vc-zone">
+    {m.zones?.length ? <i className={zoneCls(m.zones)}>{ar ? 'المنطقة ' : 'Zone '}{m.zones.join(' · ')}</i> : null}
+    {(m.gas?.length || m.t) && <em>{gasMax(m)}{m.t ? ' ' + m.t : ''}</em>}
+    {m.nec && !small && <em className="px-nec">{necShort(m.nec)}</em>}
+    {m.nec && small && <em className="px-nec">NEC</em>}
+    {cf && <b className="px-cf">{ar ? 'للتأكيد' : 'confirm'}</b>}
+  </span>
+}
+function Thumb({ e, alt, big }: { e?: Ent; alt: string; big?: boolean }) {
+  const u = useEnt(e ?? null)
+  return u ? <img className={'px-th' + (big ? ' big' : '')} src={u} alt={alt} loading="lazy" /> : <span className={'px-th none' + (big ? ' big' : '')} aria-hidden="true" />
+}
+
+const TT = {
+  en: { sys: 'Electrical system', none: 'The private catalogue register is not part of this build, so the products explorer has nothing to show here.', req: 'Site', zone: 'Zone', gas: 'Gas', t: 'Temp.', any: 'any', back: 'Back',
+    hint1: 'Follow the power from the supply to the field: tap a stage.', hint2: 'Tap a catalogue range to open it.', hint3: 'Change the inputs in the product RFQ below: the code, size, picture and 3D change here.',
+    ov: 'Overview', ask: 'Ask', deep: 'In depth', rfq1: 'Project RFQ: the whole inquiry', rfq2: 'Stage RFQ', rfq3: 'Product RFQ', ranges: 'catalogue ranges', models: 'catalogue models', noCat: 'Named in the system map; no catalogue for it in the set provided',
+    fromRfq: 'From the project RFQ', noRfq: 'No project RFQ read yet: upload it in the project RFQ on the first layer, or build the list here.', add: 'Add to the stage RFQ', added: 'Added', copy: 'Copy the list', copied: 'Copied', qty: 'Qty', code: 'Order code', fits: 'Fits the site', nofit: 'Does not fit the site', unk: 'Pages do not say: confirm',
+    noModels: 'The catalogue pages provided list this range without model designations or an ordering key: quote it from the catalogue page and confirm the code.', src: 'Source', marking: 'Marking', where: 'Where it sits', stage: 'Stage', group: 'Group', ambient: 'Ambient', dust: 'Dust', nec: 'NEC listing',
+    end: 'End equipment: not an Ex product here; it sets what the feeder needs', open: 'Open →', setReq: 'Set the site zone, gas group and temperature class above: every card then shows whether its catalogue marking fits.', pick: '— pick —', rows: 'lines', cfm: 'confirm' },
+  ar: { sys: 'المنظومة الكهربائية', none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يعرض مستكشف المنتجات شيئًا هنا.', req: 'الموقع', zone: 'المنطقة', gas: 'الغاز', t: 'الحرارة', any: 'أي', back: 'رجوع',
+    hint1: 'تتبّع الطاقة من التغذية إلى الموقع: اختر مرحلة.', hint2: 'اختر مجموعة منتجات من الكتالوج لتفتحها.', hint3: 'غيّر المدخلات في طلب المنتج بالأسفل: يتغير هنا الرمز والمقاس والصورة والنموذج ثلاثي الأبعاد.',
+    ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', rfq2: 'طلب المرحلة', rfq3: 'طلب المنتج', ranges: 'مجموعات في الكتالوج', models: 'موديلات في الكتالوج', noCat: 'مذكور في خريطة المنظومة؛ لا كتالوج له في المجموعة المتوفرة',
+    fromRfq: 'من طلب المشروع', noRfq: 'لم يُقرأ طلب المشروع بعد: ارفعه في طلب المشروع في الطبقة الأولى، أو ابنِ القائمة هنا.', add: 'أضف إلى طلب المرحلة', added: 'أضيف', copy: 'انسخ القائمة', copied: 'نُسخت', qty: 'الكمية', code: 'رمز الطلب', fits: 'يناسب الموقع', nofit: 'لا يناسب الموقع', unk: 'الصفحات لا تذكر: للتأكيد',
+    noModels: 'صفحات الكتالوج المتوفرة تذكر هذه المجموعة دون تسميات موديلات أو مفتاح طلب: سعّرها من صفحة الكتالوج وأكّد الرمز.', src: 'المصدر', marking: 'العلامة', where: 'موقعه في المنظومة', stage: 'المرحلة', group: 'المجموعة', ambient: 'حرارة المحيط', dust: 'الغبار', nec: 'إدراج NEC',
+    end: 'المعدات النهائية: ليست منتج Ex هنا؛ لكنها تحدد ما يحتاجه المغذي', open: 'افتح ←', setReq: 'حدّد منطقة الموقع ومجموعة الغاز وفئة الحرارة بالأعلى: تُظهر كل بطاقة عندها هل تناسب علامتها في الكتالوج.', pick: '— اختر —', rows: 'بنود', cfm: 'للتأكيد' },
+}
+
+export default function ProductExplorer() {
+  const { lang } = useLang()
+  const ar = lang === 'ar', t = TT[lang], T = (x: Tx) => (ar ? x[1] : x[0])
+  const data = useData()
+  const lib = useLib() as Lib | null | undefined
+  const S = useSizes()
+  const q0 = useMemo(hashQuery, [])
+  const [st, setSt] = useState<string | null>(q0.get('st'))
+  const [pr, setPr] = useState<string | null>(q0.get('p'))
+  const [req, setReq] = useState<Req>({ zone: '', gas: '', t: '' })
+  const [subtitle, setSubtitle] = useState('')
+  const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
+  const [liveHost, setLiveHost] = useState<HTMLDivElement | null>(null)
+  const [rows, setRows] = useState<Record<string, Row[]>>({})
+  const [cfg, setCfg] = useState<Record<string, ExSel | null>>({})
+  const [sz, setSz] = useState<Record<string, SizeSel | null>>({})
+  const [qty, setQty] = useState(1)
+  const [flash, setFlash] = useState('')
+  const [rfqTick, setRfqTick] = useState(0)
+  useEffect(() => { const f = () => setRfqTick(x => x + 1); window.addEventListener(RFQ_EVENT, f); return () => window.removeEventListener(RFQ_EVENT, f) }, [])
+  const rfq = useMemo(() => rfqItems('ex').concat(rfqItems('eto')), [rfqTick]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rfqBy = useMemo(() => { const o: Record<string, typeof rfq> = {}; rfq.forEach(i => { const s = stageOfRfq(`${i.family} ${i.title}`); if (s) (o[s] ??= []).push(i) }); return o }, [rfq])
+
+  // resolve every reference in the tree once: name, models, pictures, marking
+  const prods = useMemo(() => {
+    const out: Record<string, Prod> = {}
+    if (!data) return out
+    const items: Record<string, LItem> = {}
+    for (const k of KINDS) for (const s of data.lists[k]?.sections ?? []) for (const it of s.items) items[`${k}:${it.id}`] = it
+    const famName = (id: string) => lib?.fams.find(f => f.id === id)?.name ?? id
+    const famStd = (id: string) => lib?.fams.find(f => f.id === id)?.std ?? data.marks[id]?.std ?? ''
+    for (const s of data.tree.stages) for (const g of s.g) for (const ref of g.refs) {
+      if (out[ref]) continue
+      if (ref.startsWith('f:')) {
+        const id = ref.slice(2), m = data.marks[id] ?? {}
+        const pics = (lib?.imgs ?? []).filter(i => i.fam === id && i.k === 'pho').slice(0, 8).map(i => i.cut ?? i.pk)
+        out[ref] = { ref, name: famName(id), std: famStd(id), models: [], pics, fam: id, m, mFrom: m.zones || m.gas || m.nec ? 'fam' : 'none', docs: [m.src, m.asrc].filter(Boolean).join(' · ') }
+      } else {
+        const it = items[ref]; if (!it) continue
+        const [file, item] = ref.split(':') as [LibKind, string]
+        const fam = data.tree.i2f[ref]
+        const own = data.marks._items?.[ref] ?? {}
+        const hasOwn = !!(own.zones || own.gas || own.nec)
+        const m = hasOwn ? own : fam && data.marks[fam] ? data.marks[fam] : own
+        const pics = it.imgs.filter((i: LImg) => i.k === 'pho').map((i: LImg) => i.cut ?? i.src)
+        const pages = [...new Set(it.imgs.map((i: LImg) => `${i.doc} p.${i.page}`))].slice(0, 4).join(', ')
+        out[ref] = { ref, name: it.name, std: it.std, models: it.models, pics, fam, file, item, m, mFrom: hasOwn ? 'own' : m.zones || m.gas || m.nec ? 'fam' : 'none', docs: [m.src, pages].filter(Boolean).join(' · ') }
+      }
+    }
+    return out
+  }, [data, lib])
+  useEffect(() => { if (data) setKnown(data.tree.stages.map(s => s.id), Object.keys(prods)) }, [data, prods])
+
+  const stage = data?.tree.stages.find(s => s.id === st) ?? null
+  const P = pr ? prods[pr] ?? null : null
+  const grpOf = (ref: string, s = stage) => s?.g.find(g => g.refs.includes(ref)) ?? null
+  const pStage = P && !stage ? data?.tree.stages.find(s => s.g.some(g => g.refs.includes(P.ref))) ?? null : stage
+  const G = P ? grpOf(P.ref, pStage) : null
+  const layer = P ? 3 : stage ? 2 : 1
+  const go = (s: string | null, p: string | null = null) => { setSt(s); setPr(p); setSubtitle('') }
+  const back = () => (P ? go(pStage?.id ?? null) : go(null))
+
+  const range = (refs: string[]) => {
+    const ms = refs.map(r => prods[r]?.m).filter(Boolean) as Mark[]
+    const zones = [...new Set(ms.flatMap(m => m.zones ?? []))].sort((a, b) => +a - +b)
+    const gas = ms.map(gasMax).filter(Boolean).reduce((a, g) => (GR[g] > GR[a] ? g : a), '')
+    const ts = ms.map(m => tNum(m.t)).filter(Boolean)
+    const nec = ms.some(m => m.nec)
+    return { zones, gas, t: ts.length ? (Math.min(...ts) === Math.max(...ts) ? `T${ts[0]}` : `T${Math.min(...ts)}–T${Math.max(...ts)}`) : '', nec }
+  }
+  const rangeBadge = (refs: string[]) => { const r = range(refs); return r.zones.length || r.gas ? <span className="vc-zone">{r.zones.length > 0 && <i className={zoneCls(r.zones)}>{ar ? 'المنطقة ' : 'Zone '}{r.zones.join(' · ')}</i>}{r.gas && <em>{ar ? 'حتى ' : 'up to '}{r.gas}{r.t ? ' · ' + r.t : ''}</em>}{r.nec && <em className="px-nec">+ NEC</em>}</span> : null }
+  const fit = (m: Mark) => { if (m.note && !m.zones && !m.gas && !m.nec) return <span className="px-fit ?">{ar ? 'غير Ex بذاته: داخل غلاف Ex أو منطقة آمنة' : 'Not Ex on its own: inside an Ex enclosure or a safe area'}</span>
+    const f = suits(m, req); return f === '?' && !req.zone && !req.gas && !req.t ? null : <span className={'px-fit ' + f}>{f === 'ok' ? '✓ ' + t.fits : f === 'no' ? '✗ ' + t.nofit : '? ' + t.unk}</span> }
+
+  // ---- catalogue context for the teacher and the in-depth chapters
+  const famText = P?.fam ? lib?.text[P.fam] : undefined
+  const ctx = useMemo(() => {
+    if (!data) return ''
+    const mk = (p: Prod) => `${p.ref} = ${p.name} [${p.std}] marking: ${p.m.mark ?? '-'}${p.m.dust ? '; ' + p.m.dust : ''}${p.m.nec ? '; ' + p.m.nec : ''}${p.m.zones ? '; zones ' + p.m.zones.join('/') : ''}${p.m.t ? '; ' + p.m.t : ''}${p.m.amb ? '; ambient ' + p.m.amb : ''}; models ${p.models.length}; source ${p.docs || '-'}`
+    if (P) return [`PRODUCT ${mk(P)}`, famText?.sum && `Summary: ${famText.sum}`, famText?.where && `Where used: ${famText.where}`, famText?.cert && `Certification: ${famText.cert}`, famText?.note && `Note: ${famText.note}`,
+      famText?.key && `Ordering key example ${famText.key.ex} (source ${famText.key.src}): ${famText.key.segs.map(s => `${s.c} = ${s.t}${s.o.length ? ' [' + s.o.map(o => o.join(': ')).join('; ') + ']' : ''}`).join(' | ')}`,
+      famText?.data?.length && `Data: ${famText.data.map(d => d.join(' ')).join('; ')}`, P.models.length && `Models: ${P.models.slice(0, 30).join('; ')}`,
+      pStage && `Stage ${pStage.id} = ${pStage.n[0]}; group ${G?.n[0] ?? ''}`].filter(Boolean).join('\n')
+    if (stage) return [`STAGE ${stage.id} = ${stage.n[0]}`, ...stage.g.map(g => `GROUP ${g.n[0]}:\n${g.refs.map(r => prods[r]).filter(Boolean).map(p => '  ' + mk(p!)).join('\n')}${g.more.length ? '\n  named without a catalogue here: ' + g.more.join(', ') : ''}`)].join('\n')
+    return 'SYSTEM STAGES (ids): ' + data.tree.stages.map(s => `${s.id} = ${s.n[0]} (${s.g.map(g => g.n[0]).join(', ')})`).join('; ')
+  }, [data, P, stage, prods, famText, pStage, G])
+
+  const chapters = useMemo<DeepChapter[] | null>(() => {
+    if (!data) return null
+    const ch = (id: string, tt: Tx, lead: Tx, p: Tx[], ex: Tx, rows?: [Tx, Tx][], cite?: string, confirm?: boolean): DeepChapter => ({ id, track: 'ex', t: tt, lead, p, ex, src: [], cite: cite ?? (ar ? 'سجل الكتالوج الخاص' : 'the private catalogue register'), confirm, ...(rows?.length ? { facts: { h: [['Item', 'البند'], ['Catalogue', 'الكتالوج']], rows } } : {}) })
+    const same = (s: string): Tx => [s, s]
+    const mline = (p: Prod): Tx => { const s = [p.m.mark, p.m.dust, p.m.nec].filter(Boolean).join(' · ') || (ar ? 'لا علامة Ex في الصفحات المتوفرة' : 'no Ex marking in the pages provided'); return [s, s] }
+    if (P) {
+      const out: DeepChapter[] = []
+      const tx = famText
+      out.push(ch('p-what', ['What it is and where it is used', 'ما هو وأين يُستخدم'], same(tx?.sum ?? P.name), [tx?.where ? same(tx.where) : null, G && GROUP_TX[`${pStage!.id}.${G.id}`] ? GROUP_TX[`${pStage!.id}.${G.id}`].d : null].filter(Boolean) as Tx[],
+        G && GROUP_TX[`${pStage!.id}.${G.id}`] ? GROUP_TX[`${pStage!.id}.${G.id}`].how : same(P.name), [[['Range', 'المجموعة'], same(P.name)], [['Standard', 'المعيار'], same(P.std)]], P.docs))
+      if (pStage) out.push(ch('p-sys', ['Where it sits in the system', 'موقعه في المنظومة'], STAGE_TX[pStage.id]?.d ?? pStage.n, [STAGE_TX[pStage.id]?.role, STAGE_TX[pStage.id]?.next].filter(Boolean) as Tx[], STAGE_TX[pStage.id]?.role ?? pStage.n, [[['Stage', 'المرحلة'], pStage.n], ...(G ? [[['Group', 'المجموعة'], G.n] as [Tx, Tx]] : [])]))
+      const cons: Tx[] = [tx?.note, tx?.mat && `Material: ${tx.mat}`].filter(Boolean).map(s => same(s as string))
+      const crow: [Tx, Tx][] = [...(tx?.comps ?? []).map(c => [same(c[0]), same(c[1])] as [Tx, Tx]), ...(tx?.data ?? []).map(d => [same(d[0]), same(`${d[1]} ${d[2]}`)] as [Tx, Tx])]
+      if (cons.length || crow.length) out.push(ch('p-build', ['Construction and components', 'التركيب والمكونات'], cons[0] ?? same(P.name), cons.slice(1), ['Check every component against the range\'s certificate: only certified parts keep the marking.', 'تحقق من كل مكوّن مقابل شهادة المجموعة: القطع المعتمدة فقط تحافظ على العلامة.'], crow.slice(0, 18), tx?.dsrc ?? P.docs))
+      const sf = sizeFam(P), sfam = sf && S ? S[sf] : null
+      const drow: [Tx, Tx][] = sfam ? sfam.sizes.slice(0, 16).map(r => [same(r.id), same(`${r.w} × ${r.h} × ${r.d} mm${r.pns[0] ? ' · ' + r.pns[0] : ''}`)] as [Tx, Tx])
+        : tx?.dims?.length ? tx.dims.slice(0, 16).map(d => [same(d[0]), same(`${d[1]} × ${d[2]} × ${d[3]} mm`)] as [Tx, Tx]) : P.models.slice(0, 16).map(m => [same(m.split(': ')[0]), same(m.split(': ').slice(1).join(': ') || '—')] as [Tx, Tx])
+      if (drow.length) out.push(ch('p-sizes', sfam || tx?.dims?.length ? ['Sizes from the catalogue', 'المقاسات من الكتالوج'] : ['Models in the catalogue', 'الموديلات في الكتالوج'], same(`${sfam ? sfam.sizes.length : tx?.dims?.length ?? P.models.length} ${sfam || tx?.dims?.length ? 'catalogue sizes' : 'catalogue models'}`), [], ['Quote the exact catalogue code; a size that is not listed is a special and is confirmed with the factory.', 'سعّر بالرمز الدقيق من الكتالوج؛ المقاس غير المدرج خاص ويُؤكد مع المصنع.'], drow, sfam?.dsrc ?? P.docs))
+      const mrows: [Tx, Tx][] = [[['Gas marking', 'علامة الغاز'], same(P.m.mark ?? '—')], ...(P.m.dust ? [[['Dust marking', 'علامة الغبار'], same(P.m.dust)] as [Tx, Tx]] : []), ...(P.m.nec ? [[['NEC listing', 'إدراج NEC'], same(P.m.nec)] as [Tx, Tx]] : []),
+        [['Zones', 'المناطق'], same(P.m.zones?.join(', ') ?? '—')], [['Temperature class', 'فئة الحرارة'], same(P.m.t ?? '—')], ...(P.m.amb ? [[['Ambient', 'حرارة المحيط'], same(P.m.amb)] as [Tx, Tx]] : [])]
+      out.push(ch('p-mark', ['Marking, zones and temperature class', 'العلامة والمناطق وفئة الحرارة'], mline(P), [tx?.cert ? same(tx.cert) : null, P.mFrom === 'fam' ? (['The marking shown is the family\'s, from its catalogue pages: confirm it for this exact model.', 'العلامة المعروضة هي علامة العائلة من صفحات كتالوجها: أكّدها لهذا الموديل بالتحديد.'] as Tx) : null,
+        P.m.zcf || P.m.tcf || necCf(P.m.nec) ? (['Part of this marking was read from loose catalogue text: confirm it against the certificate.', 'جزء من هذه العلامة قُرئ من نص كتالوج غير محدد: أكّده مقابل الشهادة.'] as Tx) : null].filter(Boolean) as Tx[],
+        ['Match the zone, the gas group and the temperature class to the area classification drawing before quoting.', 'طابق المنطقة ومجموعة الغاز وفئة الحرارة مع مخطط تصنيف المناطق قبل التسعير.'], mrows, [P.m.src, P.m.asrc].filter(Boolean).join(' · ') || P.docs, true))
+      if (tx?.key) out.push(ch('p-key', ['The ordering key', 'مفتاح الطلب'], same(`${tx.key.ex}`), tx.key.note ? [same(tx.key.note)] : [], ['Every segment comes from the catalogue page; a segment marked confirm is checked before quoting.', 'كل مقطع من صفحة الكتالوج؛ والمقطع المعلّم للتأكيد يُراجع قبل التسعير.'], tx.key.segs.map(s => [same(s.c), same(s.t + (s.o.length ? ': ' + s.o.map(o => o.join(' = ')).join('; ') : ''))] as [Tx, Tx]), tx.key.src))
+      if (G && GROUP_TX[`${pStage!.id}.${G.id}`]) { const gt = GROUP_TX[`${pStage!.id}.${G.id}`]; out.push(ch('p-pick', ['How to select it from an inquiry', 'كيف تختاره من الطلب'], gt.pick[0], gt.pick.slice(1), gt.how, gt.pick.map((x, i) => [[`${i + 1}`, `${i + 1}`], x] as [Tx, Tx]), undefined, gt.cf)) }
+      return out
+    }
+    if (stage) return stage.g.map(g => {
+      const gt = GROUP_TX[`${stage.id}.${g.id}`]
+      const ps = g.refs.map(r => prods[r]).filter(Boolean) as Prod[]
+      return ch('g-' + g.id, g.n, gt?.d ?? g.n, [gt?.how, ...ps.slice(0, 6).map(p => [`${p.name}: ${mline(p)[0]}; ${p.models.length} ${t.models}.`, `${p.name}: ${mline(p)[1]}؛ ${p.models.length} ${TT.ar.models}.`] as Tx)].filter(Boolean) as Tx[],
+        gt?.pick.map(x => x).reduce<Tx>((a, x) => [a[0] + (a[0] ? ' ' : '') + x[0] + '.', a[1] + (a[1] ? ' ' : '') + x[1] + '.'], ['', '']) ?? g.n,
+        [...ps.map(p => [same(p.name), mline(p)] as [Tx, Tx]), ...g.more.map(n => [same(n), [TT.en.noCat, TT.ar.noCat]] as [Tx, Tx]), ...g.items.map(x => [x, [TT.en.end, TT.ar.end]] as [Tx, Tx])], undefined, gt?.cf)
+    })
+    return data.tree.stages.map(s => { const x = STAGE_TX[s.id]; return ch('s-' + s.id, s.n, x?.d ?? s.n, [x?.role, x?.next, ...(x?.check ?? [])].filter(Boolean) as Tx[], x?.check[0] ?? s.n, s.g.map(g => [g.n, same(`${g.refs.length} ${t.ranges}${g.more.length ? ` + ${g.more.length}` : ''}`)] as [Tx, Tx])) })
+  }, [data, P, stage, prods, famText, pStage, G, S, ar, t]) // eslint-disable-line react-hooks/exhaustive-deps
+  const parts = useMemo(() => {
+    if (!chapters) return undefined
+    const ids = chapters.map(c => c.id)
+    if (layer === 1) return [{ n: ['Supply and boards', 'التغذية واللوحات'] as Tx, ids: ids.filter(i => /s-(inc|mcc|db)$/.test(i)) }, { n: ['The three feeders', 'المغذيات الثلاثة'] as Tx, ids: ids.filter(i => /s-(motor|light|power)$/.test(i)) }, { n: ['Signals and accessories', 'الإشارات والملحقات'] as Tx, ids: ids.filter(i => /s-(inst|acc)$/.test(i)) }].filter(p => p.ids.length)
+    if (layer === 3) return [{ n: ['What it is', 'ما هو'] as Tx, ids: ids.filter(i => ['p-what', 'p-sys'].includes(i)) }, { n: ['Construction and sizes', 'التركيب والمقاسات'] as Tx, ids: ids.filter(i => ['p-build', 'p-sizes'].includes(i)) }, { n: ['Marking, selection, ordering', 'العلامة والاختيار والطلب'] as Tx, ids: ids.filter(i => ['p-mark', 'p-key', 'p-pick'].includes(i)) }].filter(p => p.ids.length)
+    const k = Math.ceil(ids.length / 3)
+    return [0, 1, 2].map(i => ({ n: (stage?.g[i * k] ? stage.g[i * k].n : ['', '']) as Tx, ids: ids.slice(i * k, i * k + k) })).filter(p => p.ids.length)
+  }, [chapters, layer, stage])
+
+  function sizeFam(p: Prod): string | null {
+    if (!S) return null
+    const c = [p.fam, p.item, ...(p.item === 'ghg60' ? ['ghg600', 'ghg600m'] : [])].filter(Boolean) as string[]
+    return c.find(x => S[x]) ?? null
+  }
+
+  const view: PView = { st: (P ? pStage?.id : st) ?? undefined, p: pr ?? undefined }
+  const applyView = useCallback((v: AnyView) => { const pv = pFromFocus(v.focus ?? []); setSt(pv.st ?? null); setPr(pv.p ?? null) }, [])
+  const ask = (q: string) => setHandoff({ view: { product: 'exprod', focus: pToFocus(view) }, question: q, context: '' })
+  const lecture = () => {
+    if (!data) return []
+    if (P) return [{ text: `${P.name}. ${famText?.sum ?? ''}`, view: { focus: pToFocus(view) } }, ...(famText?.where ? [{ text: famText.where, view: { focus: pToFocus(view) } }] : []), { text: `${t.marking}: ${[P.m.mark, P.m.dust, P.m.nec].filter(Boolean).join(', ') || '—'}.`, view: { focus: pToFocus(view) } }]
+    if (stage) return [{ text: T(STAGE_TX[stage.id]?.d ?? stage.n), view: { focus: ['st:' + stage.id] } }, ...stage.g.filter(g => GROUP_TX[`${stage.id}.${g.id}`]).map(g => ({ text: `${T(g.n)}: ${T(GROUP_TX[`${stage.id}.${g.id}`].d)} ${T(GROUP_TX[`${stage.id}.${g.id}`].how)}`, view: { focus: ['st:' + stage.id] } }))]
+    return data.tree.stages.map(s => ({ text: `${T(s.n)}: ${T(STAGE_TX[s.id]?.d ?? s.n)} ${T(STAGE_TX[s.id]?.next ?? ['', ''])}`, view: { focus: ['st:' + s.id] } }))
+  }
+
+  if (data === null) return <p className="note">{t.none}</p>
+  if (!data) return <p className="note">…</p>
+  const stages = data.tree.stages
+
+  // ---- RFQ rows for a stage
+  const sRows = (sid: string) => rows[sid] ?? []
+  const addRow = (sid: string, r: Row) => setRows(o => ({ ...o, [sid]: [...(o[sid] ?? []).filter(x => !(x.ref === r.ref && x.pn === r.pn)), r] }))
+  const setRow = (sid: string, i: number, r: Partial<Row>) => setRows(o => ({ ...o, [sid]: (o[sid] ?? []).map((x, j) => (j === i ? { ...x, ...r } : x)) }))
+  const delRow = (sid: string, i: number) => setRows(o => ({ ...o, [sid]: (o[sid] ?? []).filter((_, j) => j !== i) }))
+  const tsv = (sid: string) => [[t.stage, t.group, 'Range', t.code, t.qty, t.marking, t.fits].join('\t'), ...sRows(sid).map(r => { const p = prods[r.ref], s = stages.find(x => x.id === sid)!; const f = suits(p.m, req); return [T(s.n), T(grpOf(r.ref, s)?.n ?? ['', '']), p.name, r.pn || t.cfm, r.qty, [p.m.mark, p.m.nec].filter(Boolean).join(' / '), f === 'ok' ? 'yes' : f === 'no' ? 'no' : t.cfm].join('\t') })].join('\n')
+  const copy = (sid: string) => { navigator.clipboard?.writeText(tsv(sid)).then(() => { setFlash('copy:' + sid); setTimeout(() => setFlash(''), 1500) }).catch(() => {}) }
+
+  // ---- illustration windows
+  const SystemSvg = () => {
+    const box = (id: string, x: number, y: number, w: number, h: number, lab: string, sub?: string, onClick?: () => void, cls = '') => {
+      const s = stages.find(z => z.id === id); const n = rfqBy[id]?.length ?? 0; const inRows = sRows(id).length
+      return <g key={id + lab} className={'px-n ' + cls} role="button" tabIndex={0} onClick={onClick ?? (() => go(id))} onKeyDown={e => { if (e.key === 'Enter') (onClick ?? (() => go(id)))() }}>
+        <rect x={x} y={y} width={w} height={h} rx={10} /><text x={x + w / 2} y={y + (sub ? h / 2 - 3 : h / 2 + 5)} textAnchor="middle" className="px-nt">{lab}</text>
+        {sub && <text x={x + w / 2} y={y + h / 2 + 14} textAnchor="middle" className="px-ns">{sub}</text>}
+        {(n > 0 || inRows > 0) && s && <g><circle cx={x + w - 4} cy={y + 4} r={11} className="px-badge" /><text x={x + w - 4} y={y + 8} textAnchor="middle" className="px-bt">{n + inRows}</text></g>}
+      </g>
+    }
+    const S0 = (id: string) => stages.find(s => s.id === id)
+    const gN = (sid: string, gid: string) => { const g = S0(sid)?.g.find(x => x.id === gid); return g ? T(g.n) : '' }
+    const cut = (s: string, n = 30) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
+    const zr = (id: string) => { const s = S0(id); if (!s) return ''; const r = range(s.g.flatMap(g => g.refs)); return [r.zones.length ? (ar ? 'المنطقة ' : 'Zone ') + r.zones.join('/') : '', r.gas].filter(Boolean).join(' · ') }
+    const col = [{ id: 'motor', x: 40, g: ['prot', 'jb', 'lcsI', 'end'] }, { id: 'light', x: 360, g: ['prot', 'jb', 'lin', 'em'] }, { id: 'power', x: 680, g: ['prot', 'jb', 'sock', 'end'] }]
+    return <svg className="px-sys" viewBox="0 0 960 640" role="img" aria-label={t.sys}>
+      <defs><marker id="pxa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="px-ah" /></marker></defs>
+      {[[480, 76, 480, 104], [480, 160, 480, 188], [480, 244, 480, 262]].map((l, i) => <line key={i} x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} className="px-l" markerEnd="url(#pxa)" />)}
+      <path d="M140,262 H820 M140,262 V286 M480,262 V286 M820,262 V286" className="px-l" fill="none" />
+      {col.map(c => [0, 1, 2].map(i => <line key={c.id + i} x1={c.x + 100} y1={348 + i * 82} x2={c.x + 100} y2={366 + i * 82} className="px-l" markerEnd="url(#pxa)" />))}
+      <line x1={680} y1={132} x2={582} y2={132} className="px-l dash" /><line x1={280} y1={132} x2={378} y2={132} className="px-l dash" />
+      {box('inc', 380, 20, 200, 56, T(S0('inc')?.n ?? ['', '']), zr('inc'), undefined, 'main')}
+      {box('mcc', 380, 104, 200, 56, cut(T(S0('mcc')?.n ?? ['', '']), 28), zr('mcc'), undefined, 'main')}
+      {box('db', 380, 188, 200, 56, cut(T(S0('db')?.n ?? ['', '']), 28), zr('db'), undefined, 'main')}
+      {box('acc', 60, 104, 220, 56, cut(T(S0('acc')?.n ?? ['', '']), 30), zr('acc'), undefined, 'side')}
+      {box('inst', 680, 104, 220, 56, cut(T(S0('inst')?.n ?? ['', '']), 30), zr('inst'), undefined, 'side')}
+      {col.map(c => <g key={c.id}>
+        {box(c.id, c.x, 288, 200, 58, T(S0(c.id)?.n ?? ['', '']), zr(c.id), undefined, 'feed')}
+        {c.g.slice(1).map((gid, i) => box(c.id, c.x + 10, 366 + i * 82, 180, 50, cut(gN(c.id, gid), 26), undefined, () => { go(c.id); setTimeout(() => document.getElementById('pxg-' + c.id + '-' + gid)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }, gid === 'end' ? 'end' : 'sub'))}
+      </g>)}
+    </svg>
+  }
+  const StageIll = (s: Stage) => <div className="px-st">
+    {s.g.map((g, i) => <div key={g.id} className="px-sc">
+      <h5>{i + 1}. {T(g.n)}</h5>
+      <div className="px-tiles">{g.refs.slice(0, 6).map(r => prods[r] && <button key={r} className={'px-tile' + (sRows(s.id).some(x => x.ref === r) ? ' on' : '') + (suits(prods[r].m, req) === 'no' ? ' dim' : '')} onClick={() => go(s.id, r)} title={prods[r].name}><Thumb e={prods[r].pics[0]} alt={prods[r].name} /><span>{prods[r].name.split(/[:(]/)[0]}</span></button>)}
+        {g.refs.length > 6 && <span className="px-more">+{g.refs.length - 6}</span>}
+        {g.items.map((x, j) => <span key={j} className="px-endq">{T(x)}</span>)}
+      </div>
+      {i < s.g.length - 1 && <span className="px-arr" aria-hidden="true">{ar ? '←' : '→'}</span>}
+    </div>)}
+  </div>
+  const sf = P ? sizeFam(P) : null
+  const szv = P ? sz[P.ref] ?? null : null
+  const szRow = sf && S && szv ? S[sf].sizes.find(r => r.id === szv.id) ?? null : null
+  const exv = P ? cfg[P.ref] ?? null : null
+  const canKey = !!(P?.fam && lib?.text[P.fam]?.key?.segs?.length)
+  const mode: 'size' | 'cfg' | 'none' = !P ? 'none' : sf ? 'size' : P.models.length || canKey ? 'cfg' : 'none'
+  const pn = mode === 'size' ? szv?.pn ?? '' : mode === 'cfg' ? exv?.pn ?? '' : ''
+  const ProdIll = (p: Prod) => <div className="px-pi">
+    <div className="px-plate"><b>{p.name}</b><ZoneBadge m={p.m} ar={ar} />{p.m.mark && <code>{p.m.mark}</code>}{p.m.dust && <code>{p.m.dust}</code>}{p.m.nec && <code>{p.m.nec}</code>}{pn && <span className="px-pn">{t.code}: <code className="pn">{pn}</code></span>}</div>
+    {mode === 'size' && szRow && sf && S ? <Suspense fallback={<p className="note">…</p>}><Sized3D f={S[sf]} r={szRow} lang={lang} layout={szv?.layout} req={szv?.fill} db={szv?.db} lcs={szv?.lcs} /></Suspense>
+      : <div className="px-gal">{p.pics.slice(0, mode === 'cfg' ? 0 : 6).map((e, i) => <Thumb key={i} e={e} alt={p.name} big={i === 0} />)}</div>}
+    <div className="px-live" ref={setLiveHost} />
+  </div>
+
+  // ---- cards
+  const stageCard = (s: Stage, n: number) => <button key={s.id} className="vc-card px-card" style={{ ['--fc' as string]: s.feeder ? '#0c8599' : '#e8590c' }} onClick={() => go(s.id)}>
+    <small className="px-k">{n + 1}</small><b>{T(s.n)}</b>
+    {rangeBadge(s.g.flatMap(g => g.refs))}
+    <span className="vc-ex">{s.g.map(g => <span key={g.id}><strong>{g.refs.length || '·'}</strong> {T(g.n)}</span>)}</span>
+    {rfqBy[s.id]?.length ? <span className="vc-hi">{rfqBy[s.id].length} {ar ? 'من طلب المشروع' : 'in the project RFQ'}</span> : null}
+    <span className="vc-opp">{T(STAGE_TX[s.id]?.role ?? ['', ''])}</span>
+    <span className="vc-go">{t.open}</span>
+  </button>
+  const prodCard = (s: Stage, r: string) => { const p = prods[r]; if (!p) return null
+    return <button key={r} className={'vc-card px-card' + (suits(p.m, req) === 'no' ? ' dim' : '') + (pr === r ? ' px-on' : '')} style={{ ['--fc' as string]: p.std.includes('NEC') || p.std.includes('UL') ? '#3b5bdb' : '#e8590c' }} onClick={() => go(s.id, r)}>
+      <span className="px-row"><Thumb e={p.pics[0]} alt={p.name} /><b>{p.name}</b></span>
+      <ZoneBadge m={p.m} ar={ar} />
+      {fit(p.m)}
+      <span className="vc-ex"><span><strong>{p.models.length || '—'}</strong> {t.models}</span><span>{p.std}</span></span>
+      <span className="vc-go">{t.open}</span>
+    </button> }
+
+  const reqBar = <div className="vtools px-req" role="group" aria-label={t.req}>
+    <button onClick={back} disabled={layer === 1}>{ar ? '→' : '←'} {t.back}</button>
+    <span className="tp-lab">{t.req}:</span>
+    <label>{t.zone}<select value={req.zone} onChange={e => setReq({ ...req, zone: e.target.value })}><option value="">{t.any}</option>{['0', '1', '2', '21', '22'].map(z => <option key={z}>{z}</option>)}</select></label>
+    <label>{t.gas}<select value={req.gas} onChange={e => setReq({ ...req, gas: e.target.value })}><option value="">{t.any}</option>{['IIA', 'IIB', 'IIC'].map(z => <option key={z}>{z}</option>)}</select></label>
+    <label>{t.t}<select value={req.t} onChange={e => setReq({ ...req, t: e.target.value })}><option value="">{t.any}</option>{['T1', 'T2', 'T3', 'T4', 'T5', 'T6'].map(z => <option key={z}>{z}</option>)}</select></label>
+  </div>
+
+  const stageRfq = (s: Stage) => <section className="dcard px-rfq">
+    <h3 className="fx-step"><span>R</span>{t.rfq2}: {T(s.n)}</h3>
+    {rfqBy[s.id]?.length ? <><h4>{t.fromRfq}</h4><ul className="rules">{rfqBy[s.id].map(i => <li key={i.id}><b>{i.qty ? i.qty + ' × ' : ''}{i.title}</b>{i.tag ? ` (${i.tag})` : ''}{i.requirements.slice(0, 3).map(r => ` · ${r.name}: ${r.value}`).join('')}</li>)}</ul></> : <p className="note">{t.noRfq}</p>}
+    <table className="facts px-tab"><thead><tr><th>{t.group}</th><th>Range</th><th>{t.code}</th><th>{t.qty}</th><th>{t.marking}</th><th /></tr></thead><tbody>
+      {sRows(s.id).map((r, i) => { const p = prods[r.ref]; return <tr key={i}><td>{T(grpOf(r.ref, s)?.n ?? ['', ''])}</td><td><button className="linkish" onClick={() => go(s.id, r.ref)}>{p.name}</button></td>
+        <td><input value={r.pn} placeholder={t.cfm} onChange={e => setRow(s.id, i, { pn: e.target.value })} /></td><td><input type="number" min={1} value={r.qty} onChange={e => setRow(s.id, i, { qty: Math.max(1, +e.target.value || 1) })} /></td>
+        <td><ZoneBadge m={p.m} ar={ar} small />{fit(p.m)}</td><td><button onClick={() => delRow(s.id, i)} aria-label="remove">✕</button></td></tr> })}
+      <tr><td colSpan={6}><select value="" onChange={e => e.target.value && addRow(s.id, { ref: e.target.value, qty: 1, pn: '' })} aria-label={t.add}><option value="">+ {t.add}…</option>
+        {s.g.filter(g => g.refs.length).map(g => <optgroup key={g.id} label={T(g.n)}>{g.refs.map(r => prods[r] && <option key={r} value={r}>{prods[r].name}</option>)}</optgroup>)}</select></td></tr>
+    </tbody></table>
+    {!req.zone && !req.gas && !req.t && <p className="note">{t.setReq}</p>}
+    {sRows(s.id).length > 0 && <div className="row"><button onClick={() => copy(s.id)}>{flash === 'copy:' + s.id ? '✓ ' + t.copied : t.copy} ({sRows(s.id).length} {t.rows})</button></div>}
+  </section>
+
+  const prodRfq = (p: Prod) => <section className="dcard px-rfq">
+    <h3 className="fx-step"><span>R</span>{t.rfq3}: {p.name}</h3>
+    <div className="px-rq"><label>{t.qty}<input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, +e.target.value || 1))} /></label>{fit(p.m)}</div>
+    {mode === 'size' && S && sf && <Suspense fallback={<p className="note">…</p>}><SizeStepper S={S as Sizes} fams={[sf]} value={szv} onChange={v => setSz(o => ({ ...o, [p.ref]: v }))} lang={lang} show3d={false} /></Suspense>}
+    {mode === 'cfg' && <Suspense fallback={<p className="note">…</p>}><ExConfig key={p.ref} kind="" only={{ file: p.file ?? 'comp', item: p.item ?? '', fam: canKey ? p.fam : undefined }} value={exv} onChange={v => setCfg(o => ({ ...o, [p.ref]: v }))} lang={lang} liveHost={liveHost} /></Suspense>}
+    {mode === 'none' && <p className="note">{t.noModels} {p.docs && <>({t.src}: {p.docs})</>}</p>}
+    <div className="row"><button className="primary" onClick={() => { if (!pStage) return; addRow(pStage.id, { ref: p.ref, qty, pn }); setFlash('add:' + p.ref); setTimeout(() => setFlash(''), 1500) }}>{flash === 'add:' + p.ref ? '✓ ' + t.added : t.add}{pn ? ` (${pn})` : ''}</button></div>
+    {pStage && sRows(pStage.id).length > 0 && <p className="note">{t.rfq2} · {T(pStage.n)}: {sRows(pStage.id).length} {t.rows} — <button className="linkish" onClick={() => go(pStage.id)}>{t.open}</button></p>}
+  </section>
+
+  return <div className="tx fx px">
+    <div className="tx-main">
+      <div className="stagewrap">
+        <div className="v3d tx-v3d px-ill">
+          {layer === 1 && SystemSvg()}
+          {layer === 2 && stage && StageIll(stage)}
+          {layer === 3 && P && ProdIll(P)}
+          <nav className="crumbs" aria-label="breadcrumb">
+            <button className={layer === 1 ? 'on' : ''} onClick={() => go(null)}>{t.sys}</button>
+            {pStage && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go(pStage.id)}>{T(pStage.n)}</button></>}
+            {P && <><span>›</span><button className="on">{P.name.split(/[:(]/)[0]}</button></>}
+          </nav>
+          {subtitle ? <div className="subtitle">{subtitle}</div> : <div className="tx-hint">{layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
+        </div>
+        {reqBar}
+        <div className="tbar" ref={setBarHost} />
+      </div>
+      <div className="fx-board">
+        {layer === 1 && <div className="vc"><div className="vc-row px-grid">{stages.map(stageCard)}</div></div>}
+        {layer === 2 && stage && <div className="vc"><div className="vc-col" style={{ ['--sc' as string]: stage.feeder ? '#0c8599' : '#e8590c' }}>
+          <h4>{T(stage.n)}</h4><p className="note">{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p>
+          {stage.g.map(g => <div key={g.id} id={'pxg-' + stage.id + '-' + g.id} className="vc-grp"><h5>{T(g.n)} {rangeBadge(g.refs)}</h5>{GROUP_TX[`${stage.id}.${g.id}`] && <p className="note">{T(GROUP_TX[`${stage.id}.${g.id}`].d)}</p>}
+            <div className="vc-row">{g.refs.map(r => prodCard(stage, r))}
+              {g.more.map(n => <div key={n} className="vc-card px-card px-nocat"><b>{n}</b><span className="vc-opp">{t.noCat}</span></div>)}
+              {g.items.map((x, j) => <div key={j} className="vc-card px-card px-nocat"><b>{T(x)}</b><span className="vc-opp">{t.end}</span></div>)}</div></div>)}
+        </div></div>}
+        {layer === 3 && P && pStage && G && <div className="vc"><div className="vc-col vc-grp"><h5>{T(pStage.n)} › {T(G.n)}</h5><div className="vc-row">{G.refs.map(r => prodCard(pStage, r))}</div></div></div>}
+      </div>
+      {layer === 1 && <section className="dcard px-rfq"><h3 className="fx-step"><span>R</span>{t.rfq1}</h3>
+        {rfq.length > 0 && <p className="note">{stages.filter(s => rfqBy[s.id]?.length).map(s => `${T(s.n)}: ${rfqBy[s.id].length}`).join(' · ')}</p>}
+        <Suspense fallback={<p className="note">…</p>}><RfqReview family="ex" /></Suspense></section>}
+      {layer === 2 && stage && stageRfq(stage)}
+      {layer === 3 && P && prodRfq(P)}
+    </div>
+    <aside className="tx-side">
+      <div className="dcard" aria-live="polite">
+        <h3 className="fx-step"><span>1</span>{t.ov}</h3>
+        {layer === 1 && <>
+          <h3>{t.sys}</h3>
+          <p>{ar ? 'المنتجات مرتبة كما تسري الطاقة: من التغذية الواردة إلى حامل المفاتيح ومركز التحكم بالمحركات، ثم لوحة التوزيع، ثم المغذيات الثلاثة (المحركات والإنارة والقدرة) حتى المعدات في الموقع، مع الأجهزة والملحقات المشتركة.' : 'The products follow the power: from the incoming supply to the switchrack and MCC, then the distribution board, then the three feeders (motor, lighting, power) out to the field equipment, with instrumentation and the common accessories.'}</p>
+          <ol className="px-ol">{stages.map(s => <li key={s.id}><button className="linkish" onClick={() => go(s.id)}>{T(s.n)}</button> {rangeBadge(s.g.flatMap(g => g.refs))}</li>)}</ol>
+          <p className="note">{ar ? 'كل علامة ومنطقة وفئة حرارة على البطاقات مقروءة من صفحات الكتالوج المتوفرة؛ ما لا تذكره الصفحات يظهر «للتأكيد».' : 'Every marking, zone and temperature class on the cards is read from the catalogue pages provided; what the pages do not state shows as "confirm".'}</p>
+        </>}
+        {layer === 2 && stage && <>
+          <h3>{T(stage.n)}</h3>{rangeBadge(stage.g.flatMap(g => g.refs))}
+          <p>{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p><p>{T(STAGE_TX[stage.id]?.role ?? ['', ''])}</p>
+          <h4>{ar ? 'ما الذي تتحقق منه' : 'What to check'}</h4><ul className="rules">{STAGE_TX[stage.id]?.check.map((c, i) => <li key={i}>{T(c)}</li>)}</ul>
+          <h4>{ar ? 'المجموعات' : 'Groups'}</h4><div className="kids">{stage.g.map(g => <button key={g.id} onClick={() => document.getElementById('pxg-' + stage.id + '-' + g.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(g.n)} {g.refs.length ? `· ${g.refs.length}` : ''}</button>)}</div>
+          <p className="note">{T(STAGE_TX[stage.id]?.next ?? ['', ''])}</p>
+        </>}
+        {layer === 3 && P && <>
+          <h3>{P.name}</h3><ZoneBadge m={P.m} ar={ar} />{fit(P.m)}
+          {famText?.sum && <p>{famText.sum}</p>}{famText?.where && <p><b>{ar ? 'الاستخدام' : 'Used'}:</b> {famText.where}</p>}
+          <table className="facts"><tbody>
+            <tr><th>{t.where}</th><td>{pStage ? T(pStage.n) : ''}{G ? ' › ' + T(G.n) : ''}</td></tr>
+            <tr><th>{t.marking}</th><td>{P.m.mark ?? '—'}</td></tr>
+            {P.m.dust && <tr><th>{t.dust}</th><td>{P.m.dust}</td></tr>}
+            {P.m.nec && <tr><th>{t.nec}</th><td>{P.m.nec}{necCf(P.m.nec) ? ` (${t.cfm})` : ''}</td></tr>}
+            {P.m.amb && <tr><th>{t.ambient}</th><td>{P.m.amb}</td></tr>}
+            <tr><th>{t.models}</th><td>{P.models.length || '—'}</td></tr>
+            <tr><th>{t.src}</th><td>{P.docs || '—'}{P.mFrom === 'fam' ? ` (${ar ? 'علامة العائلة' : 'family marking'})` : ''}</td></tr>
+          </tbody></table>
+          {P.m.note && <p className="note">{P.m.note}</p>}
+        </>}
+        <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}<button className="primary" onClick={() => { ask(P ? (ar ? `اشرح ${P.name}: أين يُستخدم، وما علامته ومناطقه، وكيف أختاره من الطلب؟` : `Explain ${P.name}: where it is used, its marking and zones, and how I select it from an inquiry.`) : stage ? (ar ? `اشرح مرحلة ${T(stage.n)} ومجموعاتها والمنتجات فيها.` : `Explain the ${T(stage.n)} stage, its groups and the products in it.`) : (ar ? 'اشرح المنظومة الكهربائية من التغذية إلى الموقع وأين تقع منتجات Ex.' : 'Explain the electrical system from the supply to the field and where the Ex products sit.')); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{t.ask}</button></div>
+      </div>
+      <h3 className="fx-step fx-ask-h px-ask-h"><span>2</span>{t.ask}{P ? `: ${P.name.split(/[:(]/)[0]}` : stage ? `: ${T(stage.n)}` : ''}</h3>
+      <Teacher ctxKey="exprod" resetKey={(st ?? '') + ':' + (pr ?? '')} handoffProduct="exprod" barHost={barHost} lecture={lecture} clean={cleanProd} onView={applyView} onSubtitle={setSubtitle}
+        lectureLabel={ar ? 'محاضرة هذه الطبقة' : 'Lecture on this layer'} askPh={ar ? 'اسأل عن هذا المنتج أو المرحلة…' : 'Ask about this product or stage…'}
+        turns={(q, step, web, history, extra) => prodTurns({ lang, q, step, web, history, extra, view, ctx })}
+        suggest={ar ? ['ما الفرق بين لوحة Ex e ولوحة Ex d؟', 'كيف أختار محطة التحكم المحلية لمضخة في المنطقة 1 IIC؟', 'ماذا تعني T4 لوحدة إنارة؟', 'أي جلند لصندوق Ex d؟']
+          : ['Ex e board or Ex d board: what is the difference?', 'How do I pick a local control station for a pump in Zone 1 IIC?', 'What does T4 mean for a light fitting?', 'Which gland for an Ex d box?']} />
+      {chapters && chapters.length > 0 && <section className="dcard fx-deep">
+        <h3 className="fx-step"><span>3</span>{t.deep}{P ? `: ${P.name.split(/[:(]/)[0]}` : stage ? `: ${T(stage.n)}` : `: ${t.sys}`}</h3>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (pr ?? st ?? ''))} chapters={chapters} parts={parts} place={P ? [P.name, P.name] : stage ? stage.n : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
+      </section>}
+    </aside>
+  </div>
+}

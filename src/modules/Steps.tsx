@@ -19,6 +19,7 @@ const TrayProject = lazy(() => import('./TrayProject'))
 const TrayCatalog = lazy(() => import('./TrayCatalog'))
 const FacilityExplorer = lazy(() => import('./FacilityExplorer'))
 const OtherEx = lazy(() => import('./OtherEx'))
+const ProductExplorer = lazy(() => import('./ProductExplorer'))
 const EatonLibrary = lazy(() => import('./EatonLibrary'))
 const DeepLib = lazy(() => import('./DeepLib'))
 const AskMaps = lazy(() => import('./MyMaps').then(m => ({ default: m.AskMaps })))
@@ -111,12 +112,11 @@ const ETO_H: L = ['ETO products: local control stations, control stations, distr
 const STD_H: L = ['Standard Ex products: lighting, emergency lighting, sockets, junction boxes, glands, call points', 'منتجات Ex القياسية: الإنارة وإنارة الطوارئ والمقابس وصناديق التوصيل والجلندات ونقاط النداء']
 export function ExLearn() {
   return <>
-    <Step n="A" title={ETO_H}><EtoLearn /></Step>
-    <Step n="B" title={STD_H}>
-      <OtherEx />
-      <Fold title={['In depth: twelve chapters on protection types, marking, installation, inspection', 'بعمق: اثنا عشر فصلًا عن أنواع الحماية والعلامات والتركيب والفحص']}><DeepLib track="ex" /></Fold>
-      <Fold title={['Product library: families, sizes and order codes', 'مكتبة المنتجات: العائلات والمقاسات ورموز الطلب']}><EatonLibrary /></Fold>
-    </Step>
+    <Suspense fallback={<p className="note">…</p>}><ProductExplorer /></Suspense>
+    <Fold title={['ETO engineering lab: local control stations, control stations, DBs, JBs, switchgear in 3D', 'مختبر هندسة ETO: محطات التحكم المحلية ومحطات التحكم ولوحات التوزيع وصناديق التوصيل والمفاتيح ثلاثيًا']}><EtoLearn /></Fold>
+    <Fold title={STD_H}><OtherEx /></Fold>
+    <Fold title={['In depth: twelve chapters on protection types, marking, installation, inspection', 'بعمق: اثنا عشر فصلًا عن أنواع الحماية والعلامات والتركيب والفحص']}><DeepLib track="ex" /></Fold>
+    <Fold title={['Product library: families, sizes and order codes', 'مكتبة المنتجات: العائلات والمقاسات ورموز الطلب']}><EatonLibrary /></Fold>
   </>
 }
 export const ExAsk = () => <Ask topics={['prod', 'std', 'haz']} suggest={{

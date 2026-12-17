@@ -19,6 +19,7 @@ import { linesToFocus, type Quote } from '../content/quoteCatalog'
 import { learnQuoteEdit, logInquiry, quoteLessonsFor } from '../lib/memory'
 import RfqSite, { RfqHead, type Family } from './RfqSite'
 import RfqManual from './RfqManual'
+import { setRfqItems } from '../lib/rfqStore'
 
 const TX = {
   en: {
@@ -96,6 +97,7 @@ export default function RfqReview({ family = 'eto' }: { family?: Family }) {
   const [copied, setCopied] = useState(false)
   const ctl = useRef<AbortController | null>(null)
   useEffect(() => { saved = st }, [st])
+  useEffect(() => { setRfqItems(family, st.extract?.items ?? []) }, [st.extract, family])
 
   useEffect(() => {
     let live = true

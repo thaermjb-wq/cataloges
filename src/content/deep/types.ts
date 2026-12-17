@@ -21,6 +21,7 @@ export type DeepChapter = {
   ex: Tx           // what it means for an Ex electrical supplier
   confirm?: boolean
   src: (keyof typeof SOURCES)[]
+  cite?: string    // a chapter built at run time from the owner's catalogues names its pages here
 }
 
 // The team's reference shelf. We teach from these in our own words and copy no text or figures.
