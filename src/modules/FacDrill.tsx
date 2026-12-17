@@ -18,14 +18,15 @@ const TO: Partial<Record<It, ['eto' | 'ex' | 'tray', string]>> = {
 const TX = {
   en: { fac: 'Facility', area: 'Area / skid', pick: '— choose —', q: 'Which electrical items does this area need? Tick them, then check.', check: 'Check my answer', again: 'Try another area',
     right: 'Correct', miss: 'Missed', extra: 'Not typical here', score: (a: number, b: number) => `${a} of ${b} right`, why: 'Why', send: 'Send this area to the RFQs', sent: 'Added to the RFQs: open each one to get the part numbers, the offer and the live design.',
-    open: 'Open', fam: { prod: 'Ex products: the bulk project RFQ (all groups)', tray: 'Cable tray RFQ' }, cond: 'Conditions', typical: 'typical quantity for one such skid',
+    open: 'Open', fam: { prod: 'ETO: the whole-project RFQ', light: 'Ex products: the lighting RFQ', tray: 'Cable tray RFQ' }, cond: 'Conditions', typical: 'typical quantity for one such skid',
     note: 'Typical items for teaching, from the academy\'s facility data; a real inquiry follows the project drawings and datasheets.' },
   ar: { fac: 'المنشأة', area: 'المنطقة / الوحدة', pick: '— اختر —', q: 'ما المعدات الكهربائية التي تحتاجها هذه المنطقة؟ علّمها ثم تحقق.', check: 'تحقق من إجابتي', again: 'جرّب منطقة أخرى',
     right: 'صحيح', miss: 'فاتك', extra: 'غير معتاد هنا', score: (a: number, b: number) => `${a} من ${b} صحيحة`, why: 'السبب', send: 'أرسل هذه المنطقة إلى طلبات العروض', sent: 'أُضيفت إلى طلبات العروض: افتح كل طلب لتحصل على أرقام القطع والعرض والتصميم الحي.',
-    open: 'افتح', fam: { prod: 'منتجات Ex: طلب المشروع الشامل (كل المجموعات)', tray: 'طلب حوامل الكابلات' }, cond: 'الظروف', typical: 'الكمية المعتادة لوحدة واحدة',
+    open: 'افتح', fam: { prod: 'ETO: طلب المشروع الكامل', light: 'منتجات Ex: طلب الإنارة', tray: 'طلب حوامل الكابلات' }, cond: 'الظروف', typical: 'الكمية المعتادة لوحدة واحدة',
     note: 'معدات نموذجية للتعليم من بيانات المنشآت في الأكاديمية؛ والطلب الحقيقي يتبع مخططات المشروع وأوراق البيانات.' },
 }
 
+const LIGHT: It[] = ['light', 'flood', 'emlt']
 function seed(fac: string, s: Skid, gas: string, t: string, offshore: boolean) {
   const zone = s.zone === '0' || s.zone === '1' || s.zone === '2' ? s.zone : s.zone === 'safe' ? 'safe' : '2'
   const head = { fac, area: s.id, zone, gas: ['IIA', 'IIB', 'IIC'].includes(gas) ? gas : 'IIB', tclass: /T(\d)/.exec(t)?.[1] ?? '3', taMax: '55', ip: '66', offshore, note: '' }
@@ -79,7 +80,7 @@ export default function FacDrill({ lang }: { lang: 'en' | 'ar' }) {
         {s.x && <p className="callout">{T(s.x)}</p>}
         <ul className="fd-why">{[...need].map(k => <li key={k}><Icon k={k} size={18} /> <b>{T(ITEMS[k].n)}</b> × {s.items[k]} <small>({t.typical})</small> — {T(ITEMS[k].d)}</li>)}</ul>
         <div className="row"><button className="primary" onClick={() => setSent(seed(fac.id, s, gas, tcl, fac.id === 'offshore' || fac.id === 'jetty'))}>{t.send} →</button><button onClick={reset}>{t.again}</button></div>
-        {sent.length > 0 && <><p className="note">{t.sent}</p><div className="row">{sent.map(f => <a key={f} className="btn" href={f === 'tray' ? '#tray/practice' : '#eto/practice'}>{t.open}: {t.fam[f]} →</a>)}</div></>}
+        {sent.length > 0 && <><p className="note">{t.sent}</p><div className="row">{sent.flatMap(f => f === 'tray' ? ['tray'] : [...(Object.keys(s.items) as It[]).some(k => s.items[k] && TO[k] && !LIGHT.includes(k)) ? ['prod'] : [], ...LIGHT.some(k => s.items[k]) ? ['light'] : []]).map(f => <a key={f} className="btn" href={f === 'tray' ? '#tray/practice' : f === 'light' ? '#ex/practice' : '#eto/practice'}>{t.open}: {t.fam[f as 'prod']} →</a>)}</div></>}
       </>}
       <p className="note">{t.note}</p>
     </>}

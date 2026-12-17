@@ -2,11 +2,11 @@
 // Ask (questions about that lecture, answered as an illustrated map, then a self-check quiz on the same
 // knowledge) and Practice (the real work: the inquiry for that section's parts, with the part numbers,
 // the technical offer and the live design that changes as sizes and items change).
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useLang } from '../i18n'
 import type { Topic } from '../content/quizBank'
 import { EQUIP_KEYS } from '../content/equipment3d'
-import { GROUPS, groupOf } from '../content/groups'
+import { groupById, groupsOf, type Sec } from '../content/groups'
 import { IdeaFlow, type Idea } from './Ideas'
 import { useHashParam } from '../lib/nav'
 import TrayDesign from './TrayDesign'
@@ -104,22 +104,27 @@ export function TrayPractice() {
 }
 
 
-// ---- Ex products: five catalogue groups in order. Each group: overview, ask, in depth, then its own RFQ.
-// The whole-project (bulk electrical) RFQ is the Practice step of this section.
-export function ProductsLearn() {
+// ---- Product sections, by catalogue group in the order of the team's research. ETO: control stations,
+// enclosures and DBs, DB components and spares, junction boxes. Ex products: lighting. Each group: overview,
+// ask, in depth, then its own RFQ. The section's Practice step is the whole-project (bulk electrical) RFQ.
+function GroupsLearn({ sec }: { sec: Sec }) {
   const { lang } = useLang()
   const T = (x: L) => (lang === 'ar' ? x[1] : x[0])
+  const list = groupsOf(sec)
   const lt = useHashParam('lt') // old library links (#ex/eaton?lt=jb) open the matching group
-  const g = groupOf(useHashParam('g') ?? (lt === '1' ? 'light' : lt))
-  const pick = (id: string) => { const q = new URLSearchParams(location.hash.split('?')[1] ?? ''); q.set('g', id); q.delete('q'); location.hash = `#eto/learn?${q}` }
+  const want = groupById(useHashParam('g') ?? (lt === '1' ? 'light' : lt))
+  // a group that lives in the other product section opens there
+  useEffect(() => { if (want && want.sec !== sec) location.replace(`#${want.sec}/learn?g=${want.id}`) }, [want, sec])
+  const g = want && want.sec === sec ? want : list[0]
+  const pick = (id: string) => { location.hash = `#${sec}/learn?g=${id}` }
   const check: Idea[] = g.check.map(([t, d], i) => ({ id: `${g.id}-c${i}`, t, g: d }))
   const visual = g.lab ? <Lab3D only={g.lab} /> : <OtherEx only={g.items} />
   return <>
-    <nav className="grp" aria-label={lang === 'ar' ? 'مجموعات المنتجات' : 'Product groups'}>
-      {GROUPS.map((x, i) => <button key={x.id} className={x.id === g.id ? 'on' : ''} aria-current={x.id === g.id} onClick={() => pick(x.id)}><span>{i + 1}</span>{T(x.short)}</button>)}
-    </nav>
-    <p className="note grp-bulk">{lang === 'ar' ? 'لمشروع فيه كميات كهربائية من كل المجموعات، استخدم طلب المشروع الكامل في ' : 'For a project with bulk electrical items from every group, use the whole-project RFQ in '}<a href="#eto/practice">{lang === 'ar' ? '«طبّق»' : 'Practice'}</a>.</p>
-    <h2 className="grp-h">{T(g.n)}</h2>
+    {list.length > 1 && <nav className="grp" aria-label={lang === 'ar' ? 'مجموعات المنتجات' : 'Product groups'}>
+      {list.map((x, i) => <button key={x.id} className={x.id === g.id ? 'on' : ''} aria-current={x.id === g.id} onClick={() => pick(x.id)}><span>{i + 1}</span>{T(x.short)}</button>)}
+    </nav>}
+    <p className="note grp-bulk">{lang === 'ar' ? 'لمشروع فيه كميات كهربائية كبيرة، استخدم طلب المشروع الكامل في ' : 'For a project with bulk electrical items, use the whole-project RFQ in '}<a href={`#${sec}/practice`}>{lang === 'ar' ? '«طبّق»' : 'Practice'}</a>.</p>
+    {list.length > 1 && <h2 className="grp-h">{T(g.n)}</h2>}
     <LearnPath key={g.id}
       overview={<Overview subject={g.id} visual={visual} visualAt="parts" />}
       suggest={g.sug}
@@ -135,11 +140,20 @@ export function ProductsLearn() {
       </>} />
   </>
 }
-export const ProductsAsk = () => <Ask topics={['prod', 'std', 'haz']} />
-export function ProductsPractice() {
+function GroupsPractice({ sec }: { sec: Sec }) {
+  const { lang } = useLang()
+  const gs = groupsOf(sec)
+  const kinds = gs.flatMap(g => g.kinds)
+  const names = gs.map(g => (lang === 'ar' ? g.short[1] : g.short[0])).join(lang === 'ar' ? '، ' : ', ')
   return <>
-    <PracticeHint en="The whole-project RFQ, for a project with bulk electrical items: control stations, DBs and switchgear, components, junction boxes and lighting in one inquiry. Enter it item by item or upload the RFQ files; each item gets its catalogue order code, the technical offer and the live design. Items entered in a group's own RFQ appear here too." ar="طلب المشروع الكامل لمشروع فيه كميات كهربائية: محطات التحكم واللوحات والمفاتيح والمكونات وصناديق التوصيل والإنارة في طلب واحد. أدخله بندًا بندًا أو ارفع ملفات الطلب؛ يحصل كل بند على رمز الطلب من الكتالوج والعرض الفني والتصميم الحي. والبنود المدخلة في طلب أي مجموعة تظهر هنا أيضًا." />
-    <RfqReview family="prod" />
-    <Fold title={['Product library: all groups', 'مكتبة المنتجات: كل المجموعات']}><EatonLibrary /></Fold>
+    <PracticeHint en={`The whole-project RFQ, for a project with bulk electrical items (${names}) in one inquiry. Enter it item by item or upload the RFQ files; each item gets its catalogue order code, the technical offer and the live design: change a size or add an item and the design changes in front of you. Items entered in a group's own RFQ appear here too.`} ar={`طلب المشروع الكامل لمشروع فيه كميات كهربائية (${names}) في طلب واحد. أدخله بندًا بندًا أو ارفع ملفات الطلب؛ يحصل كل بند على رمز الطلب من الكتالوج والعرض الفني والتصميم الحي: غيّر مقاسًا أو أضف بندًا فيتغير التصميم أمامك. والبنود المدخلة في طلب أي مجموعة تظهر هنا أيضًا.`} />
+    <RfqReview family="prod" kinds={kinds} />
+    <Fold title={['Product library', 'مكتبة المنتجات']}><EatonLibrary /></Fold>
   </>
 }
+export const EtoLearn = () => <GroupsLearn sec="eto" />
+export const EtoAsk = () => <Ask topics={['prod', 'std']} />
+export const EtoPractice = () => <GroupsPractice sec="eto" />
+export const ExLearn = () => <GroupsLearn sec="ex" />
+export const ExAsk = () => <Ask topics={['haz', 'std']} />
+export const ExPractice = () => <GroupsPractice sec="ex" />

@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState, type ComponentType } from 'reac
 import { useLang } from './i18n'
 import { useProgress, type Progress } from './lib/progress'
 import { unseenSections, type Section } from './content/updates'
-import { OgAsk, OgLearn, OgPractice, ProductsAsk, ProductsLearn, ProductsPractice, TrayAsk, TrayLearn, TrayPractice } from './modules/Steps'
+import { EtoAsk, EtoLearn, EtoPractice, ExAsk, ExLearn, ExPractice, OgAsk, OgLearn, OgPractice, TrayAsk, TrayLearn, TrayPractice } from './modules/Steps'
 import { goBack, noteRoute, useCanGoBack } from './lib/back'
 
 type L = [string, string]
@@ -30,22 +30,25 @@ const MODS: Mod[] = [
     learn: ['Overview, then ask, then in depth. Upstream, midstream and downstream each in the same eleven topics: what it produces, where, history, its parts and how they connect, the facilities, indoor and outdoor opportunities, what each area needs, why and its zone, new technology, and the opportunity size with its logic.', 'نظرة عامة ثم اسأل ثم بعمق. المنبع والنقل والمصب كلٌّ في الموضوعات الأحد عشر نفسها: ماذا ينتج، وأين، وتاريخه، وأجزاؤه وكيف ترتبط، والمنشآت، والفرص في الداخل والخارج، وما تحتاجه كل منطقة ولماذا ونطاقها، والتقنيات الجديدة، وحجم الفرصة بمنطقه.'],
     ask: ['Check yourself on facilities and hazardous areas. Questions are asked in Learn, next to the overview.', 'اختبر نفسك في المنشآت والمناطق الخطرة. الأسئلة تُطرح في «تعلّم» بجانب النظرة العامة.'],
     practice: ['Equip an area of a facility, check your answer, then send it to the product RFQs.', 'جهّز منطقة في منشأة وتحقق من إجابتك، ثم أرسلها إلى طلبات عروض المنتجات.'] }),
-  mk('eto', 'etohub', [ProductsLearn, ProductsAsk, ProductsPractice], {
-    learn: ['Five catalogue groups in order: control stations and LCS; enclosures, DBs and switchgear; DB components and spares; junction boxes; lighting. Pick a group: its overview from the catalogues and resources, then ask, then in depth, then the RFQ for that group.', 'خمس مجموعات كتالوج بالترتيب: محطات التحكم؛ الأغلفة واللوحات والمفاتيح؛ مكونات اللوحات وقطع الغيار؛ صناديق التوصيل؛ الإنارة. اختر مجموعة: نظرتها العامة من الكتالوجات والمراجع، ثم اسأل، ثم بعمق، ثم طلب العرض لتلك المجموعة.'],
-    ask: ['Check yourself on Ex products, protection and standards. Questions are asked in Learn, inside each group.', 'اختبر نفسك في منتجات Ex والحماية والمعايير. الأسئلة تُطرح في «تعلّم» داخل كل مجموعة.'],
-    practice: ['The whole-project RFQ for bulk electrical: every group in one inquiry, with order codes, the technical offer and the live design.', 'طلب المشروع الكامل للكميات الكهربائية: كل المجموعات في طلب واحد، برموز الطلب والعرض الفني والتصميم الحي.'] }),
+  mk('eto', 'etohub', [EtoLearn, EtoAsk, EtoPractice], {
+    learn: ['Four catalogue groups in order: control stations and LCS; enclosures, DBs and switchgear; DB components and spares; junction boxes. Pick a group: its overview from the catalogues and resources, then ask, then in depth, then the RFQ for that group.', 'أربع مجموعات كتالوج بالترتيب: محطات التحكم؛ الأغلفة واللوحات والمفاتيح؛ مكونات اللوحات وقطع الغيار؛ صناديق التوصيل. اختر مجموعة: نظرتها العامة من الكتالوجات والمراجع، ثم اسأل، ثم بعمق، ثم طلب العرض لتلك المجموعة.'],
+    ask: ['Check yourself on ETO products and standards. Questions are asked in Learn, inside each group.', 'اختبر نفسك في منتجات ETO والمعايير. الأسئلة تُطرح في «تعلّم» داخل كل مجموعة.'],
+    practice: ['The whole-project RFQ for bulk electrical: every ETO group in one inquiry, with part numbers, the technical offer and the live design that changes as sizes and items change.', 'طلب المشروع الكامل للكميات الكهربائية: كل مجموعات ETO في طلب واحد، بأرقام القطع والعرض الفني والتصميم الحي الذي يتغير مع المقاسات والبنود.'] }),
   mk('tray', 'trayhub', [TrayLearn, TrayAsk, TrayPractice], {
     learn: ['Overview, then ask, then in depth: the tray route in 3D, what it consists of and how it connects, where the metres are and why, then the chapters as idea cards.', 'نظرة عامة ثم اسأل ثم بعمق: مسار الحوامل ثلاثي الأبعاد، ومما يتكون وكيف يرتبط، وأين الأمتار ولماذا، ثم الفصول كبطاقات أفكار.'],
     ask: ['Check yourself on cable tray. Questions are asked in Learn, next to the overview.', 'اختبر نفسك في حوامل الكابلات. الأسئلة تُطرح في «تعلّم» بجانب النظرة العامة.'],
     practice: ['The real work: the tray inquiry built in 3D with its part numbers, changing live as you edit.', 'العمل الحقيقي: طلب الحوامل مبنيًا ثلاثيًا بأرقام قطعه، ويتغير مباشرة أثناء التعديل.'] }),
+  mk('ex', 'exhub', [ExLearn, ExAsk, ExPractice], {
+    learn: ['Lighting, the fifth catalogue group: its overview from the catalogues and resources (linear, flood, high-bay, emergency, legacy and spares), then ask, then in depth, then the lighting RFQ.', 'الإنارة، مجموعة الكتالوج الخامسة: نظرتها العامة من الكتالوجات والمراجع (خطية وكشافات وعالية التعليق وطوارئ والقديمة وقطع الغيار)، ثم اسأل، ثم بعمق، ثم طلب عرض الإنارة.'],
+    ask: ['Check yourself on Ex protection and products. Questions are asked in Learn.', 'اختبر نفسك في حماية Ex والمنتجات. الأسئلة تُطرح في «تعلّم».'],
+    practice: ['The whole-project lighting RFQ: every fitting in one inquiry, with order codes and the technical offer.', 'طلب المشروع الكامل للإنارة: كل الوحدات في طلب واحد، برموز الطلب والعرض الفني.'] }),
 ]
 // Old links still land in the right place
 const OLD: Record<string, string> = {
   'og/facilities': 'og/learn', 'og/value': 'og/learn', 'og/deep': 'og/learn', 'og/haz': 'og/learn', 'og/equip': 'og/practice', 'og/opp': 'og/learn', 'og/me': 'og/learn',
   'eto/3d': 'eto/learn', 'eto/rules': 'eto/learn', 'eto/flow': 'eto/learn', 'eto/rfq': 'eto/practice',
-  'ex/learn': 'eto/learn', 'ex/ask': 'eto/ask', 'ex/practice': 'eto/practice', ex: 'eto/learn',
   'tray/route': 'tray/learn', 'tray/parts': 'tray/learn', 'tray/design': 'tray/learn', 'tray/deep': 'tray/learn', 'tray/project': 'tray/practice', 'tray/catalog': 'tray/practice', 'tray/rfq': 'tray/practice',
-  'ex/eaton': 'eto/learn', 'ex/products': 'eto/learn', 'ex/deep': 'eto/learn', 'ex/rfq': 'eto/practice',
+  'ex/eaton': 'ex/learn', 'ex/products': 'ex/learn', 'ex/deep': 'ex/learn', 'ex/rfq': 'ex/practice',
   lab: 'eto/learn', process: 'eto/learn', tray3d: 'tray/learn', og101: 'og/learn', me: 'og/learn', haz: 'og/learn', rfq: 'eto/practice', quiz: 'og/ask', map: 'og/ask',
 }
 const fromHash = (): [string, string] => {

@@ -1,13 +1,16 @@
-// The five Ex product groups, in the order of the team's catalogue research. Each group has its own
-// overview, ask box, in-depth chapters and RFQ; the whole-project RFQ sits on the products Practice page.
+// The five product groups, in the order of the team's catalogue research. The first four are the
+// engineered-to-order products (ETO section: LCS, control stations, DBs, JBs); lighting is the Ex products
+// section. Each group has its own overview, ask box, in-depth chapters and RFQ; each section's Practice
+// page holds the whole-project RFQ for its groups.
 // The checklists are general engineering practice in our own words (what to read from an inquiry).
 import type { GroupId } from './overview'
 import type { It } from './facilities'
 
 type Tx = [string, string]
 export type Kind = 'st' | 'exd' | 'db' | 'sg' | It
+export type Sec = 'eto' | 'ex'
 export type Group = {
-  id: GroupId; n: Tx; short: Tx
+  id: GroupId; sec: Sec; n: Tx; short: Tx
   kinds: Kind[]                 // RFQ item kinds of this group
   lab?: string[]                // 3D lab products shown in the overview window
   items?: It[]                  // or the Ex item models shown there
@@ -20,7 +23,7 @@ export type Group = {
 }
 
 export const GROUPS: Group[] = [
-  { id: 'lcs', n: ['Control stations and LCS', 'محطات التحكم ومحطات التحكم المحلية'], short: ['Control stations', 'محطات التحكم'],
+  { id: 'lcs', sec: 'eto', n: ['Control stations and LCS', 'محطات التحكم ومحطات التحكم المحلية'], short: ['Control stations', 'محطات التحكم'],
     kinds: ['st', 'exd', 'mac'], lab: ['st', 'exd'], deep: ['g-lcs-build', 'ex-d', 'ex-mark'], eto: [0], lib: 'lcs',
     check: [
       [['Hazardous area', 'المنطقة الخطرة'], ['Zone or Class/Division, gas group, temperature class and EPL.', 'النطاق أو الفئة/القسم، ومجموعة الغاز، وفئة الحرارة، ومستوى الحماية.']],
@@ -36,7 +39,7 @@ export const GROUPS: Group[] = [
     ],
     sug: { en: ['Ex e station with Ex d contacts, or an Ex d station: when each?', 'How do I read the contacts from the control schematic?', 'What changes for a hydrogen (IIC / Group B) station?', 'IEC vs NEC control stations in one map'],
       ar: ['محطة Ex e بتلامسات Ex d أم محطة Ex d: متى كلٌّ منهما؟', 'كيف أقرأ التلامسات من مخطط التحكم؟', 'ما الذي يتغير لمحطة هيدروجين (IIC / المجموعة B)؟', 'محطات التحكم وفق IEC مقابل NEC في خريطة واحدة'] } },
-  { id: 'db', n: ['Enclosures, distribution boards and switchgear', 'الأغلفة ولوحات التوزيع والمفاتيح الكهربائية'], short: ['Enclosures and DBs', 'الأغلفة واللوحات'],
+  { id: 'db', sec: 'eto', n: ['Enclosures, distribution boards and switchgear', 'الأغلفة ولوحات التوزيع والمفاتيح الكهربائية'], short: ['Enclosures and DBs', 'الأغلفة واللوحات'],
     kinds: ['db', 'sg', 'sock'], lab: ['db', 'sg'], deep: ['g-db-cert', 'ex-other', 'ex-select'], eto: [1, 2], flow: true, lib: 'db',
     check: [
       [['Hazardous area', 'المنطقة الخطرة'], ['Zone or Class/Division, gas group, temperature class and EPL.', 'النطاق أو الفئة/القسم، ومجموعة الغاز، وفئة الحرارة، ومستوى الحماية.']],
@@ -52,7 +55,7 @@ export const GROUPS: Group[] = [
     ],
     sug: { en: ['Why is an empty certified enclosure not a certified DB?', 'How do I size a lighting DB from the circuit schedule?', 'Ex e modular board vs Ex d panelboard', 'What is a switchrack and what is on it?'],
       ar: ['لماذا لا يكون الغلاف المعتمد الفارغ لوحة معتمدة؟', 'كيف أحدد مقاس لوحة الإنارة من جدول الدوائر؟', 'لوحة Ex e معيارية مقابل لوحة Ex d', 'ما رف المفاتيح وماذا يحمل؟'] } },
-  { id: 'comp', n: ['DB internal components, accessories and spare parts', 'مكونات اللوحات الداخلية والملحقات وقطع الغيار'], short: ['Components and spares', 'المكونات وقطع الغيار'],
+  { id: 'comp', sec: 'eto', n: ['DB internal components, accessories and spare parts', 'مكونات اللوحات الداخلية والملحقات وقطع الغيار'], short: ['Components and spares', 'المكونات وقطع الغيار'],
     kinds: ['gland'], lab: ['db'], deep: ['g-comp-arch', 'g-comp-spares', 'ex-install', 'ex-inspect'], lib: 'comp',
     check: [
       [['Original assembly', 'التجميعة الأصلية'], ['Nameplate photo, certificate number, board type and age.', 'صورة لوحة الاسم ورقم الشهادة ونوع اللوحة وعمرها.']],
@@ -66,7 +69,7 @@ export const GROUPS: Group[] = [
     ],
     sug: { en: ['Which spare parts fail most in Ex boards?', 'Can a standard contactor go inside an Ex e board?', 'How do I run an installed-base survey?', 'Repair or replace: encapsulated breakers'],
       ar: ['أي قطع الغيار تتعطل أكثر في لوحات Ex؟', 'هل يوضع كونتاكتور عادي داخل لوحة Ex e؟', 'كيف أجري مسحًا للمعدات القائمة؟', 'إصلاح أم استبدال: القواطع المغلفة'] } },
-  { id: 'jb', n: ['Junction boxes', 'صناديق التوصيل'], short: ['Junction boxes', 'صناديق التوصيل'],
+  { id: 'jb', sec: 'eto', n: ['Junction boxes', 'صناديق التوصيل'], short: ['Junction boxes', 'صناديق التوصيل'],
     kinds: ['jb', 'ijb'], items: ['jb', 'ijb'], deep: ['g-jb-build', 'ex-e', 'ex-i'], lib: 'jb',
     check: [
       [['Hazardous area', 'المنطقة الخطرة'], ['Zone or Class/Division, gas group, temperature class and EPL.', 'النطاق أو الفئة/القسم، ومجموعة الغاز، وفئة الحرارة، ومستوى الحماية.']],
@@ -82,7 +85,7 @@ export const GROUPS: Group[] = [
     ],
     sug: { en: ['How many terminals fit a junction box, and why does heat limit it?', 'How are IS and non-IS terminals kept apart?', 'GRP, stainless or aluminium box: which and when?', 'Which box for marshalling instruments offshore?'],
       ar: ['كم طرفًا يتسع له صندوق التوصيل، ولماذا تحدّه الحرارة؟', 'كيف تُفصل أطراف الأمان الذاتي عن غيرها؟', 'صندوق GRP أم ستانلس أم ألمنيوم: أيها ومتى؟', 'أي صندوق لتجميع الأجهزة في البحر؟'] } },
-  { id: 'light', n: ['Lighting', 'الإنارة'], short: ['Lighting', 'الإنارة'],
+  { id: 'light', sec: 'ex', n: ['Lighting', 'الإنارة'], short: ['Lighting', 'الإنارة'],
     kinds: ['light', 'flood', 'emlt'], items: ['light', 'flood', 'emlt'], deep: ['g-lt-design', 'g-lt-emerg', 'g-lt-retrofit'], lib: 'light',
     check: [
       [['Hazardous area', 'المنطقة الخطرة'], ['Zone or Class/Division, gas group, temperature class and EPL.', 'النطاق أو الفئة/القسم، ومجموعة الغاز، وفئة الحرارة، ومستوى الحماية.']],
@@ -100,4 +103,5 @@ export const GROUPS: Group[] = [
     sug: { en: ['How many floodlights for a tank area, and how is it calculated?', 'Self-contained or central battery emergency lighting?', 'How do I retrofit old fluorescent Ex fittings safely?', 'What does T4 mean for a light fitting?'],
       ar: ['كم كشافًا لمنطقة خزانات، وكيف يُحسب؟', 'إنارة طوارئ ذاتية أم بطارية مركزية؟', 'كيف أحوّل وحدات الفلورسنت Ex القديمة بأمان؟', 'ماذا تعني T4 لوحدة إنارة؟'] } },
 ]
-export const groupOf = (id: string | null) => GROUPS.find(g => g.id === id) ?? GROUPS[0]
+export const groupsOf = (sec: Sec) => GROUPS.filter(g => g.sec === sec)
+export const groupById = (id: string | null) => GROUPS.find(g => g.id === id)
