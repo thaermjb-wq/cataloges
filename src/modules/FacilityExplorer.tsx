@@ -16,7 +16,7 @@ import type { AnyView } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
-import { FAC_CH } from '../content/deep/fac'
+import { FAC_CH, FAC_PARTS } from '../content/deep/fac'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 
@@ -578,7 +578,7 @@ export default function FacilityExplorer() {
           : ['What is the difference between a GOSP and a gas plant?', 'Why does a refinery need IIC equipment?', 'Where are most of the LCS in a tank farm?', 'Which electrical items does a compressor station need?']} />
       {f && !s && FAC_DEEP[f.id] && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{lang === 'ar' ? `بعمق: ${T(f.n)}` : `In depth: the ${T(f.n)}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={FAC_DEEP[f.id]} place={f.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={FAC_DEEP[f.id]} parts={FAC_PARTS[f.id]} place={f.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
       </section>}
     </aside>
   </div>

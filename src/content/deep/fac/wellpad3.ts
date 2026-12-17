@@ -1,0 +1,125 @@
+import type { DeepChapter } from '../types'
+
+// Well pad in depth: the chapters that answer the remaining questions of the subject template:
+// history and where it is found, what sits in each area, indoors and outdoors and why, how it serves
+// other facilities, the specifications that drive selection, new technology, and the opportunity size
+// with its logic. Our own words; typical values; the example numbers are stated assumptions.
+const S: DeepChapter['src'] = ['dalvi', 'warren', 'devold', 'newtech']
+export const WELLPAD_MORE: DeepChapter[] = [
+  {
+    id: 'wp-hist', track: 'og', src: S,
+    t: ['Where pads are found, and how they evolved', 'أين توجد المنصات وكيف تطورت'],
+    lead: ['From one wooden derrick per well to dozens of steered wells on one gravel pad: the pad grew out of the need to drain more reservoir from less surface.', 'من برج خشبي لكل بئر إلى عشرات الآبار الموجّهة على منصة حصوية واحدة: نشأت المنصة من الحاجة إلى تصريف مكمن أكبر من سطح أصغر.'],
+    p: [
+      ['Where found: well pads are the surface end of every onshore oil and gas field, from desert fields in the Gulf and North Africa to shale basins in North America and heavy-oil fields where steam is injected. Offshore the same job is done by the wellhead platform or by subsea wells. Inside a field, pads sit over the reservoir, linked by roads, power lines and flowlines to gathering stations and the processing plant.',
+        'أين توجد: منصات الآبار هي الطرف السطحي لكل حقل نفط وغاز بري، من حقول الصحراء في الخليج وشمال أفريقيا إلى أحواض النفط الصخري في أمريكا الشمالية وحقول النفط الثقيل التي يُحقن فيها البخار. وفي البحر يؤدي الوظيفة نفسها منصة رؤوس الآبار أو الآبار تحت البحرية. وداخل الحقل تقع المنصات فوق المكمن، ترتبط بالطرق وخطوط الكهرباء وخطوط التدفق بمحطات التجميع ومعمل المعالجة.'],
+      ['Early fields (late 1800s to early 1900s) drilled one vertical well per site with a timber derrick left standing over it; flow went to open pits or wooden tanks. Steel trees, chokes and flowlines came with higher pressures in the 1920s–30s, and beam pumps spread as fields aged. Electrical equipment on site was minimal: a motor, a starter and perhaps a light.',
+        'الحقول المبكرة (أواخر القرن التاسع عشر إلى أوائل العشرين) حفرت بئرًا عمودية واحدة لكل موقع مع برج خشبي يبقى فوقها، وذهب التدفق إلى حفر مكشوفة أو خزانات خشبية. ثم جاءت الأشجار الفولاذية والخوانق وخطوط التدفق مع الضغوط الأعلى في عشرينيات وثلاثينيات القرن العشرين، وانتشرت المضخات ذات العارضة مع تقادم الحقول. وكانت المعدات الكهربائية في الموقع قليلة: محرك ومشغّل وربما مصباح.'],
+      ['Directional drilling (from the 1970s) and horizontal drilling (widespread from the 1990s) made it possible to reach a large area of reservoir from one surface spot, so cluster pads with many wells became the norm. ESPs and variable speed drives raised the electrical load per well; SCADA and RTUs (1980s onward) allowed pads to run unmanned; and hazardous-area practice moved from North American Class/Division to the IEC zone system in most of the world.',
+        'الحفر الموجّه (منذ السبعينيات) والحفر الأفقي (واسع الانتشار منذ التسعينيات) أتاحا الوصول إلى مساحة كبيرة من المكمن من نقطة سطحية واحدة، فأصبحت المنصات العنقودية متعددة الآبار هي القاعدة. ورفعت مضخات ESP ومحوّلات السرعة الحمل الكهربائي لكل بئر، وأتاحت أنظمة SCADA ووحدات RTU (منذ الثمانينيات) تشغيل المنصات بلا طاقم، وانتقلت ممارسة المناطق الخطرة من نظام الفئة/القسم الأمريكي إلى نظام النطاقات IEC في معظم العالم.'],
+      ['Today\'s direction: fewer people on site, more data, more electrification and lower emissions. Pads now carry wireless instruments, solar power, electric actuators instead of gas-driven ones, and equipment to capture vented gas. Each of these adds electrical and Ex scope to a place that once had almost none.',
+        'اتجاه اليوم: أشخاص أقل في الموقع، وبيانات أكثر، وكهربة أكبر، وانبعاثات أقل. فالمنصات تحمل الآن أجهزة لاسلكية وطاقة شمسية ومشغلات كهربائية بدل المشغلات الغازية ومعدات لالتقاط الغاز المنفَّس. وكل ذلك يضيف نطاقًا كهربائيًا ونطاق Ex لمكان كان يكاد يخلو منهما.'],
+    ],
+    ex: ['History explains the installed base: old pads still run HPS floodlights, old starters and Class/Division equipment, so retrofit and replacement are a real market alongside new pads.', 'التاريخ يفسر القاعدة المركّبة: فالمنصات القديمة ما زالت تعمل بكشافات صوديوم ومشغلات قديمة ومعدات فئة/قسم، لذا فالتحديث والاستبدال سوق حقيقي إلى جانب المنصات الجديدة.'],
+  },
+  {
+    id: 'wp-areas', track: 'og', src: S,
+    t: ['What sits in each area of the pad, indoors and outdoors, and why there', 'ماذا يوجد في كل منطقة من المنصة، داخليًا وخارجيًا، ولماذا هناك'],
+    lead: ['The pad has four areas: the well row, the process side, the electrical side and the access side. Each item goes where its job and its hazard put it.', 'للمنصة أربع مناطق: صف الآبار، وجهة العملية، والجهة الكهربائية، وجهة الوصول. ويوضع كل بند حيث تضعه وظيفته وخطره.'],
+    p: [
+      ['Well row (outdoors, Zone 1 and 2): the wellheads and trees in their cellars, beam pumps or ESP vented JBs, tree instruments and their JBs, and the motorised chokes. They are here because they sit on the wells; nothing that can ignite gas is allowed here unless it is Ex certified.',
+        'صف الآبار (خارجي، منطقة 1 و2): رؤوس الآبار والأشجار في أقبيتها، والمضخات ذات العارضة أو صناديق ESP بتنفيس، وأجهزة الأشجار وصناديقها، والخوانق الآلية. وهي هنا لأنها تقع على الآبار، ولا يُسمح هنا بأي شيء قد يشعل الغاز ما لم يكن معتمدًا Ex.'],
+      ['Process side (outdoors, Zone 2): the pad header and test valves, the chemical injection skid, the wellhead control panel, drain sump and vent. They are close to the wells to keep hydraulic, chemical and flow lines short, but a few metres away so that people can work on them outside the Zone 1 radius of the trees.',
+        'جهة العملية (خارجية، منطقة 2): مجمّع المنصة وصمامات الاختبار، ووحدة حقن الكيماويات، ولوحة تحكم رأس البئر، وبئر التصريف والمنفسة. وهي قريبة من الآبار لإبقاء الخطوط الهيدروليكية والكيماوية وخطوط التدفق قصيرة، لكنها على بعد أمتار كي يعمل الناس عليها خارج نطاق منطقة 1 حول الأشجار.'],
+      ['Electrical side (indoors, safe area): the transformer, the shelter with switchboard, VSDs, UPS, RTU and telecom. They are indoors because drives and electronics need cooling, dust protection and security, and in the safe area so that they can be ordinary industrial equipment. They are upwind of the wells and beyond the outer zone boundary, with the door facing away.',
+        'الجهة الكهربائية (داخلية، منطقة آمنة): المحوّل، والملجأ مع اللوحة ومحوّلات السرعة وUPS وRTU والاتصالات. وهي داخلية لأن المحوّلات والإلكترونيات تحتاج تبريدًا وحماية من الغبار وأمنًا، وفي المنطقة الآمنة كي تكون معدات صناعية عادية. وتقع عكس الريح من الآبار وخلف حدود النطاق الخارجية، وبابها بعيد عنها.'],
+      ['Access side and perimeter (outdoors, mostly Zone 2 near the wells, safe at the gate): the open space for the workover rig, cranes and tankers, the floodlight poles, sockets, the lighting DB, the gate with its ESD station, emergency light and muster point, and the fence. Lighting and sockets are spread so that every task location is lit and every tree can be reached by a lead.',
+        'جهة الوصول والمحيط (خارجية، غالبًا منطقة 2 قرب الآبار، وآمنة عند البوابة): المساحة المفتوحة لجهاز إعادة التأهيل والرافعات والصهاريج، وأعمدة الكشافات، والمقابس، ولوحة الإنارة، والبوابة بمحطة الإيقاف الطارئ ووحدة إنارة الطوارئ ونقطة التجمع، والسياج. وتوزَّع الإنارة والمقابس بحيث يُنار كل موقع عمل ويُوصل سلك إلى كل شجرة.'],
+    ],
+    facts: { h: [['Area', 'المنطقة'], ['Indoor / outdoor · zone', 'داخلي / خارجي · النطاق']], rows: [
+      [['Well row: trees, pumps, vented JBs, instruments', 'صف الآبار: الأشجار والمضخات والصناديق والأجهزة'], ['Outdoor · Zone 1 / 2', 'خارجي · منطقة 1 / 2']],
+      [['Process side: header, chemical skid, WHCP, drains', 'جهة العملية: المجمّع ووحدة الكيماويات وWHCP والتصريف'], ['Outdoor · Zone 2', 'خارجي · منطقة 2']],
+      [['Electrical side: transformer, shelter, VSDs, UPS, RTU', 'الجهة الكهربائية: المحوّل والملجأ وVSD وUPS وRTU'], ['Indoor (shelter) · safe area', 'داخلي (ملجأ) · منطقة آمنة']],
+      [['Access side: lights, sockets, DB, gate, ESD', 'جهة الوصول: الإنارة والمقابس واللوحة والبوابة والإيقاف'], ['Outdoor · Zone 2 to safe', 'خارجي · منطقة 2 إلى آمنة']],
+    ] },
+    ex: ['Where an item sits decides its rating: the well row needs Zone 1 equipment, the process and access sides at least Zone 2, the shelter none. Mark every product on the pad drawing with its area before quoting.', 'مكان البند يحدد تصنيفه: صف الآبار يحتاج معدات منطقة 1، وجهتا العملية والوصول منطقة 2 على الأقل، والملجأ لا شيء. ضع كل منتج على مخطط المنصة بمنطقته قبل التسعير.'],
+  },
+  {
+    id: 'wp-serve', track: 'og', src: S,
+    t: ['How the pad serves and depends on other facilities', 'كيف تخدم المنصة المنشآت الأخرى وتعتمد عليها'],
+    lead: ['The pad is the first link in the chain: it feeds the gathering station and the GOSP, and it depends on them for gas lift, power, chemicals, control and maintenance.', 'المنصة أول حلقة في السلسلة: تغذي محطة التجميع ومعمل فصل الغاز، وتعتمد عليهما في الرفع بالغاز والقدرة والكيماويات والتحكم والصيانة.'],
+    p: [
+      ['Downstream: each pad sends raw oil, gas and water through its flowline to a gathering manifold, where wells are combined and tested, and on to the GOSP or central processing facility, where they are separated. If the GOSP trips, back-pressure rises in the flowlines and the pads shut in on high pressure, so the pads and the plant behave as one system.',
+        'في المصب: ترسل كل منصة النفط والغاز والماء الخام عبر خط تدفقها إلى مجمع التجميع حيث تُجمع الآبار وتُختبر، ثم إلى معمل فصل الغاز أو مرفق المعالجة المركزي حيث تُفصل. وإذا توقف المعمل ارتفع الضغط المعاكس في خطوط التدفق فتُغلق المنصات على الضغط المرتفع، فتتصرف المنصات والمعمل كمنظومة واحدة.'],
+      ['Upstream of the pad, in a supply sense: the GOSP sends back compressed gas for gas lift and treated water for injection wells; the field substation sends power; the control room sends commands; the chemical store and tanker fleet fill the injection skid; and the drilling and workover fleet arrives periodically. A pad cannot run alone for long.',
+        'وفي جهة الإمداد للمنصة: يعيد معمل فصل الغاز الغاز المضغوط للرفع بالغاز والماء المعالج لآبار الحقن، وترسل محطة الحقل الفرعية القدرة، وترسل غرفة التحكم الأوامر، ويملأ مخزن الكيماويات وأسطول الصهاريج وحدة الحقن، ويأتي أسطول الحفر وإعادة التأهيل دوريًا. فلا تستطيع المنصة العمل وحدها طويلًا.'],
+      ['Injection pads are the mirror image: they receive water or gas from the plant and push it into the reservoir to keep pressure up. They look similar (wellheads, trees, valves, instruments) but the flow goes down, and their pumps are usually at the plant, not on the pad.',
+        'منصات الحقن هي الصورة المعكوسة: تستقبل الماء أو الغاز من المعمل وتدفعه إلى المكمن لإبقاء الضغط مرتفعًا. وتبدو مشابهة (رؤوس آبار وأشجار وصمامات وأجهزة) لكن التدفق يتجه للأسفل، ومضخاتها عادة في المعمل لا في المنصة.'],
+    ],
+    ex: ['Because pads, gathering stations and the GOSP are one system, a field development tender usually includes all three: bundle the pad package with the gathering station and plant scope.', 'لأن المنصات ومحطات التجميع ومعمل فصل الغاز منظومة واحدة، فإن مناقصة تطوير الحقل تشمل عادة الثلاثة: اجمع حزمة المنصة مع نطاق محطة التجميع والمعمل.'],
+  },
+  {
+    id: 'wp-spec', track: 'og', src: [...S, 'singh', 'exbasic'], confirm: true,
+    t: ['The specifications that decide product selection', 'المواصفات التي تحدد اختيار المنتج'],
+    lead: ['A product is right for the pad only if it matches the zone, the gas, the climate, the cable and the operator\'s rules. Read these from the datasheet before choosing a family.', 'المنتج مناسب للمنصة فقط إذا طابق النطاق والغاز والمناخ والكابل وقواعد المشغل. اقرأها من صحيفة البيانات قبل اختيار العائلة.'],
+    p: [
+      ['Hazardous area: zone (1 or 2), gas group (IIA, sometimes IIB specified for margin) and temperature class (T3 minimum, often T4 specified) give the minimum Ex marking. The certification scheme required by the operator (IECEx, ATEX or a national scheme) and the protection concept preferred (Ex d, Ex e, Ex de, Ex i) narrow the family choice.',
+        'المنطقة الخطرة: النطاق (1 أو 2) ومجموعة الغاز (IIA، وأحيانًا IIB احتياطًا) وفئة الحرارة (T3 حدًا أدنى، وغالبًا T4 في المواصفة) تعطي الحد الأدنى لوسم Ex. ونظام الاعتماد الذي يطلبه المشغل (IECEx أو ATEX أو نظام وطني) ومفهوم الحماية المفضل (Ex d أو Ex e أو Ex de أو Ex i) يضيّقان اختيار العائلة.'],
+      ['Climate: the certified ambient range must cover the site, which in Gulf deserts means rating up to +50 or +55 °C (and solar gain on top), and down to around 0 °C or below at night in winter. Ingress protection is typically IP66 (often IP66/67), because of sand storms and wash-down. Material: GRP or stainless steel 316L for corrosion and UV; aluminium is often limited in sour or coastal sites; UV-stable plastics and stainless labels.',
+        'المناخ: يجب أن يغطي النطاق المحيط المعتمد ظروف الموقع، وفي صحارى الخليج يعني ذلك تصنيفًا حتى +50 أو +55 °م (مع اكتساب حرارة الشمس فوقه)، ونزولًا إلى نحو 0 °م أو أقل ليلًا في الشتاء. والحماية من الدخول عادة IP66 (غالبًا IP66/67) بسبب العواصف الرملية والغسيل. والمادة: GRP أو ستانلس 316L لمقاومة التآكل والأشعة، والألمنيوم غالبًا مقيد في المواقع الحامضة أو الساحلية، مع بلاستيك مستقر للأشعة وملصقات ستانلس.'],
+      ['Electrical: supply voltage (230/400 V for LV, medium voltage for ESP circuits), current and number of circuits decide the terminals, the enclosure size and the internal layout; motor rating decides the LCS contacts and any ammeter. Cables decide the glands: armoured or unarmoured, outer diameter, inner bedding, and whether barrier glands are required by the standard or the enclosure type.',
+        'كهربائيًا: جهد التغذية (230/400 فولت للجهد المنخفض، وجهد متوسط لدوائر ESP) والتيار وعدد الدوائر تحدد الأطراف ومقاس الغلاف والترتيب الداخلي، وقدرة المحرك تحدد تلامسات محطة التحكم وأي مقياس أمبير. والكابلات تحدد الجلبات: مدرّع أو غير مدرّع، والقطر الخارجي، والطبقة الداخلية، وهل يتطلب المعيار أو نوع الغلاف جلبات حاجزة.'],
+      ['Operator rules: many operators publish their own specifications (preferred concepts, colours, tag plates, stainless hardware, entry positions, spare entries, earthing studs, documentation). An offer that ignores them is technically non-compliant even if the Ex marking is right. Always ask for the project electrical specification and the hazardous area schedule with the RFQ.',
+        'قواعد المشغل: ينشر كثير من المشغلين مواصفاتهم الخاصة (المفاهيم المفضلة، والألوان، ولوحات الوسم، والقطع الستانلس، ومواضع المداخل، والمداخل الاحتياطية، ومسامير التأريض، والوثائق). والعرض الذي يتجاهلها غير مطابق فنيًا حتى لو كان وسم Ex صحيحًا. اطلب دائمًا مواصفة المشروع الكهربائية وجدول المناطق الخطرة مع طلب العرض.'],
+    ],
+    facts: { h: [['Parameter', 'المعامل'], ['Typical pad requirement', 'المتطلب النموذجي للمنصة']], rows: [
+      [['Zone / group / T class', 'النطاق / المجموعة / الفئة'], ['Zone 1 or 2 · IIA (IIB) · T3 (T4)', 'منطقة 1 أو 2 · IIA (IIB) · T3 (T4)']],
+      [['Ambient', 'المحيط'], ['up to +50 to +55 °C', 'حتى +50 إلى +55 °م']],
+      [['Ingress', 'الدخول'], ['IP66, often IP66/67', 'IP66، غالبًا IP66/67']],
+      [['Material', 'المادة'], ['GRP or 316L stainless, UV-stable', 'GRP أو ستانلس 316L، مستقر للأشعة']],
+      [['Certification', 'الاعتماد'], ['IECEx / ATEX as the operator specifies', 'IECEx / ATEX حسب المشغل']],
+      [['Cable entries', 'مداخل الكابل'], ['Certified glands sized to cable OD; spares plugged', 'جلبات معتمدة بمقاس القطر؛ الاحتياطي مسدود']],
+    ] },
+    ex: ['Build every pad quotation from these six lines: if any is unknown, ask before quoting; guessing the ambient or the gland type is the most common reason for a rejected Ex offer.', 'ابنِ كل عرض للمنصة من هذه الأسطر الستة: إذا كان أي منها مجهولًا فاسأل قبل التسعير، فتخمين المحيط أو نوع الجلبة أكثر أسباب رفض عروض Ex.'],
+  },
+  {
+    id: 'wp-new', track: 'og', src: S,
+    t: ['New technology on the pad and the needs it creates', 'التقنية الجديدة في المنصة والاحتياجات التي تخلقها'],
+    lead: ['Each new technology on the pad changes what electrical and Ex equipment is needed, and where.', 'كل تقنية جديدة في المنصة تغيّر المعدات الكهربائية ومعدات Ex المطلوبة وأماكنها.'],
+    p: [
+      ['Electrification of actuators and pumps: replacing gas-driven pneumatic actuators and chemical pumps (which vent methane) with electric ones cuts emissions. Need created: Ex motors, electric actuators, small Ex DBs and more power cable on every pad, often with solar and batteries where there is no grid.',
+        'كهربة المشغلات والمضخات: استبدال المشغلات الهوائية ومضخات الكيماويات التي تعمل بالغاز (والتي تنفّس الميثان) بأخرى كهربائية يخفض الانبعاثات. والحاجة الناشئة: محركات Ex ومشغلات كهربائية ولوحات Ex صغيرة وكابلات قدرة أكثر في كل منصة، غالبًا مع طاقة شمسية وبطاريات حيث لا شبكة.'],
+      ['Digital oilfield: wireless pressure and temperature transmitters, acoustic sand sensors, cameras and edge computers let operators optimise each well from the control room. Need created: Ex certified wireless devices and gateways, Ex camera housings, and power at more points around the pad.',
+        'الحقل الرقمي: مرسلات ضغط وحرارة لاسلكية، ومجسات رمل صوتية، وكاميرات، وحواسيب طرفية تتيح للمشغلين تحسين كل بئر من غرفة التحكم. والحاجة الناشئة: أجهزة وبوابات لاسلكية معتمدة Ex، وأغلفة كاميرات Ex، وقدرة في نقاط أكثر حول المنصة.'],
+      ['Higher-efficiency lift and drives: permanent-magnet ESP motors and smarter VSDs, and automated beam pump control. Need created: drives and harmonics filters in the shelter, more instrument signals from the well, and higher-rated vented JBs. LED lighting with controls replaces older fittings, opening a retrofit market across existing pads.',
+        'رفع ومحوّلات أعلى كفاءة: محركات ESP بمغناطيس دائم ومحوّلات أذكى وتحكم آلي في المضخات ذات العارضة. والحاجة الناشئة: محوّلات ومرشحات توافقيات في الملجأ، وإشارات أجهزة أكثر من البئر، وصناديق تنفيس بتصنيف أعلى. وتحل إنارة LED مع أنظمة تحكم محل الوحدات القديمة، فاتحة سوق تحديث عبر المنصات القائمة.'],
+      ['Emissions control: vapour recovery on tanks and casing-gas capture send gas to the flowline instead of venting. Need created: small Ex compressor motors, LCS and JBs on pads that never had rotating equipment, and gas detection to prove there are no leaks.',
+        'التحكم بالانبعاثات: استرجاع الأبخرة من الخزانات والتقاط غاز التغليف يرسلان الغاز إلى خط التدفق بدل تنفيسه. والحاجة الناشئة: محركات ضواغط Ex صغيرة ومحطات تحكم وصناديق في منصات لم تكن فيها معدات دوّارة، وكشف غاز لإثبات عدم وجود تسربات.'],
+    ],
+    ex: ['These trends add Ex items to every existing pad, not only to new ones: the retrofit opportunity grows with the number of pads already in the field.', 'هذه الاتجاهات تضيف بنود Ex إلى كل منصة قائمة لا الجديدة فقط: ففرصة التحديث تكبر مع عدد المنصات الموجودة في الحقل.'],
+  },
+  {
+    id: 'wp-size', track: 'og', src: S,
+    t: ['The opportunity size: method, assumptions and a worked example', 'حجم الفرصة: الطريقة والافتراضات ومثال محسوب'],
+    lead: ['Size the opportunity by counting, not guessing: items per well and per pad, times pads per year, from the field plan. Every number below is a stated assumption you replace with project data.', 'قِس الفرصة بالعدّ لا بالتخمين: البنود لكل بئر ولكل منصة، مضروبة في المنصات سنويًا، من خطة الحقل. وكل رقم أدناه افتراض معلن تستبدله ببيانات المشروع.'],
+    p: [
+      ['Step 1, the drivers. Find from the operator\'s plan or public field development information: the number of new pads per year (P), wells per pad (W), the lift method split (share on beam pump b, on ESP e, on gas lift or natural flow g), and how many existing pads are due for retrofit (R). Never put a number on the opportunity without these.',
+        'الخطوة 1، المحرّكات. استخرج من خطة المشغل أو معلومات تطوير الحقل العامة: عدد المنصات الجديدة سنويًا (P)، والآبار لكل منصة (W)، وتوزيع طريقة الرفع (نسبة المضخات ذات العارضة b، ونسبة ESP e، ونسبة الرفع بالغاز أو التدفق الطبيعي g)، وعدد المنصات القائمة المستحقة للتحديث (R). لا تضع رقمًا للفرصة دون هذه.'],
+      ['Step 2, items per well (from the chapters above): beam-pump well → 1 LCS, 1 instrument JB, about 10 glands; ESP well → 1 vented power JB, 1 instrument JB, about 8 glands; gas-lift or flowing well → 1 instrument JB, about 6 glands. Items per pad: about 2 ESD stations, 1 lighting/small-power DB, about 4 sockets, about 6 floodlights, 1 emergency fitting, 1 chemical skid LCS, and about 30 glands for these.',
+        'الخطوة 2، البنود لكل بئر (من الفصول السابقة): بئر مضخة ذات عارضة ← 1 محطة تحكم، 1 صندوق أجهزة، نحو 10 جلبات؛ بئر ESP ← 1 صندوق قدرة بتنفيس، 1 صندوق أجهزة، نحو 8 جلبات؛ بئر رفع بالغاز أو متدفقة ← 1 صندوق أجهزة، نحو 6 جلبات. والبنود لكل منصة: نحو 2 محطة إيقاف طارئ، 1 لوحة إنارة/قوى صغيرة، نحو 4 مقابس، نحو 6 كشافات، 1 وحدة طوارئ، 1 محطة تحكم لوحدة الكيماويات، ونحو 30 جلبة لها.'],
+      ['Step 3, worked example with assumptions: P = 20 new pads a year, W = 6 wells per pad, split b = 1/3, e = 1/3, g = 1/3, so per pad 2 beam-pump, 2 ESP and 2 flowing wells. Per pad: LCS = 2 (pumps) + 1 (chemical skid) = 3; ESD stations = 2; power JBs = 2; instrument JBs = 6; DB = 1; sockets = 4; floodlights = 6; emergency = 1; glands = 2×10 + 2×8 + 2×6 + 30 = 78. Per year: 60 LCS, 40 ESD stations, 40 vented JBs, 120 instrument JBs, 20 DBs, 80 sockets, 120 floodlights, 20 emergency fittings and about 1,560 glands.',
+        'الخطوة 3، مثال محسوب بافتراضات: P = 20 منصة جديدة سنويًا، W = 6 آبار لكل منصة، التوزيع b = 1/3 وe = 1/3 وg = 1/3، أي لكل منصة 2 بمضخة ذات عارضة و2 ESP و2 متدفقة. لكل منصة: محطات تحكم = 2 (المضخات) + 1 (وحدة الكيماويات) = 3؛ محطات إيقاف = 2؛ صناديق قدرة = 2؛ صناديق أجهزة = 6؛ لوحة = 1؛ مقابس = 4؛ كشافات = 6؛ طوارئ = 1؛ جلبات = 2×10 + 2×8 + 2×6 + 30 = 78. وسنويًا: 60 محطة تحكم، 40 محطة إيقاف، 40 صندوق تنفيس، 120 صندوق أجهزة، 20 لوحة، 80 مقبسًا، 120 كشافًا، 20 وحدة طوارئ، ونحو 1,560 جلبة.'],
+      ['Step 4, add the installed base: if R = 100 existing pads move from HPS to LED floodlights over five years, that is 100 × 6 = 600 floodlights, about 120 a year, plus spares (a common planning assumption is a few percent of the installed count per year for glands, seals and breathers). Step 5, check the result against reality: compare with the operator\'s past purchase orders or the EPC\'s material take-off, and adjust the assumptions, not the answer.',
+        'الخطوة 4، أضف القاعدة المركّبة: إذا انتقلت R = 100 منصة قائمة من كشافات الصوديوم إلى LED خلال خمس سنوات، فهذا 100 × 6 = 600 كشاف، نحو 120 سنويًا، إضافة إلى قطع الغيار (افتراض تخطيطي شائع هو نسبة مئوية صغيرة من العدد المركّب سنويًا للجلبات والحشوات وصمامات التنفيس). الخطوة 5، قارن النتيجة بالواقع: قارنها بأوامر شراء المشغل السابقة أو حصر مواد المقاول الرئيسي، وعدّل الافتراضات لا الجواب.'],
+    ],
+    facts: { h: [['Item (example, per year)', 'البند (مثال، سنويًا)'], ['How it is counted', 'كيف يُحسب']], rows: [
+      [['LCS: 60', 'محطات تحكم: 60'], ['(2 pumps + 1 chemical) × 20 pads', '(2 مضخة + 1 كيماويات) × 20 منصة']],
+      [['ESD stations: 40', 'محطات إيقاف: 40'], ['2 × 20 pads', '2 × 20 منصة']],
+      [['Vented power JBs: 40', 'صناديق تنفيس: 40'], ['2 ESP wells × 20 pads', '2 بئر ESP × 20 منصة']],
+      [['Instrument JBs: 120', 'صناديق أجهزة: 120'], ['6 wells × 20 pads', '6 آبار × 20 منصة']],
+      [['Floodlights: 120 new + about 120 retrofit', 'كشافات: 120 جديدة + نحو 120 تحديث'], ['6 × 20 pads; 600 retrofit over 5 years', '6 × 20 منصة؛ 600 تحديث على 5 سنوات']],
+      [['Glands: about 1,560', 'جلبات: نحو 1,560'], ['78 per pad × 20 pads', '78 لكل منصة × 20 منصة']],
+    ] },
+    ex: ['Quote the size as counts with their assumptions, never as a guessed total. The numbers here are an example of the method; the operator\'s plan, the pad drawing and the material take-off decide the real figures.', 'قدّم الحجم كأعداد مع افتراضاتها، لا كمجموع مخمَّن. والأرقام هنا مثال على الطريقة، وخطة المشغل ومخطط المنصة وحصر المواد هي التي تحدد الأرقام الحقيقية.'],
+  },
+]

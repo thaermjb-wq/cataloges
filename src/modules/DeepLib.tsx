@@ -83,16 +83,20 @@ function useHold(onHold: (k: string) => void) {
 
 // In depth for one place only: its chapters as layers (1, 2, 3 …); inside a chapter every idea is a light box,
 // and a long press on a box offers "Ask about this" for exactly that idea.
-export function DeepLayers({ ids, place, onAsk }: { ids: string[]; place: [string, string]; onAsk: (q: string) => void }) {
+export function DeepLayers({ ids, parts, place, onAsk }: { ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void }) {
   const { lang } = useLang()
   const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
   const all = useMemo(() => deepIds(ids), [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState(0)
+  const [part, setPart] = useState(0)
   const [pop, setPop] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const hold = useHold(setPop)
+  const partOf = (id: string) => parts ? parts.findIndex(p => p.ids.includes(id)) : 0
+  const inPart = (id: string) => !parts || q.trim() !== '' || partOf(id) === part
+  const goCh = (i: number) => { setOpen(i); setPart(Math.max(0, partOf(all[i].id))); setPop(null) }
   const match = (x: (typeof all)[number]) => { const t = q.trim().toLowerCase(); return !t || [x.t, x.lead, ...x.p].some(y => T(y).toLowerCase().includes(t)) }
-  useEffect(() => { setOpen(0); setPop(null) }, [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setOpen(0); setPart(0); setPop(null) }, [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!pop) return
     const off = (e: Event) => { if (!(e.target as Element).closest?.('.dl-pop')) setPop(null) }
@@ -113,9 +117,13 @@ export function DeepLayers({ ids, place, onAsk }: { ids: string[]; place: [strin
     ? `في ${T(place)} («${T(c.t)}»): اشرح هذه الفكرة بالتفصيل وماذا تعني لمنتجات Ex: «${text}»`
     : `In the ${T(place)} ("${T(c.t)}"): explain this idea in detail and what it means for Ex products: "${text}"`)
   return <div className="dl">
+    {parts && <div className="dl-parts" role="tablist" aria-label={lang === 'ar' ? 'الأجزاء' : 'Parts'}>
+      {parts.map((p, k) => <button key={k} role="tab" aria-selected={k === part} className={k === part ? 'on' : ''} onClick={() => { setPart(k); const i = all.findIndex(x => p.ids[0] === x.id); if (i >= 0) setOpen(i); setPop(null) }}>
+        <span>{lang === 'ar' ? `الجزء ${k + 1}` : `Part ${k + 1}`}</span><b>{T(p.n)}</b><small>{p.ids.length} {lang === 'ar' ? 'فصلًا' : 'chapters'}</small></button>)}
+    </div>}
     <input className="dl-q" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={lang === 'ar' ? 'ابحث في الفصول…' : 'Search the chapters…'} aria-label={lang === 'ar' ? 'بحث' : 'Search'} />
     <div className="dl-tabs" role="tablist" aria-label={lang === 'ar' ? 'الفصول' : 'Chapters'}>
-      {all.map((x, i) => match(x) && <button key={x.id} role="tab" aria-selected={i === open} className={i === open ? 'on' : ''} title={T(x.t)} onClick={() => { setOpen(i); setPop(null) }}><span>{i + 1}</span><em>{T(x.t)}</em></button>)}
+      {all.map((x, i) => match(x) && inPart(x.id) && <button key={x.id} role="tab" aria-selected={i === open} className={i === open ? 'on' : ''} title={T(x.t)} onClick={() => goCh(i)}><span>{i + 1}</span><em>{T(x.t)}</em></button>)}
     </div>
     <h4 className="dl-h">{T(c.t)}</h4>
     {c.confirm && <p className="deep-cf">{lang === 'ar' ? 'يحتاج تأكيدًا: ملخص تعليمي لقواعد السلامة، يتحقق منه مهندس مؤهل مقابل الإصدار الحالي من IEC 60079 أو NEC/CEC.' : 'To confirm: a teaching summary of safety rules; a competent engineer checks it against the current IEC 60079 or NEC/CEC.'}</p>}
@@ -127,8 +135,8 @@ export function DeepLayers({ ids, place, onAsk }: { ids: string[]; place: [strin
     <p className="note dl-hint">{lang === 'ar' ? 'اضغط مطولًا على أي فكرة لتسأل عنها.' : 'Press and hold any idea to ask about it.'}</p>
     <p className="deep-src">{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</p>
     <div className="row">
-      {open > 0 && <button onClick={() => setOpen(open - 1)}>{lang === 'ar' ? '→ السابق' : '← Previous'}</button>}
-      {open < all.length - 1 && <button className="primary" onClick={() => setOpen(open + 1)}>{lang === 'ar' ? 'التالي ←' : 'Next →'}: {T(all[open + 1].t)}</button>}
+      {open > 0 && <button onClick={() => goCh(open - 1)}>{lang === 'ar' ? '→ السابق' : '← Previous'}</button>}
+      {open < all.length - 1 && <button className="primary" onClick={() => goCh(open + 1)}>{lang === 'ar' ? 'التالي ←' : 'Next →'}: {T(all[open + 1].t)}</button>}
     </div>
   </div>
 }

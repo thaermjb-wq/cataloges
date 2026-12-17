@@ -1298,3 +1298,11 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .dl-pop{position:absolute;z-index:20;inset-inline-end:8px;top:-14px}
 .dl-pop button{box-shadow:var(--sh2);padding:6px 12px;font-size:.85rem;white-space:nowrap}
 .dl-hint{font-size:.8rem;margin:0 0 6px}
+
+.dl-parts{display:grid;gap:6px;margin:4px 0 10px}
+.dl-parts button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;text-align:start;padding:10px 12px;border-radius:12px}
+.dl-parts button span{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--acct)}
+.dl-parts button b{font-size:.92rem;line-height:1.3}
+.dl-parts button small{opacity:.7;white-space:nowrap}
+.dl-parts button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dl-parts button.on span{color:var(--acc)}
