@@ -36,7 +36,15 @@ function useKeys() {
   useEffect(() => { let on = true; keysP ??= fetch('eaton/traykeys.json').then(r => (r.ok ? r.json() as Promise<Keys> : null)).catch(() => null); keysP.then(v => { if (on) setK(v) }); return () => { on = false } }, [])
   return k
 }
-const img = (x: string) => `eaton/bline/${x}.jpg`
+// catalogue extracts, packed one file per product line (public/eaton/blinepk/<line>.json: family → base64 jpeg)
+const packs = new Map<string, Promise<Record<string, string>>>()
+const urls: Record<string, string> = {}
+function loadPack(s: string) {
+  let p = packs.get(s)
+  if (!p) { p = fetch(`eaton/blinepk/${s}.json`).then(r => (r.ok ? r.json() as Promise<Record<string, string>> : {})).catch(() => ({} as Record<string, string>)).then((m: Record<string, string>) => { for (const [x, b] of Object.entries(m)) urls[x] ??= URL.createObjectURL(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/jpeg' })); return m }); packs.set(s, p) }
+  return p
+}
+const img = (x: string) => urls[x] ?? ''
 const CATS: Cat[] = ['ladder', 'basket', 'channel', 'fix', 'app']
 const CAT_C: Record<Cat, string> = { ladder: '#e8590c', basket: '#0c8599', channel: '#5f3dc4', fix: '#2b8a3e', app: '#868e96' }
 const TOK = /\((Prefix|Pre|\*\*|\*|‡|†|X)\)/g
@@ -99,6 +107,9 @@ export default function TrayProdExplorer() {
   useEffect(() => { setKnown(systems.map(s => s.id), FAMS.map(f => f.x)) }, [systems])
 
   const S = systems.find(s => s.id === sy) ?? null
+  const [, setPk] = useState(0)
+  const packLine = fx ? byX[fx]?.s : sy
+  useEffect(() => { if (packLine) loadPack(packLine).then(() => setPk(x => x + 1)) }, [packLine])
   const F = fx ? byX[fx] ?? null : null
   const fS = F ? systems.find(s => s.id === F.s) ?? null : S
   const layer = F ? 3 : S ? 2 : 1
@@ -231,7 +242,7 @@ export default function TrayProdExplorer() {
     {kindsOf(s).map((k, i, a) => { const fs = s.fams.filter(f => f.k === k)
       return <div key={k} className="px-sc">
         <h5>{i + 1}. {T(KIND_CODE[k])}</h5>
-        <div className="px-tiles">{fs.slice(0, 4).map(f => <button key={f.x} className={'px-tile' + (sRows(s.id).some(r => r.x === f.x) ? ' on' : '') + (suits(f) === 'no' ? ' dim' : '')} onClick={() => go(s.id, f.x)} title={f.n}><img className="px-th" src={img(f.x)} alt={f.n} loading="lazy" /><span>{f.n.slice(0, 34)}</span></button>)}
+        <div className="px-tiles">{fs.slice(0, 4).map(f => <button key={f.x} className={'px-tile' + (sRows(s.id).some(r => r.x === f.x) ? ' on' : '') + (suits(f) === 'no' ? ' dim' : '')} onClick={() => go(s.id, f.x)} title={f.n}>{img(f.x) ? <img className="px-th" src={img(f.x)} alt={f.n} /> : <span className="px-th none" aria-hidden="true" />}<span>{f.n.slice(0, 34)}</span></button>)}
           {fs.length > 4 && <span className="px-more">+{fs.length - 4}</span>}</div>
         {i < a.length - 1 && <span className="px-arr" aria-hidden="true">{ar ? '←' : '→'}</span>}
       </div> })}
@@ -240,7 +251,7 @@ export default function TrayProdExplorer() {
     <div className="px-plate"><b>{f.n}</b>{badge(f)}<span className="px-pn">{t.code}: <code className="pn">{pn || '—'}</code>{pn && <b className={ok ? 'px-by' : 'px-cf'}>{ok ? t.matches : t.notMatch}</b>}</span><small>{t.ours}: {hit?.ours ?? f.x} · {t.page} {f.p}</small></div>
     <div className="tpx-ill">
       {pieces && kv && <Suspense fallback={null}><figure className="tpx-draw"><figcaption>{t.drawN}</figcaption><TrayPartDrawing pieces={pieces} name={[f.n, f.n]} pn={pn} ours={f.x} page={K?.page ?? f.p} src="cat" lang={lang} /></figure></Suspense>}
-      <img className="tpx-img" src={img(f.x)} alt={f.n} />
+      {img(f.x) && <img className="tpx-img" src={img(f.x)} alt={f.n} />}
     </div>
   </div>
 
@@ -253,7 +264,7 @@ export default function TrayProdExplorer() {
     <span className="vc-go">{t.open}</span>
   </button>
   const famCard = (f: RFam) => <button key={f.x} className={'vc-card px-card' + (suits(f) === 'no' ? ' dim' : '') + (fx === f.x ? ' px-on' : '')} style={{ ['--fc' as string]: CAT_C[systems.find(s => s.id === f.s)?.cat ?? 'app'] }} onClick={() => go(f.s, f.x)}>
-    <span className="px-row"><img className="px-th" src={img(f.x)} alt={f.n} loading="lazy" /><b>{f.n}</b></span>
+    <span className="px-row">{img(f.x) ? <img className="px-th" src={img(f.x)} alt={f.n} /> : <span className="px-th none" aria-hidden="true" />}<b>{f.n}</b></span>
     {badge(f)}{fit(f)}
     <span className="vc-ex"><span><strong>{f.v.length || (keys?.[f.x] ? '⚙' : '—')}</strong> {keys?.[f.x] ? t.keyN : t.nos}</span><span>{f.x}</span></span>
     <span className="vc-go">{t.open}</span>
