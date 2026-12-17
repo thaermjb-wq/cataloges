@@ -3,11 +3,16 @@ import { WELLPAD } from './wellpad'
 import { WELLPAD_PARTS } from './wellpad2'
 import { WELLPAD_MORE } from './wellpad3'
 import { MANIFOLD } from './manifold'
+import { LNG } from './lng'
+import { JETTY } from './jetty'
+import { TANKFARM } from './tankfarm'
+import { PIPELINE } from './pipeline'
+import { GASPLANT } from './gasplant'
 import { OFFSHORE } from './offshore'
 import { GOSP } from './gosp'
 
 // In depth for each facility, read on that facility's page in the 3D explorer
-export const DEEP_FAC: DeepChapter[] = [...WELLPAD, ...WELLPAD_PARTS, ...WELLPAD_MORE, ...MANIFOLD, ...GOSP, ...OFFSHORE]
+export const DEEP_FAC: DeepChapter[] = [...WELLPAD, ...WELLPAD_PARTS, ...WELLPAD_MORE, ...MANIFOLD, ...GOSP, ...OFFSHORE, ...GASPLANT, ...PIPELINE, ...TANKFARM, ...JETTY, ...LNG]
 
 // Every facility's in depth follows the same three parts of the subject template:
 // 1 overview and fundamental understanding, 2 facilities and infrastructure,
@@ -27,5 +32,10 @@ export const FAC_PARTS: Record<string, FacPart[]> = {
   manifold: parts(['mf-why', 'mf-parts', 'mf-mov', 'mf-test', 'mf-safe'], ['mf-areas', 'mf-link', 'mf-power'], ['mf-zones', 'mf-ex', 'mf-spec', 'mf-new', 'mf-size']),
   gosp: parts(['go-why', 'go-flow', 'go-sep', 'go-desalt', 'go-comp', 'go-water', 'go-store', 'go-safe'], ['go-areas', 'go-serve', 'go-power'], ['go-zones', 'go-ex', 'go-spec', 'go-new', 'go-size']),
   offshore: parts(['os-why', 'os-decks', 'os-wellbay', 'os-proc', 'os-power', 'os-safe'], ['os-areas', 'os-serve'], ['os-zones', 'os-ex', 'os-spec', 'os-new', 'os-size']),
+  gasplant: parts(['gs-why', 'gs-route', 'gs-sru', 'gs-rot', 'gs-store', 'gs-safe'], ['gs-areas', 'gs-serve'], ['gs-zones', 'gs-ex', 'gs-spec', 'gs-new', 'gs-size']),
+  pipeline: parts(['pl-why', 'pl-pump', 'pl-comp', 'pl-bvs', 'pl-safe'], ['pl-areas', 'pl-serve'], ['pl-zones', 'pl-ex', 'pl-spec', 'pl-new', 'pl-size']),
+  tankfarm: parts(['tf-why', 'tf-tank', 'tf-pumps', 'tf-load', 'tf-vru', 'tf-safe'], ['tf-areas', 'tf-serve'], ['tf-zones', 'tf-ex', 'tf-spec', 'tf-new', 'tf-size']),
+  jetty: parts(['jt-why', 'jt-arms', 'jt-moor', 'jt-safe'], ['jt-areas', 'jt-serve'], ['jt-zones', 'jt-ex', 'jt-spec', 'jt-new', 'jt-size']),
+  lng: parts(['ln-why', 'ln-treat', 'ln-liq', 'ln-tank', 'ln-safe'], ['ln-areas', 'ln-serve'], ['ln-zones', 'ln-ex', 'ln-spec', 'ln-new', 'ln-size']),
 }
 export const FAC_CH: Record<string, string[]> = Object.fromEntries(Object.entries(FAC_PARTS).map(([k, v]) => [k, v.flatMap(p => p.ids)]))

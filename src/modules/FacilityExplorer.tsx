@@ -419,11 +419,6 @@ export function facilityMap(f: Facility, lang: 'en' | 'ar'): MapNode {
 // In depth for each facility: only the chapters about that place, then the hazardous-area chapters that apply there
 const FAC_DEEP: Record<string, string[]> = {
   wellpad: FAC_CH.wellpad,
-  gasplant: ['og-gas', 'ex-groups', 'ex-class', 'ex-select'],
-  pipeline: ['og-pipe', 'ex-class'],
-  tankfarm: ['og-tanks', 'ex-class', 'ex-groups'],
-  jetty: ['og-pipe', 'og-tanks', 'ex-class'],
-  lng: ['og-gas', 'og-pipe', 'ex-groups', 'ex-class'],
   refinery: ['og-refine', 'ex-groups', 'ex-class', 'ex-select'],
   petchem: ['og-refine', 'ex-groups', 'ex-other', 'ex-class'],
   power: ['ex-select', 'ex-install', 'ex-inspect'],
