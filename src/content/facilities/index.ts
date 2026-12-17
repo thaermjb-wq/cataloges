@@ -10,6 +10,12 @@ export { ITEMS, IT_ORDER, SKIP, ZONE_TX, LOC_TX }
 export const FACILITIES: Facility[] = [...UPSTREAM, ...MIDSTREAM, ...DOWNSTREAM]
 export const FAC = Object.fromEntries(FACILITIES.map(f => [f.id, f])) as Record<string, Facility>
 
+// Upstream has two groups: onshore (land) and offshore (on jackets at sea)
+export const UPGRP: { k: 'on' | 'off'; n: Tx; d: Tx }[] = [
+  { k: 'on', n: ['Onshore', 'برّي'], d: ['On land: wells on pads, flowlines to manifolds, then a GOSP that separates oil, gas and water.', 'على اليابسة: آبار على منصات، وخطوط تدفق إلى المجمعات، ثم معمل فصل يفصل النفط والغاز والماء.'] },
+  { k: 'off', n: ['Offshore', 'بحري'], d: ['At sea: wellhead platforms send production to a central production platform; a bridge-linked living quarters and utilities platform houses the crew and the safety systems.', 'في البحر: منصات رؤوس الآبار ترسل الإنتاج إلى منصة إنتاج مركزية، ومنصة سكن ومرافق موصولة بجسر تؤوي الطاقم وأنظمة السلامة.'] },
+]
+export const upGrp = (f: Facility) => (f.sea ? 'off' : 'on')
 export const SEG: Record<Seg, { n: Tx; c: string; d: Tx }> = {
   up: { n: ['Upstream', 'المنبع'], c: '#b07d10', d: ['Finding and producing oil and gas: wells, gathering, separation and treatment in the field, onshore and offshore.', 'إيجاد النفط والغاز وإنتاجهما: الآبار والتجميع والفصل والمعالجة في الحقل، برًا وبحرًا.'] },
   mid: { n: ['Midstream', 'القطاع الأوسط'], c: '#2b7bd8', d: ['Processing gas, moving and storing oil and gas: gas plants, pipelines and stations, tank farms, export terminals and LNG.', 'معالجة الغاز ونقل النفط والغاز وتخزينهما: معامل الغاز والأنابيب والمحطات ومزارع الخزانات ومحطات التصدير والغاز المسال.'] },

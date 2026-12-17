@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitImpl } from 'three-stdlib'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { FAC, FACILITIES, ITEMS, IT_ORDER, LOC_TX, SEG, ZONE_TX, facTotals, facilityLecture, itemName, skidCount, type Facility, type FView, type It, type Seg, type Shape, type Skid } from '../content/facilities'
+import { FAC, FACILITIES, ITEMS, IT_ORDER, LOC_TX, SEG, UPGRP, ZONE_TX, upGrp, facTotals, facilityLecture, itemName, skidCount, type Facility, type FView, type It, type Seg, type Shape, type Skid } from '../content/facilities'
 import { useLang } from '../i18n'
 import { useTheme } from '../lib/theme'
 import { cleanFac, facTurns, fromFocus, toFocus } from '../lib/facPrompt'
@@ -61,7 +61,7 @@ function layout(f: Facility): Layout {
   }
   const bx = (list: Inst[]) => { if (!list.length) return null; const b = new THREE.Box3(); list.forEach(i => b.expandByPoint(new THREE.Vector3(i.x - i.w / 2, 0, i.z - i.d / 2)).expandByPoint(new THREE.Vector3(i.x + i.w / 2, i.h, i.z + i.d / 2))); return b }
   const all = bx(insts) ?? new THREE.Box3(new THREE.Vector3(-10, 0, -10), new THREE.Vector3(10, 10, 10))
-  return { lift: f.id === 'offshore' ? 22 : 0, insts, rackX: [0, rackEnd], proc: bx(insts.filter(i => i.skid.zone !== 'safe')), safe: bx(insts.filter(i => i.skid.zone === 'safe')), box: all }
+  return { lift: f.sea ? 22 : 0, insts, rackX: [0, rackEnd], proc: bx(insts.filter(i => i.skid.zone !== 'safe')), safe: bx(insts.filter(i => i.skid.zone === 'safe')), box: all }
 }
 
 /* ---------- equipment: detailed teaching models (see fx/equip.ts) ---------- */
@@ -269,9 +269,10 @@ const LOC3: Loc3[] = ['up', 'mid', 'down']
 const LOCX = { up: 0, mid: 380, down: 760, util: 380 } as const
 const LOCZ = { up: 0, mid: 0, down: 0, util: 330 } as const
 function chainPos(f: Facility): [number, number] {
-  const fs = FACILITIES.filter(x => x.seg === f.seg), i = fs.indexOf(f)
-  const cols = f.seg === 'util' ? 1 : 2, rows = Math.ceil(fs.length / cols)
-  const c = i % cols, r = Math.floor(i / cols)
+  // Upstream: onshore in the left column, offshore in the right column
+  const up = f.seg === 'up', fs = FACILITIES.filter(x => x.seg === f.seg && (!up || !!x.sea === !!f.sea)), i = fs.indexOf(f)
+  const cols = f.seg === 'util' ? 1 : 2, rows = up ? Math.max(...(['on', 'off'] as const).map(g => FACILITIES.filter(x => x.seg === 'up' && !!x.sea === (g === 'off')).length)) : Math.ceil(fs.length / cols)
+  const c = up ? (f.sea ? 1 : 0) : i % cols, r = up ? i : Math.floor(i / cols)
   return [LOCX[f.seg] + (cols === 1 ? 0 : c * 140 - 70), LOCZ[f.seg] + (r - (rows - 1) / 2) * 125]
 }
 function segBox(sg: Seg) {
@@ -302,6 +303,12 @@ function ChainScene({ onFac, onSeg, seg, lang, hi }: { onFac: (id: string) => vo
           </button></Html>}
       </group>
     })}
+    {UPGRP.map(g => { const fs = FACILITIES.filter(f => f.seg === 'up' && upGrp(f) === g.k); if (!fs.length) return null
+      const ps = fs.map(chainPos), x = ps[0][0], z0 = Math.min(...ps.map(p => p[1])), z1 = Math.max(...ps.map(p => p[1]))
+      return <group key={g.k}>
+        {g.k === 'off' && <mesh position={[x, 0.7, (z0 + z1) / 2]}><boxGeometry args={[124, 0.4, z1 - z0 + 104]} /><meshStandardMaterial color="#4f7c99" roughness={0.4} metalness={0.1} /></mesh>}
+        {seg === 'up' && <Html position={[x + (g.k === 'off' ? 60 : -60), 2, z1 + 70]} center zIndexRange={[11, 0]}><span className="fx-grp" style={{ ['--sc' as string]: SEG.up.c }}>{T(g.n)}</span></Html>}
+      </group> })}
     <group position={[0, 0, segBox('up').min.z - 30]}><FlowArrow x0={LOCX.up + 110} x1={LOCX.mid - 110} /><FlowArrow x0={LOCX.mid + 110} x1={LOCX.down - 110} /></group>
     {FACILITIES.map(f => {
       const [x, z] = chainPos(f)
@@ -310,7 +317,7 @@ function ChainScene({ onFac, onSeg, seg, lang, hi }: { onFac: (id: string) => vo
       return <group key={f.id} position={[x, 0, z]} onClick={e => { if (e.delta > 6) return; e.stopPropagation(); if (f.seg !== 'util' && seg !== f.seg) onSeg(f.seg as Loc3); else onFac(f.id) }}>
         <mesh position={[0, 0.8, 0]}><boxGeometry args={[100, 1, 76]} /><meshStandardMaterial color={f.color} roughness={0.9} /></mesh>
         {f.skids.filter(sk => sk.zone !== 'safe').slice(0, 6).map((sk, k) => { const [w, d, h] = DIM[sk.shape]; const sc = Math.min(1.4, 26 / Math.max(w, d), 30 / h); return <group key={sk.id} position={[-32 + (k % 3) * 32, 1.3, k < 3 ? -16 : 16]} scale={sc}><ShapeMesh i={{ skid: sk, k: 0, x: 0, z: 0, w, d, h, rot: 0 }} /></group> })}
-        {show && <Html position={[0, 34 + (f.seg !== 'util' && FACILITIES.filter(x => x.seg === f.seg).indexOf(f) % 2 ? 26 : 0), 0]} center zIndexRange={[10, 0]}><button className="fx-fac" data-dc={1 + FACILITIES.indexOf(f)} style={{ borderColor: f.color }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onFac(f.id) }}><b className="lfull">{T(f.n)}</b><b className="lshort">{T(f.n).replace(/\s*\(.*\)\s*$/, '').split(/ and | \/ |, |،/)[0]}</b><small>{lang === 'ar' ? 'ادخل ←' : 'Go inside →'}{hi.size > 0 && n > 0 && <> · <em>{n}</em></>}</small></button></Html>}
+        {show && <Html position={[f.seg === 'up' ? (f.sea ? 40 : -40) : 0, 34 + (f.seg !== 'util' && f.seg !== 'up' && FACILITIES.filter(x => x.seg === f.seg).indexOf(f) % 2 ? 26 : 0), 0]} center zIndexRange={[10, 0]}><button className={'fx-fac' + (f.seg === 'up' ? ' fx-wide' : '')} data-dc={1 + FACILITIES.indexOf(f)} style={{ borderColor: f.color }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onFac(f.id) }}><b className="lfull">{T(f.n)}</b><b className="lshort">{T(f.n).replace(/\s*\(.*\)\s*$/, '').split(/ and | \/ |, |،/)[0]}</b><small>{lang === 'ar' ? 'ادخل ←' : 'Go inside →'}{hi.size > 0 && n > 0 && <> · <em>{n}</em></>}</small></button></Html>}
       </group>
     })}
   </group>
@@ -348,7 +355,7 @@ function ChainBoard({ onFac, lang, hi, seg, setSeg }: { onFac: (id: string) => v
     <div className="vc-locs">{LOC3.map((sg, n) => { const fs = FACILITIES.filter(f => f.seg === sg); return <div key={sg} className="vc-locw">
       <button className="vc-loc" style={{ ['--sc' as string]: SEG[sg].c }} onClick={() => setSeg(sg)}>
         <small>{n + 1}</small><b>{T(SEG[sg].n)}</b><span className="vc-locd">{T(SEG[sg].d)}</span>
-        <span className="vc-locf">{fs.map(f => T(f.n).replace(/\s*\(.*\)\s*$/, '')).join(' · ')}</span>
+        <span className="vc-locf">{sg === 'up' ? UPGRP.map(g => <span key={g.k}><b>{T(g.n)}:</b> {fs.filter(f => upGrp(f) === g.k).map(f => T(f.n).replace(/\s*\(.*\)\s*$/, '')).join(' · ')} </span>) : fs.map(f => T(f.n).replace(/\s*\(.*\)\s*$/, '')).join(' · ')}</span>
         <span className="vc-ex">{sum(fs).map(([v, lab]) => v ? <span key={lab[0]}><strong>{v}</strong> {T(lab)}</span> : null)}</span>
         <span className="vc-go">{fs.length} {ar ? 'منشآت، افتح ←' : 'facilities, open →'}</span>
       </button>
@@ -364,7 +371,9 @@ function ChainBoard({ onFac, lang, hi, seg, setSeg }: { onFac: (id: string) => v
     </div>
     <div className="vc-col" style={{ ['--sc' as string]: SEG[seg].c }}>
       <h4>{T(SEG[seg].n)}</h4><p className="note">{T(SEG[seg].d)}</p>
-      <div className="vc-row">{FACILITIES.filter(f => f.seg === seg).map(card)}</div>
+      {seg === 'up' ? UPGRP.map(g => <div key={g.k} className="vc-grp"><h5>{T(g.n)}</h5><p className="note">{T(g.d)}</p>
+        <div className="vc-row">{FACILITIES.filter(f => f.seg === 'up' && upGrp(f) === g.k).map(card)}</div></div>)
+        : <div className="vc-row">{FACILITIES.filter(f => f.seg === seg).map(card)}</div>}
     </div>
     {k < 2 && <button className="vc-next" onClick={() => setSeg(LOC3[k + 1])}>{ar ? 'التالي: ' : 'Next: '}{T(SEG[LOC3[k + 1]].n)} {ar ? '←' : '→'} <small>{T(FLOW[seg as 'up' | 'mid'])}</small></button>}
   </div>
@@ -473,7 +482,7 @@ export default function FacilityExplorer() {
             <hemisphereLight args={['#dfeaf5', '#9c8a6c', 0.55]} />
             <Sun box={f && L ? L.box.clone().translate(new THREE.Vector3(0, L.lift, 0)) : chainBox} dim={theme !== 'light'} />
             <Env />
-            {f?.id === 'offshore' ? <Ground w={5000} d={5000} x={0} y={0} tex="sea" tile={24} color="#4f7c99" />
+            {f?.sea ? <Ground w={5000} d={5000} x={0} y={0} tex="sea" tile={24} color="#4f7c99" />
               : f?.id === 'jetty' && L ? <><Ground w={5000} d={2500} x={0} y={-0.05} z={L.box.max.z + 33 - 1250} tex="sand" tile={8} color="#d9c6a0" /><Ground w={5000} d={2500} x={0} y={-0.8} z={L.box.max.z + 33 + 1250} tex="sea" tile={24} color="#4f7c99" /></>
               : <Ground w={5000} d={5000} x={f ? 0 : 300} y={-0.05} tex="sand" tile={8} color="#d9c6a0" />}
             {f && L ? <FacilityScene f={f} L={L} marks={marks} skid={skid} hi={hi} zones={zones} onSkid={id => setSkid(x => (x === id ? null : id))} lang={lang} /> : <ChainScene onFac={go} onSeg={setSeg} seg={seg} lang={lang} hi={hi} />}

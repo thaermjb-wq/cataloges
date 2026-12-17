@@ -258,8 +258,8 @@ export function analyse(f: Facility, s: Skid): Point[] {
   const tx = (en: string, ar: string): Tx => [en, ar]
   const feeds = f.feeds.map(FAC_N).filter((x): x is Tx => !!x)
   const others = f.skids.filter(x => x.id !== s.id).slice(0, 5)
-  const marine = /offshore|sea|coast|marine|salt/i.test(f.env[0]) || ['offshore', 'jetty', 'lng'].includes(f.id)
-  const offshore = f.id === 'offshore'
+  const marine = /offshore|sea|coast|marine|salt/i.test(f.env[0]) || (!!f.sea || ['jetty', 'lng'].includes(f.id))
+  const offshore = !!f.sea
   const lights = q('light') + q('flood') + q('emlt')
   const motors = q('motor')
   const ctl = q('lcs') + q('esd') + q('cs')
@@ -329,11 +329,11 @@ export function analyseFacility(f: Facility): Point[] {
   const zc = (z: string) => sk.filter(s => s.zone === z).length
   const zones = (['0', '1', '2', '21', '22'] as const).filter(z => zc(z) > 0)
   const lc = (l: string) => sk.filter(s => s.loc === l).length
-  const marine = /offshore|sea|coast|marine|salt/i.test(f.env[0]) || ['offshore', 'jetty', 'lng'].includes(f.id)
+  const marine = /offshore|sea|coast|marine|salt/i.test(f.env[0]) || (!!f.sea || ['jetty', 'lng'].includes(f.id))
   const motors = tot('motor'), heaters = tot('heater'), vsd = tot('vsd'), lights = tot('light') + tot('flood') + tot('emlt')
   const opp = OURS.map(k => ({ k, v: tot(k) })).filter(o => o.v > 0)
   const nm = (k: It, ar: boolean) => ITEMS[k].n[ar ? 1 : 0].replace(/ \(.*\)$/, '')
-  const stds = [...new Set(['IEC 60079-10-1', 'IEC 60079-14', 'IEC 60079-17', 'API RP 505 / EI 15', 'IEC 61439', ...kb.flatMap(k => k.std), ...(f.id === 'offshore' ? ['IEC 61892'] : []), 'NEMA VE 1/2 or IEC 61537'])]
+  const stds = [...new Set(['IEC 60079-10-1', 'IEC 60079-14', 'IEC 60079-17', 'API RP 505 / EI 15', 'IEC 61439', ...kb.flatMap(k => k.std), ...(f.sea ? ['IEC 61892'] : []), 'NEMA VE 1/2 or IEC 61537'])]
   const area = (s: Skid, ar: boolean) => `${s.n[ar ? 1 : 0]}${skidCount(s) > 1 ? ` ×${skidCount(s)}` : ''}`
   const pts: Tx[] = [
     tx(`${f.d[0][0]}`, `${f.d[0][1]}`),

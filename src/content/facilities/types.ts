@@ -45,5 +45,6 @@ export type Facility = {
   skids: Skid[]
   opp: Tx[]             // opportunities for an Ex electrical supplier
   pos: [number, number] // position on the value-chain map (x along the chain, z across)
+  sea?: boolean         // offshore: built on a jacket over the sea (Upstream splits into Onshore and Offshore)
   color: string
 }

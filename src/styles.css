@@ -1306,3 +1306,10 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .dl-parts button small{opacity:.7;white-space:nowrap}
 .dl-parts button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .dl-parts button.on span{color:var(--acc)}
+/* Upstream groups: Onshore and Offshore */
+.vc-grp{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:8px}
+.vc-grp h5{margin:0;color:var(--sc);font:700 16px "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.vc-grp>.note{margin:0;font-size:12.5px}
+.vc-locf>span{display:block}.vc-locf b{color:var(--sc)}
+.fx-grp{display:inline-block;padding:2px 10px;border-radius:8px;background:var(--lbb);color:var(--sc);border:2px solid var(--sc);font:700 14px "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;pointer-events:none}
+@media(min-width:701px){.fx-fac.fx-wide{max-width:180px;width:max-content}}

@@ -77,7 +77,7 @@ export default function FacDrill({ lang }: { lang: 'en' | 'ar' }) {
         <p className="fd-score"><b>{t.score(right, need.size)}</b>{pick.size > right ? ` · ${pick.size - right} ${t.extra.toLowerCase()}` : ''}</p>
         {s.x && <p className="callout">{T(s.x)}</p>}
         <ul className="fd-why">{[...need].map(k => <li key={k}><Icon k={k} size={18} /> <b>{T(ITEMS[k].n)}</b> × {s.items[k]} <small>({t.typical})</small> — {T(ITEMS[k].d)}</li>)}</ul>
-        <div className="row"><button className="primary" onClick={() => setSent(seed(fac.id, s, gas, tcl, fac.id === 'offshore' || fac.id === 'jetty'))}>{t.send} →</button><button onClick={reset}>{t.again}</button></div>
+        <div className="row"><button className="primary" onClick={() => setSent(seed(fac.id, s, gas, tcl, !!fac.sea || fac.id === 'jetty'))}>{t.send} →</button><button onClick={reset}>{t.again}</button></div>
         {sent.length > 0 && <><p className="note">{t.sent}</p><div className="row">{sent.map(f => <a key={f} className="btn" href={`#${f}/practice`}>{t.open}: {t.fam[f]} →</a>)}</div></>}
       </>}
       <p className="note">{t.note}</p>
