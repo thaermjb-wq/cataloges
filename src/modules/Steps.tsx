@@ -7,11 +7,10 @@ import { useLang } from '../i18n'
 import type { Topic } from '../content/quizBank'
 import { PRODUCTS } from '../content/products3d'
 import { EQUIP_KEYS } from '../content/equipment3d'
-import Explainer from './Explainer'
 import TrayDesign from './TrayDesign'
 import Practice from './Practice'
 import FacDrill from './FacDrill'
-import { EtoProducts, Hazards, Process } from './Sections'
+import { EtoProducts, Process } from './Sections'
 
 const Lab3D = lazy(() => import('./Lab3D'))
 const RfqReview = lazy(() => import('./RfqReview'))
@@ -54,9 +53,6 @@ const PracticeHint = ({ en, ar }: { en: string; ar: string }) => { const { lang 
 export function OgLearn() {
   return <>
     <FacilityExplorer />
-    <Fold title={['In depth: eight chapters from wellhead to refinery', 'بعمق: ثمانية فصول من رأس البئر إلى المصفاة']}><DeepLib track="og" /></Fold>
-    <Fold title={['Oil & gas 101: the value chain step by step', 'أساسيات النفط والغاز: سلسلة القيمة خطوة بخطوة']}><Explainer /></Fold>
-    <Fold title={['Hazardous areas: zones, gas groups, temperature classes', 'المناطق الخطرة: النطاقات ومجموعات الغاز وفئات الحرارة']}><Hazards /></Fold>
   </>
 }
 export const OgAsk = () => <Ask topics={['fac', 'haz']} suggest={{
