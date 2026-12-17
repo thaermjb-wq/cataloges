@@ -7,7 +7,7 @@ import { REFS as RefsAr } from './content/references.ar'
 export type Lang = 'en' | 'ar'
 
 const en = {
-  brand: 'Oil, gas and Ex academy', logoName: ['EX', 'ACADEMY'] as [string, string], logoTag: 'Oil · Gas · Hazardous areas',
+  brand: 'Ex Academy: oil, gas and hazardous areas', logoName: ['EX', 'ACADEMY'] as [string, string], logoTag: 'Oil · Gas · Hazardous areas',
   langSwitch: 'العربية', langSwitchLabel: 'اعرض التطبيق بالعربية',
   complete: (n: number) => `${n}% complete`, progressTitle: 'Course progress',
   reset: 'Reset progress', resetConfirm: 'Click again to reset',
@@ -111,7 +111,7 @@ const en = {
 }
 
 const ar: typeof en = {
-  brand: 'أكاديمية النفط والغاز وEx', logoName: ['أكاديمية', 'Ex'] as [string, string], logoTag: 'النفط · الغاز · المناطق الخطرة',
+  brand: 'أكاديمية Ex: النفط والغاز والمناطق الخطرة', logoName: ['أكاديمية', 'Ex'] as [string, string], logoTag: 'النفط · الغاز · المناطق الخطرة',
   langSwitch: 'English', langSwitchLabel: 'Show the app in English',
   complete: n => `اكتمل ${n}%`, progressTitle: 'تقدم الدورة',
   reset: 'إعادة ضبط التقدم', resetConfirm: 'انقر مرة أخرى للتأكيد',

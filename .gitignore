@@ -29,3 +29,4 @@ public/models/cad/
 # Eaton catalogue material: private, only in the private artifact, never pushed
 public/eaton/
 private/
+ldim-*.png

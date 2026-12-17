@@ -16,6 +16,13 @@ const steps = (m: string, C: [ComponentType, ComponentType, ComponentType]): Sub
 const avg = (subs: Sub[]) => (p: Progress) => subs.reduce((n, s) => n + Math.min(1, s.done(p)), 0) / subs.length
 // The same three steps in every section: learn the lecture, ask about it, then do the real work
 const STEP: Record<Sub['id'], L> = { learn: ['1 · Learn', '١ · تعلّم'], ask: ['2 · Ask', '٢ · اسأل'], practice: ['3 · Practice', '٣ · طبّق'] }
+const STEPN: Record<Sub['id'], L> = { learn: ['Learn', 'تعلّم'], ask: ['Ask', 'اسأل'], practice: ['Practice', 'طبّق'] }
+const STEPD: Record<Sub['id'], L> = { learn: ['Lecture and 3D', 'المحاضرة والمجسمات'], ask: ['Questions and maps', 'أسئلة وخرائط'], practice: ['Real RFQ work', 'عمل حقيقي على الطلبات'] }
+// small line icons for the header controls
+const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+const MOON = 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z'
+const SUN = 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'
+const Ring = ({ v }: { v: number }) => <svg className="ring" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><circle cx="18" cy="18" r="15" /><circle className="rv" cx="18" cy="18" r="15" style={{ strokeDasharray: `${(v / 100) * 94.25} 94.25` }} /></svg>
 const mk = (id: string, t: Key, C: [ComponentType, ComponentType, ComponentType], lead: Mod['lead']): Mod => { const subs = steps(id, C); return { id, t, subs, done: avg(subs), lead } }
 const MODS: Mod[] = [
   mk('og', 'oghub', [OgLearn, OgAsk, OgPractice], {
@@ -31,7 +38,7 @@ const MODS: Mod[] = [
     ask: ['Ask about cable tray: each answer is drawn as a map. Then check yourself.', 'اسأل عن حوامل الكابلات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
     practice: ['The real work: the tray inquiry built in 3D with its part numbers, changing live as you edit.', 'العمل الحقيقي: طلب الحوامل مبنيًا ثلاثيًا بأرقام قطعه، ويتغير مباشرة أثناء التعديل.'] }),
   mk('ex', 'exhub', [ExLearn, ExAsk, ExPractice], {
-    learn: ['The lecture: lighting, sockets, junction boxes, glands and detectors, with their marking and where they go. Chapters and the product library below.', 'المحاضرة: الإنارة والمقابس وصناديق التوصيل والجلندات والكواشف، مع علاماتها وأماكن تركيبها. الفصول ومكتبة المنتجات أدناه.'],
+    learn: ['The lecture: lighting, sockets, junction boxes, glands and call points, with their marking and where they go. Chapters and the product library below.', 'المحاضرة: الإنارة والمقابس وصناديق التوصيل والجلندات ونقاط النداء، مع علاماتها وأماكن تركيبها. الفصول ومكتبة المنتجات أدناه.'],
     ask: ['Ask about Ex protection and products: each answer is drawn as a map. Then check yourself.', 'اسأل عن حماية Ex والمنتجات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
     practice: ['The real work: the inquiry for Ex products becomes part numbers and a technical offer.', 'العمل الحقيقي: يتحول طلب منتجات Ex إلى أرقام قطع وعرض فني.'] }),
 ]
@@ -80,37 +87,52 @@ export default function App() {
   const prevHref = si > 0 ? `#${m.id}/${m.subs[si - 1].id}` : idx > 0 ? `#${MODS[idx - 1].id}/practice` : ''
   const prevLabel = si > 0 ? T(STEP[m.subs[si - 1].id]) : idx > 0 ? title(MODS[idx - 1]) : ''
 
+  const sec = (lang === 'ar' ? ['القسم', 'من'] : ['Section', 'of'])
   return (
     <div className="app">
+      <a className="skip" href="#main">{lang === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to content'}</a>
       <header className="top">
-        <a className="brand" href="#og/learn" aria-label={t.brand}><Logo name={t.logoName} tag={t.logoTag} /></a>
-        <button className="ghost lang" lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.langSwitchLabel} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{t.langSwitch}</button>
-        <button className="ghost" aria-label={lang === 'ar' ? (theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح') : (theme === 'light' ? 'Dark mode' : 'Light mode')} title={lang === 'ar' ? 'المظهر' : 'Theme'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button>
-        <div className="meter" title={t.progressTitle}><i style={{ width: `${total}%` }} /></div>
-        <span className="pct">{t.complete(total)}</span>
-        <button className="ghost" onClick={() => { if (confirm) { reset(); setConfirm(false) } else { setConfirm(true); setTimeout(() => setConfirm(false), 3000) } }}>
-          {confirm ? t.resetConfirm : t.reset}</button>
+        <a className="brand" href="#og/learn" aria-label={t.brand}><Logo tag={t.logoTag} /></a>
+        <div className="topr">
+          <div className="prog" title={t.progressTitle}><Ring v={total} /><span><b>{total}%</b><small>{lang === 'ar' ? 'من الدورة' : 'of the course'}</small></span></div>
+          <button className="ib lang" lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.langSwitchLabel} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'EN' : 'ع'}</button>
+          <button className="ib" aria-label={lang === 'ar' ? (theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح') : (theme === 'light' ? 'Dark mode' : 'Light mode')} title={lang === 'ar' ? 'المظهر' : 'Theme'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}><Ico d={theme === 'light' ? MOON : SUN} /></button>
+        </div>
       </header>
-      <nav className="side-nav" aria-label={t.modules}><div className="navin scroll"><div className="navgrp">
+      <nav className="side-nav" aria-label={t.modules}><div className="navin scroll">
+        <p className="navh">{lang === 'ar' ? 'مسار التعلم' : 'Learning path'}</p>
+        <div className="navgrp">
         {MODS.map((x, i) => {
           const d = Math.min(1, x.done(p))
-          return <div key={x.id}><a href={`#${x.id}/learn`} className={x.id === id ? 'on' : ''}>
-            <span className={'dot' + (d >= 1 ? ' full' : d > 0 ? ' part' : '')}>{d >= 1 ? '✓' : i + 1}</span>{title(x)}{fresh.has(x.id as Section) && <span className="newdot" title={lang === 'ar' ? 'جديد في آخر تحديث' : 'New in the latest update'}>{lang === 'ar' ? 'جديد' : 'New'}</span>}</a>
-            {x.id === id && <div className="navsub">{x.subs.map(y => <a key={y.id} href={`#${x.id}/${y.id}`} className={y.id === sub ? 'on' : ''} aria-current={y.id === sub ? 'page' : undefined}>{T(STEP[y.id])}</a>)}</div>}
+          return <div key={x.id} className={'navs' + (x.id === id ? ' cur' : '')}><a href={`#${x.id}/learn`} className={x.id === id ? 'on' : ''}>
+            <span className={'dot' + (d >= 1 ? ' full' : d > 0 ? ' part' : '')}>{d >= 1 ? '✓' : i + 1}</span><span className="navt">{title(x)}<small>{Math.round(d * 3)}/3 {lang === 'ar' ? 'خطوات' : 'steps'}</small></span>{fresh.has(x.id as Section) && <span className="newdot" title={lang === 'ar' ? 'جديد في آخر تحديث' : 'New in the latest update'}>{lang === 'ar' ? 'جديد' : 'New'}</span>}</a>
+            {x.id === id && <div className="navsub">{x.subs.map(y => <a key={y.id} href={`#${x.id}/${y.id}`} className={(y.id === sub ? 'on' : '') + (Math.min(1, y.done(p)) >= 1 ? ' done' : '')} aria-current={y.id === sub ? 'page' : undefined}><i />{T(STEPN[y.id])}<small>{T(STEPD[y.id])}</small></a>)}</div>}
           </div>
-        })}</div></div></nav>
-      <main>
+        })}</div>
+        <div className="navfoot">
+          <div className="meter" title={t.progressTitle}><i style={{ width: `${total}%` }} /></div>
+          <span className="pct">{t.complete(total)}</span>
+          <button className="linkbtn" onClick={() => { if (confirm) { reset(); setConfirm(false) } else { setConfirm(true); setTimeout(() => setConfirm(false), 3000) } }}>{confirm ? t.resetConfirm : t.reset}</button>
+        </div>
+      </div></nav>
+      <main id="main">
         <div className="in">
-          <h1>{title(m)}<span className="h1sub"> · {T(STEP[S.id]).replace(/^\S+ · /, '')}</span></h1>
-          <div className="hubtabs steps" role="tablist" aria-label={title(m)}>{m.subs.map(y => <a key={y.id} role="tab" aria-selected={y.id === sub} href={`#${m.id}/${y.id}`} className={y.id === sub ? 'on' : ''}>
-            {Math.min(1, y.done(p)) >= 1 && <span className="tick">✓ </span>}{T(STEP[y.id])}</a>)}</div>
-          <p className="lead">{T(m.lead[S.id])}</p>
-          {lang === 'ar' && <p className="note review">{t.review}</p>}
-          <Suspense fallback={<p className="lead">{t.loading3d}</p>}><Body key={here + '?' + query} /></Suspense>
-          <div className="next">
-            {prevHref && <a href={prevHref}>{back} {prevLabel}</a>}
-            {nextHref && <a className="fwd" href={nextHref}>{t.next}: {nextLabel} {fwd}</a>}
-          </div>
+          <header className="phead">
+            <p className="eyebrow">{sec[0]} {idx + 1} {sec[1]} {MODS.length}</p>
+            <h1>{title(m)}</h1>
+            <ol className="stepper" role="tablist" aria-label={title(m)}>{m.subs.map((y, k) => {
+              const dn = Math.min(1, y.done(p)) >= 1
+              return <li key={y.id} className={(y.id === sub ? 'on' : '') + (dn ? ' done' : '')}><a role="tab" aria-selected={y.id === sub} href={`#${m.id}/${y.id}`}>
+                <span className="sn">{dn && y.id !== sub ? '✓' : k + 1}</span><span className="st"><b>{T(STEPN[y.id])}</b><small>{T(STEPD[y.id])}</small></span></a></li>
+            })}</ol>
+            <p className="lead">{T(m.lead[S.id])}</p>
+            {lang === 'ar' && <p className="note review">{t.review}</p>}
+          </header>
+          <Suspense fallback={<div className="skel"><i /><i /><i /><p className="note">{t.loading3d}</p></div>}><Body key={here + '?' + query} /></Suspense>
+          <nav className="next" aria-label={t.next}>
+            {prevHref && <a className="pv" href={prevHref}><small>{lang === 'ar' ? 'السابق' : 'Previous'}</small><b>{back} {prevLabel}</b></a>}
+            {nextHref && <a className="fwd" href={nextHref}><small>{t.next}</small><b>{nextLabel} {fwd}</b></a>}
+          </nav>
           <p className="note foot">{t.foot}</p>
         </div>
       </main>
