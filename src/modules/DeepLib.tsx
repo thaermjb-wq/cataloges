@@ -89,7 +89,9 @@ export function DeepLayers({ ids, place, onAsk }: { ids: string[]; place: [strin
   const all = useMemo(() => deepIds(ids), [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState(0)
   const [pop, setPop] = useState<string | null>(null)
+  const [q, setQ] = useState('')
   const hold = useHold(setPop)
+  const match = (x: (typeof all)[number]) => { const t = q.trim().toLowerCase(); return !t || [x.t, x.lead, ...x.p].some(y => T(y).toLowerCase().includes(t)) }
   useEffect(() => { setOpen(0); setPop(null) }, [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!pop) return
@@ -111,8 +113,9 @@ export function DeepLayers({ ids, place, onAsk }: { ids: string[]; place: [strin
     ? `في ${T(place)} («${T(c.t)}»): اشرح هذه الفكرة بالتفصيل وماذا تعني لمنتجات Ex: «${text}»`
     : `In the ${T(place)} ("${T(c.t)}"): explain this idea in detail and what it means for Ex products: "${text}"`)
   return <div className="dl">
+    <input className="dl-q" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={lang === 'ar' ? 'ابحث في الفصول…' : 'Search the chapters…'} aria-label={lang === 'ar' ? 'بحث' : 'Search'} />
     <div className="dl-tabs" role="tablist" aria-label={lang === 'ar' ? 'الفصول' : 'Chapters'}>
-      {all.map((x, i) => <button key={x.id} role="tab" aria-selected={i === open} className={i === open ? 'on' : ''} onClick={() => { setOpen(i); setPop(null) }}><span>{i + 1}</span>{T(x.t)}</button>)}
+      {all.map((x, i) => match(x) && <button key={x.id} role="tab" aria-selected={i === open} className={i === open ? 'on' : ''} title={T(x.t)} onClick={() => { setOpen(i); setPop(null) }}><span>{i + 1}</span><em>{T(x.t)}</em></button>)}
     </div>
     <h4 className="dl-h">{T(c.t)}</h4>
     {c.confirm && <p className="deep-cf">{lang === 'ar' ? 'يحتاج تأكيدًا: ملخص تعليمي لقواعد السلامة، يتحقق منه مهندس مؤهل مقابل الإصدار الحالي من IEC 60079 أو NEC/CEC.' : 'To confirm: a teaching summary of safety rules; a competent engineer checks it against the current IEC 60079 or NEC/CEC.'}</p>}

@@ -1279,11 +1279,12 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 /* In depth for one place: chapter layers, one light box per idea, press and hold to ask */
 .fx-step{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-size:1.05rem}
 .fx-step span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#111;font-size:.85rem;font-weight:700;flex:none}
-.dl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
-.dl-tabs button{display:flex;align-items:center;gap:6px;text-align:start;font-size:.85rem;padding:6px 10px}
-.dl-tabs button span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc-soft);color:var(--acct);font-size:.72rem;font-weight:700;flex:none}
-.dl-tabs button.on{border-color:var(--acc);background:var(--acc-soft)}
-.dl-tabs button.on span{background:var(--acc);color:#111}
+.dl-q{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 10px}
+.dl-tabs{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:6px;margin:0 0 10px;scrollbar-width:thin}
+.dl-tabs button{flex:none;display:flex;align-items:center;gap:8px;max-width:190px;font-weight:600;font-size:.88rem;padding:8px 12px;border-radius:12px;white-space:nowrap}
+.dl-tabs button em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
+.dl-tabs button span{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1.5px solid currentColor}
+.dl-tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .dl-h{margin:6px 0 8px}
 .dl-boxes{display:grid;gap:8px;margin:10px 0}
 .dl-box{position:relative;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--acc-soft);background:color-mix(in srgb,var(--acc) 6%,var(--card));-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:context-menu}
