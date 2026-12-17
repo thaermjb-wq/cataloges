@@ -11,7 +11,10 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { useLang } from '../i18n'
 import { useEnt, useLib, type Ent, type Lib } from '../lib/eaton'
 import { loadLight, type LibKind, type LImg, type LItem, type Light } from './LightingLib'
-import { useSizes, type SizeSel, type Sizes } from '../lib/sizes'
+import { buildSized, useSizes, type SizeSel, type Sizes } from '../lib/sizes'
+import { layoutGroups, SEP, type ExGroup } from '../lib/exProject3d'
+import type { Part } from '../content/products3d'
+import { V3D_TX } from './PartsView3D'
 import { hashQuery } from '../lib/nav'
 import { setHandoff } from '../lib/handoff'
 import { RFQ_EVENT, rfqItems } from '../lib/rfqStore'
@@ -20,7 +23,8 @@ import { GROUP_TX, STAGE_TX, stageOfRfq } from '../content/products/stages'
 import type { DeepChapter, Tx } from '../content/deep'
 import type { AnyView } from '../lib/teacher'
 import Teacher from './Teacher'
-import type { ExSel } from './ExConfig'
+import { ldPick, loadLd, partsFor, type ExSel, type LDims } from './ExConfig'
+const PartsView3D = lazy(() => import('./PartsView3D'))
 
 const ExConfig = lazy(() => import('./ExConfig'))
 const RfqReview = lazy(() => import('./RfqReview'))
@@ -90,12 +94,18 @@ function Thumb({ e, alt, big }: { e?: Ent; alt: string; big?: boolean }) {
 
 const TT = {
   en: { sys: 'Electrical system', none: 'The private catalogue register is not part of this build, so the products explorer has nothing to show here.', req: 'Site', zone: 'Zone', gas: 'Gas', t: 'Temp.', any: 'any', back: 'Back',
+    v3: '3D', v2: 'Map', stdP: 'Standard project', rfqP: 'Project from the RFQ', stdBack: 'Back to the standard project', openP: 'Open this product',
+    n1: 'The standard project: one catalogue range per stage, each sized from its catalogue drawing. Tap a part, then open its product. Make the project RFQ below and the window shows the stages it covers.',
+    n2: 'Every range of this stage that has a catalogue-sized model. Tap a part to see what it is and open its product.', no3: 'No catalogue-sized 3D model for this stage yet: shown as a map.',
     hint1: 'Follow the power from the supply to the field: tap a stage.', hint2: 'Tap a catalogue range to open it.', hint3: 'Change the inputs in the product RFQ below: the code, size, picture and 3D change here.',
     ov: 'Overview', ask: 'Ask', deep: 'In depth', rfq1: 'Project RFQ: the whole inquiry', rfq2: 'Stage RFQ', rfq3: 'Product RFQ', ranges: 'catalogue ranges', models: 'catalogue models', noCat: 'Named in the system map; no catalogue for it in the set provided',
     fromRfq: 'From the project RFQ', noRfq: 'No project RFQ read yet: upload it in the project RFQ on the first layer, or build the list here.', add: 'Add to the stage RFQ', added: 'Added', copy: 'Copy the list', copied: 'Copied', qty: 'Qty', code: 'Order code', fits: 'Fits the site', nofit: 'Does not fit the site', unk: 'Pages do not say: confirm',
     noModels: 'The catalogue pages provided list this range without model designations or an ordering key: quote it from the catalogue page and confirm the code.', src: 'Source', marking: 'Marking', where: 'Where it sits', stage: 'Stage', group: 'Group', ambient: 'Ambient', dust: 'Dust', nec: 'NEC listing',
     end: 'End equipment: not an Ex product here; it sets what the feeder needs', open: 'Open →', setReq: 'Set the site zone, gas group and temperature class above: every card then shows whether its catalogue marking fits.', pick: '— pick —', rows: 'lines', cfm: 'confirm' },
   ar: { sys: 'المنظومة الكهربائية', none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يعرض مستكشف المنتجات شيئًا هنا.', req: 'الموقع', zone: 'المنطقة', gas: 'الغاز', t: 'الحرارة', any: 'أي', back: 'رجوع',
+    v3: 'ثلاثي الأبعاد', v2: 'خريطة', stdP: 'المشروع القياسي', rfqP: 'المشروع من طلب العرض', stdBack: 'العودة إلى المشروع القياسي', openP: 'افتح هذا المنتج',
+    n1: 'المشروع القياسي: مجموعة كتالوج واحدة لكل مرحلة، بمقاس من رسم الكتالوج. انقر جزءًا ثم افتح منتجه. أنشئ طلب المشروع بالأسفل فتعرض النافذة المراحل التي يغطيها.',
+    n2: 'كل مجموعة في هذه المرحلة لها نموذج بمقاس الكتالوج. انقر جزءًا لترى ما هو وافتح منتجه.', no3: 'لا نموذج ثلاثي الأبعاد بمقاس الكتالوج لهذه المرحلة بعد: تُعرض كخريطة.',
     hint1: 'تتبّع الطاقة من التغذية إلى الموقع: اختر مرحلة.', hint2: 'اختر مجموعة منتجات من الكتالوج لتفتحها.', hint3: 'غيّر المدخلات في طلب المنتج بالأسفل: يتغير هنا الرمز والمقاس والصورة والنموذج ثلاثي الأبعاد.',
     ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', rfq2: 'طلب المرحلة', rfq3: 'طلب المنتج', ranges: 'مجموعات في الكتالوج', models: 'موديلات في الكتالوج', noCat: 'مذكور في خريطة المنظومة؛ لا كتالوج له في المجموعة المتوفرة',
     fromRfq: 'من طلب المشروع', noRfq: 'لم يُقرأ طلب المشروع بعد: ارفعه في طلب المشروع في الطبقة الأولى، أو ابنِ القائمة هنا.', add: 'أضف إلى طلب المرحلة', added: 'أضيف', copy: 'انسخ القائمة', copied: 'نُسخت', qty: 'الكمية', code: 'رمز الطلب', fits: 'يناسب الموقع', nofit: 'لا يناسب الموقع', unk: 'الصفحات لا تذكر: للتأكيد',
@@ -163,6 +173,37 @@ export default function ProductExplorer() {
   const G = P ? grpOf(P.ref, pStage) : null
   const layer = P ? 3 : stage ? 2 : 1
   const go = (s: string | null, p: string | null = null) => { setSt(s); setPr(p); setSubtitle('') }
+
+  // ---- the 3D window: products from their catalogue-sized models, laid out as a project (layer 1) or a stage (layer 2)
+  const [ld, setLd] = useState<LDims | null | undefined>(undefined)
+  useEffect(() => { let on = true; loadLd().then(x => { if (on) setLd(x) }); return () => { on = false } }, [])
+  const [wmode, setWmode] = useState<'3d' | '2d'>('3d')
+  const [useRfq, setUseRfq] = useState(true)
+  const modelOf = (p: Prod): { parts: Part[]; pn: string } | null => {
+    try {
+      const sfx = sizeFam(p)
+      if (sfx && S) { const r = S[sfx].sizes[0]; return r ? { parts: buildSized(S[sfx], r), pn: r.pns[0] ?? '' } : null }
+      if (!p.fam) return null
+      const m = p.models[0] ?? '', pn = m.includes(': ') ? m.slice(0, m.indexOf(': ')).trim() : m.trim()
+      const parts = partsFor(ldPick(ld, p.fam, pn, m), lib?.text[p.fam], 0, p.name)
+      return parts ? { parts, pn } : null
+    } catch { return null }
+  }
+  const grpOfProd = (key: string, p: Prod): ExGroup | null => { const m = modelOf(p); return m ? { key, name: m.pn ? `${p.name.split(/[:(]/)[0].trim()} (${m.pn})` : p.name, pn: m.pn, parts: m.parts } : null }
+  const hasRfq = !!data && data.tree.stages.some(s => rfqBy[s.id]?.length)
+  const projParts = useMemo(() => {
+    if (!data || layer !== 1) return null
+    const list = data.tree.stages.filter(s => !(useRfq && hasRfq) || rfqBy[s.id]?.length)
+    const gs = list.map(s => { for (const g of s.g) for (const r of g.refs) { const p = prods[r]; const x = p && grpOfProd(s.id + '|' + r, p); if (x) return x } return null }).filter(Boolean) as ExGroup[]
+    return gs.length ? layoutGroups(gs, 4) : null
+  }, [data, layer, ld, lib, S, prods, useRfq, hasRfq, rfqBy]) // eslint-disable-line react-hooks/exhaustive-deps
+  const stageParts = useMemo(() => {
+    if (!stage) return null
+    const seen = new Set<string>(), gs: ExGroup[] = []
+    for (const g of stage.g) for (const r of g.refs) { const p = prods[r]; if (!p || seen.has(r) || gs.length >= 8) continue; seen.add(r); const x = grpOfProd(r, p); if (x) gs.push(x) }
+    return gs.length ? layoutGroups(gs, 4) : null
+  }, [stage, ld, lib, S, prods]) // eslint-disable-line react-hooks/exhaustive-deps
+  const openNode = (node: string) => { const k = node.split(SEP)[0]; if (k.includes('|')) { const [sid, r] = k.split('|'); go(sid, r) } else if (stage) go(stage.id, k) }
   const back = () => (P ? go(pStage?.id ?? null) : go(null))
 
   const range = (refs: string[]) => {
@@ -309,13 +350,15 @@ export default function ProductExplorer() {
   const sf = P ? sizeFam(P) : null
   const szv = P ? sz[P.ref] ?? null : null
   const szRow = sf && S && szv ? S[sf].sizes.find(r => r.id === szv.id) ?? null : null
+  // the window shows the first catalogue size until the product RFQ picks one
+  const winRow = szRow ?? (sf && S ? S[sf].sizes[0] ?? null : null)
   const exv = P ? cfg[P.ref] ?? null : null
   const canKey = !!(P?.fam && lib?.text[P.fam]?.key?.segs?.length)
   const mode: 'size' | 'cfg' | 'none' = !P ? 'none' : sf ? 'size' : P.models.length || canKey ? 'cfg' : 'none'
   const pn = mode === 'size' ? szv?.pn ?? '' : mode === 'cfg' ? exv?.pn ?? '' : ''
   const ProdIll = (p: Prod) => <div className="px-pi">
     <div className="px-plate"><b>{p.name}</b><ZoneBadge m={p.m} ar={ar} />{p.m.mark && <code>{p.m.mark}</code>}{p.m.dust && <code>{p.m.dust}</code>}{p.m.nec && <code>{p.m.nec}</code>}{pn && <span className="px-pn">{t.code}: <code className="pn">{pn}</code></span>}</div>
-    {mode === 'size' && szRow && sf && S ? <Suspense fallback={<p className="note">…</p>}><Sized3D f={S[sf]} r={szRow} lang={lang} layout={szv?.layout} req={szv?.fill} db={szv?.db} lcs={szv?.lcs} /></Suspense>
+    {mode === 'size' && winRow && sf && S ? <Suspense fallback={<p className="note">…</p>}><Sized3D f={S[sf]} r={winRow} lang={lang} layout={szv?.layout} req={szv?.fill} db={szv?.db} lcs={szv?.lcs} table /></Suspense>
       : <div className="px-gal">{p.pics.slice(0, mode === 'cfg' ? 0 : 6).map((e, i) => <Thumb key={i} e={e} alt={p.name} big={i === 0} />)}</div>}
     <div className="px-live" ref={setLiveHost} />
   </div>
@@ -374,15 +417,18 @@ export default function ProductExplorer() {
     <div className="tx-main">
       <div className="stagewrap">
         <div className="v3d tx-v3d px-ill">
-          {layer === 1 && SystemSvg()}
-          {layer === 2 && stage && StageIll(stage)}
+          {layer === 1 && (wmode === '3d' && projParts ? <div className="pxw3">
+            {hasRfq && <div className="tw3-opt pxw3-opt">{useRfq ? <><b>{t.rfqP}</b><button onClick={() => setUseRfq(false)}>{t.stdBack}</button></> : <><b>{t.stdP}</b><button className="primary" onClick={() => setUseRfq(true)}>{t.rfqP}</button></>}</div>}
+            <Suspense fallback={<p className="note">…</p>}><PartsView3D parts={projParts} fitKey={'p' + projParts.length} t={V3D_TX[lang]} list={false} onOpen={openNode} openLabel={t.openP} labelsOff /></Suspense></div> : SystemSvg())}
+          {layer === 2 && stage && (wmode === '3d' && stageParts ? <div className="pxw3"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={stageParts} fitKey={'s' + stage.id + stageParts.length} t={V3D_TX[lang]} list={false} onOpen={openNode} openLabel={t.openP} labelsOff /></Suspense></div> : StageIll(stage))}
+          {layer < 3 && <span className="tw3-mode" role="group"><button className={wmode === '3d' ? 'on' : ''} aria-pressed={wmode === '3d'} onClick={() => setWmode('3d')}>{t.v3}</button><button className={wmode === '2d' ? 'on' : ''} aria-pressed={wmode === '2d'} onClick={() => setWmode('2d')}>{t.v2}</button></span>}
           {layer === 3 && P && ProdIll(P)}
           <nav className="crumbs" aria-label="breadcrumb">
             <button className={layer === 1 ? 'on' : ''} onClick={() => go(null)}>{t.sys}</button>
             {pStage && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go(pStage.id)}>{T(pStage.n)}</button></>}
             {P && <><span>›</span><button className="on">{P.name.split(/[:(]/)[0]}</button></>}
           </nav>
-          {subtitle ? <div className="subtitle">{subtitle}</div> : <div className="tx-hint">{layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
+          {subtitle ? <div className="subtitle">{subtitle}</div> : <div className="tx-hint">{wmode === '3d' && layer === 1 && projParts ? t.n1 : wmode === '3d' && layer === 2 ? (stageParts ? t.n2 : t.no3) : layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
         </div>
         {reqBar}
         <div className="tbar" ref={setBarHost} />

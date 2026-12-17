@@ -1387,3 +1387,17 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .tw3-ctl input[type=range]{width:110px;vertical-align:middle;margin-inline-start:6px}
 @media(max-width:700px){.tw3-top{top:76px}.tw3-opt select{max-width:44vw}}
 .tw3-top .px-plate{margin:0;max-width:min(560px,100%);padding:6px 10px;font-size:13px;background:var(--lbb);color:var(--lbi);border:1px solid var(--sl);border-radius:10px;box-shadow:var(--sh)}
+/* Ex products 3D window: project and stage */
+.px-ill .pxw3{position:absolute;inset:44px 0 0 0;display:flex;flex-direction:column}
+.pxw3>.stagewrap{flex:1;display:flex;flex-direction:column;min-height:0}
+.pxw3>.stagewrap>.v3d{flex:1;height:auto!important;min-height:0;border-radius:0}
+.pxw3 .vtools{margin:0;padding:4px 8px 40px}
+.pxw3-opt{position:absolute;z-index:6;top:4px;inset-inline-start:8px;align-items:center}
+.pxw3-opt b{background:var(--lbb);padding:3px 9px;border-radius:8px;font-size:13px}
+.selcap code{margin-inline:6px}
+.selcap button.primary{margin-inline-start:8px;min-height:30px;padding:3px 10px;font-size:13px}
+.eat-ptab{margin-top:10px;font-size:13px}
+.eat-ptab tr{cursor:pointer}
+.eat-ptab tr.on td{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.px-ill:has(.pxw3){padding:0;overflow:hidden;display:block}
+.stagewrap .v3d.px-ill:has(.pxw3){height:clamp(480px,72vh,780px)}

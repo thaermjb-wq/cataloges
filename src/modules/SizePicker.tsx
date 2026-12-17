@@ -111,10 +111,10 @@ function photoEntries(f: SizeFam, r: SizeRow, v: SizeSel | null): { face: 'W' | 
   if (v?.db && f.dbcat) return judgeDb(f, r, v.db).glands.map(g => ({ face: 'Y' as const, thread: g.thread ?? 'M25', metal: v.db!.gland === 'metal' }))
   return []
 }
-export function Sized3D({ f, r, lang, layout, req, db, lcs }: { f: SizeFam; r: SizeRow; lang: 'en' | 'ar'; layout?: Placed[]; req?: FillReq; db?: DbReq; lcs?: LcsReq }) {
+export function Sized3D({ f, r, lang, layout, req, db, lcs, table }: { f: SizeFam; r: SizeRow; lang: 'en' | 'ar'; layout?: Placed[]; req?: FillReq; db?: DbReq; lcs?: LcsReq; table?: boolean }) {
   const parts = useMemo(() => buildSized(f, r, undefined, layout, req, db, lcs), [f, r, layout, req, db, lcs])
   const vt = V3D_TX[lang]
-  return <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={r.id + (layout?.length ?? '') + (db ? JSON.stringify(db).length : '') + (lcs ? JSON.stringify(lcs) : '')} t={vt} tag={`${r.id} · ${sizeText(r)}`} /></Suspense></div>
+  return <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={r.id + (layout?.length ?? '') + (db ? JSON.stringify(db).length : '') + (lcs ? JSON.stringify(lcs) : '')} t={vt} tag={`${r.id} · ${sizeText(r)}`} list={table ? 'table' : true} /></Suspense></div>
 }
 
 // Standard drawing scales; the sheet is laid out in millimetres of an A4 landscape page, so printing at

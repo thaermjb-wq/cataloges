@@ -64,9 +64,9 @@ const exOf = (tx: FamText) => tx.key!.ex.split(/\s{2,}|\s\(/)[0]
 
 // catalogue outside dimensions per model (private register built from the dimension drawings)
 type LRow = { re: string; d: number[]; lab: string; src: string }
-type LDims = Record<string, { shape: 'linear' | 'flood' | 'mod' | 'round'; rows: LRow[] }>
+export type LDims = Record<string, { shape: 'linear' | 'flood' | 'mod' | 'round'; rows: LRow[] }>
 let ldP: Promise<LDims | null> | undefined
-const loadLd = () => (ldP ??= fetch('eaton/ldims.json').then(r => (r.ok ? r.json() : null)).catch(() => null))
+export const loadLd = () => (ldP ??= fetch('eaton/ldims.json').then(r => (r.ok ? r.json() : null)).catch(() => null))
 type Fit = { shape: LDims[string]['shape']; row: LRow }
 export function ldPick(ld: LDims | null | undefined, fam: string, pn: string, model: string): Fit | null {
   const f = ld?.[fam]
@@ -80,7 +80,7 @@ export function ldPick(ld: LDims | null | undefined, fam: string, pn: string, mo
 }
 const dimTxt = (f: Fit) => (f.shape === 'round' ? `Ø ${f.row.d[0]} x ${f.row.d[1]} mm${f.row.d[2] ? ` + ${f.row.d[2]} mm hub` : ''}` : `${f.row.d[0]} x ${f.row.d[1]} x ${f.row.d[2]} mm`)
 
-function partsFor(fit: Fit | null, tx: FamText | undefined, dim: number, name: string): Part[] | null {
+export function partsFor(fit: Fit | null, tx: FamText | undefined, dim: number, name: string): Part[] | null {
   if (fit) {
     const { d, lab, src } = fit.row
     if (fit.shape === 'linear') return linear(d[0], d[1], d[2], lab, src, d[3] ?? 1)
@@ -155,7 +155,7 @@ export default function ExConfig({ kind, value, onChange, lang, only, liveHost }
 
   const live = <div className="exc-live">
     {pic && <figure><Pic img={pic} alt={cur?.name ?? ''} /><figcaption>{t.photo}: {pic.lab} · p. {pic.page}</figcaption></figure>}
-    {parts ? <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={(cur?.fam ?? '') + (fit?.row.lab ?? cur?.dim ?? 0)} t={V3D_TX[lang]} tag={cur?.pn} list={false} /></Suspense></div>
+    {parts ? <div className="eat-3d"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={(cur?.fam ?? '') + (fit?.row.lab ?? cur?.dim ?? 0)} t={V3D_TX[lang]} tag={cur?.pn} list={only ? 'table' : false} /></Suspense></div>
       : <p className="note">{t.no3d}</p>}
   </div>
   if (lib === null && !lists.length) return <p className="note">{t.none}</p>
