@@ -21,9 +21,19 @@ const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-mot
 const selKey = (s: Sel) => (s.t === 'pn' ? 'pn:' + s.pn : s.t === 'id' ? 'id:' + s.id : s.t === 'kinds' ? 'kind:' + s.kinds.join(',') : '')
 export type Chip = { n: Tx; kinds: Kind[] }
 
+const LIFT: Partial<Record<Kind, number>> = { post: 1, rod: 1, trap: 1, drop: 1, str: 2, fit: 2, spl: 3, exp: 3, jmp: 3, hd: 3.6, gd: 3.6, cclamp: 3.6, gclamp: 3.6, cov: 4.6, fcov: 4.6 }
+// the whole project, apart by layer: each kind lifts to its own height (mm), so the build order can be seen
+function Apart({ built, a, h }: { built: ReturnType<typeof buildScene>; a: number; h: number }) {
+  const cur = useRef(a)
+  useFrame((_, dt) => {
+    cur.current += (a - cur.current) * (RM ? 1 : 1 - Math.exp(-dt * 4))
+    for (const e of built.entries) { const y = (LIFT[e.def.kind] ?? 0) * h * cur.current; e.base.position.y = y; e.hi.position.y = y }
+  })
+  return null
+}
 const TX = {
-  en: { tap: 'Tap a part: every one like it lights up. Tap it again to take it apart.', back: 'Back', all: 'Whole project', open: 'Open this family', count: 'in the project', ours: 'Our no.', page: 'Page', cat: 'B-Line no.', none: 'no B-Line number in the register', show: 'Show all', pieces: 'Pieces' },
-  ar: { tap: 'انقر جزءًا: يضيء كل ما يماثله. انقر مرة أخرى لتفكيكه.', back: 'رجوع', all: 'المشروع كاملًا', open: 'افتح هذه العائلة', count: 'في المشروع', ours: 'رقمنا', page: 'الصفحة', cat: 'رقم B-Line', none: 'لا رقم B-Line في السجل', show: 'أظهر الكل', pieces: 'القطع' },
+  en: { tap: 'Tap a part: every one like it lights up. Tap it again to take it apart.', asm: 'Assemble', dis: 'Take apart', ex: 'Apart', back: 'Back', all: 'Whole project', open: 'Open this family', count: 'in the project', ours: 'Our no.', page: 'Page', cat: 'B-Line no.', none: 'no B-Line number in the register', show: 'Show all', pieces: 'Pieces' },
+  ar: { tap: 'انقر جزءًا: يضيء كل ما يماثله. انقر مرة أخرى لتفكيكه.', asm: 'التجميع', dis: 'التفكيك', ex: 'التفكيك', back: 'رجوع', all: 'المشروع كاملًا', open: 'افتح هذه العائلة', count: 'في المشروع', ours: 'رقمنا', page: 'الصفحة', cat: 'رقم B-Line', none: 'لا رقم B-Line في السجل', show: 'أظهر الكل', pieces: 'القطع' },
 }
 
 export function ProjectWin({ systems, chips, lang, onOpenPn, title, extra, note }: { systems: TraySys[]; chips?: Chip[]; lang: 'en' | 'ar'; onOpenPn?: (pn: string) => void; title: string; extra?: ReactNode; note?: string }) {
@@ -36,6 +46,10 @@ export function ProjectWin({ systems, chips, lang, onOpenPn, title, extra, note 
   const [vs, setVs] = useState<ViewSt>({ sel: NONE, drill: null, cur: null, isolate: false, hide: new Set() })
   const [dpiece, setDpiece] = useState<string | null>(null)
   const [key, setKey] = useState(0)
+  const [ap, setAp] = useState(0)
+  const lift = useMemo(() => { const z = proj.box.getSize(new THREE.Vector3()); return Math.min(1500, Math.max(250, Math.max(z.x, z.z) * 0.035)) }, [proj])
+  // slow build or take-apart: one layer after the other over about four seconds
+  const animAp = (to: number) => { const from = ap, t0 = performance.now(); const f = () => { const u = Math.min(1, (performance.now() - t0) / 4000); setAp(from + (to - from) * u); if (u < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }
   useEffect(() => { setVs(v => ({ ...v, sel: NONE, drill: null, cur: null })) }, [proj])
   const fin = proj.ks.fin
   const matched = useMemo(() => {
@@ -87,6 +101,7 @@ export function ProjectWin({ systems, chips, lang, onOpenPn, title, extra, note 
       <mesh rotation-x={-Math.PI / 2} position={[center.x * MM, -0.01, center.z * MM]}><planeGeometry args={[span, span]} /><meshStandardMaterial color={theme === 'light' ? '#dfe3e7' : '#262b30'} roughness={1} /></mesh>
       <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI * 0.495} />
       <Cam proj={proj} goal={goal} />
+      <Apart built={built} a={ap} h={lift} />
     </Canvas>
     <div className="tw3-top">
       {title && <b>{title}</b>}
@@ -95,6 +110,8 @@ export function ProjectWin({ systems, chips, lang, onOpenPn, title, extra, note 
         return <button key={c.n[0]} className={on ? 'on' : ''} disabled={!built.entries.some(e => c.kinds.includes(e.def.kind))} onClick={() => { setDpiece(null); setVs(v => ({ ...v, sel: on ? NONE : sel, drill: null, cur: null })) }}>{L(c.n)}</button> })}</div>}
     </div>
     <div className="tw3-info">
+      <span className="tw3-ctl tw3-apart"><button onClick={() => animAp(0)}>{t.asm}</button><button onClick={() => animAp(1)}>{t.dis}</button>
+        <label>{t.ex}<input type="range" min={0} max={100} value={Math.round(ap * 100)} onChange={e => setAp(+e.target.value / 100)} /></label></span>
       {!info ? <span>{t.tap}{note && <small className="tw3-note">{note}</small>}</span> : <>
         <button onClick={back}>{lang === 'ar' ? '→' : '←'} {vs.drill != null ? t.back : t.all}</button>
         <b>{L(info.n)}</b>

@@ -15,7 +15,7 @@ const TX = {
     note: 'A keyword match, for orientation only. The project plot plan and area classification drawings decide where each item goes.',
     save: 'Save the lessons of this RFQ to My Maps (private)', saved: 'Saved to My Maps as a private sheet. It stays out of customer-facing exports.',
     steps: ['Understand', 'Application', 'Site', 'Part numbers', '3D', 'BOM', 'Offer', 'Lessons'],
-    fam: { eto: 'ETO products RFQ: control stations, LCS, DBs, LV switchgear', tray: 'Cable management RFQ: tray, ladder, fittings, supports, hardware', ex: 'Other Ex products RFQ: lighting, sockets, JBs, glands' } as Record<Family, string>,
+    fam: { eto: 'Ex products RFQ, one place for all: ETO (control stations, LCS, DBs, switchgear) and standard Ex products (lighting, sockets, JBs, glands)', tray: 'Cable management RFQ: tray, ladder, fittings, supports, hardware', ex: 'Other Ex products RFQ: lighting, sockets, JBs, glands' } as Record<Family, string>,
     shared: 'One shared RFQ engine serves all three product families; this page starts from the family you are studying.',
   },
   ar: {

@@ -14,7 +14,6 @@ import { SAMPLE, type TraySys } from '../lib/trayLayout'
 import type { TraySpec } from '../content/quoteCatalog'
 import { itemFor, KIND3D, mtlOfLine, type Built3D } from '../lib/trayFamily3d'
 import type { Kind } from '../lib/trayKit'
-import { RFQ_EVENT, rfqItems } from '../lib/rfqStore'
 import { cleanProd, pFromFocus, prodTurns, pToFocus, setKnown, type PView } from '../lib/prodPrompt'
 import { CAT_TX, KIND_ORDER, KIND_TX, MAT_TX, catOf, matsOf, type Cat, type Mat } from '../content/tray/kinds'
 import type { DeepChapter, Tx } from '../content/deep'
@@ -22,7 +21,6 @@ import type { AnyView } from '../lib/teacher'
 import type { Piece } from '../lib/trayKit'
 import Teacher from './Teacher'
 
-const RfqReview = lazy(() => import('./RfqReview'))
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 const TrayPartDrawing = lazy(() => import('./TrayPartDrawing'))
 const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
@@ -78,7 +76,7 @@ const wTxt = (ws: number[]) => (!ws.length ? '' : ws.length === 1 ? `${ws[0]}"` 
 const TT = {
   en: { sys: 'Cable tray system', none: 'The private catalogue register is not part of this build, so the tray explorer has nothing to show here.', back: 'Back', req: 'Site', mat: 'Material', w: 'Width', any: 'any',
     hint1: 'Pick a product line: the layers go deeper from the line to its component kinds to one family.', hint2: 'Tap a family to open it.', hint3: 'Change the inputs in the product RFQ below: the catalogue number, size and drawing change here.',
-    ov: 'Overview', ask: 'Ask', deep: 'In depth', rfq1: 'Project RFQ: the whole inquiry', rfq2: 'Product line RFQ', rfq3: 'Product RFQ', fams: 'families', nos: 'catalogue numbers', open: 'Open →',
+    ov: 'Overview', ask: 'Ask', deep: 'In depth', rfq1: 'Project RFQ: the whole inquiry', cfgH: 'Try the catalogue key: the 3D and the number follow', rfqOne: 'The RFQ, for a whole project or a single item, is in one place: the RFQ section, with the live 3D window at its top.', rfqGo: 'Open the RFQ', rfq2: 'Product line RFQ', rfq3: 'Product RFQ', fams: 'families', nos: 'catalogue numbers', open: 'Open →',
     add: 'Add to the line RFQ', added: 'Added', copy: 'Copy the list', copied: 'Copied', qty: 'Qty', code: 'Catalogue no.', ours: 'Our no.', page: 'Page', kind: 'Kind', fam: 'Family', rows: 'lines', cfm: 'confirm',
     fits: 'Fits the inquiry', nofit: 'Does not fit the inquiry', unk: 'Pages do not say: confirm', setReq: 'Set the material and width above: every card then shows whether the catalogue lists it.',
     fromDraw: 'No catalogue-number table for this family in the register (it is shown as a drawing or a key on the page): quote it from the catalogue page and confirm.', size: 'Size / row', fin: 'Finish codes', src: 'Source',
@@ -90,7 +88,7 @@ const TT = {
     approx: '3D from the library, close to this family: confirm the details on the catalogue page.', asmN: 'Assemble and take apart: every piece with its B-Line number' },
   ar: { sys: 'منظومة حوامل الكابلات', none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يعرض مستكشف الحوامل شيئًا هنا.', back: 'رجوع', req: 'الطلب', mat: 'المادة', w: 'العرض', any: 'أي',
     hint1: 'اختر خط منتجات: الطبقات تتعمق من الخط إلى أنواع مكوناته ثم إلى عائلة واحدة.', hint2: 'اختر عائلة لتفتحها.', hint3: 'غيّر المدخلات في طلب المنتج بالأسفل: يتغير هنا رقم الكتالوج والمقاس والرسم.',
-    ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', rfq2: 'طلب خط المنتجات', rfq3: 'طلب المنتج', fams: 'عائلة', nos: 'رقم كتالوج', open: 'افتح ←',
+    ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', cfgH: 'جرّب مفتاح الكتالوج: يتبعه النموذج والرقم', rfqOne: 'طلب العرض، لمشروع كامل أو لبند واحد، في مكان واحد: قسم طلب العرض مع نافذة ثلاثية الأبعاد حية في أعلاه.', rfqGo: 'افتح طلب العرض', rfq2: 'طلب خط المنتجات', rfq3: 'طلب المنتج', fams: 'عائلة', nos: 'رقم كتالوج', open: 'افتح ←',
     add: 'أضف إلى طلب الخط', added: 'أضيف', copy: 'انسخ القائمة', copied: 'نُسخت', qty: 'الكمية', code: 'رقم الكتالوج', ours: 'رقمنا', page: 'الصفحة', kind: 'النوع', fam: 'العائلة', rows: 'بنود', cfm: 'للتأكيد',
     fits: 'يناسب الطلب', nofit: 'لا يناسب الطلب', unk: 'الصفحات لا تذكر: للتأكيد', setReq: 'حدّد المادة والعرض بالأعلى: تُظهر كل بطاقة عندها هل يدرجها الكتالوج.',
     fromDraw: 'لا جدول أرقام كتالوج لهذه العائلة في السجل (تظهر في الصفحة رسمًا أو مفتاحًا): سعّرها من صفحة الكتالوج وأكّدها.', size: 'المقاس / السطر', fin: 'رموز التشطيب', src: 'المصدر',
@@ -112,13 +110,10 @@ export default function TrayProdExplorer() {
   const [req, setReq] = useState<Req>({ mat: '', w: '' })
   const [subtitle, setSubtitle] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
-  const [rows, setRows] = useState<Record<string, Row[]>>({})
+  const [rows] = useState<Record<string, Row[]>>({}) // lines now live in the one RFQ section
   const [ksel, setKsel] = useState<Record<string, KSel>>({})
   const [rsel, setRsel] = useState<Record<string, RSel>>({})
-  const [qty, setQty] = useState(1)
-  const [flash, setFlash] = useState('')
   const [pieces, setPieces] = useState<Piece[] | null>(null)
-  const [rfqTick, setRfqTick] = useState(0)
   // the project window: the standard project (options flip it) until a project RFQ hands over its systems
   const [std, setStd] = useState<StdOpt>({ m: 'hdg', w: 24, cover: 'ventilated', lv: 2, r: 24 })
   const [fromRfq, setFromRfq] = useState(() => !!peekTrayHandoff())
@@ -126,8 +121,6 @@ export default function TrayProdExplorer() {
   useEffect(() => { const f = () => { setFromRfq(true); setHTick(x => x + 1) }; window.addEventListener(TRAY_EVENT, f); return () => window.removeEventListener(TRAY_EVENT, f) }, [])
   const [mode, setMode] = useState<'3d' | '2d'>('3d')
   const [b3, setB3] = useState<Built3D | null | undefined>(undefined)
-  useEffect(() => { const f = () => setRfqTick(x => x + 1); window.addEventListener(RFQ_EVENT, f); return () => window.removeEventListener(RFQ_EVENT, f) }, [])
-  const rfq = useMemo(() => rfqItems('tray'), [rfqTick]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const systems = useMemo<Sys[]>(() => Object.entries(SYSTEMS).map(([id, title]) => ({ id, title, cat: catOf(id, title), mats: matsOf(title), fams: FAMS.filter(f => f.s === id) })), [])
   const byX = useMemo(() => Object.fromEntries(FAMS.map(f => [f.x, f])) as Record<string, RFam>, [])
@@ -254,11 +247,6 @@ export default function TrayProdExplorer() {
 
   // ---- RFQ rows per line
   const sRows = (sid: string) => rows[sid] ?? []
-  const addRow = (sid: string, r: Row) => setRows(o => ({ ...o, [sid]: [...(o[sid] ?? []).filter(x => !(x.x === r.x && x.pn === r.pn)), r] }))
-  const setRow = (sid: string, i: number, r: Partial<Row>) => setRows(o => ({ ...o, [sid]: (o[sid] ?? []).map((x, j) => (j === i ? { ...x, ...r } : x)) }))
-  const delRow = (sid: string, i: number) => setRows(o => ({ ...o, [sid]: (o[sid] ?? []).filter((_, j) => j !== i) }))
-  const tsv = (sid: string) => [[t.kind, t.fam, t.code, t.qty, t.page, t.ours].join('\t'), ...sRows(sid).map(r => { const f = byX[r.x]; return [T(KIND_CODE[f.k] ?? ['', '']), f.n, r.pn || t.cfm, r.qty, f.p, lookup(r.pn)?.ours ?? f.x].join('\t') })].join('\n')
-  const copy = (sid: string) => { navigator.clipboard?.writeText(tsv(sid)).then(() => { setFlash('copy:' + sid); setTimeout(() => setFlash(''), 1500) }).catch(() => {}) }
 
   // ---- illustration windows
   const SystemSvg = () => {
@@ -321,24 +309,12 @@ export default function TrayProdExplorer() {
     <label>{t.w}<select value={req.w} onChange={e => setReq({ ...req, w: e.target.value })}><option value="">{t.any}</option>{[...new Set(FAMS.flatMap(f => widthsOf(f, keys?.[f.x])))].sort((a, b) => a - b).map(w => <option key={w} value={w}>{w}"</option>)}</select></label>
   </div>
 
-  const lineRfq = (s: Sys) => <section className="dcard px-rfq">
-    <h3 className="fx-step"><span>R</span>{t.rfq2}: {s.title}</h3>
-    {rfq.length > 0 && <><h4>{t.fromRfq}</h4><ul className="rules">{rfq.slice(0, 12).map(i => <li key={i.id}><b>{i.qty ? i.qty + ' × ' : ''}{i.title}</b>{i.requirements.slice(0, 3).map(r => ` · ${r.name}: ${r.value}`).join('')}</li>)}</ul></>}
-    <table className="facts px-tab"><thead><tr><th>{t.kind}</th><th>{t.fam}</th><th>{t.code}</th><th>{t.qty}</th><th>{t.page}</th><th /></tr></thead><tbody>
-      {sRows(s.id).map((r, i) => { const f = byX[r.x]; return <tr key={i}><td>{T(KIND_CODE[f.k] ?? ['', ''])}</td><td><button className="linkish" onClick={() => go(s.id, r.x)}>{f.n}</button></td>
-        <td><input value={r.pn} placeholder={t.cfm} onChange={e => setRow(s.id, i, { pn: e.target.value })} /></td><td><input type="number" min={1} value={r.qty} onChange={e => setRow(s.id, i, { qty: Math.max(1, +e.target.value || 1) })} /></td>
-        <td>{f.p}</td><td><button onClick={() => delRow(s.id, i)} aria-label="remove">✕</button></td></tr> })}
-      <tr><td colSpan={6}><select value="" onChange={e => e.target.value && addRow(s.id, { x: e.target.value, qty: 1, pn: '' })} aria-label={t.add}><option value="">+ {t.add}…</option>
-        {kindsOf(s).map(k => <optgroup key={k} label={T(KIND_CODE[k])}>{s.fams.filter(f => f.k === k).map(f => <option key={f.x} value={f.x}>{f.n} ({f.p})</option>)}</optgroup>)}</select></td></tr>
-    </tbody></table>
-    {!req.mat && !req.w && <p className="note">{t.setReq}</p>}
-    {sRows(s.id).length > 0 && <div className="row"><button onClick={() => copy(s.id)}>{flash === 'copy:' + s.id ? '✓ ' + t.copied : t.copy} ({sRows(s.id).length} {t.rows})</button></div>}
-  </section>
-
   const sel = (lab: string, v: string, opts: [string, string][], on: (v: string) => void) => <label>{lab}<select value={v} onChange={e => on(e.target.value)}>{opts.map(([a, b]) => <option key={a} value={a}>{a}{b && b !== a ? ` = ${b}` : ''}</option>)}</select></label>
+  const rfqLink = <p className="note">{t.rfqOne} <a className="btn primary" href="#tray/practice">{t.rfqGo} →</a></p>
+  // the catalogue key drives the window here; quantities and the RFQ itself live in the one RFQ section
   const famRfq = (f: RFam) => <section className="dcard px-rfq">
-    <h3 className="fx-step"><span>R</span>{t.rfq3}: {f.n}</h3>
-    <div className="px-rq"><label>{t.qty}<input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, +e.target.value || 1))} /></label>{fit(f)}</div>
+    <h3 className="fx-step"><span>⚙</span>{t.cfgH}: {f.n}</h3>
+    <div className="px-rq">{fit(f)}</div>
     {K && kv && <div className="tpx-cfg">
       <p className="note">{t.keyN} · {t.page} {K.page} · {t.example}: <code>{K.ex}</code></p>
       <div className="row">
@@ -356,8 +332,7 @@ export default function TrayProdExplorer() {
         <p className="note">{tokensOf(rowPn).map(tk => `${tk}: ${/Pre/.test(tk) ? t.tokPre : t.tokOpt}`).join(' · ')}</p></>}
     </div>}
     {!K && !rv && <p className="note">{t.fromDraw} ({t.src}: {t.page} {f.p})</p>}
-    <div className="row"><button className="primary" onClick={() => { addRow(f.s, { x: f.x, qty, pn: ok ? pn : pn ? `${pn} (${t.cfm})` : '' }); setFlash('add:' + f.x); setTimeout(() => setFlash(''), 1500) }}>{flash === 'add:' + f.x ? '✓ ' + t.added : t.add}{pn ? ` (${pn})` : ''}</button></div>
-    {sRows(f.s).length > 0 && <p className="note">{t.rfq2} · {SYSTEMS[f.s]}: {sRows(f.s).length} {t.rows} — <button className="linkish" onClick={() => go(f.s)}>{t.open}</button></p>}
+    {rfqLink}
   </section>
 
   // ---- the 3D window's options and notes
@@ -399,10 +374,7 @@ export default function TrayProdExplorer() {
         </div></div>}
         {layer === 3 && F && fS && <div className="vc"><div className="vc-col vc-grp"><h5>{fS.title} › {T(KIND_CODE[F.k] ?? ['', ''])}</h5><div className="vc-row">{fS.fams.filter(f => f.k === F.k).map(famCard)}</div></div></div>}
       </div>
-      {layer === 1 && <section className="dcard px-rfq"><h3 className="fx-step"><span>R</span>{t.rfq1}</h3>
-        {systems.some(s => sRows(s.id).length) && <p className="note">{systems.filter(s => sRows(s.id).length).map(s => `${s.title}: ${sRows(s.id).length}`).join(' · ')}</p>}
-        <Suspense fallback={<p className="note">…</p>}><RfqReview family="tray" /></Suspense></section>}
-      {layer === 2 && S && lineRfq(S)}
+{layer < 3 && <section className="dcard px-rfq px-rfqlink">{rfqLink}</section>}
       {layer === 3 && F && famRfq(F)}
     </div>
     <aside className="tx-side">

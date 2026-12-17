@@ -100,17 +100,17 @@ export function TrayLearn() {
 export const TrayAsk = () => <Ask topics={['tray']} suggest={{
   en: ['Ladder vs perforated tray: when to use each', 'How do I check cable fill and load class?', 'Which fittings does a tray route need?', 'Hot-dip galvanised vs stainless offshore'],
   ar: ['السلّمي مقابل المثقّب: متى نستخدم كلًا منهما', 'كيف أتحقق من نسبة الامتلاء وفئة الحمل؟', 'ما الملحقات التي يحتاجها مسار الحامل؟', 'المجلفن بالغمس الساخن مقابل الستانلس في البحر'] }} />
+// the tray RFQ in one place: the window at its top builds the system in 3D with its B-Line numbers as you edit
 export function TrayPractice() {
   return <>
-    <PracticeHint en="Paste or type the tray inquiry. The project is built in 3D with its part list; change a width, a run length or add a bend or a tee and the model and the bill of materials change in front of you." ar="الصق أو اكتب طلب الحوامل. يُبنى المشروع ثلاثيًا مع قائمة القطع؛ غيّر عرضًا أو طول مسار أو أضف كوعًا أو تفرعًا فيتغير النموذج وجدول الكميات أمامك." />
-    <TrayProject />
-    <Fold title={['Quote from the RFQ files: part numbers and technical offer', 'سعّر من ملفات الطلب: أرقام القطع والعرض الفني']}><RfqReview family="tray" /></Fold>
+    <PracticeHint en="One RFQ for the tray: a whole project or a single item. The window at the top builds the system in 3D with its B-Line part numbers; change a width, a run, the material, a cover or a fitting and the structure, components and numbers change at once. Or upload the RFQ files." ar="طلب واحد للحوامل: مشروع كامل أو بند واحد. تبني النافذة في الأعلى المنظومة ثلاثيًا بأرقام B-Line؛ غيّر العرض أو المسار أو المادة أو الغطاء أو أحد الملحقات فتتغير البنية والمكونات والأرقام فورًا. أو ارفع ملفات الطلب." />
+    <RfqReview family="tray" />
+    <Fold title={['The detailed route on a pipe rack (the RFQ opens it here)', 'المسار التفصيلي على حامل الأنابيب (يفتحه الطلب هنا)']} open><TrayProject /></Fold>
     <Fold title={['Look up a part in the catalogue register', 'ابحث عن قطعة في سجل الكتالوج']}><TrayCatalog /></Fold>
   </>
 }
 
 // ---- Ex products: ETO (engineered to order) and standard products together in one section
-const ETO_H: L = ['ETO products: local control stations, control stations, distribution boards, junction boxes, switchgear', 'منتجات ETO: محطات التحكم المحلية ومحطات التحكم ولوحات التوزيع وصناديق التوصيل والمفاتيح']
 const STD_H: L = ['Standard Ex products: lighting, emergency lighting, sockets, junction boxes, glands, call points', 'منتجات Ex القياسية: الإنارة وإنارة الطوارئ والمقابس وصناديق التوصيل والجلندات ونقاط النداء']
 export function ExLearn() {
   return <>
@@ -124,12 +124,11 @@ export function ExLearn() {
 export const ExAsk = () => <Ask topics={['prod', 'std', 'haz']} suggest={{
   en: ['How do I size a local control station from the inquiry?', 'Ex d vs Ex e enclosure for a distribution board', 'Ex d vs Ex e vs Ex i in one map', 'How do I read an ATEX / IECEx marking?', 'Which gland for an armoured cable into Ex e?', 'What does T4 mean for a light fitting?'],
   ar: ['كيف أحدد مقاس محطة التحكم المحلية من الطلب؟', 'غلاف Ex d مقابل Ex e للوحة التوزيع', 'Ex d مقابل Ex e مقابل Ex i في خريطة واحدة', 'كيف أقرأ علامة ATEX / IECEx؟', 'أي جلند لكابل مدرّع داخل Ex e؟', 'ماذا تعني T4 لوحدة إنارة؟'] }} />
+// one RFQ for the whole Ex products page: ETO and standard products, a project or a single MRO item,
+// with the live 3D window at its top
 export function ExPractice() {
   return <>
-    <Step n="A" title={ETO_H}><EtoPractice /></Step>
-    <Step n="B" title={STD_H}>
-    <PracticeHint en="Enter the inquiry item by item (or upload the RFQ files). Lights, floodlights, emergency lights, glands and accessories, and instrument junction boxes: walk the catalogue's ordering key and the order code, the catalogue picture and the 3D model change with every choice. Junction boxes: change the size or add a cable line and the box, the drawing and the order code follow. Every item goes into the BOM and the technical offer." ar="أدخل الطلب بندًا بندًا (أو ارفع ملفات الطلب). الإنارة والكشافات وإنارة الطوارئ والجلندات والملحقات وصناديق الأجهزة: امشِ في مفتاح الطلب من الكتالوج فيتغير رمز الطلب وصورة الكتالوج والنموذج ثلاثي الأبعاد مع كل اختيار. صناديق التوصيل: غيّر المقاس أو أضف سطر كابل فيتبعه الصندوق والمخطط ورمز الطلب. وكل بند يدخل جدول الكميات والعرض الفني." />
-    <RfqReview family="ex" />
-    </Step>
+    <PracticeHint en="One RFQ for everything: a whole project or a single MRO item, ETO and standard Ex products together. The window at the top shows the item you are editing in 3D with its part numbers; change a size, an operator, a circuit or an option and both update at once. Or upload the RFQ files." ar="طلب واحد لكل شيء: مشروع كامل أو بند صيانة واحد، منتجات ETO والقياسية معًا. تعرض النافذة في الأعلى البند الذي تعدّله ثلاثيًا مع أرقام قطعه؛ غيّر مقاسًا أو مشغّلًا أو دائرة أو خيارًا فيتحدثان معًا. أو ارفع ملفات الطلب." />
+    <RfqReview family="eto" />
   </>
 }

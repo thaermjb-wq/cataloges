@@ -28,7 +28,6 @@ import { ldPick, loadLd, partsFor, type ExSel, type LDims } from './ExConfig'
 const PartsView3D = lazy(() => import('./PartsView3D'))
 
 const ExConfig = lazy(() => import('./ExConfig'))
-const RfqReview = lazy(() => import('./RfqReview'))
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 const SizeStepper = lazy(() => import('./SizePicker').then(m => ({ default: m.SizeStepper })))
 const Sized3D = lazy(() => import('./SizePicker').then(m => ({ default: m.Sized3D })))
@@ -100,7 +99,7 @@ const TT = {
     n1: 'The standard project: one catalogue range per stage, each sized from its catalogue drawing. Tap a part, then open its product. Make the project RFQ below and the window shows the stages it covers.',
     n2: 'Every range of this stage that has a catalogue-sized model. Tap a part to see what it is and open its product.', no3: 'No catalogue-sized 3D model for this stage yet: shown as a map.',
     hint1: 'Follow the power from the supply to the field: tap a stage.', hint2: 'Tap a catalogue range to open it.', hint3: 'Change the inputs in the product RFQ below: the code, size, picture and 3D change here.',
-    ov: 'Overview', ask: 'Ask', deep: 'In depth', rfq1: 'Project RFQ: the whole inquiry', rfq2: 'Stage RFQ', rfq3: 'Product RFQ', ranges: 'catalogue ranges', models: 'catalogue models', noCat: 'Named in the system map; no catalogue for it in the set provided',
+    ov: 'Overview', ask: 'Ask', deep: 'In depth', rfq1: 'Project RFQ: the whole inquiry', cfgH: 'Try the sizes and options: the 3D and the code follow', rfqOne: 'The RFQ, for a whole project or a single item, is in one place: the RFQ section, with the live 3D window at its top.', rfqGo: 'Open the RFQ', rfq2: 'Stage RFQ', rfq3: 'Product RFQ', ranges: 'catalogue ranges', models: 'catalogue models', noCat: 'Named in the system map; no catalogue for it in the set provided',
     fromRfq: 'From the project RFQ', noRfq: 'No project RFQ read yet: upload it in the project RFQ on the first layer, or build the list here.', add: 'Add to the stage RFQ', added: 'Added', copy: 'Copy the list', copied: 'Copied', qty: 'Qty', code: 'Order code', fits: 'Fits the site', nofit: 'Does not fit the site', unk: 'Pages do not say: confirm',
     noModels: 'The catalogue pages provided list this range without model designations or an ordering key: quote it from the catalogue page and confirm the code.', src: 'Source', marking: 'Marking', where: 'Where it sits', stage: 'Stage', group: 'Group', ambient: 'Ambient', dust: 'Dust', nec: 'NEC listing',
     end: 'End equipment: not an Ex product here; it sets what the feeder needs', open: 'Open →', setReq: 'Set the site zone, gas group and temperature class above: every card then shows whether its catalogue marking fits.', pick: '— pick —', rows: 'lines', cfm: 'confirm' },
@@ -110,7 +109,7 @@ const TT = {
     n1: 'المشروع القياسي: مجموعة كتالوج واحدة لكل مرحلة، بمقاس من رسم الكتالوج. انقر جزءًا ثم افتح منتجه. أنشئ طلب المشروع بالأسفل فتعرض النافذة المراحل التي يغطيها.',
     n2: 'كل مجموعة في هذه المرحلة لها نموذج بمقاس الكتالوج. انقر جزءًا لترى ما هو وافتح منتجه.', no3: 'لا نموذج ثلاثي الأبعاد بمقاس الكتالوج لهذه المرحلة بعد: تُعرض كخريطة.',
     hint1: 'تتبّع الطاقة من التغذية إلى الموقع: اختر مرحلة.', hint2: 'اختر مجموعة منتجات من الكتالوج لتفتحها.', hint3: 'غيّر المدخلات في طلب المنتج بالأسفل: يتغير هنا الرمز والمقاس والصورة والنموذج ثلاثي الأبعاد.',
-    ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', rfq2: 'طلب المرحلة', rfq3: 'طلب المنتج', ranges: 'مجموعات في الكتالوج', models: 'موديلات في الكتالوج', noCat: 'مذكور في خريطة المنظومة؛ لا كتالوج له في المجموعة المتوفرة',
+    ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', cfgH: 'جرّب المقاسات والخيارات: يتبعها النموذج والرمز', rfqOne: 'طلب العرض، لمشروع كامل أو لبند واحد، في مكان واحد: قسم طلب العرض مع نافذة ثلاثية الأبعاد حية في أعلاه.', rfqGo: 'افتح طلب العرض', rfq2: 'طلب المرحلة', rfq3: 'طلب المنتج', ranges: 'مجموعات في الكتالوج', models: 'موديلات في الكتالوج', noCat: 'مذكور في خريطة المنظومة؛ لا كتالوج له في المجموعة المتوفرة',
     fromRfq: 'من طلب المشروع', noRfq: 'لم يُقرأ طلب المشروع بعد: ارفعه في طلب المشروع في الطبقة الأولى، أو ابنِ القائمة هنا.', add: 'أضف إلى طلب المرحلة', added: 'أضيف', copy: 'انسخ القائمة', copied: 'نُسخت', qty: 'الكمية', code: 'رمز الطلب', fits: 'يناسب الموقع', nofit: 'لا يناسب الموقع', unk: 'الصفحات لا تذكر: للتأكيد',
     noModels: 'صفحات الكتالوج المتوفرة تذكر هذه المجموعة دون تسميات موديلات أو مفتاح طلب: سعّرها من صفحة الكتالوج وأكّد الرمز.', src: 'المصدر', marking: 'العلامة', where: 'موقعه في المنظومة', stage: 'المرحلة', group: 'المجموعة', ambient: 'حرارة المحيط', dust: 'الغبار', nec: 'إدراج NEC',
     end: 'المعدات النهائية: ليست منتج Ex هنا؛ لكنها تحدد ما يحتاجه المغذي', open: 'افتح ←', setReq: 'حدّد منطقة الموقع ومجموعة الغاز وفئة الحرارة بالأعلى: تُظهر كل بطاقة عندها هل تناسب علامتها في الكتالوج.', pick: '— اختر —', rows: 'بنود', cfm: 'للتأكيد' },
@@ -129,11 +128,9 @@ export default function ProductExplorer() {
   const [subtitle, setSubtitle] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
   const [liveHost, setLiveHost] = useState<HTMLDivElement | null>(null)
-  const [rows, setRows] = useState<Record<string, Row[]>>({})
+  const [rows] = useState<Record<string, Row[]>>({}) // lines now live in the one RFQ section
   const [cfg, setCfg] = useState<Record<string, ExSel | null>>({})
   const [sz, setSz] = useState<Record<string, SizeSel | null>>({})
-  const [qty, setQty] = useState(1)
-  const [flash, setFlash] = useState('')
   const [rfqTick, setRfqTick] = useState(0)
   useEffect(() => { const f = () => setRfqTick(x => x + 1); window.addEventListener(RFQ_EVENT, f); return () => window.removeEventListener(RFQ_EVENT, f) }, [])
   const rfq = useMemo(() => rfqItems('ex').concat(rfqItems('eto')), [rfqTick]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -307,11 +304,6 @@ export default function ProductExplorer() {
 
   // ---- RFQ rows for a stage
   const sRows = (sid: string) => rows[sid] ?? []
-  const addRow = (sid: string, r: Row) => setRows(o => ({ ...o, [sid]: [...(o[sid] ?? []).filter(x => !(x.ref === r.ref && x.pn === r.pn)), r] }))
-  const setRow = (sid: string, i: number, r: Partial<Row>) => setRows(o => ({ ...o, [sid]: (o[sid] ?? []).map((x, j) => (j === i ? { ...x, ...r } : x)) }))
-  const delRow = (sid: string, i: number) => setRows(o => ({ ...o, [sid]: (o[sid] ?? []).filter((_, j) => j !== i) }))
-  const tsv = (sid: string) => [[t.stage, t.group, 'Range', t.code, t.qty, t.marking, t.fits].join('\t'), ...sRows(sid).map(r => { const p = prods[r.ref], s = stages.find(x => x.id === sid)!; const f = suits(p.m, req); return [T(s.n), T(grpOf(r.ref, s)?.n ?? ['', '']), p.name, r.pn || t.cfm, r.qty, [p.m.mark, p.m.nec].filter(Boolean).join(' / '), f === 'ok' ? 'yes' : f === 'no' ? 'no' : t.cfm].join('\t') })].join('\n')
-  const copy = (sid: string) => { navigator.clipboard?.writeText(tsv(sid)).then(() => { setFlash('copy:' + sid); setTimeout(() => setFlash(''), 1500) }).catch(() => {}) }
 
   // ---- illustration windows
   const SystemSvg = () => {
@@ -397,28 +389,15 @@ export default function ProductExplorer() {
     <label>{t.t}<select value={req.t} onChange={e => setReq({ ...req, t: e.target.value })}><option value="">{t.any}</option>{['T1', 'T2', 'T3', 'T4', 'T5', 'T6'].map(z => <option key={z}>{z}</option>)}</select></label>
   </div>
 
-  const stageRfq = (s: Stage) => <section className="dcard px-rfq">
-    <h3 className="fx-step"><span>R</span>{t.rfq2}: {T(s.n)}</h3>
-    {rfqBy[s.id]?.length ? <><h4>{t.fromRfq}</h4><ul className="rules">{rfqBy[s.id].map(i => <li key={i.id}><b>{i.qty ? i.qty + ' × ' : ''}{i.title}</b>{i.tag ? ` (${i.tag})` : ''}{i.requirements.slice(0, 3).map(r => ` · ${r.name}: ${r.value}`).join('')}</li>)}</ul></> : <p className="note">{t.noRfq}</p>}
-    <table className="facts px-tab"><thead><tr><th>{t.group}</th><th>Range</th><th>{t.code}</th><th>{t.qty}</th><th>{t.marking}</th><th /></tr></thead><tbody>
-      {sRows(s.id).map((r, i) => { const p = prods[r.ref]; return <tr key={i}><td>{T(grpOf(r.ref, s)?.n ?? ['', ''])}</td><td><button className="linkish" onClick={() => go(s.id, r.ref)}>{p.name}</button></td>
-        <td><input value={r.pn} placeholder={t.cfm} onChange={e => setRow(s.id, i, { pn: e.target.value })} /></td><td><input type="number" min={1} value={r.qty} onChange={e => setRow(s.id, i, { qty: Math.max(1, +e.target.value || 1) })} /></td>
-        <td><ZoneBadge m={p.m} ar={ar} small />{fit(p.m)}</td><td><button onClick={() => delRow(s.id, i)} aria-label="remove">✕</button></td></tr> })}
-      <tr><td colSpan={6}><select value="" onChange={e => e.target.value && addRow(s.id, { ref: e.target.value, qty: 1, pn: '' })} aria-label={t.add}><option value="">+ {t.add}…</option>
-        {s.g.filter(g => g.refs.length).map(g => <optgroup key={g.id} label={T(g.n)}>{g.refs.map(r => prods[r] && <option key={r} value={r}>{prods[r].name}</option>)}</optgroup>)}</select></td></tr>
-    </tbody></table>
-    {!req.zone && !req.gas && !req.t && <p className="note">{t.setReq}</p>}
-    {sRows(s.id).length > 0 && <div className="row"><button onClick={() => copy(s.id)}>{flash === 'copy:' + s.id ? '✓ ' + t.copied : t.copy} ({sRows(s.id).length} {t.rows})</button></div>}
-  </section>
-
+  const rfqLink = <p className="note">{t.rfqOne} <a className="btn primary" href="#ex/practice">{t.rfqGo} →</a></p>
+  // the product's sizes and options drive the window here; quantities and the RFQ itself live in the one RFQ section
   const prodRfq = (p: Prod) => <section className="dcard px-rfq">
-    <h3 className="fx-step"><span>R</span>{t.rfq3}: {p.name}</h3>
-    <div className="px-rq"><label>{t.qty}<input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, +e.target.value || 1))} /></label>{fit(p.m)}</div>
+    <h3 className="fx-step"><span>⚙</span>{t.cfgH}: {p.name}</h3>
+    <div className="px-rq">{fit(p.m)}</div>
     {mode === 'size' && S && sf && <Suspense fallback={<p className="note">…</p>}><SizeStepper S={S as Sizes} fams={[sf]} value={szv} onChange={v => setSz(o => ({ ...o, [p.ref]: v }))} lang={lang} show3d={false} /></Suspense>}
     {mode === 'cfg' && <Suspense fallback={<p className="note">…</p>}><ExConfig key={p.ref} kind="" only={{ file: p.file ?? 'comp', item: p.item ?? '', fam: canKey ? p.fam : undefined }} value={exv} onChange={v => setCfg(o => ({ ...o, [p.ref]: v }))} lang={lang} liveHost={liveHost} /></Suspense>}
     {mode === 'none' && <p className="note">{t.noModels} {p.docs && <>({t.src}: {p.docs})</>}</p>}
-    <div className="row"><button className="primary" onClick={() => { if (!pStage) return; addRow(pStage.id, { ref: p.ref, qty, pn }); setFlash('add:' + p.ref); setTimeout(() => setFlash(''), 1500) }}>{flash === 'add:' + p.ref ? '✓ ' + t.added : t.add}{pn ? ` (${pn})` : ''}</button></div>
-    {pStage && sRows(pStage.id).length > 0 && <p className="note">{t.rfq2} · {T(pStage.n)}: {sRows(pStage.id).length} {t.rows} — <button className="linkish" onClick={() => go(pStage.id)}>{t.open}</button></p>}
+    {rfqLink}
   </section>
 
   return <div className="tx fx px">
@@ -453,10 +432,7 @@ export default function ProductExplorer() {
         </div></div>}
         {layer === 3 && P && pStage && G && <div className="vc"><div className="vc-col vc-grp"><h5>{T(pStage.n)} › {T(G.n)}</h5><div className="vc-row">{G.refs.map(r => prodCard(pStage, r))}</div></div></div>}
       </div>
-      {layer === 1 && <section className="dcard px-rfq"><h3 className="fx-step"><span>R</span>{t.rfq1}</h3>
-        {rfq.length > 0 && <p className="note">{stages.filter(s => rfqBy[s.id]?.length).map(s => `${T(s.n)}: ${rfqBy[s.id].length}`).join(' · ')}</p>}
-        <Suspense fallback={<p className="note">…</p>}><RfqReview family="ex" /></Suspense></section>}
-      {layer === 2 && stage && stageRfq(stage)}
+{layer < 3 && <section className="dcard px-rfq px-rfqlink">{rfqLink}</section>}
       {layer === 3 && P && prodRfq(P)}
     </div>
     <aside className="tx-side">

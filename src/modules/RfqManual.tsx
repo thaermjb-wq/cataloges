@@ -2,7 +2,7 @@
 // catalog engine gives part numbers with reasons, and the whole inquiry gets a BOM, a drawing sheet per
 // item generated from the 3D model, and 3D assembly / disassembly to learn from.
 // Everything stays in this browser.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { FAC, FACILITIES, ITEMS, LOC_TX, type It } from '../content/facilities'
 import { PRODUCTS, type Material } from '../content/products3d'
 import { TRAY_DEFAULT, quoteEx, quoteTray, type Line, type Quote, type Site, type TraySpec } from '../content/quoteCatalog'
@@ -24,6 +24,9 @@ import { productParts } from '../content/knowledge'
 import Icon from './Icon'
 import ExConfig, { exConfigurable, type ExSel } from './ExConfig'
 import type { Family } from './RfqSite'
+import { V3D_TX } from './PartsView3D'
+const PartsView3D = lazy(() => import('./PartsView3D'))
+const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
 
 type Kind = 'st' | 'exd' | 'db' | 'sg' | 'tray' | It
 type Item = { id: string; tag: string; kind: Kind; qty: number; variant: number; material: Material; tray: TraySpec; size?: SizeSel | null; ex?: ExSel | null }
@@ -33,11 +36,16 @@ type Head = { fac: string; area: string; zone: string; gas: string; tclass: stri
 type State = { head: Head; items: Item[] }
 const KEY = 'exa.manualRfq.v1'
 const OTHER: It[] = ['light', 'flood', 'emlt', 'sock', 'jb', 'ijb', 'gland', 'mac']
-const KINDS: Record<Family, Kind[]> = { eto: ['st', 'exd', 'db', 'sg'], tray: ['tray'], ex: OTHER }
+// one RFQ for the Ex products page: ETO and standard products together (a project or a single MRO item)
+const KINDS: Record<Family, Kind[]> = { eto: ['st', 'exd', 'db', 'sg', ...OTHER], tray: ['tray'], ex: OTHER }
 const ICON: Record<string, string> = { st: 'lcs', exd: 'cs', db: 'db', sg: 'mcc', tray: 'tray' }
 const blankHead: Head = { fac: '', area: '', zone: '1', gas: 'IIB', tclass: '4', taMax: '55', ip: '66', offshore: false, note: '' }
 const load = (f: Family): State => { try { const s = JSON.parse(localStorage.getItem(KEY + ':' + f) ?? 'null'); if (s?.head && Array.isArray(s.items)) return { ...s, items: s.items.filter((i: Item) => KINDS[f].includes(i.kind)) } } catch { /* none */ } return { head: blankHead, items: [] } }
 let n = 0
+const WTX = {
+  en: { h: 'RFQ window: the item you edit, live', empty: 'Start the RFQ: a whole project or a single item (MRO). Pick a product to add it; every change you make below rebuilds the 3D and the part numbers here.', tray: 'Tray project from the RFQ', trayNo: 'Set the tray width, run and fittings below: the system is built here in 3D.', no3d: 'Choose the size or the configuration below: the 3D appears here.', pns: 'Part numbers for this item', noPn: 'No part number yet: choose the size or the options below.', how: 'Change the size, the options or the quantities below: the 3D and these numbers update at once. Numbers marked confirm need the manufacturer.' },
+  ar: { h: 'نافذة الطلب: البند الذي تعدّله مباشرة', empty: 'ابدأ الطلب: مشروع كامل أو بند واحد (صيانة). اختر منتجًا لإضافته؛ كل تغيير بالأسفل يعيد بناء النموذج وأرقام القطع هنا.', tray: 'مشروع الحوامل من الطلب', trayNo: 'حدد عرض الحامل والمسار والملحقات بالأسفل: تُبنى المنظومة هنا ثلاثيًا.', no3d: 'اختر المقاس أو التهيئة بالأسفل: يظهر النموذج هنا.', pns: 'أرقام القطع لهذا البند', noPn: 'لا رقم قطعة بعد: اختر المقاس أو الخيارات بالأسفل.', how: 'غيّر المقاس أو الخيارات أو الكميات بالأسفل: يتحدث النموذج وهذه الأرقام فورًا. الأرقام المعلّمة للتأكيد تحتاج المصنّع.' },
+}
 const nid = () => 'i' + Date.now().toString(36) + (n++)
 
 const TX = {
@@ -133,8 +141,11 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
   useEffect(() => { try { localStorage.setItem(KEY + ':' + family, JSON.stringify(st)) } catch { /* full */ } }, [st, family])
   const h = st.head
   const setH = (p: Partial<Head>) => setSt(s => ({ ...s, head: { ...s.head, ...p } }))
-  const setI = (id: string, p: Partial<Item>) => setSt(s => ({ ...s, items: s.items.map(x => (x.id === id ? { ...x, ...p } : x)) }))
-  const add = () => setSt(s => ({ ...s, items: [...s.items, { id: nid(), tag: '', kind: KINDS[family][0], qty: 1, variant: 0, material: h.offshore ? 'ss' : 'grp', tray: { ...TRAY_DEFAULT } }] }))
+  // the RFQ window at the top follows the item being edited
+  const [focus, setFocus] = useState('')
+  const [liveHost, setLiveHost] = useState<HTMLElement | null>(null)
+  const setI = (id: string, p: Partial<Item>) => { setFocus(id); setSt(s => ({ ...s, items: s.items.map(x => (x.id === id ? { ...x, ...p } : x)) })) }
+  const add = (kind?: Kind) => { const id = nid(); setFocus(id); setSt(s => ({ ...s, items: [...s.items, { id, tag: '', kind: kind ?? KINDS[family][0], qty: 1, variant: 0, material: h.offshore ? 'ss' : 'grp', tray: { ...TRAY_DEFAULT } }] })) }
   const kindName = (k: Kind) => (k === 'tray' ? (lang === 'ar' ? 'حوامل / سلالم الكابلات' : 'Cable tray / ladder') : (PRODUCTS.find(p => p.key === k)?.name ?? T(ITEMS[k as It].n)))
   const fac = h.fac ? FAC[h.fac] : null
   const pickArea = (id: string) => {
@@ -195,7 +206,25 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
   }
   const glb = async (it: Item, q: Quote | null, i: number) => { const parts = partsOf(it, q); if (parts) download(await glbOf(parts), `model-${fname(it, i)}.glb`) }
 
+  const cur = rows.find(r => r.it.id === focus) ?? rows[rows.length - 1]
+  const W = WTX[lang]
+  const win = <section className="rfqwin" aria-label={W.h}>
+    <div className="rfqwin-top"><b>{W.h}</b>
+      <div className="rfqwin-chips">{rows.map(({ it }, i) => <button key={it.id} className={cur?.it.id === it.id ? 'on' : ''} onClick={() => setFocus(it.id)}>{(it.tag || `${i + 1}`) + ' · ' + kindName(it.kind).split(/[:(]/)[0]}</button>)}</div></div>
+    {!cur ? <div className="rfqwin-empty"><p>{W.empty}</p><div className="row">{KINDS[family].map(k => <button key={k} onClick={() => add(k)}>+ {kindName(k).split(/[:(]/)[0]}</button>)}</div></div>
+      : <div className="rfqwin-body">
+        <div className="rfqwin-3d">
+          {cur.it.kind === 'tray' ? (trayRows.length ? <Suspense fallback={<p className="note">…</p>}><ProjectWin systems={trayRows.map(({ it, q }, i) => ({ n: [label(it, i), label(it, i)], spec: it.tray, quote: q }))} lang={lang} title={W.tray} /></Suspense> : <p className="note">{W.trayNo}</p>)
+            : exConfigurable(cur.it.kind) ? <div className="rfqwin-live" ref={setLiveHost} />
+            : (() => { const parts = partsOf(cur.it, cur.q); return parts ? <Suspense fallback={<p className="note">…</p>}><PartsView3D parts={parts} fitKey={cur.it.id + JSON.stringify(cur.it.size ?? cur.it.variant)} t={V3D_TX[lang]} list={false} /></Suspense> : <p className="note">{W.no3d}</p> })()}
+        </div>
+        <div className="rfqwin-pn"><h4>{W.pns}</h4>
+          {cur.q?.lines.length ? <table className="facts"><tbody>{cur.q.lines.map((l, j) => <tr key={j}><td><code className="pn">{l.pn}</code> <b>× {l.qty} {l.unit}</b> <span className={'lst ' + l.status}>{l.status === 'cat' ? t.cat : t.confirm}</span><br /><small>{l.desc}</small></td></tr>)}</tbody></table> : <p className="note">{W.noPn}</p>}
+          <p className="note">{W.how}</p></div>
+      </div>}
+  </section>
   return <div className="rfqman">
+    {win}
     <h2>{t.title}</h2>
     <p className="note">{t.intro}</p>
     <section className="card"><h3>{t.site}</h3>
@@ -219,7 +248,7 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
         const gasCk = it.size ? q?.checks.find(c => c.label.startsWith('Gas group (chosen') || c.label.startsWith('مجموعة الغاز (الغلاف')) : undefined
         const P = PRODUCTS.find(p => p.key === it.kind)
         const m: ItemMap = { id: it.id, engine: it.kind === 'tray' ? 'tray' : (['st', 'exd', 'db', 'sg'].includes(it.kind) ? it.kind : 'none') as ItemMap['engine'], qty: it.qty, tray: it.tray, site: siteOf(h), assumptions: [] }
-        return <div key={it.id} className="mitem">
+        return <div key={it.id} className={'mitem' + (cur?.it.id === it.id ? ' focus' : '')} onFocusCapture={() => setFocus(it.id)} onClick={() => setFocus(it.id)}>
           <div className="qform">
             <label>{t.product}<select value={it.kind} onChange={e => setI(it.id, { kind: e.target.value as Kind, variant: 0, size: null, ex: null })}>{KINDS[family].map(k => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
             <label>{t.tag}<input value={it.tag} placeholder="e.g. LCS-101" onChange={e => setI(it.id, { tag: e.target.value })} /></label>
@@ -229,15 +258,15 @@ export default function RfqManual({ family, lang }: { family: Family; lang: 'en'
             <button className="del" onClick={() => setSt(s => ({ ...s, items: s.items.filter(x => x.id !== it.id) }))}>{t.del}</button>
           </div>
           {SIZE_TYPES[it.kind] && (S ? <div className="szbox"><h4 className="szsum">{lang === 'ar' ? 'المقاس الدقيق من الكتالوج (يتغيّر رقم القطعة والمخطط والنموذج معه)' : 'Exact catalogue size (the part number, drawing and 3D follow it)'}{it.size ? <> — <b>{it.size.id}</b> <code className="pn">{it.size.pn}</code></> : null}</h4>
-            <SizeStepper S={S} types={SIZE_TYPES[it.kind]} value={it.size ?? null} onChange={v => setI(it.id, { size: v })} lang={lang} />
+            <SizeStepper S={S} types={SIZE_TYPES[it.kind]} value={it.size ?? null} onChange={v => setI(it.id, { size: v })} lang={lang} show3d={false} />
             {gasCk && <p className={'szgas ' + (gasCk.ok === false ? 'bad' : gasCk.ok ? 'ok' : 'cf')}>{gasCk.ok === false ? '✗' : gasCk.ok ? '✓' : '?'} <b>{gasCk.label}: {gasCk.value}</b> — {gasCk.note}</p>}</div> : null)}
           {it.kind === 'tray' ? <QuotePanel m={m} lang={lang} label={label(it, i)} openInputs onChange={x => setI(it.id, { tray: x.tray })} />
-            : exConfigurable(it.kind) ? <ExConfig kind={it.kind} value={it.ex} onChange={v => setI(it.id, { ex: v })} lang={lang} />
+            : exConfigurable(it.kind) ? <ExConfig kind={it.kind} value={it.ex} onChange={v => setI(it.id, { ex: v })} lang={lang} liveHost={cur?.it.id === it.id ? liveHost : undefined} />
             : q0 ? <QuotePanel m={m} lang={lang} label={label(it, i)} onChange={x => { setI(it.id, { qty: x.qty }); const s = x.site; setH({ zone: s.zone == null ? h.zone : String(s.zone), gas: s.gas ?? h.gas, tclass: s.tclass ? String(s.tclass) : h.tclass, taMax: s.taMax != null ? String(s.taMax) : h.taMax, ip: s.ip ? String(s.ip) : h.ip, offshore: !!s.offshore }) }} />
             : <div className="callout"><p><Icon k={it.kind} size={24} /> <b>{kindName(it.kind)}</b> — {t.typical}: {ITEMS[it.kind as It]?.ex}</p><p className="note">{t.noEngine}</p></div>}
         </div>
       })}
-      <div className="row"><button className="primary" onClick={add}>+ {t.add}</button>
+      <div className="row"><button className="primary" onClick={() => add()}>+ {t.add}</button>
         {st.items.length > 0 && <button onClick={() => { if (sure) { setSt({ head: blankHead, items: [] }); setSure(false); setSaved(false) } else { setSure(true); setTimeout(() => setSure(false), 3000) } }}>{sure ? t.sure : t.clear}</button>}</div>
     </section>
 
