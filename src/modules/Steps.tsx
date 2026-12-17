@@ -35,7 +35,7 @@ function Fold({ title, sub, open: o = false, children }: { title: L; sub?: L; op
     {open && <div className="foldb"><Suspense fallback={<p className="note">…</p>}>{children}</Suspense></div>}
   </section>
 }
-function Step({ n, title, children }: { n: number; title: L; children: ReactNode }) {
+function Step({ n, title, children }: { n: number | string; title: L; children: ReactNode }) {
   const { lang } = useLang()
   return <><h2 className="stepH"><span className="stepN">{n}</span>{lang === 'ar' ? title[1] : title[0]}</h2><Suspense fallback={<p className="note">…</p>}>{children}</Suspense></>
 }
@@ -106,20 +106,28 @@ export function TrayPractice() {
   </>
 }
 
-// ---- Ex products (lighting, sockets, JBs, glands, detection)
+// ---- Ex products: ETO (engineered to order) and standard products together in one section
+const ETO_H: L = ['ETO products: local control stations, control stations, distribution boards, junction boxes, switchgear', 'منتجات ETO: محطات التحكم المحلية ومحطات التحكم ولوحات التوزيع وصناديق التوصيل والمفاتيح']
+const STD_H: L = ['Standard Ex products: lighting, emergency lighting, sockets, junction boxes, glands, call points', 'منتجات Ex القياسية: الإنارة وإنارة الطوارئ والمقابس وصناديق التوصيل والجلندات ونقاط النداء']
 export function ExLearn() {
   return <>
-    <OtherEx />
-    <Fold title={['In depth: twelve chapters on protection types, marking, installation, inspection', 'بعمق: اثنا عشر فصلًا عن أنواع الحماية والعلامات والتركيب والفحص']}><DeepLib track="ex" /></Fold>
-    <Fold title={['Product library: families, sizes and order codes', 'مكتبة المنتجات: العائلات والمقاسات ورموز الطلب']}><EatonLibrary /></Fold>
+    <Step n="A" title={ETO_H}><EtoLearn /></Step>
+    <Step n="B" title={STD_H}>
+      <OtherEx />
+      <Fold title={['In depth: twelve chapters on protection types, marking, installation, inspection', 'بعمق: اثنا عشر فصلًا عن أنواع الحماية والعلامات والتركيب والفحص']}><DeepLib track="ex" /></Fold>
+      <Fold title={['Product library: families, sizes and order codes', 'مكتبة المنتجات: العائلات والمقاسات ورموز الطلب']}><EatonLibrary /></Fold>
+    </Step>
   </>
 }
-export const ExAsk = () => <Ask topics={['haz', 'std']} suggest={{
-  en: ['Ex d vs Ex e vs Ex i in one map', 'How do I read an ATEX / IECEx marking?', 'Which gland for an armoured cable into Ex e?', 'What does T4 mean for a light fitting?'],
-  ar: ['Ex d مقابل Ex e مقابل Ex i في خريطة واحدة', 'كيف أقرأ علامة ATEX / IECEx؟', 'أي جلند لكابل مدرّع داخل Ex e؟', 'ماذا تعني T4 لوحدة إنارة؟'] }} />
+export const ExAsk = () => <Ask topics={['prod', 'std', 'haz']} suggest={{
+  en: ['How do I size a local control station from the inquiry?', 'Ex d vs Ex e enclosure for a distribution board', 'Ex d vs Ex e vs Ex i in one map', 'How do I read an ATEX / IECEx marking?', 'Which gland for an armoured cable into Ex e?', 'What does T4 mean for a light fitting?'],
+  ar: ['كيف أحدد مقاس محطة التحكم المحلية من الطلب؟', 'غلاف Ex d مقابل Ex e للوحة التوزيع', 'Ex d مقابل Ex e مقابل Ex i في خريطة واحدة', 'كيف أقرأ علامة ATEX / IECEx؟', 'أي جلند لكابل مدرّع داخل Ex e؟', 'ماذا تعني T4 لوحدة إنارة؟'] }} />
 export function ExPractice() {
   return <>
+    <Step n="A" title={ETO_H}><EtoPractice /></Step>
+    <Step n="B" title={STD_H}>
     <PracticeHint en="Enter the inquiry item by item (or upload the RFQ files). Lights, floodlights, emergency lights, glands and accessories, and instrument junction boxes: walk the catalogue's ordering key and the order code, the catalogue picture and the 3D model change with every choice. Junction boxes: change the size or add a cable line and the box, the drawing and the order code follow. Every item goes into the BOM and the technical offer." ar="أدخل الطلب بندًا بندًا (أو ارفع ملفات الطلب). الإنارة والكشافات وإنارة الطوارئ والجلندات والملحقات وصناديق الأجهزة: امشِ في مفتاح الطلب من الكتالوج فيتغير رمز الطلب وصورة الكتالوج والنموذج ثلاثي الأبعاد مع كل اختيار. صناديق التوصيل: غيّر المقاس أو أضف سطر كابل فيتبعه الصندوق والمخطط ورمز الطلب. وكل بند يدخل جدول الكميات والعرض الفني." />
     <RfqReview family="ex" />
+    </Step>
   </>
 }

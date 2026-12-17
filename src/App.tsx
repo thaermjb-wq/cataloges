@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState, type ComponentType } from 'reac
 import { useLang } from './i18n'
 import { useProgress, type Progress } from './lib/progress'
 import { unseenSections, type Section } from './content/updates'
-import { EtoAsk, EtoLearn, EtoPractice, ExAsk, ExLearn, ExPractice, OgAsk, OgLearn, OgPractice, TrayAsk, TrayLearn, TrayPractice } from './modules/Steps'
+import { ExAsk, ExLearn, ExPractice, OgAsk, OgLearn, OgPractice, TrayAsk, TrayLearn, TrayPractice } from './modules/Steps'
 
 type L = [string, string]
 type Sub = { id: 'learn' | 'ask' | 'practice'; C: ComponentType; done: (p: Progress) => number }
@@ -29,18 +29,14 @@ const MODS: Mod[] = [
     learn: ['The lecture: the value chain in 3D from the well to the refinery. Tap a facility, then a skid, and start the lecture. The chapters below go deeper.', 'المحاضرة: سلسلة القيمة ثلاثية الأبعاد من البئر إلى المصفاة. انقر منشأة ثم وحدة وابدأ المحاضرة. والفصول أدناه تتعمق أكثر.'],
     ask: ['Ask about what you learned: each answer is drawn as a map. Then check yourself on facilities and hazardous areas.', 'اسأل عما تعلّمته: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنشآت والمناطق الخطرة.'],
     practice: ['Equip an area of a facility, check your answer, then send it to the product RFQs.', 'جهّز منطقة في منشأة وتحقق من إجابتك، ثم أرسلها إلى طلبات عروض المنتجات.'] }),
-  mk('eto', 'etohub', [EtoLearn, EtoAsk, EtoPractice], {
-    learn: ['The lecture: local control stations, control stations, distribution boards, junction boxes and switchgear in 3D, part by part. Design rules and workflow below.', 'المحاضرة: محطات التحكم المحلية ومحطات التحكم ولوحات التوزيع وصناديق التوصيل والمفاتيح ثلاثية الأبعاد قطعةً قطعة. قواعد التصميم وسير العمل أدناه.'],
-    ask: ['Ask about the products: each answer is drawn as a map. Then check yourself on products and standards.', 'اسأل عن المنتجات: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنتجات والمعايير.'],
-    practice: ['The real work: the inquiry becomes part numbers, a technical offer and a live design.', 'العمل الحقيقي: يتحول الطلب إلى أرقام قطع وعرض فني وتصميم حي.'] }),
+  mk('ex', 'exhub', [ExLearn, ExAsk, ExPractice], {
+    learn: ['Two parts: A, the ETO products (local control stations, control stations, DBs, JBs, switchgear) in 3D with their design rules and workflow; B, the standard Ex products (lighting, sockets, junction boxes, glands, call points) with their marking, chapters and the product library.', 'جزآن: أ، منتجات ETO (محطات التحكم المحلية ومحطات التحكم ولوحات التوزيع والصناديق والمفاتيح) ثلاثية الأبعاد مع قواعد تصميمها وسير عملها، وب، منتجات Ex القياسية (الإنارة والمقابس وصناديق التوصيل والجلندات ونقاط النداء) مع علاماتها وفصولها ومكتبة المنتجات.'],
+    ask: ['Ask about ETO and standard Ex products and Ex protection: each answer is drawn as a map. Then check yourself on products and standards.', 'اسأل عن منتجات ETO ومنتجات Ex القياسية وحماية Ex: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنتجات والمعايير.'],
+    practice: ['The real work: A, the ETO inquiry becomes part numbers, a technical offer and a live design; B, the standard Ex products inquiry becomes part numbers and a technical offer.', 'العمل الحقيقي: أ، يتحول طلب ETO إلى أرقام قطع وعرض فني وتصميم حي، وب، يتحول طلب منتجات Ex القياسية إلى أرقام قطع وعرض فني.'] }),
   mk('tray', 'trayhub', [TrayLearn, TrayAsk, TrayPractice], {
     learn: ['The lecture: a guided tray route in 3D. The chapters, components and sizing are below.', 'المحاضرة: مسار حوامل موجّه ثلاثي الأبعاد. الفصول والمكونات والتصميم أدناه.'],
     ask: ['Ask about cable tray: each answer is drawn as a map. Then check yourself.', 'اسأل عن حوامل الكابلات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
     practice: ['The real work: the tray inquiry built in 3D with its part numbers, changing live as you edit.', 'العمل الحقيقي: طلب الحوامل مبنيًا ثلاثيًا بأرقام قطعه، ويتغير مباشرة أثناء التعديل.'] }),
-  mk('ex', 'exhub', [ExLearn, ExAsk, ExPractice], {
-    learn: ['The lecture: lighting, sockets, junction boxes, glands and call points, with their marking and where they go. Chapters and the product library below.', 'المحاضرة: الإنارة والمقابس وصناديق التوصيل والجلندات ونقاط النداء، مع علاماتها وأماكن تركيبها. الفصول ومكتبة المنتجات أدناه.'],
-    ask: ['Ask about Ex protection and products: each answer is drawn as a map. Then check yourself.', 'اسأل عن حماية Ex والمنتجات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
-    practice: ['The real work: the inquiry for Ex products becomes part numbers and a technical offer.', 'العمل الحقيقي: يتحول طلب منتجات Ex إلى أرقام قطع وعرض فني.'] }),
 ]
 // Old links still land in the right place
 const OLD: Record<string, string> = {
@@ -54,7 +50,8 @@ const fromHash = (): [string, string] => {
   let h = location.hash.slice(1).split('?')[0]
   if (h.startsWith('maps') || h.startsWith('ai') || h === 'learn' || h === 'build') h = 'og/ask'
   h = OLD[h] ?? h
-  const [m, s] = h.split('/')
+  const [m0, s] = h.split('/')
+  const m = m0 === 'eto' ? 'ex' : m0 // ETO now lives inside Ex products
   const mod = MODS.find(x => x.id === m)
   if (!mod) return ['og', 'learn']
   return [mod.id, mod.subs.some(x => x.id === s) ? s : 'learn']
@@ -105,7 +102,7 @@ export default function App() {
         {MODS.map((x, i) => {
           const d = Math.min(1, x.done(p))
           return <div key={x.id} className={'navs' + (x.id === id ? ' cur' : '')}><a href={`#${x.id}/learn`} className={x.id === id ? 'on' : ''}>
-            <span className={'dot' + (d >= 1 ? ' full' : d > 0 ? ' part' : '')}>{d >= 1 ? '✓' : i + 1}</span><span className="navt">{title(x)}<small>{Math.round(d * 3)}/3 {lang === 'ar' ? 'خطوات' : 'steps'}</small></span>{fresh.has(x.id as Section) && <span className="newdot" title={lang === 'ar' ? 'جديد في آخر تحديث' : 'New in the latest update'}>{lang === 'ar' ? 'جديد' : 'New'}</span>}</a>
+            <span className={'dot' + (d >= 1 ? ' full' : d > 0 ? ' part' : '')}>{d >= 1 ? '✓' : i + 1}</span><span className="navt">{title(x)}<small>{Math.round(d * 3)}/3 {lang === 'ar' ? 'خطوات' : 'steps'}</small></span>{(fresh.has(x.id as Section) || (x.id === 'ex' && fresh.has('eto'))) && <span className="newdot" title={lang === 'ar' ? 'جديد في آخر تحديث' : 'New in the latest update'}>{lang === 'ar' ? 'جديد' : 'New'}</span>}</a>
             {x.id === id && <div className="navsub">{x.subs.map(y => <a key={y.id} href={`#${x.id}/${y.id}`} className={(y.id === sub ? 'on' : '') + (Math.min(1, y.done(p)) >= 1 ? ' done' : '')} aria-current={y.id === sub ? 'page' : undefined}><i />{T(STEPN[y.id])}<small>{T(STEPD[y.id])}</small></a>)}</div>}
           </div>
         })}</div>
