@@ -75,7 +75,7 @@ const wTxt = (ws: number[]) => (!ws.length ? '' : ws.length === 1 ? `${ws[0]}"` 
 
 const TT = {
   en: { sys: 'Cable tray system', none: 'The private catalogue register is not part of this build, so the tray explorer has nothing to show here.', back: 'Back', req: 'Site', mat: 'Material', w: 'Width', any: 'any',
-    hint1: 'Pick a product line: the layers go deeper from the line to its component kinds to one family.', hint2: 'Tap a family to open it.', hint3: 'Change the inputs in the product RFQ below: the catalogue number, size and drawing change here.',
+    hint1: 'Pick a product line: the layers go deeper from the line to its component kinds to one family.', hint2: 'Tap a family to open it.', hint3: 'Try the sizes and options below: the catalogue number and the drawing follow. The RFQ itself is on the RFQ page.',
     ov: 'Overview', ask: 'Ask', deep: 'In depth', rfq1: 'Project RFQ: the whole inquiry', cfgH: 'Try the catalogue key: the 3D and the number follow', rfqOne: 'The RFQ, for a whole project or a single item, is in one place: the RFQ section, with the live 3D window at its top.', rfqGo: 'Open the RFQ', rfq2: 'Product line RFQ', rfq3: 'Product RFQ', fams: 'families', nos: 'catalogue numbers', open: 'Open →',
     add: 'Add to the line RFQ', added: 'Added', copy: 'Copy the list', copied: 'Copied', qty: 'Qty', code: 'Catalogue no.', ours: 'Our no.', page: 'Page', kind: 'Kind', fam: 'Family', rows: 'lines', cfm: 'confirm',
     fits: 'Fits the inquiry', nofit: 'Does not fit the inquiry', unk: 'Pages do not say: confirm', setReq: 'Set the material and width above: every card then shows whether the catalogue lists it.',
@@ -87,7 +87,7 @@ const TT = {
     lineN: 'This line\'s material on the standard project: the chips light up each component kind.', no3d: 'No 3D model for this line yet: its families are shown from the catalogue.', no3dF: 'No 3D model for this family yet: shown from the catalogue page.',
     approx: '3D from the library, close to this family: confirm the details on the catalogue page.', asmN: 'Assemble and take apart: every piece with its B-Line number' },
   ar: { sys: 'منظومة حوامل الكابلات', none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يعرض مستكشف الحوامل شيئًا هنا.', back: 'رجوع', req: 'الطلب', mat: 'المادة', w: 'العرض', any: 'أي',
-    hint1: 'اختر خط منتجات: الطبقات تتعمق من الخط إلى أنواع مكوناته ثم إلى عائلة واحدة.', hint2: 'اختر عائلة لتفتحها.', hint3: 'غيّر المدخلات في طلب المنتج بالأسفل: يتغير هنا رقم الكتالوج والمقاس والرسم.',
+    hint1: 'اختر خط منتجات: الطبقات تتعمق من الخط إلى أنواع مكوناته ثم إلى عائلة واحدة.', hint2: 'اختر عائلة لتفتحها.', hint3: 'جرّب المقاسات والخيارات بالأسفل: يتبعها رقم الكتالوج والرسم. أما طلب العرض نفسه ففي صفحة طلب العرض.',
     ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', cfgH: 'جرّب مفتاح الكتالوج: يتبعه النموذج والرقم', rfqOne: 'طلب العرض، لمشروع كامل أو لبند واحد، في مكان واحد: قسم طلب العرض مع نافذة ثلاثية الأبعاد حية في أعلاه.', rfqGo: 'افتح طلب العرض', rfq2: 'طلب خط المنتجات', rfq3: 'طلب المنتج', fams: 'عائلة', nos: 'رقم كتالوج', open: 'افتح ←',
     add: 'أضف إلى طلب الخط', added: 'أضيف', copy: 'انسخ القائمة', copied: 'نُسخت', qty: 'الكمية', code: 'رقم الكتالوج', ours: 'رقمنا', page: 'الصفحة', kind: 'النوع', fam: 'العائلة', rows: 'بنود', cfm: 'للتأكيد',
     fits: 'يناسب الطلب', nofit: 'لا يناسب الطلب', unk: 'الصفحات لا تذكر: للتأكيد', setReq: 'حدّد المادة والعرض بالأعلى: تُظهر كل بطاقة عندها هل يدرجها الكتالوج.',

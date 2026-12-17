@@ -1425,3 +1425,11 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .rfqwin-pn td{padding:5px 4px}
 .rfqwin-pn small{opacity:.85}
 .tw3-apart{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;padding-inline-end:8px;border-inline-end:1px solid var(--sl)}
+/* one-product window: the 3D takes the whole width; the catalogue picture is a small card in its corner */
+.px-live .exc-live{display:block;position:relative}
+.px-live .exc-live figure{position:absolute;z-index:40;inset-inline-start:8px;top:8px;width:min(190px,30%);margin:0;padding:6px;background:var(--s1,var(--bg));border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh)}
+.px-live .exc-live figure .exc-pic{max-height:150px}
+.px-live .exc-live figcaption{font-size:11px;line-height:1.3}
+/* one product (layer 3): the window grows with its card, 3D, tools and parts list instead of scrolling inside */
+.stagewrap .v3d.px-ill:has(.px-pi){height:auto;min-height:480px;overflow:visible}
+.px-ill:has(.px-pi) .px-live .v3d{height:clamp(380px,56vh,560px)}

@@ -98,7 +98,7 @@ const TT = {
     v3: '3D', v2: 'Map', stdP: 'Standard project', rfqP: 'Project from the RFQ', stdBack: 'Back to the standard project', openP: 'Open this product',
     n1: 'The standard project: one catalogue range per stage, each sized from its catalogue drawing. Tap a part, then open its product. Make the project RFQ below and the window shows the stages it covers.',
     n2: 'Every range of this stage that has a catalogue-sized model. Tap a part to see what it is and open its product.', no3: 'No catalogue-sized 3D model for this stage yet: shown as a map.',
-    hint1: 'Follow the power from the supply to the field: tap a stage.', hint2: 'Tap a catalogue range to open it.', hint3: 'Change the inputs in the product RFQ below: the code, size, picture and 3D change here.',
+    hint1: 'Follow the power from the supply to the field: tap a stage.', hint2: 'Tap a catalogue range to open it.', hint3: 'Try the sizes and options below: the code, picture and 3D follow. The RFQ itself is on the RFQ page.',
     ov: 'Overview', ask: 'Ask', deep: 'In depth', rfq1: 'Project RFQ: the whole inquiry', cfgH: 'Try the sizes and options: the 3D and the code follow', rfqOne: 'The RFQ, for a whole project or a single item, is in one place: the RFQ section, with the live 3D window at its top.', rfqGo: 'Open the RFQ', rfq2: 'Stage RFQ', rfq3: 'Product RFQ', ranges: 'catalogue ranges', models: 'catalogue models', noCat: 'Named in the system map; no catalogue for it in the set provided',
     fromRfq: 'From the project RFQ', noRfq: 'No project RFQ read yet: upload it in the project RFQ on the first layer, or build the list here.', add: 'Add to the stage RFQ', added: 'Added', copy: 'Copy the list', copied: 'Copied', qty: 'Qty', code: 'Order code', fits: 'Fits the site', nofit: 'Does not fit the site', unk: 'Pages do not say: confirm',
     noModels: 'The catalogue pages provided list this range without model designations or an ordering key: quote it from the catalogue page and confirm the code.', src: 'Source', marking: 'Marking', where: 'Where it sits', stage: 'Stage', group: 'Group', ambient: 'Ambient', dust: 'Dust', nec: 'NEC listing',
@@ -108,7 +108,7 @@ const TT = {
     v3: 'ثلاثي الأبعاد', v2: 'خريطة', stdP: 'المشروع القياسي', rfqP: 'المشروع من طلب العرض', stdBack: 'العودة إلى المشروع القياسي', openP: 'افتح هذا المنتج',
     n1: 'المشروع القياسي: مجموعة كتالوج واحدة لكل مرحلة، بمقاس من رسم الكتالوج. انقر جزءًا ثم افتح منتجه. أنشئ طلب المشروع بالأسفل فتعرض النافذة المراحل التي يغطيها.',
     n2: 'كل مجموعة في هذه المرحلة لها نموذج بمقاس الكتالوج. انقر جزءًا لترى ما هو وافتح منتجه.', no3: 'لا نموذج ثلاثي الأبعاد بمقاس الكتالوج لهذه المرحلة بعد: تُعرض كخريطة.',
-    hint1: 'تتبّع الطاقة من التغذية إلى الموقع: اختر مرحلة.', hint2: 'اختر مجموعة منتجات من الكتالوج لتفتحها.', hint3: 'غيّر المدخلات في طلب المنتج بالأسفل: يتغير هنا الرمز والمقاس والصورة والنموذج ثلاثي الأبعاد.',
+    hint1: 'تتبّع الطاقة من التغذية إلى الموقع: اختر مرحلة.', hint2: 'اختر مجموعة منتجات من الكتالوج لتفتحها.', hint3: 'جرّب المقاسات والخيارات بالأسفل: يتبعها الرمز والصورة والمجسم. أما طلب العرض نفسه ففي صفحة طلب العرض.',
     ov: 'نظرة عامة', ask: 'اسأل', deep: 'بعمق', rfq1: 'طلب المشروع: الطلب كاملًا', cfgH: 'جرّب المقاسات والخيارات: يتبعها النموذج والرمز', rfqOne: 'طلب العرض، لمشروع كامل أو لبند واحد، في مكان واحد: قسم طلب العرض مع نافذة ثلاثية الأبعاد حية في أعلاه.', rfqGo: 'افتح طلب العرض', rfq2: 'طلب المرحلة', rfq3: 'طلب المنتج', ranges: 'مجموعات في الكتالوج', models: 'موديلات في الكتالوج', noCat: 'مذكور في خريطة المنظومة؛ لا كتالوج له في المجموعة المتوفرة',
     fromRfq: 'من طلب المشروع', noRfq: 'لم يُقرأ طلب المشروع بعد: ارفعه في طلب المشروع في الطبقة الأولى، أو ابنِ القائمة هنا.', add: 'أضف إلى طلب المرحلة', added: 'أضيف', copy: 'انسخ القائمة', copied: 'نُسخت', qty: 'الكمية', code: 'رمز الطلب', fits: 'يناسب الموقع', nofit: 'لا يناسب الموقع', unk: 'الصفحات لا تذكر: للتأكيد',
     noModels: 'صفحات الكتالوج المتوفرة تذكر هذه المجموعة دون تسميات موديلات أو مفتاح طلب: سعّرها من صفحة الكتالوج وأكّد الرمز.', src: 'المصدر', marking: 'العلامة', where: 'موقعه في المنظومة', stage: 'المرحلة', group: 'المجموعة', ambient: 'حرارة المحيط', dust: 'الغبار', nec: 'إدراج NEC',
@@ -415,7 +415,7 @@ export default function ProductExplorer() {
             {pStage && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go(pStage.id)}>{T(pStage.n)}</button></>}
             {P && <><span>›</span><button className="on">{P.name.split(/[:(]/)[0]}</button></>}
           </nav>
-          {subtitle ? <div className="subtitle">{subtitle}</div> : <div className="tx-hint">{wmode === '3d' && layer === 1 && projParts ? t.n1 : wmode === '3d' && layer === 2 ? (stageParts ? t.n2 : t.no3) : layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
+          {subtitle ? <div className="subtitle">{subtitle}</div> : layer === 3 ? null : <div className="tx-hint">{wmode === '3d' && layer === 1 && projParts ? t.n1 : wmode === '3d' && layer === 2 ? (stageParts ? t.n2 : t.no3) : layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
         </div>
         {wmode === '3d' && learned(layer === 3 && P ? dzs[sizeFam(P) ?? ''] ?? dzs[P.fam ?? ''] : (layer === 1 ? projParts : stageParts) ? dzs.rack : undefined)}
         {reqBar}

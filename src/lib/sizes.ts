@@ -74,8 +74,8 @@ export function buildSized(f: SizeFam, r: SizeRow, ops?: Op[], layout?: Placed[]
   if (f.model === 'gbox') { const rl = railOf(r); return gboxX(r, name, layout ?? [], termsOf(r, req), rl.rails, rl.len, (req?.gland ?? 'metal') === 'metal') }
   switch (f.model) {
     case 'station': {
-      if (lcs && f.lcscat) { const p = stationPlan(f.lcscat, lcs, judgeLcs(f, r, lcs), r.areas ?? 1); return stationX(r, p.ops, f.mat, name, p.plan) }
-      return stationX(r, ops ?? Array.from({ length: r.areas ?? 1 }, (_, i) => (['SIL', 'DRT', 'SGTE', 'SCT'] as Op[])[i % 4]), f.mat, name)
+      if (lcs && f.lcscat) { const p = stationPlan(f.lcscat, lcs, judgeLcs(f, r, lcs), r.areas ?? 1); return stationX(r, p.ops, f.mat, name, p.plan, f.design?.st) }
+      return stationX(r, ops ?? Array.from({ length: r.areas ?? 1 }, (_, i) => (['SIL', 'DRT', 'SGTE', 'SCT'] as Op[])[i % 4]), f.mat, name, undefined, f.design?.st)
     }
     case 'exd': return exdX(r, f.mat, name, f.design?.exd)
     case 'db': {

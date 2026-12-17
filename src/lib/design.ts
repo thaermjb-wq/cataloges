@@ -6,11 +6,13 @@ import { useEffect, useState } from 'react'
 export type Design = {
   from: [string, string, number][] // image id, caption, catalogue page
   learned: [string, string][]
-  exd?: { mount: 'bars' | 'lugs'; pitchX: number; pitchY: number; boss?: boolean; oring?: boolean; taper?: number; hex?: boolean }
-  jb?: { module?: number; bosses?: boolean; joints?: boolean; plates?: boolean; rows?: string } // rows: the size rows the drawing covers
+  exd?: { mount: 'bars' | 'lugs'; pitchX: number; pitchY: number; boss?: boolean; oring?: boolean; taper?: number; hex?: boolean; round?: boolean; corner?: boolean; ribs?: boolean; lug?: number }
+  st?: { screws?: 4 | 2; pods?: boolean; plate?: boolean }
+  jb?: { module?: number; bosses?: boolean; joints?: boolean; plates?: boolean; rows?: string; door?: boolean; locks?: number; ears?: boolean; earth?: boolean; canopy?: boolean; pe?: boolean } // rows: the size rows the drawing covers
   rack?: { canopy?: boolean; rails?: number; braced?: boolean }
-  lin?: { caps?: boolean; gear?: boolean; fix?: number; thread?: string }
-  rnd?: { ring?: boolean; stem?: number; knuckle?: boolean; tbox?: boolean }
+  lin?: { caps?: boolean; gear?: boolean; fix?: number; thread?: string; endbox?: boolean; plugs?: number; hangers?: number }
+  md?: { yoke?: boolean; tbox?: boolean }
+  rnd?: { ring?: boolean; stem?: number; knuckle?: boolean; tbox?: boolean; housing?: boolean; hooks?: number }
   fl?: { guard?: boolean; yoke?: 'bottom'; driverBox?: boolean; glands?: number; fins?: 'v'; trunnion?: boolean; hinge?: boolean; wall?: boolean }
 }
 export type Designs = Record<string, Design>
