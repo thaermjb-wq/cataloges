@@ -2,9 +2,12 @@ import type { DeepChapter, Tx } from '../types'
 import { WELLPAD } from './wellpad'
 import { WELLPAD_PARTS } from './wellpad2'
 import { WELLPAD_MORE } from './wellpad3'
+import { MANIFOLD } from './manifold'
+import { OFFSHORE } from './offshore'
+import { GOSP } from './gosp'
 
 // In depth for each facility, read on that facility's page in the 3D explorer
-export const DEEP_FAC: DeepChapter[] = [...WELLPAD, ...WELLPAD_PARTS, ...WELLPAD_MORE]
+export const DEEP_FAC: DeepChapter[] = [...WELLPAD, ...WELLPAD_PARTS, ...WELLPAD_MORE, ...MANIFOLD, ...GOSP, ...OFFSHORE]
 
 // Every facility's in depth follows the same three parts of the subject template:
 // 1 overview and fundamental understanding, 2 facilities and infrastructure,
@@ -21,5 +24,8 @@ export const FAC_PARTS: Record<string, FacPart[]> = {
     ['wp-1', 'wp-hist', 'wp-map', 'wp-dh', 'wp-wh', 'wp-tree', 'wp-flow', 'wp-3', 'wp-beam', 'wp-esp', 'wp-gl', 'wp-whcp', 'wp-chem', 'wp-rtu', 'wp-4'],
     ['wp-areas', 'wp-serve', 'wp-5', 'wp-shelter', 'wp-light', 'wp-earth', 'wp-civil'],
     ['wp-6', 'wp-7', 'wp-spec', 'wp-new', 'wp-size', 'wp-8']),
+  manifold: parts(['mf-why', 'mf-parts', 'mf-mov', 'mf-test', 'mf-safe'], ['mf-areas', 'mf-link', 'mf-power'], ['mf-zones', 'mf-ex', 'mf-spec', 'mf-new', 'mf-size']),
+  gosp: parts(['go-why', 'go-flow', 'go-sep', 'go-desalt', 'go-comp', 'go-water', 'go-store', 'go-safe'], ['go-areas', 'go-serve', 'go-power'], ['go-zones', 'go-ex', 'go-spec', 'go-new', 'go-size']),
+  offshore: parts(['os-why', 'os-decks', 'os-wellbay', 'os-proc', 'os-power', 'os-safe'], ['os-areas', 'os-serve'], ['os-zones', 'os-ex', 'os-spec', 'os-new', 'os-size']),
 }
 export const FAC_CH: Record<string, string[]> = Object.fromEntries(Object.entries(FAC_PARTS).map(([k, v]) => [k, v.flatMap(p => p.ids)]))

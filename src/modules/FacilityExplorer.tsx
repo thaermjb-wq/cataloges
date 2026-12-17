@@ -419,9 +419,6 @@ export function facilityMap(f: Facility, lang: 'en' | 'ar'): MapNode {
 // In depth for each facility: only the chapters about that place, then the hazardous-area chapters that apply there
 const FAC_DEEP: Record<string, string[]> = {
   wellpad: FAC_CH.wellpad,
-  manifold: ['og-sep', 'og-pipe', 'ex-class'],
-  gosp: ['og-sep', 'og-gas', 'ex-class', 'ex-groups', 'ex-select'],
-  offshore: ['og-offshore', 'og-tree', 'og-sep', 'ex-class'],
   gasplant: ['og-gas', 'ex-groups', 'ex-class', 'ex-select'],
   pipeline: ['og-pipe', 'ex-class'],
   tankfarm: ['og-tanks', 'ex-class', 'ex-groups'],
@@ -576,9 +573,9 @@ export default function FacilityExplorer() {
         suggest={lang === 'ar'
           ? ['ما الفرق بين معمل فصل الغاز ومعمل معالجة الغاز؟', 'لماذا تحتاج المصفاة معدات IIC؟', 'أين أجد أكبر عدد من محطات التحكم المحلية في مزرعة الخزانات؟', 'ما المعدات الكهربائية في محطة الضغط؟']
           : ['What is the difference between a GOSP and a gas plant?', 'Why does a refinery need IIC equipment?', 'Where are most of the LCS in a tank farm?', 'Which electrical items does a compressor station need?']} />
-      {f && !s && FAC_DEEP[f.id] && <section className="dcard fx-deep">
+      {f && !s && (FAC_CH[f.id] ?? FAC_DEEP[f.id]) && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{lang === 'ar' ? `بعمق: ${T(f.n)}` : `In depth: the ${T(f.n)}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={FAC_DEEP[f.id]} parts={FAC_PARTS[f.id]} place={f.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={FAC_CH[f.id] ?? FAC_DEEP[f.id]} parts={FAC_PARTS[f.id]} place={f.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
       </section>}
     </aside>
   </div>
