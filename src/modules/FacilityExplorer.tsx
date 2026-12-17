@@ -17,10 +17,6 @@ import Icon from './Icon'
 import Teacher from './Teacher'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
-import { useBackLayer } from '../lib/back'
-import { onViewBus, showView } from '../lib/viewBus'
-import { useInLearn } from '../lib/embed'
-import { askAbout } from '../lib/askBus'
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 type Tx = [string, string]
@@ -435,10 +431,6 @@ export default function FacilityExplorer() {
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
   const [open20, setOpen20] = useState(false)
   const [photoOn, setPhotoOn] = useState(false)
-  useBackLayer(!!seg, () => setSeg(null))
-  useBackLayer(!!fac, () => { const f1 = fac && FAC[fac]; setFac(null); setSkid(null); if (f1 && f1.seg !== 'util') setSeg(f1.seg as Loc3) })
-  useBackLayer(!!skid, () => setSkid(null))
-  useBackLayer(photoOn, () => setPhotoOn(false))
   const f = fac ? FAC[fac] : null
   const L = useMemo(() => (f ? layout(f) : null), [f])
   const marks = useMemo(() => (L ? buildMarks(L) : new Map() as Marks), [L])
@@ -462,12 +454,8 @@ export default function FacilityExplorer() {
     setHi(new Set(fv.items ?? []))
     if (fv.zones != null) setZones(fv.zones)
   }, [])
-  // stay on the same detail as the idea cards: a card opens here, going inside here opens its cards
-  useEffect(() => onViewBus((fo, _k, src) => { if (src === 'card' && fo.some(x => x.startsWith('fac:'))) applyView({ focus: fo }) }), [applyView])
-  useEffect(() => { showView(fac ? ['fac:' + fac, ...(skid ? ['skid:' + skid] : [])] : [], '3d') }, [fac, skid])
   const lecture = () => facilityLecture(lang, fac ?? undefined).map(x => ({ text: x.text, view: { focus: toFocus(x.view) } }))
-  const inLearn = useInLearn()
-  const ask = (q: string) => inLearn ? askAbout(q) : setHandoff({ view: { product: 'fac', focus: toFocus(view) }, question: q, context: '' })
+  const ask = (q: string) => setHandoff({ view: { product: 'fac', focus: toFocus(view) }, question: q, context: '' })
   const save = () => { if (!f) return; saveMap(T(f.n), facilityMap(f, lang), 'Oil & Gas Academy'); setSaved(T(f.n)) }
   const tot = f ? facTotals(f) : null
   const prodLink = (k: It) => productHash(ITEMS[k].prod, k)
@@ -512,12 +500,11 @@ export default function FacilityExplorer() {
         <p className="note fx-repr">{t.repr}</p>
         <div className="tbar" ref={setBarHost} />
       </div>
-      {!f && !inLearn && <div className="fx-board"><ChainBoard onFac={go} lang={lang} hi={hi} seg={seg} setSeg={setSeg} /></div>}
+      {!f && <div className="fx-board"><ChainBoard onFac={go} lang={lang} hi={hi} seg={seg} setSeg={setSeg} /></div>}
     </div>
     <aside className="tx-side">
       <div className="dcard" aria-live="polite">
-        {!f && inLearn && <p className="note">{lang === 'ar' ? 'انقر موقعًا ثم منشأة في الرسم لتدخلها. بطاقات المنشآت في الموضوع 6 أدناه تفتح هنا أيضًا.' : 'Tap a location, then a facility in the 3D to go inside. The facility cards in topic 6 below open here too.'}</p>}
-        {!f && !inLearn && <>
+        {!f && <>
           <h3>{t.segs}</h3>
           {(['up', 'mid', 'down', 'util'] as const).map(sg => <div key={sg} className="fx-seg"><h4 style={{ color: SEG[sg].c }}>{T(SEG[sg].n)}</h4><p className="note">{T(SEG[sg].d)}</p>
             <div className="kids">{FACILITIES.filter(x => x.seg === sg).map(x => <button key={x.id} onClick={() => go(x.id)}><Icon k={x.skids[0]?.shape} size={18} /> {T(x.n)}</button>)}</div></div>)}

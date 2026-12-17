@@ -15,10 +15,6 @@ import { setHandoff, takeTrayHandoff, TRAY_EVENT } from '../lib/handoff'
 import type { AnyView, Seg } from '../lib/teacher'
 import { sysTurns, TOUR } from '../lib/trayPrompt'
 import Teacher from './Teacher'
-import { useBackLayer } from '../lib/back'
-import { onViewBus, showView } from '../lib/viewBus'
-import { useInLearn } from '../lib/embed'
-import { askAbout } from '../lib/askBus'
 
 const MM = 0.001
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -259,8 +255,6 @@ export default function TrayExplorer() {
   const built = useMemo(() => buildAll(sys.parts), [sys])
   useEffect(() => () => built.forEach(b => b.g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } })), [built])
   const [st, setSt] = useState<St>({ drill: null, kid: null, focus: [] })
-  useBackLayer(!!st.drill, () => setSt({ drill: null, kid: null, focus: [] }))
-  useBackLayer(!!st.kid, () => setSt(s => ({ ...s, kid: null })))
   const [hidden, setHidden] = useState<Set<Grp>>(new Set())
   const [sysEx, setSysEx] = useState(0)
   const [rules, setRules] = useState(false)
@@ -316,8 +310,6 @@ export default function TrayExplorer() {
     if (f.length === 1) { const [p, k] = f[0].split('.'); setSt({ drill: p, kid: k && byId[p].kids.some(x => x.id === k) ? k : null, focus: [] }) }
     else setSt({ drill: null, kid: null, focus: f.map(x => x.split('.')[0]) })
   }, [byId])
-  useEffect(() => onViewBus((fo, _k, src) => { const p = fo.find(x => x.startsWith('part:'))?.slice(5); if (src === 'card' && p && byId[p]) setSt({ drill: p, kid: null, focus: [] }) }), [byId])
-  useEffect(() => { showView(st.drill ? ['part:' + st.drill] : [], '3d') }, [st.drill])
   const clean = useCallback((v: unknown): AnyView | undefined => {
     if (!v || typeof v !== 'object') return undefined
     const o = v as Record<string, unknown>, r: AnyView = {}
@@ -333,8 +325,7 @@ export default function TrayExplorer() {
 
   const D = st.drill ? byId[st.drill] : null
   const K = D && st.kid ? D.kids.find(k => k.id === st.kid) ?? null : null
-  const inLearn = useInLearn()
-  const ask = (name: string, id: string) => inLearn ? askAbout(t.askQ(name)) : setHandoff({ view: { product: 'ctsys', focus: [id] }, question: t.askQ(name), context: JSON.stringify({ part: name, spec }) })
+  const ask = (name: string, id: string) => setHandoff({ view: { product: 'ctsys', focus: [id] }, question: t.askQ(name), context: JSON.stringify({ part: name, spec }) })
   const set = <K2 extends keyof SysSpec>(k: K2, val: SysSpec[K2]) => { setSpec(s => ({ ...s, [k]: val })); setQuote(null) }
   const counts = useMemo(() => ({ ok: sys.checks.filter(c => c.ok).length, bad: sys.checks.filter(c => c.ok === false).length }), [sys])
   const steel = SERIES.filter(s => s.rail === 4 || s.rail === 6 || s.rail === 5 || s.rail === 7)

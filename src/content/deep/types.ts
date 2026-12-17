@@ -4,7 +4,7 @@
 // engineer checks them against the current edition of the standard before anyone relies on them.
 
 export type Tx = [string, string]
-export type Track = 'og' | 'ex' | 'tray' | 'prod'
+export type Track = 'og' | 'ex' | 'tray'
 export type Fig = 'tree' | 'sep3' | 'stages' | 'gasplant' | 'tanks' | 'refinery' | 'offshore' | 'triangle' | 'zones' | 'groups'
   | 'marking' | 'flamepath' | 'isloop' | 'protect' | 'gland' | 'inspect' | 'divzone' | 'trayspan' | 'traytest' | 'traycorr'
   | 'traytypes' | 'trayparts' | 'nema' | 'trayfill' | 'emi'
@@ -38,5 +38,4 @@ export const SOURCES = {
   tray: 'Cable Ladder and Cable Tray Systems: Practice Guide',
   devold: 'H. Devold, Oil and gas production handbook (ABB)',
   mph: 'MP Husky cable tray catalogue: technical section (concepts only)',
-  team: 'The team\'s own research notes on hazardous-area product catalogues (2026, concepts only)',
 } as const

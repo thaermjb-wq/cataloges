@@ -11,7 +11,6 @@ import { useLang } from '../i18n'
 import { retrieve } from '../content/knowledge'
 import { analyse } from '../content/facilities/analysis'
 import { findFacilities, findSkid } from '../lib/structMap'
-import { useInLearn } from '../lib/embed'
 import {
   parseAnswer, plain, getCapability,
   type AnyView, type Dictation, type SampleFn, type Seg, type Tier, type Tts, type Turn,
@@ -100,7 +99,6 @@ export type TeacherProps = {
 let nextId = 1
 
 export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onView, willReset, onSubtitle, onSeg, suggest, tools = true, handoffProduct, barHost, lectureLabel, askPh }: TeacherProps) {
-  const inLearn = useInLearn() // on a Learn page the page's own Ask box takes the questions
   const { lang } = useLang()
   const t = TX[lang]
   const [sample, setSample] = useState<SampleFn | null>(null)
@@ -318,7 +316,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
         </ol>
       )}
 
-      {!inLearn && <div className="askbox">
+      <div className="askbox">
         <label htmlFor="askq">{t.ask}</label>
         {aiState === 'none' && <p className="note">{t.noAI}</p>}
         {aiState === 'off' && <p className="note">{t.off}</p>}
@@ -334,9 +332,9 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
         {aiState !== 'loading' && <div className="sugg"><span>{t.suggest}</span>{(chat[0]?.next?.length ? chat[0].next : suggest).map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
         {aiState === 'on' && asked.length > 0 && <div className="sugg"><span>{t.askedHere}</span>{asked.map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
         <p className="note">{t.legend}</p>
-      </div>}
+      </div>
 
-      {!inLearn && chat.length > 1 && <details className="hist"><summary>{t.history} ({chat.length - 1})</summary>
+      {chat.length > 1 && <details className="hist"><summary>{t.history} ({chat.length - 1})</summary>
         <ul>{chat.filter(e => e.id !== pres?.id).map(e => <li key={e.id}><button onClick={() => { pause(); setPres({ id: e.id, kind: 'answer', segs: e.segs }); setIdx(0) }}>{e.q}</button></li>)}</ul>
       </details>}
     </section>

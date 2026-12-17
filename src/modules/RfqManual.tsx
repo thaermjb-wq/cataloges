@@ -25,7 +25,7 @@ import Icon from './Icon'
 import ExConfig, { exConfigurable, type ExSel } from './ExConfig'
 import type { Family } from './RfqSite'
 
-export type Kind = 'st' | 'exd' | 'db' | 'sg' | 'tray' | It
+type Kind = 'st' | 'exd' | 'db' | 'sg' | 'tray' | It
 type Item = { id: string; tag: string; kind: Kind; qty: number; variant: number; material: Material; tray: TraySpec; size?: SizeSel | null; ex?: ExSel | null }
 // which enclosure families can carry each kind of item (exact catalogue sizes)
 const SIZE_TYPES: Partial<Record<Kind, string[]>> = { st: ['lcs'], exd: ['lcs', 'db'], db: ['db'], jb: ['jb'] }
@@ -33,16 +33,10 @@ type Head = { fac: string; area: string; zone: string; gas: string; tclass: stri
 type State = { head: Head; items: Item[] }
 const KEY = 'exa.manualRfq.v1'
 const OTHER: It[] = ['light', 'flood', 'emlt', 'sock', 'jb', 'ijb', 'gland', 'mac']
-const KINDS: Record<Family, Kind[]> = { eto: ['st', 'exd', 'db', 'sg'], tray: ['tray'], ex: OTHER, prod: ['st', 'exd', 'db', 'sg', ...OTHER] }
+const KINDS: Record<Family, Kind[]> = { eto: ['st', 'exd', 'db', 'sg'], tray: ['tray'], ex: OTHER }
 const ICON: Record<string, string> = { st: 'lcs', exd: 'cs', db: 'db', sg: 'mcc', tray: 'tray' }
 const blankHead: Head = { fac: '', area: '', zone: '1', gas: 'IIB', tclass: '4', taMax: '55', ip: '66', offshore: false, note: '' }
-// One products project: the old ETO and Ex lists are merged into it the first time it opens
-const read = (f: string): State | null => { try { const s = JSON.parse(localStorage.getItem(KEY + ':' + f) ?? 'null'); return s?.head && Array.isArray(s.items) ? s : null } catch { return null } }
-const load = (f: Family): State => {
-  if (f === 'prod' && !read('prod')) { const a = read('eto'), b = read('ex'); if (a || b) return { head: (a ?? b)!.head, items: [...(a?.items ?? []), ...(b?.items ?? [])].filter(i => KINDS.prod.includes(i.kind)) } }
-  return load0(f)
-}
-const load0 = (f: Family): State => { try { const s = JSON.parse(localStorage.getItem(KEY + ':' + f) ?? 'null'); if (s?.head && Array.isArray(s.items)) return { ...s, items: s.items.filter((i: Item) => KINDS[f].includes(i.kind)) } } catch { /* none */ } return { head: blankHead, items: [] } }
+const load = (f: Family): State => { try { const s = JSON.parse(localStorage.getItem(KEY + ':' + f) ?? 'null'); if (s?.head && Array.isArray(s.items)) return { ...s, items: s.items.filter((i: Item) => KINDS[f].includes(i.kind)) } } catch { /* none */ } return { head: blankHead, items: [] } }
 let n = 0
 const nid = () => 'i' + Date.now().toString(36) + (n++)
 
@@ -128,8 +122,7 @@ const prodOf = (it: Item, q: Quote | null) => (it.kind === 'tray' ? (q ? { key: 
 
 function download(blob: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000) }
 
-// kinds: a product group's RFQ shows and adds only its own kinds; the bulk RFQ (no kinds) shows the whole project
-export default function RfqManual({ family, lang, kinds }: { family: Family; lang: 'en' | 'ar'; kinds?: Kind[] }) {
+export default function RfqManual({ family, lang }: { family: Family; lang: 'en' | 'ar' }) {
   const t = TX[lang], T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
   const [st, setSt] = useState<State>(() => load(family))
   const [copied, setCopied] = useState(false)
@@ -141,9 +134,7 @@ export default function RfqManual({ family, lang, kinds }: { family: Family; lan
   const h = st.head
   const setH = (p: Partial<Head>) => setSt(s => ({ ...s, head: { ...s.head, ...p } }))
   const setI = (id: string, p: Partial<Item>) => setSt(s => ({ ...s, items: s.items.map(x => (x.id === id ? { ...x, ...p } : x)) }))
-  const KS = kinds ?? KINDS[family]
-  const mine = (it: Item) => KS.includes(it.kind)
-  const add = () => setSt(s => ({ ...s, items: [...s.items, { id: nid(), tag: '', kind: KS[0], qty: 1, variant: 0, material: h.offshore ? 'ss' : 'grp', tray: { ...TRAY_DEFAULT } }] }))
+  const add = () => setSt(s => ({ ...s, items: [...s.items, { id: nid(), tag: '', kind: KINDS[family][0], qty: 1, variant: 0, material: h.offshore ? 'ss' : 'grp', tray: { ...TRAY_DEFAULT } }] }))
   const kindName = (k: Kind) => (k === 'tray' ? (lang === 'ar' ? 'حوامل / سلالم الكابلات' : 'Cable tray / ladder') : (PRODUCTS.find(p => p.key === k)?.name ?? T(ITEMS[k as It].n)))
   const fac = h.fac ? FAC[h.fac] : null
   const pickArea = (id: string) => {
@@ -152,7 +143,7 @@ export default function RfqManual({ family, lang, kinds }: { family: Family; lan
     const gas = (s.gas ?? fac.gas)
     setH({ area: id, zone: s.zone === 'safe' ? 'safe' : s.zone === '0' || s.zone === '1' || s.zone === '2' ? s.zone : h.zone, gas: ['IIA', 'IIB', 'IIC'].includes(gas) ? gas : h.gas, tclass: /T(\d)/.exec(s.t ?? fac.t)?.[1] ?? h.tclass, offshore: fac.id === 'offshore' || fac.id === 'jetty' || h.offshore })
   }
-  const rows = useMemo(() => st.items.filter(mine).map(it => { const q = quoteOf(it, h); return { it, q0: q, q: withSize(it, q, S, lang, siteOf(h)) } }), [st.items, h, S, lang])
+  const rows = useMemo(() => st.items.map(it => { const q = quoteOf(it, h); return { it, q0: q, q: withSize(it, q, S, lang, siteOf(h)) } }), [st.items, h, S, lang])
   const label = (it: Item, i: number) => (it.tag || `${t.product} ${i + 1}`) + ' — ' + kindName(it.kind)
   const allTsv = () => tsv(rows.filter(r => r.q).map((r, i) => ({ item: label(r.it, i), q: r.q! })))
   const explain = (it: Item, q: Quote | null, play?: 'assemble' | 'disassemble') => {
@@ -223,14 +214,14 @@ export default function RfqManual({ family, lang, kinds }: { family: Family; lan
     </section>
 
     <section className="card"><h3>{t.items}</h3>
-      {!rows.length && <p className="note">{t.empty}</p>}
+      {!st.items.length && <p className="note">{t.empty}</p>}
       {rows.map(({ it, q0, q }, i) => {
         const gasCk = it.size ? q?.checks.find(c => c.label.startsWith('Gas group (chosen') || c.label.startsWith('مجموعة الغاز (الغلاف')) : undefined
         const P = PRODUCTS.find(p => p.key === it.kind)
         const m: ItemMap = { id: it.id, engine: it.kind === 'tray' ? 'tray' : (['st', 'exd', 'db', 'sg'].includes(it.kind) ? it.kind : 'none') as ItemMap['engine'], qty: it.qty, tray: it.tray, site: siteOf(h), assumptions: [] }
         return <div key={it.id} className="mitem">
           <div className="qform">
-            <label>{t.product}<select value={it.kind} onChange={e => setI(it.id, { kind: e.target.value as Kind, variant: 0, size: null, ex: null })}>{KS.map(k => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
+            <label>{t.product}<select value={it.kind} onChange={e => setI(it.id, { kind: e.target.value as Kind, variant: 0, size: null, ex: null })}>{KINDS[family].map(k => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
             <label>{t.tag}<input value={it.tag} placeholder="e.g. LCS-101" onChange={e => setI(it.id, { tag: e.target.value })} /></label>
             {it.kind !== 'tray' && <label>{t.qty}<input type="number" min={1} value={it.qty} onChange={e => setI(it.id, { qty: Math.max(1, +e.target.value) })} /></label>}
             {P && P.variants && P.key !== 'ct' && <label>{t.cfg}<select value={it.variant} onChange={e => setI(it.id, { variant: +e.target.value })}>{P.variants.map((v, j) => <option key={j} value={j}>{v}</option>)}</select></label>}
@@ -247,7 +238,7 @@ export default function RfqManual({ family, lang, kinds }: { family: Family; lan
         </div>
       })}
       <div className="row"><button className="primary" onClick={add}>+ {t.add}</button>
-        {rows.length > 0 && <button onClick={() => { if (sure) { setSt(s => kinds ? { ...s, items: s.items.filter(x => !mine(x)) } : { head: blankHead, items: [] }); setSure(false); setSaved(false) } else { setSure(true); setTimeout(() => setSure(false), 3000) } }}>{sure ? t.sure : t.clear}</button>}</div>
+        {st.items.length > 0 && <button onClick={() => { if (sure) { setSt({ head: blankHead, items: [] }); setSure(false); setSaved(false) } else { setSure(true); setTimeout(() => setSure(false), 3000) } }}>{sure ? t.sure : t.clear}</button>}</div>
     </section>
 
     {rows.length > 0 && <section className="card pkg"><h3>{t.pkg}</h3>

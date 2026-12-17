@@ -5,7 +5,6 @@ import { useLang } from './i18n'
 import { useProgress, type Progress } from './lib/progress'
 import { unseenSections, type Section } from './content/updates'
 import { EtoAsk, EtoLearn, EtoPractice, ExAsk, ExLearn, ExPractice, OgAsk, OgLearn, OgPractice, TrayAsk, TrayLearn, TrayPractice } from './modules/Steps'
-import { goBack, noteRoute, useCanGoBack } from './lib/back'
 
 type L = [string, string]
 type Sub = { id: 'learn' | 'ask' | 'practice'; C: ComponentType; done: (p: Progress) => number }
@@ -16,9 +15,9 @@ const steps = (m: string, C: [ComponentType, ComponentType, ComponentType]): Sub
   (['learn', 'ask', 'practice'] as const).map((id, i) => ({ id, C: C[i], done: visited(`${m}/${id}`) }))
 const avg = (subs: Sub[]) => (p: Progress) => subs.reduce((n, s) => n + Math.min(1, s.done(p)), 0) / subs.length
 // The same three steps in every section: learn the lecture, ask about it, then do the real work
-const STEP: Record<Sub['id'], L> = { learn: ['1 · Learn', '١ · تعلّم'], ask: ['2 · Check', '٢ · اختبر'], practice: ['3 · Practice', '٣ · طبّق'] }
-const STEPN: Record<Sub['id'], L> = { learn: ['Learn', 'تعلّم'], ask: ['Check', 'اختبر'], practice: ['Practice', 'طبّق'] }
-const STEPD: Record<Sub['id'], L> = { learn: ['Lecture and 3D', 'المحاضرة والمجسمات'], ask: ['Self-check quiz', 'اختبار ذاتي'], practice: ['Real RFQ work', 'عمل حقيقي على الطلبات'] }
+const STEP: Record<Sub['id'], L> = { learn: ['1 · Learn', '١ · تعلّم'], ask: ['2 · Ask', '٢ · اسأل'], practice: ['3 · Practice', '٣ · طبّق'] }
+const STEPN: Record<Sub['id'], L> = { learn: ['Learn', 'تعلّم'], ask: ['Ask', 'اسأل'], practice: ['Practice', 'طبّق'] }
+const STEPD: Record<Sub['id'], L> = { learn: ['Lecture and 3D', 'المحاضرة والمجسمات'], ask: ['Questions and maps', 'أسئلة وخرائط'], practice: ['Real RFQ work', 'عمل حقيقي على الطلبات'] }
 // small line icons for the header controls
 const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 const MOON = 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z'
@@ -27,21 +26,21 @@ const Ring = ({ v }: { v: number }) => <svg className="ring" viewBox="0 0 36 36"
 const mk = (id: string, t: Key, C: [ComponentType, ComponentType, ComponentType], lead: Mod['lead']): Mod => { const subs = steps(id, C); return { id, t, subs, done: avg(subs), lead } }
 const MODS: Mod[] = [
   mk('og', 'oghub', [OgLearn, OgAsk, OgPractice], {
-    learn: ['Overview, then ask, then in depth. Upstream, midstream and downstream each in the same eleven topics: what it produces, where, history, its parts and how they connect, the facilities, indoor and outdoor opportunities, what each area needs, why and its zone, new technology, and the opportunity size with its logic.', 'نظرة عامة ثم اسأل ثم بعمق. المنبع والنقل والمصب كلٌّ في الموضوعات الأحد عشر نفسها: ماذا ينتج، وأين، وتاريخه، وأجزاؤه وكيف ترتبط، والمنشآت، والفرص في الداخل والخارج، وما تحتاجه كل منطقة ولماذا ونطاقها، والتقنيات الجديدة، وحجم الفرصة بمنطقه.'],
-    ask: ['Check yourself on facilities and hazardous areas. Questions are asked in Learn, next to the overview.', 'اختبر نفسك في المنشآت والمناطق الخطرة. الأسئلة تُطرح في «تعلّم» بجانب النظرة العامة.'],
+    learn: ['The lecture: the value chain in 3D from the well to the refinery. Tap a facility, then a skid, and start the lecture. The chapters below go deeper.', 'المحاضرة: سلسلة القيمة ثلاثية الأبعاد من البئر إلى المصفاة. انقر منشأة ثم وحدة وابدأ المحاضرة. والفصول أدناه تتعمق أكثر.'],
+    ask: ['Ask about what you learned: each answer is drawn as a map. Then check yourself on facilities and hazardous areas.', 'اسأل عما تعلّمته: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنشآت والمناطق الخطرة.'],
     practice: ['Equip an area of a facility, check your answer, then send it to the product RFQs.', 'جهّز منطقة في منشأة وتحقق من إجابتك، ثم أرسلها إلى طلبات عروض المنتجات.'] }),
   mk('eto', 'etohub', [EtoLearn, EtoAsk, EtoPractice], {
-    learn: ['Four catalogue groups in order: control stations and LCS; enclosures, DBs and switchgear; DB components and spares; junction boxes. Pick a group: its overview from the catalogues and resources, then ask, then in depth, then the RFQ for that group.', 'أربع مجموعات كتالوج بالترتيب: محطات التحكم؛ الأغلفة واللوحات والمفاتيح؛ مكونات اللوحات وقطع الغيار؛ صناديق التوصيل. اختر مجموعة: نظرتها العامة من الكتالوجات والمراجع، ثم اسأل، ثم بعمق، ثم طلب العرض لتلك المجموعة.'],
-    ask: ['Check yourself on ETO products and standards. Questions are asked in Learn, inside each group.', 'اختبر نفسك في منتجات ETO والمعايير. الأسئلة تُطرح في «تعلّم» داخل كل مجموعة.'],
-    practice: ['The whole-project RFQ for bulk electrical: every ETO group in one inquiry, with part numbers, the technical offer and the live design that changes as sizes and items change.', 'طلب المشروع الكامل للكميات الكهربائية: كل مجموعات ETO في طلب واحد، بأرقام القطع والعرض الفني والتصميم الحي الذي يتغير مع المقاسات والبنود.'] }),
+    learn: ['The lecture: local control stations, control stations, distribution boards, junction boxes and switchgear in 3D, part by part. Design rules and workflow below.', 'المحاضرة: محطات التحكم المحلية ومحطات التحكم ولوحات التوزيع وصناديق التوصيل والمفاتيح ثلاثية الأبعاد قطعةً قطعة. قواعد التصميم وسير العمل أدناه.'],
+    ask: ['Ask about the products: each answer is drawn as a map. Then check yourself on products and standards.', 'اسأل عن المنتجات: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنتجات والمعايير.'],
+    practice: ['The real work: the inquiry becomes part numbers, a technical offer and a live design.', 'العمل الحقيقي: يتحول الطلب إلى أرقام قطع وعرض فني وتصميم حي.'] }),
   mk('tray', 'trayhub', [TrayLearn, TrayAsk, TrayPractice], {
-    learn: ['Overview, then ask, then in depth: the tray route in 3D, what it consists of and how it connects, where the metres are and why, then the chapters as idea cards.', 'نظرة عامة ثم اسأل ثم بعمق: مسار الحوامل ثلاثي الأبعاد، ومما يتكون وكيف يرتبط، وأين الأمتار ولماذا، ثم الفصول كبطاقات أفكار.'],
-    ask: ['Check yourself on cable tray. Questions are asked in Learn, next to the overview.', 'اختبر نفسك في حوامل الكابلات. الأسئلة تُطرح في «تعلّم» بجانب النظرة العامة.'],
+    learn: ['The lecture: a guided tray route in 3D. The chapters, components and sizing are below.', 'المحاضرة: مسار حوامل موجّه ثلاثي الأبعاد. الفصول والمكونات والتصميم أدناه.'],
+    ask: ['Ask about cable tray: each answer is drawn as a map. Then check yourself.', 'اسأل عن حوامل الكابلات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
     practice: ['The real work: the tray inquiry built in 3D with its part numbers, changing live as you edit.', 'العمل الحقيقي: طلب الحوامل مبنيًا ثلاثيًا بأرقام قطعه، ويتغير مباشرة أثناء التعديل.'] }),
   mk('ex', 'exhub', [ExLearn, ExAsk, ExPractice], {
-    learn: ['Lighting, the fifth catalogue group: its overview from the catalogues and resources (linear, flood, high-bay, emergency, legacy and spares), then ask, then in depth, then the lighting RFQ.', 'الإنارة، مجموعة الكتالوج الخامسة: نظرتها العامة من الكتالوجات والمراجع (خطية وكشافات وعالية التعليق وطوارئ والقديمة وقطع الغيار)، ثم اسأل، ثم بعمق، ثم طلب عرض الإنارة.'],
-    ask: ['Check yourself on Ex protection and products. Questions are asked in Learn.', 'اختبر نفسك في حماية Ex والمنتجات. الأسئلة تُطرح في «تعلّم».'],
-    practice: ['The whole-project lighting RFQ: every fitting in one inquiry, with order codes and the technical offer.', 'طلب المشروع الكامل للإنارة: كل الوحدات في طلب واحد، برموز الطلب والعرض الفني.'] }),
+    learn: ['The lecture: lighting, sockets, junction boxes, glands and call points, with their marking and where they go. Chapters and the product library below.', 'المحاضرة: الإنارة والمقابس وصناديق التوصيل والجلندات ونقاط النداء، مع علاماتها وأماكن تركيبها. الفصول ومكتبة المنتجات أدناه.'],
+    ask: ['Ask about Ex protection and products: each answer is drawn as a map. Then check yourself.', 'اسأل عن حماية Ex والمنتجات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
+    practice: ['The real work: the inquiry for Ex products becomes part numbers and a technical offer.', 'العمل الحقيقي: يتحول طلب منتجات Ex إلى أرقام قطع وعرض فني.'] }),
 ]
 // Old links still land in the right place
 const OLD: Record<string, string> = {
@@ -70,10 +69,9 @@ export default function App() {
   useEffect(() => { const on = () => { setRoute(fromHash()); setQuery(location.hash.split('?')[1] ?? '') }; addEventListener('hashchange', on); return () => removeEventListener('hashchange', on) }, [])
   const here = sub ? `${id}/${sub}` : id
   const fresh = useMemo(unseenSections, [here]) // recomputed after visiting What's new
-  useEffect(() => { visit(here); noteRoute(here); scrollTo(0, 0) }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { visit(here); scrollTo(0, 0) }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const theme = useTheme()
-  const canBack = useCanGoBack()
   const m = MODS.find(x => x.id === id)!
   const idx = MODS.indexOf(m)
   const total = Math.round((MODS.reduce((n, x) => n + Math.min(1, x.done(p)), 0) / MODS.length) * 100)
@@ -96,7 +94,6 @@ export default function App() {
       <header className="top">
         <a className="brand" href="#og/learn" aria-label={t.brand}><Logo tag={t.logoTag} /></a>
         <div className="topr">
-          <button className={'ib backb' + (canBack ? '' : ' off')} disabled={!canBack} onClick={goBack} aria-label={lang === 'ar' ? 'رجوع' : 'Back'} title={lang === 'ar' ? 'رجوع خطوة' : 'Back one step'}><Ico d={lang === 'ar' ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'} /><span>{lang === 'ar' ? 'رجوع' : 'Back'}</span></button>
           <div className="prog" title={t.progressTitle}><Ring v={total} /><span><b>{total}%</b><small>{lang === 'ar' ? 'من الدورة' : 'of the course'}</small></span></div>
           <button className="ib lang" lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.langSwitchLabel} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'EN' : 'ع'}</button>
           <button className="ib" aria-label={lang === 'ar' ? (theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح') : (theme === 'light' ? 'Dark mode' : 'Light mode')} title={lang === 'ar' ? 'المظهر' : 'Theme'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}><Ico d={theme === 'light' ? MOON : SUN} /></button>
