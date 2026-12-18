@@ -1583,3 +1583,5 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 @keyframes txhint{to{opacity:0;visibility:hidden}}
 .tx.trx .tx-hint{animation:txhint .6s 5s forwards;pointer-events:none}
 .crumbs .crumb-pn{pointer-events:auto;font:600 12px ui-monospace,Menlo,Consolas,monospace;background:var(--lbb);color:var(--acct);border:1px solid var(--sl);border-radius:999px;padding:5px 10px;box-shadow:var(--sh)}
+.tx .tx-nodraw { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; background: var(--card, #fff); border: 1px solid #e8922f; border-radius: 8px; padding: 6px 9px; font-size: 12px; line-height: 1.35; box-shadow: 0 2px 8px rgba(0,0,0,.12) }
+.crumbs .crumb-sys { font-weight: 500; opacity: .8 }

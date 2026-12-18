@@ -5,7 +5,7 @@ import { ContactShadows, Html, Line, OrbitControls } from '@react-three/drei'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { OrbitControls as OrbitImpl } from 'three-stdlib'
-import { buildSystem, bbox, GROUPS, MATS, partFor, specFromQuote, SYS_DEFAULT, type Grp, type Kid, type Prim, type SysPart, type SysSpec, type Tx, type V3 } from '../content/traySystem'
+import { buildSystem, bbox, GROUPS, MATS, partFor, specFromQuote, SYS_DEFAULT, SYS_DRAWN, SYS_RAD, SYS_SERIES, SYS_START, type TraySys, type Grp, type Kid, type Prim, type SysPart, type SysSpec, type Tx, type V3 } from '../content/traySystem'
 import { SERIES } from '../content/trayDesign'
 import type { Quote } from '../content/quoteCatalog'
 import { useLang } from '../i18n'
@@ -237,7 +237,8 @@ const TT = {
   en: {
     sys: 'Tray system', overview: 'B-Line ladder route on a pipe rack', overviewD: 'A complete route as it is built on a plant: from the trench up a riser, along the rack with every kind of joint, a tee to a motor branch, a bend on trapezes, an instrument tier above. Tap any part to open it; tap again inside it to go deeper.',
     tapHint: 'Tap any part of the route to open it.', back: 'Back', explode: 'Lift layers', apart: 'Take apart', rules: 'Rule check', labels: 'Labels', layers: 'Show', reset: 'Reset view',
-    width: 'Width', mat: 'Material', mats: { G: 'Steel, HDG after fabrication (G)', P: 'Steel, pre-galvanized (P)', AL: 'Aluminium', SS: 'Stainless steel', FG: 'GRP (glass-reinforced plastic)' } as Record<string, string>, other: 'Other system (see B-Line options)', bottom: 'Bottom', bots: { lad: 'Ladder (rungs)', vb: 'Ventilated trough', sb: 'Solid bottom trough' } as Record<string, string>, series: 'Series (rail)', rung: 'Rungs', finish: 'Finish', cover: 'Cover (power tier)', radius: 'Fitting radius', hdg: 'HDG after fabrication (G)', pre: 'Pre-galvanized (P)',
+    width: 'Width', mat: 'Material', mats: { G: 'Steel, HDG after fabrication (G)', P: 'Steel, pre-galvanized (P)', AL: 'Aluminium', SS: 'Stainless steel', FG: 'GRP (glass-reinforced plastic)', KR: 'KwikRail aluminium' } as Record<string, string>, sysN: { ST: 'Series 2-5 steel', AL: 'Series 2-5 aluminium', SS: 'Series 3 & 4 stainless steel', FG: 'GRP', KR: 'KwikRail aluminium' } as Record<string, string>,
+    noDraw: (n: string) => `${n} is not drawn in this route window: the 3D and its numbers stay on the last ladder system. Its parts and catalogue numbers are in the B-Line options below.`, other: 'Other system (see B-Line options)', bottom: 'Bottom', bots: { lad: 'Ladder (rungs)', vb: 'Ventilated trough', sb: 'Solid bottom trough' } as Record<string, string>, series: 'Series (rail)', rung: 'Rungs', finish: 'Finish', cover: 'Cover (power tier)', radius: 'Fitting radius', hdg: 'HDG after fabrication (G)', pre: 'Pre-galvanized (P)',
     none: 'None', solid: 'Solid', vent: 'Ventilated', facts: 'Facts', rulesH: 'Rules and why', kids: 'Inside this part: tap to go deeper', ask: 'Ask the teacher about this', askQ: (n: string) => `Explain the ${n} on this route: what it does, how it is specified and installed, and what goes wrong if it is missing.`,
     src: { cat: 'From the catalog', approx: 'Shape estimated from catalog drawings', confirm: 'Code to confirm with Eaton' }, pn: 'Part no.', also: 'The same part is used in other places on the route (shown lighter).',
     bom: 'Parts of the route', quote: 'Your quote on the model', notOn: 'not drawn', open: 'Open', clearQ: 'Clear quote', fromQ: 'Built from your quote inputs', cfg: 'Build the route', tour: 'Walk the route', ph: 'Ask about this tray system: the teacher explains on the model…',
@@ -246,7 +247,8 @@ const TT = {
   ar: {
     sys: 'منظومة الحوامل', overview: 'مسار سلّم B-Line على حامل أنابيب', overviewD: 'مسار كامل كما يُبنى في المصنع: من الخندق صعوداً بالصاعد، على الحامل مع كل أنواع الوصلات، ووصلة T إلى فرع محرك، وانحناء على أراجيح، وطابق أجهزة في الأعلى. انقر أي جزء لفتحه، ثم انقر داخله للتعمق.',
     tapHint: 'انقر أي جزء من المسار لفتحه.', back: 'رجوع', explode: 'رفع الطبقات', apart: 'فكّ القطعة', rules: 'فحص القواعد', labels: 'التسميات', layers: 'إظهار', reset: 'إعادة العرض',
-    width: 'العرض', mat: 'المادة', mats: { G: 'فولاذ مجلفن بالغمس بعد التصنيع (G)', P: 'فولاذ مجلفن مسبقًا (P)', AL: 'ألمنيوم', SS: 'فولاذ مقاوم للصدأ', FG: 'GRP (بلاستيك مقوّى بالألياف الزجاجية)' } as Record<string, string>, other: 'منظومة أخرى (انظر خيارات B-Line)', bottom: 'القاع', bots: { lad: 'سلّم (درجات)', vb: 'حوض مهوّى', sb: 'حوض مصمت القاع' } as Record<string, string>, series: 'السلسلة (القضيب)', rung: 'الدرجات', finish: 'التشطيب', cover: 'الغطاء (طابق القوى)', radius: 'نصف قطر القطع', hdg: 'غمس ساخن بعد التصنيع (G)', pre: 'مجلفن مسبقاً (P)',
+    width: 'العرض', mat: 'المادة', mats: { G: 'فولاذ مجلفن بالغمس بعد التصنيع (G)', P: 'فولاذ مجلفن مسبقًا (P)', AL: 'ألمنيوم', SS: 'فولاذ مقاوم للصدأ', FG: 'GRP (بلاستيك مقوّى بالألياف الزجاجية)', KR: 'ألمنيوم KwikRail' } as Record<string, string>, sysN: { ST: 'فولاذ السلسلة 2-5', AL: 'ألمنيوم السلسلة 2-5', SS: 'فولاذ مقاوم للصدأ السلسلة 3 و4', FG: 'GRP', KR: 'ألمنيوم KwikRail' } as Record<string, string>,
+    noDraw: (n: string) => `${n} غير مرسوم في نافذة المسار: يبقى المجسم وأرقامه على آخر نظام سلّم. أجزاؤه وأرقام كتالوجه في خيارات B-Line أدناه.`, other: 'منظومة أخرى (انظر خيارات B-Line)', bottom: 'القاع', bots: { lad: 'سلّم (درجات)', vb: 'حوض مهوّى', sb: 'حوض مصمت القاع' } as Record<string, string>, series: 'السلسلة (القضيب)', rung: 'الدرجات', finish: 'التشطيب', cover: 'الغطاء (طابق القوى)', radius: 'نصف قطر القطع', hdg: 'غمس ساخن بعد التصنيع (G)', pre: 'مجلفن مسبقاً (P)',
     none: 'بلا', solid: 'مصمت', vent: 'مهوّى', facts: 'معلومات', rulesH: 'القواعد وأسبابها', kids: 'داخل هذه القطعة: انقر للتعمق', ask: 'اسأل المعلم عن هذا', askQ: (n: string) => `اشرح ${n} في هذا المسار: ماذا يفعل، وكيف يُحدَّد ويُركَّب، وما الذي يحدث إن غاب.`,
     src: { cat: 'من الكتالوج', approx: 'الشكل تقديري من رسومات الكتالوج', confirm: 'رمز يجب تأكيده مع Eaton' }, pn: 'رقم القطعة', also: 'تُستخدم القطعة نفسها في مواضع أخرى من المسار (تظهر أفتح).',
     bom: 'أجزاء المسار', quote: 'عرض السعر على النموذج', notOn: 'غير مرسوم', open: 'افتح', clearQ: 'إزالة العرض', fromQ: 'مبني من مدخلات عرض السعر', cfg: 'ابنِ المسار', tour: 'جولة في المسار', ph: 'اسأل عن منظومة الحوامل: يشرح المعلم على النموذج…',
@@ -261,8 +263,16 @@ export default function TrayExplorer() {
   const { explorePart } = useProgress()
   const [spec, setSpec] = useState<SysSpec>(SYS_DEFAULT)
   const [bsys, setBsys] = useState('ST')
-  const tint = bsys === 'AL' || bsys === 'KR' ? 'al' as const : bsys === 'SS' ? 'ss' as const : bsys === 'FG' ? 'frp' as const : undefined
-  const sys = useMemo(() => buildSystem({ ...spec, tint }), [spec, tint])
+  const sys = useMemo(() => buildSystem(spec), [spec])
+  const SYS_NAME: Record<string, string> = { S1: 'Series 1 steel', FX: 'Flextray wire basket', KS: 'KwikSplice cable channel', CC: 'Cable channel (ACC/PCC)' }
+  const sy: TraySys = spec.sys ?? 'ST', drawn = (SYS_DRAWN as string[]).includes(bsys)
+  // a tray system chosen from the tiles or the material list: the route is rebuilt in it, with its own numbers
+  const chooseSys = (x: string) => {
+    setBsys(x); setAlts({}); setQuote(null)
+    if (!(SYS_DRAWN as string[]).includes(x)) return
+    const n = x as TraySys
+    setSpec(s => ({ ...s, sys: n, ...(n === 'ST' ? (SERIES.some(y => y.id === s.series) ? {} : SYS_START.ST) : SYS_SERIES[n].some(y => y.id === s.series) ? {} : SYS_START[n]) }))
+  }
   const built = useMemo(() => buildAll(sys.parts), [sys])
   useEffect(() => () => built.forEach(b => b.g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } })), [built])
   const [st, setSt] = useState<St>({ drill: null, kid: null, focus: [] })
@@ -286,7 +296,7 @@ export default function TrayExplorer() {
 
   // a quote sent from the RFQ review or the lab
   useEffect(() => {
-    const grab = () => { const h = takeTrayHandoff(); if (!h) return; setSpec(specFromQuote(h.spec, h.quote)); setQuote(h.quote); setRules(false) }
+    const grab = () => { const h = takeTrayHandoff(); if (!h) return; setSpec(specFromQuote(h.spec, h.quote)); setBsys('ST'); setQuote(h.quote); setRules(false) }
     grab(); addEventListener(TRAY_EVENT, grab); return () => removeEventListener(TRAY_EVENT, grab)
   }, [])
   const qmap = useMemo(() => {
@@ -361,17 +371,16 @@ export default function TrayExplorer() {
     <div className="tx trx">
       <div className="tx-main">
         <details className="prodbar tx-cfg" open={innerWidth >= 900}>
-          <summary>{t.cfg}{quote && <em> · {t.fromQ}</em>} <code>{`${spec.series}${spec.finish}${String(spec.rung).padStart(2, '0')}-${String(spec.w).padStart(2, '0')}`}</code></summary>
+          <summary>{t.cfg}{quote && <em> · {t.fromQ}</em>} <code>{byId.s1?.pn}</code></summary>
           <div className="tx-sels">
             <label className="pb-sel"><span>{t.width}</span><select value={spec.w} onChange={e => set('w', +e.target.value)}>{[12, 18, 24, 30, 36].map(w => <option key={w} value={w}>{w} in ({Math.round(w * 25.4)} mm)</option>)}</select></label>
-            <label className="pb-sel"><span>{t.series}</span><select value={spec.series} onChange={e => { const s = SERIES.find(x => x.id === e.target.value)!; setSpec(p => ({ ...p, series: s.id, rail: s.rail, len: undefined })); setQuote(null) }}>{steel.map(s => <option key={s.id} value={s.id}>{s.id} ({s.rail} in, {s.gauge} ga)</option>)}</select></label>
+            <label className="pb-sel"><span>{t.series}</span><select value={spec.series} onChange={e => { const v = e.target.value, s = sy === 'ST' ? SERIES.find(x => x.id === v) : SYS_SERIES[sy].find(x => x.id === v); if (!s) return; setSpec(p => ({ ...p, series: v, rail: s.rail, len: undefined })); setQuote(null) }}>{sy === 'ST' ? steel.map(s => <option key={s.id} value={s.id}>{s.id} ({s.rail} in, {s.gauge} ga)</option>) : SYS_SERIES[sy].map(s => <option key={s.id} value={s.id}>{s.id} ({s.rail} in)</option>)}</select></label>
             <label className="pb-sel"><span>{t.rung}</span><select disabled={(spec.bottom ?? 'lad') !== 'lad'} value={spec.rung} onChange={e => set('rung', +e.target.value)}>{[6, 9, 12].map(x => <option key={x} value={x}>{x} in</option>)}</select></label>
-            <label className="pb-sel"><span>{t.mat}</span><select value={bsys === 'ST' ? spec.finish : ['AL', 'SS', 'FG'].includes(bsys) ? bsys : 'other'} onChange={e => { const x = e.target.value
-              if (x === 'G' || x === 'P') { setBsys('ST'); setSpec(s => ({ ...s, finish: x })) } else setBsys(x)
-              setAlts({}); setQuote(null) }}>{['G', 'P', 'AL', 'SS', 'FG'].map(x => <option key={x} value={x}>{t.mats[x]}</option>)}{!['ST', 'AL', 'SS', 'FG'].includes(bsys) && <option value="other" disabled>{t.other}</option>}</select></label>
+            <label className="pb-sel"><span>{t.mat}</span><select value={bsys === 'ST' ? spec.finish : ['AL', 'SS', 'FG', 'KR'].includes(bsys) ? bsys : 'other'} onChange={e => { const x = e.target.value
+              if (x === 'G' || x === 'P') { chooseSys('ST'); setSpec(s => ({ ...s, finish: x })) } else chooseSys(x) }}>{['G', 'P', 'AL', 'SS', 'FG', 'KR'].map(x => <option key={x} value={x}>{t.mats[x]}</option>)}{!['ST', 'AL', 'SS', 'FG', 'KR'].includes(bsys) && <option value="other" disabled>{t.other}</option>}</select></label>
             <label className="pb-sel"><span>{t.bottom}</span><select value={spec.bottom ?? 'lad'} onChange={e => set('bottom', e.target.value as SysSpec['bottom'])}>{['lad', 'sb'].map(x => <option key={x} value={x}>{t.bots[x]}</option>)}</select></label>
             <label className="pb-sel"><span>{t.cover}</span><select value={spec.cover} onChange={e => set('cover', e.target.value as SysSpec['cover'])}><option value="ventilated">{t.vent}</option><option value="solid">{t.solid}</option><option value="none">{t.none}</option></select></label>
-            <label className="pb-sel"><span>{t.radius}</span><select value={spec.rad} onChange={e => set('rad', +e.target.value)}>{[12, 24, 36, 48].map(x => <option key={x} value={x}>{x} in ({Math.round(x * 25.4)} mm)</option>)}</select></label>
+            <label className="pb-sel"><span>{t.radius}</span><select value={spec.rad} onChange={e => set('rad', +e.target.value)}>{SYS_RAD[sy].map(x => <option key={x} value={x}>{x} in ({Math.round(x * 25.4)} mm)</option>)}</select></label>
           </div>
         </details>
         <div className="stagewrap">
@@ -388,11 +397,12 @@ export default function TrayExplorer() {
               <Cam built={built} st={st} fitKey={fitKey} partEx={partEx} />
             </Canvas>
             <nav className="crumbs" aria-label="breadcrumb">
-              <button onClick={() => setSt({ drill: null, kid: null, focus: [] })} className={!D ? 'on' : ''}>{t.sys}</button>
+              <button onClick={() => setSt({ drill: null, kid: null, focus: [] })} className={!D ? 'on' : ''}>{t.sys}{!D && <small className="crumb-sys"> · {t.sysN[sy]}</small>}</button>
               {D && <><span>›</span><button className={!K ? 'on' : ''} onClick={() => setSt({ drill: D.id, kid: null, focus: [] })}>{L(D.n).replace(PNTAIL, '')}</button></>}
               {K && <><span>›</span><button className="on">{L(K.n)}</button></>}
               {D && (K?.pn ?? pnOf(D.id)) && <code className="crumb-pn">{K?.pn ?? pnOf(D.id)}</code>}
             </nav>
+            {!drawn && <div className="tx-nodraw" role="status">{t.noDraw(SYS_NAME[bsys] ?? bsys)}</div>}
             {subtitle ? <div className="subtitle">{subtitle}</div> : !D && <div className="tx-hint">{t.tapHint}</div>}
           </div>
           <div className="tbar" ref={setBarHost} />
@@ -409,7 +419,7 @@ export default function TrayExplorer() {
               onClick={() => setHidden(h => { const n = new Set(h); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n })}><i />{L(g.n)}</button>)}
           </div>
         </div>
-        <TrayOptions sys={bsys} onSys={x => { setBsys(x); setAlts({}) }} part={D?.id ?? null} name={D ? L(D.n).replace(PNTAIL, '') : ''} pnNow={D?.pn} spec={spec} lang={lang} chosen={D ? alts[D.id] : undefined}
+        <TrayOptions sys={bsys} onSys={chooseSys} part={D?.id ?? null} name={D ? L(D.n).replace(PNTAIL, '') : ''} pnNow={D?.pn} spec={spec} lang={lang} chosen={D ? alts[D.id] : undefined}
           onChoose={c => { if (!D) return; const id = D.id; setAlts(a => { const n = { ...a }; if (c) n[id] = c; else delete n[id]; return n }) }}
           onSpec={x => { setSpec(s => ({ ...s, ...x })); setQuote(null) }} />
       </div>

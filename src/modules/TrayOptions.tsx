@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FAMS, KIND_CODE, SYSTEMS, type RFam } from '../lib/blineLookup'
 import { KIND_ORDER } from '../content/tray/kinds'
 import { SERIES } from '../content/trayDesign'
-import type { SysSpec } from '../content/traySystem'
+import { SYS_SERIES, SYS_RAD, type SysSpec, type TraySys } from '../content/traySystem'
 
 type Key = { page: string; series: Record<string, string[]>; mat: [string, string][]; type: [string, string][]; width: string[]; len: Record<string, string> }
 let keysP: Promise<Record<string, Key> | null> | null = null
@@ -45,22 +45,25 @@ const TT = {
   en: { h: 'B-Line options', now: 'In the route now', pick: 'Choose', chosen: 'chosen', page: 'page', ours: 'Our no.', open: 'still open in the catalogue pattern: fill it from the catalogue page',
     drawn: 'The route is rebuilt with this option.', kept: 'Number changed; the 3D keeps the standard shape of this part: confirm the fit on the catalogue page.', reset: 'Back to the route\'s own number',
     none: 'The register has no catalogue numbers for this part.', key: 'Straight section: build the number', series: 'Series', mat: 'Finish', type: 'Type', width: 'Width', len: 'Length',
-    route: 'The route draws steel widths 12–36 in, as ladder (rungs) or solid bottom; other choices change the number only.', tap: 'Tap a part in the window above, or in Parts of the route, to see its B-Line options with catalogue numbers.', opts0: 'B-Line options',
+    route: 'The route draws steel, aluminium and stainless sections 12–36 in wide, as ladder (rungs) or solid bottom; other choices change the number only.', tap: 'Tap a part in the window above, or in Parts of the route, to see its B-Line options with catalogue numbers.', opts0: 'B-Line options',
     all: 'All rows', fits: 'For this route', sys: 'Tray system', comps: 'Components of', fam: 'families', nos: 'catalogue numbers', noRows: 'numbered on the catalogue page (no number list in the register)',
     other: 'The route is drawn as a ladder tray; its own numbers are Series 2-5 steel. Choose each part\'s number for this system: the shape stays the ladder, the number changes.', parts: 'Parts of the route' },
   ar: { h: 'خيارات B-Line', now: 'في المسار الآن', pick: 'اختر', chosen: 'مختار', page: 'صفحة', ours: 'رقمنا', open: 'ما زال مفتوحًا في نمط الكتالوج: أكمله من صفحة الكتالوج',
     drawn: 'أُعيد بناء المسار بهذا الخيار.', kept: 'تغيّر الرقم؛ يبقى الشكل ثلاثي الأبعاد هو الشكل القياسي لهذه القطعة: أكّد الملاءمة من صفحة الكتالوج.', reset: 'العودة إلى رقم المسار',
     none: 'لا أرقام كتالوج لهذه القطعة في السجل.', key: 'المقطع المستقيم: ركّب الرقم', series: 'السلسلة', mat: 'التشطيب', type: 'النوع', width: 'العرض', len: 'الطول',
-    route: 'المسار يرسم الفولاذ بعروض 12–36 بوصة، سلّمًا (درجات) أو حوضًا مصمت القاع؛ الخيارات الأخرى تغيّر الرقم فقط.', tap: 'انقر قطعة في النافذة أعلاه أو في قطع المسار لترى خيارات B-Line لها بأرقام الكتالوج.', opts0: 'خيارات B-Line',
+    route: 'المسار يرسم مقاطع الفولاذ والألمنيوم والفولاذ المقاوم للصدأ بعروض 12–36 بوصة، سلّمًا (درجات) أو حوضًا مصمت القاع؛ الخيارات الأخرى تغيّر الرقم فقط.', tap: 'انقر قطعة في النافذة أعلاه أو في قطع المسار لترى خيارات B-Line لها بأرقام الكتالوج.', opts0: 'خيارات B-Line',
     all: 'كل الصفوف', fits: 'لهذا المسار', sys: 'منظومة الحامل', comps: 'مكونات', fam: 'عائلة', nos: 'رقم كتالوج', noRows: 'مرقّمة في صفحة الكتالوج (لا قائمة أرقام في السجل)',
     other: 'المسار مرسوم كحامل سلمي؛ أرقامه الأصلية من الفولاذ 2-5. اختر رقم كل قطعة لهذه المنظومة: يبقى الشكل سلميًا ويتغيّر الرقم.', parts: 'قطع المسار' },
 }
 
 export type Pick = { pn: string; fam: string; page: string; ours: string }
 // fill the catalogue pattern for this route; what stays open is still in brackets
+// the material letters each system puts in a catalogue number (fittings L-3, M-14, KR-17; hardware 9(*))
+const ss = (sp: SysSpec) => sp.ss ?? 'SS6'
+const prefixOf = (sp: SysSpec) => ({ ST: `${sp.rail}${sp.finish}`, AL: `${sp.rail}A`, SS: `${sp.rail}${ss(sp)}`, FG: `${sp.rail}FV`, KR: `KR${sp.rail}A09` })[sp.sys ?? 'ST']
+const hwOf = (sp: SysSpec) => ({ ST: sp.finish === 'G' ? 'G' : 'ZN', AL: 'A', SS: ss(sp), FG: 'SS6', KR: 'A' })[sp.sys ?? 'ST']
 function fill(pn: string, sp: SysSpec, part: string) {
-  const fin = sp.finish === 'G' ? 'G' : 'ZN'
-  return pn.replace(/^9\(\*\)/, '9' + fin).replace(/^\((?:Prefix|Pre)\)/, `${sp.rail}${sp.finish}`).replace(/90\(\*\)/, part === 'vo' || part === 'vo2' ? '90VO' : '90(*)')
+  return pn.replace(/^9\(\*\)/, '9' + hwOf(sp)).replace(/^\((?:Prefix|Pre)\)/, prefixOf(sp)).replace(/90\(\*\)/, part === 'vo' || part === 'vo2' ? '90VO' : '90(*)')
 }
 const sysName = (x: string) => SYSTEMS[x] ?? x
 const isOpen = (pn: string) => /[(][^)]*[)]|‡|†/.test(pn)
@@ -88,6 +91,8 @@ export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onC
   useEffect(() => { let on = true; keysP ??= fetch('eaton/traykeys.json').then(r => (r.ok ? r.json() : null)).catch(() => null); keysP.then(k => { if (on) setKeys(k) }); return () => { on = false } }, [])
   useEffect(() => { setMsg('') }, [part])
   const steel = sys === 'ST'
+  // the route is drawn in this system: its numbers are filled in for the route
+  const routeSys = (spec.sys ?? 'ST') === sys
   const fams = useMemo(() => (!part ? [] : steel ? (OPTS[part] ?? []).map(x => FAMS.find(f => f.x === x)).filter((f): f is RFam => !!f)
     : famsOf(sys).filter(f => f.k === PART_KIND[part] && f.v.some(v => !PART_RE[part] || PART_RE[part].test(v[0])))
       .map(f => (PART_RE[part] ? { ...f, v: f.v.filter(v => PART_RE[part].test(v[0])) } : f))), [part, sys, steel])
@@ -118,9 +123,9 @@ export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onC
   const keyList = steel ? STEEL_KEYS : SYS_KEYS[sys] ?? []
   const keyFor = (series: string) => keyList.map(k => keys?.[k]).find(k => k && series in k.series)
   // the boxes show the chosen number when one is chosen, else the route's own
-  const cm = chosen ? /^(\d{3})(SS4|SS6|G|P)(SB|VB|\d{2})-(\d{2})-(\d{3})$/.exec(chosen.pn) : null
+  const cm = chosen ? /^(H?\d{2,3})(SS4|SS6|A|G|P)(SB|VB|\d{2})-(\d{2})-(\d{3})$/.exec(chosen.pn) : null
   const k0 = keyList.map(k => keys?.[k]).find(Boolean)
-  const cur = { series: cm?.[1] ?? (steel ? spec.series : Object.keys(k0?.series ?? {})[0] ?? ''), mat: cm?.[2] ?? (steel ? spec.finish : k0?.mat[0]?.[0] ?? ''), type: cm?.[3] ?? (spec.bottom && spec.bottom !== 'lad' ? spec.bottom.toUpperCase() : pad2(spec.rung)), width: cm?.[4] ?? pad2(part === 'branch' || part === 'tier2' ? 12 : spec.w) }
+  const cur = { series: cm?.[1] ?? (routeSys ? spec.series : Object.keys(k0?.series ?? {})[0] ?? ''), mat: cm?.[2] ?? (steel ? spec.finish : sys === 'SS' && routeSys ? ss(spec) : k0?.mat[0]?.[0] ?? ''), type: cm?.[3] ?? (spec.bottom && spec.bottom !== 'lad' ? spec.bottom.toUpperCase() : pad2(spec.rung)), width: cm?.[4] ?? pad2(part === 'branch' || part === 'tier2' ? 12 : spec.w) }
   const K = keyFor(cur.series)
   const lens = K?.series[cur.series] ?? []
   const curLen = cm ? +cm[5] : spec.len ?? (spec.series.startsWith('2') ? 144 : 240)
@@ -129,16 +134,18 @@ export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onC
     const width = o.width ?? cur.width
     const kk = keyFor(series), len = o.len ?? (kk?.series[series]?.includes(String(curLen)) ? String(curLen) : kk?.series[series]?.[0] ?? String(curLen))
     const pn = `${series}${mat}${type}-${width}-${len}`
-    const lad = /^\d{2}$/.test(type), drawable = steel && MAIN.has(part) && (lad || type === 'SB' || type === 'VB') && +width >= 12 && +width <= 36 && (mat === 'G' || mat === 'P')
+    const sy: TraySys = mat === 'A' ? 'AL' : mat.startsWith('SS') ? 'SS' : 'ST'
+    const rail = sy === 'ST' ? SERIES.find(s => s.id === series)?.rail : SYS_SERIES[sy].find(s => s.id === series)?.rail
+    const lad = /^\d{2}$/.test(type), drawable = !!rail && MAIN.has(part) && (lad || type === 'SB' || (sy === 'ST' && type === 'VB')) && +width >= 12 && +width <= 36
     if (drawable) {
-      onSpec({ series, rail: SERIES.find(s => s.id === series)?.rail ?? spec.rail, finish: mat as 'G' | 'P', rung: lad ? +type : spec.rung, bottom: lad ? 'lad' : (type.toLowerCase() as 'vb' | 'sb'), w: +width, len: +len }); onChoose(null); setMsg(t.drawn)
+      onSpec({ sys: sy, series, rail, ...(sy === 'ST' ? { finish: mat as 'G' | 'P' } : {}), ...(sy === 'SS' ? { ss: mat as 'SS4' | 'SS6' } : {}), rung: lad ? +type : spec.rung, bottom: lad ? 'lad' : (type.toLowerCase() as 'vb' | 'sb'), w: +width, len: +len }); onChoose(null); setMsg(t.drawn)
     } else { onChoose({ pn, fam: 'Straight Section Part Numbering', page: kk?.page ?? '', ours: '' }); setMsg(t.kept) }
   }
   const choose = (f: RFam, v: [string, string, string]) => {
-    const pn = steel ? fill(v[0], spec, part) : v[0]
+    const pn = routeSys ? fill(v[0], spec, part) : v[0]
     // a 90° bend or tee of this width at another radius: the route can draw it
-    const m = /^\d[GP]-(\d{2})-(90HB|90VO|HT)(\d{2})$/.exec(pn)
-    if (steel && m && (part === 'hb' || part === 'vo' || part === 'tee') && +m[1] === spec.w && [12, 24, 36, 48].includes(+m[3]) && ((m[2] === 'HT') === (part === 'tee'))) {
+    const m = /^(?:\d(?:G|P|A|SS4|SS6|FV)|KR\dA09)-(\d{2})-(90HB|90VO|HT)(\d{2})$/.exec(pn)
+    if (routeSys && m && (part === 'hb' || part === 'vo' || part === 'tee') && +m[1] === spec.w && SYS_RAD[spec.sys ?? 'ST'].includes(+m[3]) && ((m[2] === 'HT') === (part === 'tee'))) {
       onSpec({ rad: +m[3] }); onChoose(null); setMsg(t.drawn); return
     }
     onChoose({ pn, fam: f.n, page: f.p, ours: v[1] }); setMsg(t.kept)
@@ -162,11 +169,11 @@ export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onC
     </div>}
     {fams.length > 0 && <label className="chk tro-all"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> {all ? t.all : t.fits}</label>}
     {fams.map((f, i) => {
-      const fit = f.v.filter(v => steel ? suits(v[0], part, spec) : !/^\((?:Prefix|Pre)\)-(\d{2})-/.test(v[0]) || suits(v[0], part, spec))
+      const fit = f.v.filter(v => routeSys ? suits(v[0], part, spec) : !/^\((?:Prefix|Pre)\)-(\d{2})-/.test(v[0]) || suits(v[0], part, spec))
       const rows = all || !fit.length ? f.v : fit
       return <details key={f.x} className="tro-fam" open={i === 0}>
         <summary><b>{f.n}</b> <small>{t.page} {f.p} · {rows.length}</small></summary>
-        <div className="tro-rows">{rows.map(v => { const pn = steel ? fill(v[0], spec, part) : v[0], on = chosen?.pn === pn || (!chosen && pnNow === pn)
+        <div className="tro-rows">{rows.map(v => { const pn = routeSys ? fill(v[0], spec, part) : v[0], on = chosen?.pn === pn || (!chosen && pnNow === pn)
           return <button key={v[1]} className={on ? 'on' : ''} aria-pressed={on} onClick={() => choose(f, v)} title={isOpen(pn) ? t.open : ''}>
             <code>{pn}</code>{isOpen(pn) && <small className="px-cf">{t.open}</small>}</button> })}</div>
       </details> })}

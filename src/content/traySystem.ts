@@ -30,7 +30,25 @@ export type SysPart = {
 }
 export type Check3D = { id: string; a: V3; b: V3; t: Tx; ok: boolean | null; part: string }
 export type Bottom = 'lad' | 'vb' | 'sb'
-export type SysSpec = { w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number; len?: number; tint?: 'al' | 'ss' | 'frp'; bottom?: Bottom; upper?: boolean }
+// the B-Line ladder systems the route can be drawn in; each builds its own catalogue numbers
+export type TraySys = 'ST' | 'AL' | 'SS' | 'FG' | 'KR'
+export const SYS_DRAWN: TraySys[] = ['ST', 'AL', 'SS', 'FG', 'KR']
+// series offered per system (catalogue pages I-3..I-11, K-3..K-5, M-13, KR-3): id, side-rail height in, standard lengths in
+export const SYS_SERIES: Record<Exclude<TraySys, 'ST'>, { id: string; rail: number; lens: number[] }[]> = {
+  AL: [{ id: '24', rail: 4, lens: [144, 120] }, { id: 'H24', rail: 4, lens: [240, 144] }, { id: '34', rail: 4, lens: [240, 144] }, { id: '25', rail: 5, lens: [144, 120] }, { id: '35', rail: 5, lens: [240, 144] },
+    { id: '26', rail: 6, lens: [144, 120] }, { id: '36', rail: 6, lens: [240, 144] }, { id: '46', rail: 6, lens: [240, 288] }, { id: 'H46', rail: 6, lens: [240, 300] }, { id: '56', rail: 6, lens: [240, 288, 300, 360] },
+    { id: '27', rail: 7, lens: [144, 120] }, { id: '37', rail: 7, lens: [240, 144] }, { id: '47', rail: 7, lens: [240, 288] }, { id: 'H47', rail: 7, lens: [240, 300] }, { id: '57', rail: 7, lens: [360, 300] }],
+  SS: [{ id: '348', rail: 4, lens: [144, 120] }, { id: '358', rail: 5, lens: [144, 120] }, { id: '368', rail: 6, lens: [144, 120] }, { id: '464', rail: 6, lens: [144, 120] }],
+  FG: [{ id: '24', rail: 4, lens: [240, 120] }, { id: '36', rail: 6, lens: [240, 120] }, { id: '46', rail: 6, lens: [240, 120] }],
+  KR: [{ id: 'KRA4A', rail: 4, lens: [144, 120] }, { id: 'KRB4A', rail: 4, lens: [144, 120] }, { id: 'KRB6A', rail: 6, lens: [144, 120] }],
+}
+export const SYS_START: Record<TraySys, Partial<SysSpec>> = {
+  ST: { series: '464', rail: 6, len: undefined }, AL: { series: '46', rail: 6, len: 240 }, SS: { series: '464', rail: 6, len: 144 },
+  FG: { series: '46', rail: 6, len: 240 }, KR: { series: 'KRB6A', rail: 6, len: 144 },
+}
+// fitting radii each system is catalogued in
+export const SYS_RAD: Record<TraySys, number[]> = { ST: [12, 24, 36, 48], AL: [12, 24, 36, 48], SS: [12, 24, 36, 48], FG: [12, 24, 36], KR: [12, 24] }
+export type SysSpec = { sys?: TraySys; ss?: 'SS4' | 'SS6'; w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number; len?: number; tint?: 'al' | 'ss' | 'frp'; bottom?: Bottom; upper?: boolean }
 export const SYS_DEFAULT: SysSpec = { w: 24, series: '464', rail: 6, rung: 9, finish: 'G', cover: 'none', rad: 36, bottom: 'lad' }
 export const GROUPS: { id: Grp; n: Tx; c: string }[] = [
   { id: 'struct', n: ['Structure', 'الهيكل'], c: '#7d8792' }, { id: 'sup', n: ['Supports', 'الدعامات'], c: '#b7791f' },
@@ -232,19 +250,49 @@ export type System = { parts: SysPart[]; checks: Check3D[]; spec: SysSpec; sizes
 export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   const sp: SysSpec = { ...SYS_DEFAULT, ...spec0 }
   sp.w = [12, 18, 24, 30, 36].includes(sp.w) ? sp.w : sp.w < 12 ? 12 : sp.w > 36 ? 36 : 24
-  sp.rad = [12, 24, 36, 48].includes(sp.rad) ? sp.rad : 24
+  const sy: TraySys = sp.sys ?? 'ST'
+  if (sy !== 'ST' && !SYS_SERIES[sy].some(x => x.id === sp.series)) Object.assign(sp, SYS_START[sy])
+  sp.rad = SYS_RAD[sy].includes(sp.rad) ? sp.rad : SYS_RAD[sy].includes(24) ? 24 : SYS_RAD[sy][0]
   const r = RAILS[sp.rail] ?? RAILS[6], W = sp.w * IN, R = sp.rad * IN, tan = 76, pitch = sp.rung * IN
   const bot: Bottom = sp.bottom ?? 'lad'; BOTTOM = bot; PITCH = pitch
   const rc = bot === 'lad' ? pad2(sp.rung) : bot.toUpperCase()
-  const k: MatKey = sp.tint ?? (sp.finish === 'G' ? 'tray' : 'pre'), fin = sp.finish === 'G' ? 'G' : 'ZN', F = sp.finish
-  const lenIn = sp.len && [120, 144, 240, 288, 300, 360].includes(sp.len) ? sp.len : sp.series.startsWith('2') ? 144 : 240
-  const PN = {
+  const k: MatKey = sy === 'AL' || sy === 'KR' ? 'al' : sy === 'SS' ? 'ss' : sy === 'FG' ? 'frp' : sp.tint ?? (sp.finish === 'G' ? 'tray' : 'pre'), fin = sp.finish === 'G' ? 'G' : 'ZN', F = sp.finish
+  const sser = sy === 'ST' ? null : SYS_SERIES[sy].find(x => x.id === sp.series) ?? null
+  if (sser) sp.rail = sser.rail
+  const lenIn = sser ? (sp.len && sser.lens.includes(sp.len) ? sp.len : sser.lens[0])
+    : sp.len && [120, 144, 240, 288, 300, 360].includes(sp.len) ? sp.len : sp.series.startsWith('2') ? 144 : 240
+  const PN0 = {
     str: `${sp.series}${F}${rc}-${pad2(sp.w)}-${lenIn}`, str12: `${sp.series}${F}${rc}-12-${lenIn}`, ins: `346${F}${pad2(9)}-12-240`,
     vo: `${sp.rail}${F}-${pad2(sp.w)}-90VO${sp.rad}`, ht: `${sp.rail}${F}-${pad2(sp.w)}-HT${sp.rad}`, hb: `${sp.rail}${F}-${pad2(sp.w)}-90HB${sp.rad}`,
     red: `${sp.rail}${F}-${pad2(sp.w)}-RR12`, vo2: `${sp.rail}${F}-12-90VO24`, spl: `9${fin}-800${sp.rail}`, spl4: `9${fin}-8004`, exp: `9${fin}-801${sp.rail}`,
     hold: `9${fin}-1249HD`, guide: `9${fin}-1249`, cov: `${sp.cover === 'solid' ? '80' : '81'}${sp.series.startsWith('2') ? '2' : '3'}${F === 'G' ? 'G18' : 'P'}-${pad2(sp.w)}-${F === 'G' ? 72 : 144}`,
     fcov: `${sp.cover === 'solid' ? '80' : '81'}2${F}-${pad2(sp.w)}-90HB${sp.rad}`, hd: `9${F}-${pad2(sp.w)}-90${sp.rail}4`, cov2: `803${F === 'G' ? 'G18' : 'P'}-12-${F === 'G' ? 72 : 144}`, hd2: `9${F}-12-9044`,
+    jump: '99-N1',
   }
+  // other systems: the same parts numbered by their own catalogue section; '' = no number in the catalogue for this
+  // part of this system (shown as "confirm"), never borrowed from steel
+  const w2 = pad2(sp.w), ct = sp.cover === 'solid' ? '80' : '81', fx = (pre: string) => ({
+    vo: `${pre}-${w2}-90VO${sp.rad}`, ht: `${pre}-${w2}-HT${sp.rad}`, hb: `${pre}-${w2}-90HB${sp.rad}`, red: `${pre}-${w2}-RR12`, vo2: `${pre}-12-90VO24` })
+  const G6 = sp.ss ?? 'SS6'
+  const MAT_EN: Partial<Record<TraySys, string>> = { AL: 'aluminium', SS: `${G6 === 'SS4' ? '304' : '316'} stainless steel`, FG: 'GRP, vinyl ester resin', KR: 'aluminium' }
+  const MAT_AR: Partial<Record<TraySys, string>> = { AL: 'ألمنيوم', SS: `فولاذ مقاوم للصدأ ${G6 === 'SS4' ? '304' : '316'}`, FG: 'GRP براتنج فينيل إستر', KR: 'ألمنيوم' }
+  const PN: typeof PN0 = sy === 'AL' ? { ...PN0, // I-3..I-25, L-3
+    str: `${sp.series}A${rc}-${w2}-${lenIn}`, str12: `${sp.series}A${rc}-12-${lenIn}`, ...fx(`${sp.rail}A`),
+    spl: `9A-100${sp.rail}`, exp: `9A-101${sp.rail}`, hold: '9G-1249HD', guide: '9G-1249',
+    cov: `${ct}7A-${w2}-144`, fcov: `${ct}7A-${w2}-90HB${sp.rad}`, hd: `9A-${w2}-90${sp.rail}4` }
+    : sy === 'SS' ? { ...PN0, // K-3..K-17, L-3 (316 for offshore and coastal plant)
+      str: `${sp.series}${G6}${rc}-${w2}-${lenIn}`, str12: `${sp.series}${G6}${rc}-12-${lenIn}`, ...fx(`${sp.rail}${G6}`),
+      spl: `9${G6}-800${sp.rail}`, exp: `9${G6}-801${sp.rail}`, hold: `9${G6}-1249HD`, guide: `9${G6}-1249`,
+      cov: `${ct}3${G6}-${w2}-144`, fcov: `${ct}2${G6}-${w2}-90HB${sp.rad}`, hd: `9${G6}-${w2}-90${sp.rail}4` }
+    : sy === 'FG' ? { ...PN0, // M-13, M-14, M-26, M-31 (vinyl ester FV for corrosive plant)
+      str: `${sp.series}FV${rc}-${w2}-${lenIn}`, str12: `${sp.series}FV${rc}-12-${lenIn}`, ...fx(`${sp.rail}FV${bot === 'lad' ? '' : 'SB'}`),
+      spl: `9FV-800${sp.rail}SS6`, exp: `9FV-801${sp.rail}SS6`, hold: `9SS6-1247-${sp.rail}`, guide: `9SS6-1248-${sp.rail}`,
+      cov: '', fcov: '', hd: '', jump: '' }
+    : sy === 'KR' ? { ...PN0, // KR-3, KR-5, KR-6, KR-7, KR-17
+      str: `${sp.series}${rc}-${w2}-${lenIn}`, str12: `${sp.series}${rc}-12-${lenIn}`, ...fx(`KR${sp.rail}A${bot === 'lad' ? '09' : 'SB'}`), red: '',
+      spl: `KR${sp.rail}A-SSP`, exp: `KR${sp.rail}A-ESP`, hold: '9ZN-1204', guide: '9ZN-1204', jump: '99-30',
+      cov: '', fcov: '', hd: '' }
+    : PN0
   const Y1 = 3000, Y2 = 3900, z0 = -450, Wb = 12 * IN, hasRed = sp.w > 12
   const parts: SysPart[] = [], checks: Check3D[] = []
   const add = (p: SysPart) => { parts.push(p); return p }
@@ -343,8 +391,8 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   {
     const l = ladder(M, sH0, sJq)
     add({ id: 's1', grp: 'tray', src: 'cat', pn: PN.str, n: bot === 'lad' ? [`Ladder straight section, ${PN.str}`, `مقطع سلّم مستقيم، ${PN.str}`] : bot === 'vb' ? [`Ventilated trough straight section, ${PN.str}`, `مقطع حوضي مهوّى مستقيم، ${PN.str}`] : [`Solid bottom trough straight section, ${PN.str}`, `مقطع حوضي مصمت القاع مستقيم، ${PN.str}`],
-      d: [`Series ${sp.series} steel ladder, ${sp.finish === 'G' ? 'hot-dip galvanized after fabrication (G) for outdoor plant' : 'pre-galvanized (P), indoor and dry areas only'}, ${sp.w} in inside width, ${sp.rung} in rung spacing, ${lenIn / 12} ft catalog length (drawn shorter so every joint fits in view). Each section comes with one pair of splice plates.`,
-        `سلّم فولاذي من السلسلة ${sp.series}، ${sp.finish === 'G' ? 'مجلفن بالغمس الساخن بعد التصنيع (G) للمواقع الخارجية' : 'مجلفن مسبقاً (P) للأماكن الداخلية الجافة فقط'}، عرض داخلي ${sp.w} بوصة، تباعد الدرجات ${sp.rung} بوصة، طول الكتالوج ${lenIn / 12} قدماً (مرسوم أقصر لتظهر كل الوصلات). يأتي كل مقطع مع زوج ألواح وصل.`],
+      d: [`${sy === 'KR' ? 'KwikRail' : 'Series'} ${sp.series} ${sy === 'ST' ? 'steel ladder' : (MAT_EN[sy] ?? '') + ' ladder'}, ${sy === 'ST' ? (sp.finish === 'G' ? 'hot-dip galvanized after fabrication (G) for outdoor plant' : 'pre-galvanized (P), indoor and dry areas only') : sy === 'FG' ? 'non-conductive and corrosion-proof, so it is not an earth conductor: run a separate earth cable' : sy === 'SS' ? 'for offshore and highly corrosive plant' : 'light and corrosion-resistant'}, ${sp.w} in inside width, ${sp.rung} in rung spacing, ${lenIn / 12} ft catalog length (drawn shorter so every joint fits in view). Each section comes with one pair of splice plates.`,
+        `${sy === 'ST' ? 'سلّم فولاذي' : 'سلّم ' + (MAT_AR[sy] ?? '')} من السلسلة ${sp.series}، ${sy !== 'ST' ? (sy === 'FG' ? 'غير موصل ولا يصدأ، فلا يُعد موصل تأريض: مدّ كابل تأريض منفصلاً' : sy === 'SS' ? 'للمواقع البحرية وشديدة التآكل' : 'خفيف ومقاوم للتآكل') : sp.finish === 'G' ? 'مجلفن بالغمس الساخن بعد التصنيع (G) للمواقع الخارجية' : 'مجلفن مسبقاً (P) للأماكن الداخلية الجافة فقط'}، عرض داخلي ${sp.w} بوصة، تباعد الدرجات ${sp.rung} بوصة، طول الكتالوج ${lenIn / 12} قدماً (مرسوم أقصر لتظهر كل الوصلات). يأتي كل مقطع مع زوج ألواح وصل.`],
       facts: [['Part number', 'رقم القطعة', PN.str], ['Inside width', 'العرض الداخلي', `${sp.w} in (${Math.round(W)} mm)`], ['Overall width', 'العرض الكلي', `${sp.w + 1.375} in`], ['Side rail height', 'ارتفاع الجانب', `${r.A} mm${RAILS[sp.rail]?.cat ? '' : ' (approx.)'}`], ['Loading depth', 'عمق التحميل', `${r.Bd} mm`], ['Rung spacing', 'تباعد الدرجات', `${sp.rung} in (${Math.round(pitch)} mm)`], ['Catalog length', 'طول الكتالوج', `${lenIn / 12} ft`]],
       rules: [['Read the series from the load table: load per metre at the support span, safety factor 1.5 (NEMA BI 50015).', 'اقرأ السلسلة من جدول الأحمال: الحمل لكل متر عند بحر الدعامات بمعامل أمان 1.5 (NEMA BI 50015).'], ['Section length must be at least the span, and only one splice should fall between two supports.', 'يجب ألا يقل طول المقطع عن البحر، وألا تقع أكثر من وصلة واحدة بين دعامتين.'], ['9 in or wider rung spacing for large power cables; 6 in for small control cables that would sag.', 'تباعد 9 بوصات أو أكثر لكابلات القوى الكبيرة؛ و6 بوصات لكابلات التحكم الصغيرة التي قد تتدلى.']],
       kids: [
@@ -382,7 +430,7 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
     add({ id: 'vo', grp: 'fit', src: 'cat', pn: PN.vo, n: [`90° vertical outside bend, ${PN.vo}`, `انحناء رأسي خارجي 90°، ${PN.vo}`],
       d: [`Turns the run from the riser onto the rack: going along the tray from the rack, it bends downward, so the cables ride over the outside of the curve. ${sp.rad} in inside radius with 3 in straight tangents at both ends; one pair of splice plates included.`,
         `يحوّل المسار من الصاعد إلى الحامل: بالسير من الحامل ينحني إلى الأسفل، فتمر الكابلات على الجهة الخارجية للمنحنى. نصف قطر داخلي ${sp.rad} بوصة مع امتدادات مستقيمة 3 بوصات في الطرفين؛ ومعه زوج ألواح وصل.`],
-      facts: [['Part number', 'رقم القطعة', PN.vo], ['Code', 'الترميز', `${sp.rail} = rail height in · ${F} = finish · ${pad2(sp.w)} = width · 90 = angle · VO = vertical outside · ${sp.rad} = radius in`], ['Inside radius', 'نصف القطر الداخلي', `${sp.rad} in (${Math.round(R)} mm)`], ['Largest cable', 'أكبر كابل', '3/C 500 kcmil, 57 mm']],
+      facts: [['Part number', 'رقم القطعة', PN.vo], ['Code', 'الترميز', `${PN.vo.split('-')[0]} = prefix (${sy === 'KR' ? 'KwikRail, ' : ''}${sp.rail} in rail, ${MAT_EN[sy] ?? (F === 'G' ? 'HDGAF steel' : 'pre-galvanized steel')}${sy === 'KR' ? ', 9 in rung ladder' : ''}) · ${pad2(sp.w)} = width · 90 = angle · VO = vertical outside · ${sp.rad} = radius in`], ['Inside radius', 'نصف القطر الداخلي', `${sp.rad} in (${Math.round(R)} mm)`], ['Largest cable', 'أكبر كابل', '3/C 500 kcmil, 57 mm']],
       rules: [['Radius at least the cable maker\'s minimum bending radius: 12 × 57 mm = 684 mm here.', 'يجب ألا يقل نصف القطر عن أدنى نصف قطر انحناء للكابل: 12 × 57 مم = 684 مم هنا.'], ['Fittings are chosen by rail height, not series: any 6 in series uses 6-prefix fittings.', 'تُختار القطع الخاصة حسب ارتفاع القضيب لا السلسلة: كل سلسلة 6 بوصات تستخدم قطعاً بالبادئة 6.'], ['VO goes down from horizontal; VI goes up (cables on the inside).', 'VO ينزل من الأفقي؛ وVI يصعد (الكابلات في الداخل).']],
       kids: [{ id: 'outer', n: ['Curved rail, near side', 'القضيب المنحني القريب'], d: ['Formed side rail; its inside edge sets the radius.', 'قضيب جانبي مشكّل؛ حافته الداخلية تحدد نصف القطر.'], g: l.railL, ex: [0, 0, 280] },
         { id: 'inner', n: ['Curved rail, far side', 'القضيب المنحني البعيد'], d: ['Matching rail on the other side.', 'القضيب المقابل في الجهة الأخرى.'], g: l.railR, ex: [0, 0, -280] },
@@ -419,10 +467,10 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
     const jog = railOn(BP, a, b, s => -W / 2 - 1.25 + (W - Wb) * sm(s), r, k, 10)
     const rg: Prim[] = []
     for (let s = a + pitch / 2; s < b - 20; s += pitch) { const zl = -W / 2 + (W - Wb) * sm(s), Wl = W / 2 - zl; rg.push(...rungAt(BP, s, zl + Wl / 2, Wl, r, k)) }
-    add({ id: 'red', grp: 'fit', src: 'confirm', pn: PN.red, n: [`Offset reducer ${sp.w} to 12 in, ${PN.red}`, `مصغّر جانبي من ${sp.w} إلى 12 بوصة، ${PN.red}`],
+    add({ id: 'red', grp: 'fit', src: 'confirm', pn: PN.red || undefined, n: [`Offset reducer ${sp.w} to 12 in${PN.red ? ', ' + PN.red : ''}`, `مصغّر جانبي من ${sp.w} إلى 12 بوصة${PN.red ? '، ' + PN.red : ''}`],
       d: ['Narrows the branch once only the motor feeders remain. In an offset reducer one rail stays straight, so the cables that hugged that side do not have to move. The catalog makes it left-hand (LR) and right-hand (RR) as well as centred (SR): check the hand on the layout before ordering.',
         'يضيّق الفرع حين لا يبقى إلا مغذيات المحرك. في المصغّر الجانبي يبقى أحد القضيبين مستقيماً فلا تحتاج الكابلات الملاصقة له إلى الانتقال. يصنّعه الكتالوج يسارياً (LR) ويمينياً (RR) ومتمركزاً (SR): تحقق من الجهة على المخطط قبل الطلب.'],
-      facts: [['Part number', 'رقم القطعة', PN.red], ['From / to', 'من / إلى', `${sp.w} in → 12 in`], ['Hand', 'الجهة', 'confirm LR / RR on layout']],
+      facts: [['Part number', 'رقم القطعة', PN.red || 'not in this system\'s catalogue section: confirm with Eaton'], ['From / to', 'من / إلى', `${sp.w} in → 12 in`], ['Hand', 'الجهة', 'confirm LR / RR on layout']],
       kids: [{ id: 'straight', n: ['Straight rail', 'القضيب المستقيم'], d: ['Keeps the line of the cables.', 'يحافظ على خط الكابلات.'], g: straight, ex: [-250, 0, 0] },
         { id: 'jog', n: ['Offset rail', 'القضيب المائل'], d: ['Steps in by the width difference.', 'ينحرف للداخل بمقدار فرق العرض.'], g: jog, ex: [300, 0, 0] },
         { id: 'rungs', n: ['Tapering rungs', 'درجات متناقصة'], d: ['Each rung is cut to the width at that point.', 'كل درجة مقصوصة بعرض موضعها.'], g: rg, ex: [0, 300, 0] }] })
@@ -484,9 +532,9 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
       for (let i = 0; i < 10; i++) jumps.push(cyl(pts[i], pts[i + 1], 6, 'cu'))
       for (const dx of [-140, 140]) { const pl = M.pt(sJx + dx, r.A * 0.35, zj); jumps.push(bxm([30, 22, 4], X, Y, pl, 'brass'), cw(pl.x, pl.y, pl.z + sd * 4, 'z', 7, 8, 'nut')) }
     }
-    add({ id: 'jumper', grp: 'join', src: 'cat', pn: '99-N1', n: ['Bonding jumpers, 99-N1', 'وصلات الربط، 99-N1'],
+    if (PN.jump) add({ id: 'jumper', grp: 'join', src: 'cat', pn: PN.jump, n: [`Bonding jumpers, ${PN.jump}`, `وصلات الربط، ${PN.jump}`],
       d: ['A #1 AWG copper jumper, 368 mm long, bolted across each rail of the expansion joint. It carries fault current over the gap the slotted plates leave, so the tray stays a continuous earth conductor.', 'وصلة نحاسية مقاس #1 AWG بطول 368 مم تُثبت عبر كل قضيب في وصلة التمدد. تحمل تيار العطل عبر الفجوة التي تتركها الألواح المستطيلة الثقوب، فيبقى الحامل موصّل تأريض متصلاً.'],
-      facts: [['Part number', 'رقم القطعة', '99-N1'], ['Per joint', 'لكل وصلة', '2 (one per rail)'], ['Conductor', 'الموصّل', '#1 AWG Cu, 368 mm']],
+      facts: [['Part number', 'رقم القطعة', PN.jump], ['Per joint', 'لكل وصلة', '2 (one per rail)'], ['Conductor', 'الموصّل', '#1 AWG Cu, 368 mm']],
       kids: [{ id: 'j', n: ['Copper jumper with lugs', 'وصلة نحاسية بأطراف'], d: ['Loop leaves slack for 25 mm of movement.', 'الانحناء يترك مرونة لحركة 25 مم.'], g: jumps, ex: [0, -120, 0] }] })
   }
 
@@ -676,10 +724,10 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
     // the tee's run is covered too (its fitting cover), so the whole tier reads as one covered run
     fc.push(...coverOn(M, sTee0, sTee1, 0, W, r, vent, k))
     fc.push(...coverOn(M, M.marks.hb0, M.marks.hb1, 0, W, r, vent, k)); for (const s of [M.marks.hb0 + 200, (M.marks.hb0 + M.marks.hb1) / 2, M.marks.hb1 - 200]) fc.push(...hdClamp(M, s, 0, W, r))
-    add({ id: 'cover', grp: 'cover', src: 'cat', pn: `${PN.cov} + ${PN.hd}`, sysEx: [0, 800, 0], n: [`${vent ? 'Ventilated' : 'Solid'} cover, ${PN.cov}`, `غطاء ${vent ? 'مهوّى' : 'مصمت'}، ${PN.cov}`],
+    add({ id: 'cover', grp: 'cover', src: 'cat', pn: PN.cov ? `${PN.cov} + ${PN.hd}` : undefined, sysEx: [0, 800, 0], n: [`${vent ? 'Ventilated' : 'Solid'} cover${PN.cov ? ', ' + PN.cov : ''}`, `غطاء ${vent ? 'مهوّى' : 'مصمت'}${PN.cov ? '، ' + PN.cov : ''}`],
       d: [`${vent ? 'Ventilated covers let the power cables shed heat while keeping sun and falling objects off: preferred over solid covers on power trays.' : 'Solid covers give full shielding, but they trap heat: check the cable rating.'} Outdoors, use heavy-duty wrap-around clamps: standard clips can let a cover blow off, and a flying cover is a serious hazard. Fitting covers take the cover prefix and the fitting suffix.`,
         `${vent ? 'الأغطية المهواة تسمح لكابلات القوى بتبديد الحرارة مع حمايتها من الشمس والأجسام الساقطة: مفضلة على المصمتة في حوامل القوى.' : 'الأغطية المصمتة تعطي حماية كاملة لكنها تحبس الحرارة: تحقق من تقنين الكابلات.'} في الخارج استخدم المشابك الملتفة الثقيلة: المشابك العادية قد تسمح بتطاير الغطاء، والغطاء الطائر خطر جسيم. أغطية القطع الخاصة تأخذ بادئة الغطاء ولاحقة القطعة.`],
-      facts: [['Straight cover', 'غطاء المستقيم', PN.cov], ['Bend cover', 'غطاء الانحناء', PN.fcov], ['HD clamp', 'المشبك الثقيل', PN.hd], ['Code', 'الترميز', `${vent ? '81' : '80'} = ${vent ? 'ventilated' : 'solid'} · 3 = flange detail · ${F === 'G' ? 'G18 = HDGAF' : 'P = pre-galv'}`]],
+      facts: [['Straight cover', 'غطاء المستقيم', PN.cov || 'confirm'], ['Bend cover', 'غطاء الانحناء', PN.fcov || 'confirm'], ['HD clamp', 'المشبك الثقيل', PN.hd || 'confirm'], ['Code', 'الترميز', `${vent ? '81' : '80'} = ${vent ? 'ventilated' : 'solid'} · 3 = flange detail · ${F === 'G' ? 'G18 = HDGAF' : 'P = pre-galv'}`]],
       kids: [{ id: 'sheet', n: ['Straight covers', 'أغطية المستقيمات'], d: ['Flanged sheets, louvres for air.', 'ألواح بحواف وفتحات تهوية.'], g: cv, ex: [0, 350, 0] }, { id: 'clamps', n: ['Heavy-duty clamps', 'المشابك الثقيلة'], d: ['About half the number of standard clamps.', 'نحو نصف عدد المشابك العادية.'], g: cl, ex: [0, 180, 0] }, { id: 'fcov', n: [`Bend cover ${PN.fcov}`, `غطاء الانحناء ${PN.fcov}`], d: ['Curved to the fitting radius.', 'منحنٍ بنصف قطر القطعة.'], g: fc, ex: [0, 350, 0] }] })
   }
 
@@ -707,7 +755,7 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   checks.push({ id: 'fill', part: 'pwr', a: M.pt(sx(1600), rt + 80, -W / 2).toArray() as V3, b: M.pt(sx(1600), rt + 80, W / 2).toArray() as V3, t: [`Single layer: ${fillW} mm of cable on ${Math.round(W)} mm`, `طبقة واحدة: ${fillW} مم كابلات على ${Math.round(W)} مم`], ok: fillW <= W })
   if (sp.upper) checks.push({ id: 'tiers', part: 'rack', a: [-450, Y1 + r.A, 1700], b: [-450, Y2 - 190, 1700], t: [`Clear between tiers: ${Math.round(Y2 - 190 - Y1 - r.A)} mm`, `الفراغ بين الطابقين: ${Math.round(Y2 - 190 - Y1 - r.A)} مم`], ok: Y2 - 190 - Y1 - r.A >= 300 })
   if (sp.upper) checks.push({ id: 'is', part: 'barrier', a: [2000, Y2 + 140, 480], b: [2000, Y2 + 140, 520], t: ['IS separated by earthed barrier', 'فصل IS بحاجز مؤرض'], ok: true })
-  checks.push({ id: 'bond', part: 'jumper', a: M.pt(sJx - 140, 20, W / 2 + 40).toArray() as V3, b: M.pt(sJx + 140, 20, W / 2 + 40).toArray() as V3, t: ['Jumpers across the expansion joint', 'وصلات ربط عبر وصلة التمدد'], ok: true })
+  if (PN.jump) checks.push({ id: 'bond', part: 'jumper', a: M.pt(sJx - 140, 20, W / 2 + 40).toArray() as V3, b: M.pt(sJx + 140, 20, W / 2 + 40).toArray() as V3, t: ['Jumpers across the expansion joint', 'وصلات ربط عبر وصلة التمدد'], ok: true })
 
   const sizes = { W, R, A: r.A, Y1, Y2, xb, xh0, lcsZ: yLcs.lcsZ, motorZ: yLcs.motorZ }
   return { parts, checks, spec: sp, sizes }
