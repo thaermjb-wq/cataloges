@@ -3,6 +3,8 @@
 // current standards always decide. Chapters that state safety rules carry `confirm`, so a competent
 // engineer checks them against the current edition of the standard before anyone relies on them.
 
+import type { ReactNode } from 'react'
+
 export type Tx = [string, string]
 export type Track = 'og' | 'ex' | 'tray'
 export type Fig = 'tree' | 'sep3' | 'stages' | 'gasplant' | 'tanks' | 'refinery' | 'offshore' | 'triangle' | 'zones' | 'groups'
@@ -22,6 +24,9 @@ export type DeepChapter = {
   confirm?: boolean
   src: (keyof typeof SOURCES)[]
   cite?: string    // a chapter built at run time from the owner's catalogues names its pages here
+  node?: ReactNode // a live part (the ordering-code tool, an options table) shown with the chapter
+  nodeFirst?: boolean
+  exHead?: Tx      // the heading of the last box, when it is not "what it means for an Ex supplier"
 }
 
 // The team's reference shelf. We teach from these in our own words and copy no text or figures.

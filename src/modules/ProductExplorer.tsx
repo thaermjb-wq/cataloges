@@ -26,6 +26,10 @@ import type { AnyView } from '../lib/teacher'
 import Teacher from './Teacher'
 import { ldPick, loadLd, partsFor, type ExSel, type LDims } from './ExConfig'
 import { lookParts } from '../content/look3d'
+import { useOKeys, type OKey } from '../lib/okeys'
+import { typeOf } from '../content/eng'
+import { docsChapter, engChapters } from './engChapters'
+const OrderCode = lazy(() => import('./OrderCode'))
 const PartsView3D = lazy(() => import('./PartsView3D'))
 
 const ExConfig = lazy(() => import('./ExConfig'))
@@ -226,6 +230,10 @@ export default function ProductExplorer() {
 
   // ---- catalogue context for the teacher and the in-depth chapters
   const famText = P?.fam ? lib?.text[P.fam] : undefined
+  const okeys = useOKeys()
+  const oKey: OKey | null = P ? okeys?.[P.ref] ?? (famText?.key ? { ...famText.key } : null) : null
+  const eType = P ? typeOf(pStage?.id, G?.id) : null
+  const [jump, setJump] = useState<{ id: string; n: number } | undefined>(undefined)
   const ctx = useMemo(() => {
     if (!data) return ''
     const mk = (p: Prod) => `${p.ref} = ${p.name} [${p.std}] marking: ${p.m.mark ?? '-'}${p.m.dust ? '; ' + p.m.dust : ''}${p.m.nec ? '; ' + p.m.nec : ''}${p.m.zones ? '; zones ' + p.m.zones.join('/') : ''}${p.m.t ? '; ' + p.m.t : ''}${p.m.amb ? '; ambient ' + p.m.amb : ''}; models ${p.models.length}; source ${p.docs || '-'}`
@@ -260,9 +268,15 @@ export default function ProductExplorer() {
       out.push(ch('p-mark', ['Marking, zones and temperature class', 'العلامة والمناطق وفئة الحرارة'], mline(P), [tx?.cert ? same(tx.cert) : null, P.mFrom === 'fam' ? (['The marking shown is the family\'s, from its catalogue pages: confirm it for this exact model.', 'العلامة المعروضة هي علامة العائلة من صفحات كتالوجها: أكّدها لهذا الموديل بالتحديد.'] as Tx) : null,
         P.m.bymodel || P.m.necby ? (['The rating differs between the models of this range: check it for the exact model.', 'تختلف العلامة بين موديلات هذه المجموعة: تحقق منها للموديل المحدد.'] as Tx) : null, P.m.typo ? (['The catalogue text also reads ' + P.m.typo + ', which looks like a printing error: confirm against the certificate.', 'نص الكتالوج يقرأ أيضًا ' + P.m.typo + '، ويبدو خطأ طباعيًا: أكّده مقابل الشهادة.'] as Tx) : null].filter(Boolean) as Tx[],
         ['Match the zone, the gas group and the temperature class to the area classification drawing before quoting.', 'طابق المنطقة ومجموعة الغاز وفئة الحرارة مع مخطط تصنيف المناطق قبل التسعير.'], mrows, [P.m.src].filter(Boolean).join(' · ') || P.docs, true))
-      if (tx?.key) out.push(ch('p-key', ['The ordering key', 'مفتاح الطلب'], same(`${tx.key.ex}`), tx.key.note ? [same(tx.key.note)] : [], ['Every segment comes from the catalogue page; a segment marked confirm is checked before quoting.', 'كل مقطع من صفحة الكتالوج؛ والمقطع المعلّم للتأكيد يُراجع قبل التسعير.'], tx.key.segs.map(s => [same(s.c), same(s.t + (s.o.length ? ': ' + s.o.map(o => o.join(' = ')).join('; ') : ''))] as [Tx, Tx]), tx.key.src))
+// the ordering key now lives in Part 1 (the ordering-code tool and its characteristics)
       if (G && GROUP_TX[`${pStage!.id}.${G.id}`]) { const gt = GROUP_TX[`${pStage!.id}.${G.id}`]; out.push(ch('p-pick', ['How to select it from an inquiry', 'كيف تختاره من الطلب'], gt.pick[0], gt.pick.slice(1), gt.how, gt.pick.map((x, i) => [[`${i + 1}`, `${i + 1}`], x] as [Tx, Tx]), undefined, gt.cf)) }
-      return out
+      const toDeep = (q: string) => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+      const eng = engChapters({ ar, track: 'ex', type: eType, key: oKey,
+        code: k => <Suspense fallback={<p className="note">…</p>}><OrderCode k={k} type={eType} lang={lang} onChar={id => setJump(j => ({ id, n: (j?.n ?? 0) + 1 }))} onAsk={toDeep} /></Suspense>,
+        noKey: ['No configurable ordering key in the catalogue pages provided for this range: it is ordered by the catalogue number of each model.', 'لا يوجد مفتاح طلب قابل للتهيئة في صفحات الكتالوج المتوفرة لهذه المجموعة: تُطلب بالرقم الكتالوجي لكل موديل.'] })
+      const certs = (oKey?.data ?? []).filter(d => /cert|iecex|atex|ul\b|csa/i.test(d[0] + ' ' + d[1])).map(d => [d[0], d[1]] as [string, string])
+      const docs = docsChapter('ex', [[ar ? 'صفحات الكتالوج' : 'Catalogue pages', P.docs || '—'], ...(oKey ? [[ar ? 'جدول الطلب' : 'Ordering table', oKey.src] as [string, string]] : []), [ar ? 'المعيار' : 'Standard', P.std || '—'], ...(P.m.src ? [[ar ? 'مصدر العلامة' : 'Marking from', P.m.src] as [string, string]] : []), ...certs], P.docs)
+      return [...eng.p1, ...eng.p2, ...(eng.ov ? [eng.ov] : []), ...out, docs]
     }
     if (stage) return stage.g.map(g => {
       const gt = GROUP_TX[`${stage.id}.${g.id}`]
@@ -272,12 +286,14 @@ export default function ProductExplorer() {
         [...ps.map(p => [same(p.name), mline(p)] as [Tx, Tx]), ...g.more.map(n => [same(n), [TT.en.noCat, TT.ar.noCat]] as [Tx, Tx]), ...g.items.map(x => [x, [TT.en.end, TT.ar.end]] as [Tx, Tx])], undefined, gt?.cf)
     })
     return data.tree.stages.map(s => { const x = STAGE_TX[s.id]; return ch('s-' + s.id, s.n, x?.d ?? s.n, [x?.role, x?.next, ...(x?.check ?? [])].filter(Boolean) as Tx[], x?.check[0] ?? s.n, s.g.map(g => [g.n, same(`${g.refs.length} ${t.ranges}${g.more.length ? ` + ${g.more.length}` : ''}`)] as [Tx, Tx])) })
-  }, [data, P, stage, prods, famText, pStage, G, S, ar, t]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, P, stage, prods, famText, pStage, G, S, ar, t, oKey, eType, lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const parts = useMemo(() => {
     if (!chapters) return undefined
     const ids = chapters.map(c => c.id)
     if (layer === 1) return [{ n: ['Supply and boards', 'التغذية واللوحات'] as Tx, ids: ids.filter(i => /s-(inc|mcc|db)$/.test(i)) }, { n: ['The three feeders', 'المغذيات الثلاثة'] as Tx, ids: ids.filter(i => /s-(motor|light|power)$/.test(i)) }, { n: ['Signals and accessories', 'الإشارات والملحقات'] as Tx, ids: ids.filter(i => /s-(inst|acc)$/.test(i)) }].filter(p => p.ids.length)
-    if (layer === 3) return [{ n: ['What it is', 'ما هو'] as Tx, ids: ids.filter(i => ['p-what', 'p-sys'].includes(i)) }, { n: ['Construction and sizes', 'التركيب والمقاسات'] as Tx, ids: ids.filter(i => ['p-build', 'p-sizes'].includes(i)) }, { n: ['Marking, selection, ordering', 'العلامة والاختيار والطلب'] as Tx, ids: ids.filter(i => ['p-mark', 'p-key', 'p-pick'].includes(i)) }].filter(p => p.ids.length)
+    if (layer === 3) return [{ n: ['Decode the part number', 'فك رقم القطعة'] as Tx, ids: ids.filter(i => i === 'e-code' || i.startsWith('e1-')) },
+      { n: ['Not in the number', 'ما ليس في الرقم'] as Tx, ids: ids.filter(i => i.startsWith('e2-')) },
+      { n: ['The product and its engineering', 'المنتج وهندسته'] as Tx, ids: ids.filter(i => i !== 'e-code' && !/^e[12]-/.test(i)) }].filter(p => p.ids.length)
     const k = Math.ceil(ids.length / 3)
     return [0, 1, 2].map(i => ({ n: (stage?.g[i * k] ? stage.g[i * k].n : ['', '']) as Tx, ids: ids.slice(i * k, i * k + k) })).filter(p => p.ids.length)
   }, [chapters, layer, stage])
@@ -466,6 +482,8 @@ export default function ProductExplorer() {
         {layer === 3 && P && <>
           <h3>{P.name}</h3><ZoneBadge m={P.m} ar={ar} />{fit(P.m)}
           {famText?.sum && <p>{famText.sum}</p>}{famText?.where && <p><b>{ar ? 'الاستخدام' : 'Used'}:</b> {famText.where}</p>}
+          {eType && <div className="eng-brief"><p><b>{ar ? 'الغرض' : 'Purpose'}:</b> {T(eType.purpose)}</p><p><b>{ar ? 'المشكلة' : 'Problem'}:</b> {T(eType.problem)}</p><p><b>{ar ? 'المبدأ' : 'Principle'}:</b> {T(eType.principle)}</p></div>}
+          {oKey && <p className="eng-code"><b>{ar ? 'رقم القطعة' : 'Part number'}:</b> <code dir="ltr">{oKey.ex.split('(')[0].trim()}</code> <button className="linkish" onClick={() => { setJump(j => ({ id: 'code', n: (j?.n ?? 0) + 1 })); document.querySelector('.fx-deep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{ar ? 'فكّه مقطعًا مقطعًا ←' : 'Decode it segment by segment →'}</button></p>}
           <table className="facts"><tbody>
             <tr><th>{t.where}</th><td>{pStage ? T(pStage.n) : ''}{G ? ' › ' + T(G.n) : ''}</td></tr>
             <tr><th>{t.marking}</th><td>{P.m.mark ?? '—'}</td></tr>
@@ -491,7 +509,7 @@ export default function ProductExplorer() {
           : ['Ex e board or Ex d board: what is the difference?', 'How do I pick a local control station for a pump in Zone 1 IIC?', 'What does T4 mean for a light fitting?', 'Which gland for an Ex d box?']} />
       {chapters && chapters.length > 0 && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{t.deep}{P ? `: ${P.name.split(/[:(]/)[0]}` : stage ? `: ${T(stage.n)}` : `: ${t.sys}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (pr ?? st ?? ''))} chapters={chapters} parts={parts} place={P ? [P.name, P.name] : stage ? stage.n : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (pr ?? st ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: jump.id === 'code' ? 'e-code' : chapters.find(c => c.id === 'e1-' + jump.id || c.id === 'e2-' + jump.id)?.id ?? '', n: jump.n }} place={P ? [P.name, P.name] : stage ? stage.n : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
       </section>}
     </aside>
   </div>

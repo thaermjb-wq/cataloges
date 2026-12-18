@@ -85,7 +85,7 @@ function useHold(onHold: (k: string) => void) {
 
 // In depth for one place only: its chapters as layers (1, 2, 3 …); inside a chapter every idea is a light box,
 // and a long press on a box offers "Ask about this" for exactly that idea.
-export function DeepLayers({ ids, parts, place, onAsk, chapters }: { ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void; chapters?: DeepChapter[] }) {
+export function DeepLayers({ ids, parts, place, onAsk, chapters, jump }: { ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void; chapters?: DeepChapter[]; jump?: { id: string; n: number } }) {
   const { lang } = useLang()
   const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
   const all = useMemo(() => chapters ?? deepIds(ids), [ids.join(), chapters]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -99,6 +99,12 @@ export function DeepLayers({ ids, parts, place, onAsk, chapters }: { ids: string
   const goCh = (i: number) => { setOpen(i); setPart(Math.max(0, partOf(all[i].id))); setPop(null) }
   const match = (x: (typeof all)[number]) => { const t = q.trim().toLowerCase(); return !t || [x.t, x.lead, ...x.p].some(y => T(y).toLowerCase().includes(t)) }
   useEffect(() => { setOpen(0); setPart(0); setPop(null) }, [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const top = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!jump) return
+    const i = all.findIndex(x => x.id === jump.id)
+    if (i >= 0) { goCh(i); top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
+  }, [jump?.n]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!pop) return
     const off = (e: Event) => { if (!(e.target as Element).closest?.('.dl-pop')) setPop(null) }
@@ -113,12 +119,12 @@ export function DeepLayers({ ids, parts, place, onAsk, chapters }: { ids: string
     { k: 'lead', text: T(c.lead), cls: 'dl-lead' },
     ...c.p.flatMap((p, i) => cut(T(p)).map((x, j) => ({ k: `p${i}-${j}`, text: x }))),
     ...(c.facts ? c.facts.rows.map((r, i) => ({ k: `f${i}`, text: `${T(r[0])}: ${T(r[1])}`, cls: 'dl-fact' })) : []),
-    { k: 'ex', text: T(c.ex), cls: 'dl-ex', head: lang === 'ar' ? 'ماذا يعني لمورد معدات Ex' : 'What it means for an Ex supplier' },
-  ]
+    ...(T(c.ex) ? [{ k: 'ex', text: T(c.ex), cls: 'dl-ex', head: c.exHead ? T(c.exHead) : lang === 'ar' ? 'ماذا يعني لمورد معدات Ex' : 'What it means for an Ex supplier' }] : []),
+  ].filter(b => b.text)
   const ask = (text: string) => onAsk(lang === 'ar'
     ? `في ${T(place)} («${T(c.t)}»): اشرح هذه الفكرة بالتفصيل وماذا تعني لمنتجات Ex: «${text}»`
     : `In the ${T(place)} ("${T(c.t)}"): explain this idea in detail and what it means for Ex products: "${text}"`)
-  return <div className="dl">
+  return <div className="dl" ref={top}>
     {parts && <div className="dl-parts" role="tablist" aria-label={lang === 'ar' ? 'الأجزاء' : 'Parts'}>
       {parts.map((p, k) => <button key={k} role="tab" aria-selected={k === part} className={k === part ? 'on' : ''} onClick={() => { setPart(k); const i = all.findIndex(x => p.ids[0] === x.id); if (i >= 0) setOpen(i); setPop(null) }}>
         <span>{lang === 'ar' ? `الجزء ${k + 1}` : `Part ${k + 1}`}</span><b>{T(p.n)}</b><small>{p.ids.length} {lang === 'ar' ? 'فصلًا' : 'chapters'}</small></button>)}
@@ -130,10 +136,12 @@ export function DeepLayers({ ids, parts, place, onAsk, chapters }: { ids: string
     <h4 className="dl-h">{T(c.t)}</h4>
     {c.confirm && <p className="deep-cf">{lang === 'ar' ? 'يحتاج تأكيدًا: ملخص تعليمي لقواعد السلامة، يتحقق منه مهندس مؤهل مقابل الإصدار الحالي من IEC 60079 أو NEC/CEC.' : 'To confirm: a teaching summary of safety rules; a competent engineer checks it against the current IEC 60079 or NEC/CEC.'}</p>}
     {c.fig && <DeepFig f={c.fig} />}
+    {c.node && c.nodeFirst && <div className="dl-node">{c.node}</div>}
     <div className="dl-boxes">{boxes.map(b => <div key={b.k} className={'dl-box ' + (b.cls ?? '') + (pop === b.k ? ' on' : '')} tabIndex={0} {...hold(b.k)}>
       {b.head && <b className="dl-bh">{b.head}</b>}<p>{b.text}</p>
       {pop === b.k && <span className="dl-pop" role="menu"><button role="menuitem" className="primary" onClick={() => { setPop(null); ask(b.text) }}>{lang === 'ar' ? 'اسأل عن هذا' : 'Ask about this'}</button></span>}
     </div>)}</div>
+    {c.node && !c.nodeFirst && <div className="dl-node">{c.node}</div>}
     <p className="note dl-hint">{lang === 'ar' ? 'اضغط مطولًا على أي فكرة لتسأل عنها.' : 'Press and hold any idea to ask about it.'}</p>
     <p className="deep-src">{c.cite ? <>{lang === 'ar' ? 'من صفحات الكتالوج: ' : 'From the catalogue pages: '}{c.cite}</> : <>{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</>}</p>
     <div className="row">

@@ -21,6 +21,10 @@ import type { AnyView } from '../lib/teacher'
 import type { Piece } from '../lib/trayKit'
 import Teacher from './Teacher'
 
+import type { OKey } from '../lib/okeys'
+import { ETYPES } from '../content/eng'
+import { docsChapter, engChapters } from './engChapters'
+const OrderCode = lazy(() => import('./OrderCode'))
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 const TrayPartDrawing = lazy(() => import('./TrayPartDrawing'))
 const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
@@ -28,6 +32,17 @@ const ItemWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ItemWin
 
 type Key = { page: string; ex: string; series: Record<string, string[]>; mat: [string, string][]; type: [string, string][]; width: string[]; len: Record<string, string>; note: string }
 type Keys = Record<string, Key>
+// the B-Line key as an ordering code read segment by segment (series, material, type, width, length)
+function trayOKey(K: Key): OKey {
+  const se = Object.keys(K.series)[0], lens = [...new Set(Object.values(K.series).flat())]
+  return { ex: K.ex, src: `B-Line catalogue p. ${K.page}`, note: K.note || undefined, segs: [
+    { c: se, t: 'Series', o: Object.entries(K.series).map(([x, l]) => [x, `lengths ${l.map(v => K.len[v] ?? v).join(', ')}`] as [string, string]), ch: 'tseries', sep: '' },
+    { c: K.mat[0][0], t: 'Material', o: K.mat, ch: 'tmat', sep: '' },
+    { c: K.type.find(x => x[0] === '09')?.[0] ?? K.type[0][0], t: 'Type: bottom or rung spacing', o: K.type, ch: 'ttype', sep: '' },
+    { c: K.width.includes('24') ? '24' : K.width[0], t: 'Width (inches)', o: K.width.map(w => [w, `${+w} in`] as [string, string]), ch: 'twidth', sep: '-' },
+    { c: K.series[se][0], t: 'Length (inches)', o: lens.map(v => [v, K.len[v] ?? v, 'the series decides which lengths exist'] as [string, string, string]), ch: 'tlen', sep: '-' },
+  ] }
+}
 type Sys = { id: string; title: string; cat: Cat; mats: Mat[]; fams: RFam[] }
 type KSel = { series: string; mat: string; type: string; width: string; len: string }
 type RSel = { row: number; tok: Record<string, string> }
@@ -136,6 +151,7 @@ export default function TrayProdExplorer() {
   const go = (s: string | null, f: string | null = null) => { setSy(s); setFx(f); setSubtitle('') }
   const back = () => (F ? go(F.s) : go(null))
   const K = F && keys ? keys[F.x] : undefined
+  const [jump, setJump] = useState<{ id: string; n: number } | undefined>(undefined)
   const kindsOf = (s: Sys) => KIND_ORDER.filter(k => s.fams.some(f => f.k === k))
 
   // ---- does a family fit the inquiry (material and width)? '?' when the register does not say
@@ -210,24 +226,31 @@ export default function TrayProdExplorer() {
         [[['Family', 'العائلة'], same(F.n)], [['Line', 'الخط'], same(SYSTEMS[F.s] ?? F.s)], [['Kind', 'النوع'], KIND_CODE[F.k] ?? same(F.k)], [['Page', 'الصفحة'], same(F.p)], [['Our no.', 'رقمنا'], same(F.x)]], `${cite} · p. ${F.p}`))
       if (fS) out.push(ch('f-sys', ['Where it sits in the system', 'موقعه في المنظومة'], kt?.role ?? same(F.n), [CAT_TX[fS.cat].d, ...kindsOf(fS).map(k => [`${KIND_CODE[k][0]}: ${fS.fams.filter(f => f.k === k).length} families in this line.`, `${KIND_CODE[k][1]}: ${fS.fams.filter(f => f.k === k).length} عائلة في هذا الخط.`] as Tx)].slice(0, 7), kt?.pick[0] ?? same(F.n)))
       if (F.v.length) out.push(ch('f-sizes', ['Catalogue numbers and sizes', 'أرقام الكتالوج والمقاسات'], same(`${F.v.length} ${t.nos}`), [], ['Quote the exact catalogue number; a size that is not listed is a special and is confirmed with the factory.', 'سعّر برقم الكتالوج الدقيق؛ المقاس غير المدرج خاص ويُؤكد مع المصنع.'], F.v.slice(0, 24).map(v => [same(v[0]), same(v[2] || '—')] as [Tx, Tx]), `${cite} · p. ${F.p}`))
-      if (K) out.push(ch('f-key', ['The part-numbering key', 'مفتاح ترقيم القطع'], same(`${t.example}: ${K.ex}`), K.note ? [same(K.note)] : [], ['Series, material, type, width and length make the number; the series decides which lengths exist.', 'السلسلة والمادة والنوع والعرض والطول تكوّن الرقم؛ والسلسلة تحدد الأطوال المتاحة.'],
-        [[['Series', 'السلسلة'], same(Object.entries(K.series).map(([s, l]) => `${s}: ${l.map(x => `${x} = ${K.len[x] ?? x}`).join(', ')}`).join(' · '))], [['Material', 'المادة'], same(K.mat.map(m => m.join(' = ')).join(', '))], [['Type', 'النوع'], same(K.type.map(m => m.join(' = ')).join(', '))], [['Width', 'العرض'], same(K.width.map(w => `${w} = ${+w}"`).join(', '))]], `${cite} · p. ${K.page}`))
+      // the part-numbering key now lives in Part 1 (the ordering-code tool and its characteristics)
       const fn = finsOf(F, K), ms = fS?.mats ?? []
       out.push(ch('f-mat', ['Material and finish', 'المادة والتشطيب'], same([ms.map(m => MAT_TX[m][0]).join(' / '), fn.join(', ')].filter(Boolean).join(' · ') || '—'), [same(`${SYSTEMS[F.s] ?? ''}`), ...(fn.length ? [] : [['The register does not list finish codes for this family: read them on the catalogue page.', 'لا يذكر السجل رموز التشطيب لهذه العائلة: اقرأها في صفحة الكتالوج.'] as Tx])],
         ['Match the material and finish to the environment in the inquiry; hardware finish follows the tray.', 'طابق المادة والتشطيب مع بيئة الموقع في الطلب؛ وتشطيب العتاد يتبع الحامل.'], undefined, undefined, true))
       if (kt) out.push(ch('f-pick', ['How to select it from an inquiry', 'كيف تختاره من الطلب'], kt.pick[0], kt.pick.slice(1), kt.role, kt.pick.map((x, i) => [[`${i + 1}`, `${i + 1}`], x] as [Tx, Tx]), undefined, true))
-      return out
+      const ok = K ? trayOKey(K) : null, ty = ETYPES.tray
+      const eng = engChapters({ ar, track: 'tray', type: ty, key: ok,
+        code: k => <Suspense fallback={<p className="note">…</p>}><OrderCode k={k} type={ty} lang={lang} onChar={id => setJump(j => ({ id, n: (j?.n ?? 0) + 1 }))} onAsk={q => { ask(q); toAsk() }} /></Suspense>,
+        noKey: ['No part-numbering key in the register for this family: it is ordered by the catalogue number in its table.', 'لا يوجد مفتاح ترقيم في السجل لهذه العائلة: تُطلب برقم الكتالوج في جدولها.'] })
+      const docs = docsChapter('tray', [[ar ? 'صفحة الكتالوج' : 'Catalogue page', F.p], ...(K ? [[ar ? 'مفتاح الترقيم' : 'Numbering key', `p. ${K.page}`] as [string, string]] : []), [ar ? 'الخط' : 'Line', SYSTEMS[F.s] ?? F.s]], `${cite} · p. ${F.p}`)
+      docs.p = [docs.p[0], ['For tray, the load and span table of the series, the fittings pages and the installation guide decide the support spacing and the splices; a project specification may call a standard (NEMA VE 1, IEC 61537) and a load class.', 'في الحوامل يحدد جدول الحمل والبحر للسلسلة وصفحات القطع ودليل التركيب تباعد الدعامات والوصلات؛ وقد تطلب مواصفة المشروع معيارًا (NEMA VE 1 أو IEC 61537) وفئة حمل.'], docs.p[2]]
+      return [...eng.p1, ...eng.p2, ...(eng.ov ? [eng.ov] : []), ...out, docs]
     }
     if (S) return kindsOf(S).map(k => { const fs = S.fams.filter(f => f.k === k), kt = KIND_TX[k]
       return ch('k-' + k, KIND_CODE[k], kt?.d ?? KIND_CODE[k], [kt?.role, ...(kt?.pick ?? [])].filter(Boolean) as Tx[], kt?.role ?? KIND_CODE[k], fs.map(f => [same(f.n), same(`${t.page} ${f.p} · ${f.v.length || '—'} ${t.nos}`)] as [Tx, Tx])) })
     return CATS.filter(c => systems.some(s => s.cat === c)).map(c => { const ss = systems.filter(s => s.cat === c)
       return ch('c-' + c, CAT_TX[c].n, CAT_TX[c].d, ss.map(s => [`${s.title}: ${s.fams.length} families, ${s.fams.reduce((a, f) => a + f.v.length, 0)} catalogue numbers.`, `${s.title}: ${s.fams.length} عائلة، ${s.fams.reduce((a, f) => a + f.v.length, 0)} رقم كتالوج.`] as Tx), CAT_TX[c].d,
         ss.map(s => [same(s.title), same(`${s.fams.length} ${t.fams} · ${kindsOf(s).map(k => KIND_CODE[k][0]).join(', ')}`)] as [Tx, Tx])) })
-  }, [F, S, fS, K, systems, ar, t]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [F, S, fS, K, systems, ar, t, lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const parts = useMemo(() => {
     const ids = chapters.map(c => c.id)
     if (layer === 1) return [{ n: CAT_TX.ladder.n, ids: ids.filter(i => i === 'c-ladder') }, { n: ['Basket and channel', 'السلكي والقنوات'] as Tx, ids: ids.filter(i => ['c-basket', 'c-channel'].includes(i)) }, { n: ['Fixing, fire and reference', 'التثبيت والحريق والمرجع'] as Tx, ids: ids.filter(i => ['c-fix', 'c-app'].includes(i)) }].filter(p => p.ids.length)
-    if (layer === 3) return [{ n: ['What it is', 'ما هو'] as Tx, ids: ids.filter(i => ['f-what', 'f-sys'].includes(i)) }, { n: ['Numbers and sizes', 'الأرقام والمقاسات'] as Tx, ids: ids.filter(i => ['f-sizes', 'f-key'].includes(i)) }, { n: ['Material, selection, ordering', 'المادة والاختيار والطلب'] as Tx, ids: ids.filter(i => ['f-mat', 'f-pick'].includes(i)) }].filter(p => p.ids.length)
+    if (layer === 3) return [{ n: ['Decode the part number', 'فك رقم القطعة'] as Tx, ids: ids.filter(i => i === 'e-code' || i.startsWith('e1-')) },
+      { n: ['Not in the number', 'ما ليس في الرقم'] as Tx, ids: ids.filter(i => i.startsWith('e2-')) },
+      { n: ['The product and its engineering', 'المنتج وهندسته'] as Tx, ids: ids.filter(i => i !== 'e-code' && !/^e[12]-/.test(i)) }].filter(p => p.ids.length)
     const k = Math.ceil(ids.length / 3)
     return [0, 1, 2].map(i => ({ n: (KIND_CODE[ids[i * k]?.slice(2)] ?? ['', '']) as Tx, ids: ids.slice(i * k, i * k + k) })).filter(p => p.ids.length)
   }, [chapters, layer])
@@ -415,7 +438,7 @@ export default function TrayProdExplorer() {
           : ['Ladder or solid bottom: when to use each?', 'How do I read a straight section number?', 'Pre-galvanized or galvanized after fabrication?', 'When do I need an expansion splice?']} />
       {chapters.length > 0 && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{t.deep}{F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : `: ${t.sys}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: chapters.find(c => c.id === 'e1-' + jump.id || c.id === 'e2-' + jump.id)?.id ?? '', n: jump.n }} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
       </section>}
     </aside>
   </div>

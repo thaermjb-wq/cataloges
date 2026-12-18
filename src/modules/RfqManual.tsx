@@ -24,6 +24,7 @@ import { buildSized, sizeText } from '../lib/sizes'
 import { productParts } from '../content/knowledge'
 import Icon from './Icon'
 import AePanel from './AePanel'
+import InquiryAsk from './InquiryAsk'
 import { setDraft, type DraftItem } from '../lib/agents'
 import type { HistLine } from '../lib/memory'
 import ExConfig, { exConfigurable, type ExSel } from './ExConfig'
@@ -331,6 +332,7 @@ export default function RfqManual({ family, lang, winHost }: { family: Family; l
           <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button><button onClick={() => glb(it, q, i)}>⤓ {t.glb}</button></figcaption>
         </figure> })}</div>
     </section>}
+    {st.items.length > 0 && <InquiryAsk kinds={st.items.map(i => i.kind)} head={{ ...h, zone: h.zone === 'safe' ? '' : h.zone }} lang={lang} />}
     {draft.length > 0 && <AePanel items={draft} site={siteTxt} lang={lang} family={family} onFix={aeFix} record={aeRecord} />}
   </div>
 }
