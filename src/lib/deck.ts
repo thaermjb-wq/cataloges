@@ -8,8 +8,11 @@ export type Fmt = { W: number; H: number; doc: boolean }
 export const fmtOf = (s: Settings): Fmt => (['proposal', 'training', 'customer'].includes(s.output) ? { W: 794, H: 1123, doc: true } : { W: 1280, H: 720, doc: false })
 
 type Bul = 'dot' | 'square' | 'dash' | 'diamond'
-type Txt = { k: 'text'; x: number; y: number; w: number; h: number; s: number; c: string; b?: boolean; paras: string[]; bul?: Bul; bc?: string; al?: 'l' | 'c' | 'r'; f: string; lines?: { t: string; y: number; bul: boolean }[] }
-type Rect = { k: 'rect'; x: number; y: number; w: number; h: number; fill: string; stroke?: string; r?: number }
+type Ln = { t: string; y: number; bul: boolean; h?: boolean; s: number }
+// hd: a heading paragraph drawn above the text (size hs, colour hc, font hf); vc: centre the text vertically
+type Txt = { k: 'text'; x: number; y: number; w: number; h: number; s: number; c: string; b?: boolean; paras: string[]; bul?: Bul; bc?: string; al?: 'l' | 'c' | 'r'; f: string; hd?: string; hs?: number; hc?: string; hf?: string; vc?: boolean; lines?: Ln[] }
+// a box may carry its own text (one shape with text in PowerPoint)
+type Rect = { k: 'rect'; x: number; y: number; w: number; h: number; fill: string; stroke?: string; r?: number; t?: Txt }
 type Line = { k: 'line'; x1: number; y1: number; x2: number; y2: number; c: string; w: number; arrow?: boolean }
 type Img = { k: 'img'; x: number; y: number; w: number; h: number; src: string }
 type Tab = { k: 'table'; x: number; y: number; w: number; rows: string[][]; s: number; cw: number[]; rh: number[]; c: string; head: string; headInk: string; rowA: string; rowB: string; line: string; f: string }
@@ -78,10 +81,12 @@ function wrap(t: string, s: number, w: number, f: string, b?: boolean): string[]
 // fit paragraphs in a box, shrinking the type until they fit
 function fit(e: Txt, min = 11): Txt {
   for (let s = e.s; s >= min; s -= 1) {
-    const lh = s * 1.3, gap = e.bul ? s * 0.45 : 0, ind = e.bul ? s * 1.1 : 0
-    const lines: Txt['lines'] = []; let y = s
-    for (const p of e.paras) { wrap(p, s, e.w - ind, e.f, e.b).forEach((t, i) => { lines.push({ t, y, bul: !!e.bul && i === 0 }); y += lh }); y += gap }
-    if (y - gap - lh + s * 0.35 <= e.h || s === min) return { ...e, s, lines }
+    const hs = (e.hs ?? e.s * 1.15) * (s / e.s), gap = e.bul ? s * 0.45 : s * 0.2, ind = e.bul ? s * 1.1 : 0
+    const lines: Ln[] = []; let y = 0
+    const push = (t: string, z: number, o: Partial<Ln>) => { lines.push({ t, y: y + z, s: z, bul: false, ...o }); y += z * 1.28 }
+    if (e.hd) { wrap(e.hd, hs, e.w, e.hf ?? e.f, true).forEach(t => push(t, hs, { h: true })); if (e.paras.length) y += s * 0.4 }
+    for (const p of e.paras) { wrap(p, s, e.w - ind, e.f, e.b).forEach((t, i) => push(t, s, { bul: !!e.bul && i === 0 })); y += gap }
+    if (y - (e.paras.length ? gap : 0) - s * 0.2 <= e.h || s === min) return { ...e, s, lines }
   }
   return e
 }
@@ -94,6 +99,12 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
   const E: El[] = [{ k: 'rect', x: 0, y: 0, w: W, h: H, fill: th.bg }]
   const T = (x: number, y: number, w: number, h: number, paras: string[], s: number, o: Partial<Txt> = {}) => { E.push(fit({ k: 'text', x, y, w, h, s, c: ink, f: th.bf, paras: paras.filter(p => p.trim()), al: rtl ? 'r' : 'l', ...o })) }
   const H1 = (x: number, y: number, w: number, h: number, t: string, s: number, o: Partial<Txt> = {}) => T(x, y, w, h, [t], s, { b: true, f: th.hf, ...o })
+  // a box with its own text inside
+  const box = (x: number, y: number, w: number, h: number, fill: string, stroke: string | undefined, pad: number, o?: Partial<Txt>) => {
+    const R: Rect = { k: 'rect', x, y, w, h, fill, stroke, r: th.r }
+    if (o && (o.paras?.some(p => p.trim()) || o.hd)) R.t = fit({ k: 'text', x: x + pad, y: y + pad, w: w - 2 * pad, h: h - 2 * pad, s: 17, c: ink, f: th.bf, al: rtl ? 'r' : 'l', ...o, paras: (o.paras ?? []).filter(p => p.trim()) })
+    E.push(R)
+  }
   const grid = () => { if (!th.grid) return; for (let x = 40; x < W; x += 40) E.push({ k: 'line', x1: x, y1: 0, x2: x, y2: H, c: th.grid, w: 0.6 }); for (let y = 40; y < H; y += 40) E.push({ k: 'line', x1: 0, y1: y, x2: W, y2: y, c: th.grid, w: 0.6 }) }
   const stripe = (y: number, h: number) => { const s = 28; for (let x = 0, k = 0; x < W; x += s, k++) E.push({ k: 'rect', x, y, w: s, h, fill: k % 2 ? '#111111' : th.acc }) }
   grid()
@@ -158,7 +169,7 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
     if (sl.sub) T(M, hy + (doc ? 104 : 96), W - 2 * M, 30, [sl.sub], 17, { c: mut })
     if (th.head === 'rule') E.push({ k: 'line', x1: M, y1: hy + (sl.sub ? (doc ? 136 : 128) : (doc ? 108 : 100)), x2: W - M, y2: hy + (sl.sub ? (doc ? 136 : 128) : (doc ? 108 : 100)), c: acc, w: 1.5 })
   }
-  const bx = M, by = hy + (sl.sub ? (doc ? 150 : 142) : (doc ? 124 : 116)), bw = W - 2 * M, bh = H - by - (sl.callout ? 150 : 80)
+  const bx = M, by = hy + (sl.sub ? (doc ? 150 : 142) : (doc ? 124 : 116)), bw = W - 2 * M, bh = H - by - (sl.callout ? 160 : 84)
   const bul = (x: number, y: number, w: number, h: number, ps: string[]) => T(x, y, w, h, ps, doc ? 19 : 24, { bul: th.bul, bc: acc })
   switch (sl.layout) {
     case 'two': case 'compare': {
@@ -177,17 +188,47 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
       break
     }
     case 'flow': {
-      const st = (sl.flow ?? []).slice(0, 10); const per = st.length > 5 ? Math.ceil(st.length / 2) : st.length
-      const rowsN = Math.ceil(st.length / per), gap = 34, w = (bw - gap * (per - 1)) / per, h = Math.min(130, (bh - 40 * (rowsN - 1)) / rowsN)
-      st.forEach((s, i) => {
+      const st = (sl.flow ?? []).slice(0, 10), det = sl.flowD ?? [], hasD = det.some(Boolean)
+      const per = st.length > 5 ? Math.ceil(st.length / 2) : st.length, rowsN = Math.max(1, Math.ceil(st.length / per)), gap = 34
+      const avail = sl.bullets.length ? bh * 0.6 : bh, w = (bw - gap * (per - 1)) / Math.max(1, per)
+      const h = Math.min(hasD ? 230 : 150, (avail - 26 * (rowsN - 1)) / rowsN)
+      const y0 = by + (sl.bullets.length ? 4 : Math.max(0, (avail - rowsN * h - 26 * (rowsN - 1)) / 2))
+      st.forEach((x, i) => {
         const r = Math.floor(i / per), c = i % per, cc = rtl ? per - 1 - c : c
-        const x = bx + cc * (w + gap), y = by + 10 + r * (h + 40)
-        E.push({ k: 'rect', x, y, w, h, fill: i === 0 ? acc : th.card, stroke: i === 0 ? acc : th.line, r: th.r })
-        T(x + 10, y + 10, w - 20, h - 20, [s], 17, { b: true, c: i === 0 ? th.onAcc : ink, al: 'c' })
-        if (c < per - 1 && i < st.length - 1) E.push({ k: 'line', x1: rtl ? x - 4 : x + w + 4, y1: y + h / 2, x2: rtl ? x - gap + 4 : x + w + gap - 4, y2: y + h / 2, c: mut, w: 2.5, arrow: true })
+        const bx0 = bx + cc * (w + gap), y = y0 + r * (h + 26)
+        box(bx0, y, w, h, i === 0 ? acc : th.card, i === 0 ? acc : th.line, 12, { hd: x, hs: hasD ? 18 : 19, hc: i === 0 ? th.onAcc : ink, hf: th.hf, paras: det[i] ? [det[i]] : [], s: 16.5, c: i === 0 ? th.onAcc : mut, al: 'c', vc: true })
+        if (c < per - 1 && i < st.length - 1) E.push({ k: 'line', x1: rtl ? bx0 - 4 : bx0 + w + 4, y1: y + h / 2, x2: rtl ? bx0 - gap + 4 : bx0 + w + gap - 4, y2: y + h / 2, c: mut, w: 2.5, arrow: true })
       })
-      const left = by + 10 + rowsN * (h + 40)
+      const left = y0 + rowsN * (h + 26) + 6
       if (sl.bullets.length && left < by + bh - 40) bul(bx, left, bw, by + bh - left, sl.bullets)
+      break
+    }
+    case 'cards': {
+      const cs = (sl.cards ?? []).slice(0, 6), n = Math.max(1, cs.length), cols = n <= 3 ? n : n === 4 ? 2 : 3, rowsN = Math.ceil(n / cols), g = 22
+      const intro = sl.bullets.length ? Math.min(90, 20 + sl.bullets.length * 32) : 0
+      if (intro) T(bx, by, bw, intro - 12, sl.bullets.slice(0, 2), doc ? 18 : 20, { c: mut })
+      const cw = (bw - g * (cols - 1)) / cols, room = (bh - intro - g * (rowsN - 1)) / rowsN
+      // as tall as the longest card needs, within the room there is
+      const need = Math.max(...cs.map(c => { const e = fit({ k: 'text', x: 0, y: 0, w: cw - 36, h: 9999, s: doc ? 17 : 19, c: ink, f: th.bf, hd: c.h, hs: doc ? 21 : 24, hf: th.hf, paras: [c.t] }); const l = e.lines ?? []; return (l[l.length - 1]?.y ?? 40) + 44 }))
+      const ch = Math.min(room, Math.max(need, Math.min(room, 150)))
+      const top0 = by + intro + (intro ? 0 : Math.max(0, (bh - rowsN * ch - g * (rowsN - 1)) / 2))
+      cs.forEach((c, i) => {
+        const r = Math.floor(i / cols), k = i % cols, kk = rtl ? cols - 1 - k : k
+        const x = bx + kk * (cw + g), y = top0 + r * (ch + g)
+        box(x, y, cw, ch, th.card, th.line, 18, { hd: c.h, hs: doc ? 21 : 24, hc: ink, hf: th.hf, paras: [c.t], s: doc ? 17 : 19, c: ink })
+        E.push({ k: 'rect', x, y, w: cw, h: 6, fill: acc })
+      })
+      break
+    }
+    case 'stats': {
+      const ss = (sl.stats ?? []).slice(0, 4), n = Math.max(1, ss.length), g = 24
+      const sh = Math.min(200, sl.bullets.length ? bh * 0.5 : bh * 0.7), sw = (bw - g * (n - 1)) / n
+      const y = by + (sl.bullets.length ? 6 : (bh - sh) / 2)
+      ss.forEach((x, i) => {
+        const k = rtl ? n - 1 - i : i
+        box(bx + k * (sw + g), y, sw, sh, i === 0 ? acc : th.card, i === 0 ? acc : th.line, 16, { hd: x.v, hs: n > 3 ? 44 : 54, hc: i === 0 ? th.onAcc : Math.abs(lum(acc) - lum(th.card)) > 0.38 ? acc : ink, hf: th.hf, paras: [x.l], s: 17, c: i === 0 ? th.onAcc : ink, al: 'c', vc: true })
+      })
+      if (sl.bullets.length) bul(bx, y + sh + 26, bw, by + bh - (y + sh + 26), sl.bullets)
       break
     }
     case 'map': {
@@ -205,7 +246,7 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
       else bul(bx, by, bw, bh, sl.bullets)
     }
   }
-  if (sl.callout) { const y = H - 140; E.push({ k: 'rect', x: bx, y, w: bw, h: 62, fill: th.card2, stroke: acc, r: Math.min(th.r, 8) }); T(bx + 16, y + 8, bw - 32, 48, [sl.callout], 18, { b: true }) }
+  if (sl.callout) box(bx, H - 146, bw, 70, th.card2, acc, 14, { paras: [sl.callout], s: 19, b: true, vc: true })
   foot()
   return E
 }
@@ -227,14 +268,12 @@ function mapEls(m: MapNode, x: number, y: number, w: number, h: number, rtl: boo
   const rw = Math.min(230, w * 0.24), kx = x + rw + 70, kw = Math.min(300, w * 0.3), gx = kx + kw + 26, gw = x + w - gx
   const fx = (a: number, ww: number) => (rtl ? x + w - (a - x) - ww : a)
   const rh = 90, ry = y + h / 2 - rh / 2
-  E.push({ k: 'rect', x: fx(x, rw), y: ry, w: rw, h: rh, fill: acc, r: Math.max(4, th.r) })
-  E.push({ k: 'text', x: fx(x, rw) + 10, y: ry + 8, w: rw - 20, h: rh - 16, s: 20, c: th.onAcc, b: true, paras: [m.t], al: 'c', f: th.hf })
+  E.push({ k: 'rect', x: fx(x, rw), y: ry, w: rw, h: rh, fill: acc, r: Math.max(4, th.r), t: fit({ k: 'text', x: fx(x, rw) + 10, y: ry + 8, w: rw - 20, h: rh - 16, s: 20, c: th.onAcc, b: true, paras: [m.t], al: 'c', vc: true, f: th.hf }) })
   const kh = Math.min(64, (h - 8 * (kids.length - 1)) / Math.max(1, kids.length))
   kids.forEach((k, i) => {
     const yy = y + i * (kh + 8) + (h - kids.length * (kh + 8) + 8) / 2
     E.push({ k: 'line', x1: rtl ? fx(x, rw) : x + rw, y1: ry + rh / 2, x2: rtl ? fx(kx, kw) + kw : kx, y2: yy + kh / 2, c: acc, w: 2.5 })
-    E.push({ k: 'rect', x: fx(kx, kw), y: yy, w: kw, h: kh, fill: th.card, stroke: th.line, r: th.r })
-    E.push({ k: 'text', x: fx(kx, kw) + 10, y: yy + 4, w: kw - 20, h: kh - 8, s: 16, c: th.ink, b: true, paras: [k.t], al: rtl ? 'r' : 'l', f: th.bf })
+    E.push({ k: 'rect', x: fx(kx, kw), y: yy, w: kw, h: kh, fill: th.card, stroke: th.line, r: th.r, t: fit({ k: 'text', x: fx(kx, kw) + 10, y: yy + 4, w: kw - 20, h: kh - 8, s: 16, c: th.ink, b: true, paras: [k.t], al: rtl ? 'r' : 'l', vc: true, f: th.bf }) })
     const g = (k.kids ?? []).map(z => z.t).slice(0, 6).join(' · ') || k.d || ''
     if (g && gw > 80) E.push({ k: 'text', x: fx(gx, gw), y: yy + 2, w: gw, h: kh - 4, s: 13, c: th.mut, paras: [g], al: rtl ? 'r' : 'l', f: th.bf })
   })
@@ -246,26 +285,29 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const fam = (f: string) => f.replace(/"/g, "'")
 export function toSvg(E: El[], f: Fmt, imgs: Record<string, string>, rtl: boolean, arrow = '#59636d'): string {
   const o: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f.W} ${f.H}" width="${f.W}" height="${f.H}" font-family="${fam(SANS)}"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${arrow}"/></marker></defs>`]
+  const txt = (e: Txt) => {
+    const lines = e.lines ?? fit(e).lines ?? []
+    const ind = e.bul ? e.s * 1.1 : 0
+    // in right-to-left text "start" is the right edge
+    const anc = e.al === 'c' ? 'middle' : (e.al === 'r') !== rtl ? 'end' : 'start'
+    const last = lines[lines.length - 1]
+    const dy = (e.al === 'c' || e.vc) && last ? Math.max(0, (e.h - (last.y + last.s * 0.3)) / 2) : 0
+    for (const l of lines) {
+      const ax = e.al === 'c' ? e.x + e.w / 2 : e.al === 'r' ? e.x + e.w - (l.h ? 0 : ind) : e.x + (l.h ? 0 : ind)
+      if (l.bul) {
+        const cx = e.al === 'r' ? e.x + e.w - e.s * 0.35 : e.x + e.s * 0.35, cy = e.y + dy + l.y - e.s * 0.33, r = e.s * 0.17, bc = e.bc ?? '#e8762c'
+        o.push(e.bul === 'square' ? `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" fill="${bc}"/>` : e.bul === 'dash' ? `<rect x="${cx - r * 1.6}" y="${cy - r * 0.35}" width="${3.2 * r}" height="${0.7 * r}" fill="${bc}"/>`
+          : e.bul === 'diamond' ? `<path d="M${cx} ${cy - r * 1.3}L${cx + r * 1.3} ${cy}L${cx} ${cy + r * 1.3}L${cx - r * 1.3} ${cy}z" fill="${bc}"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${bc}"/>`)
+      }
+      o.push(`<text x="${ax}" y="${e.y + dy + l.y}" font-family="${fam(l.h ? e.hf ?? e.f : e.f)}" font-size="${l.s}" font-weight="${l.h || e.b ? 700 : 400}" fill="${l.h ? e.hc ?? e.c : e.c}" text-anchor="${anc}"${rtl ? ' direction="rtl"' : ''}>${esc(l.t)}</text>`)
+    }
+  }
   for (const e of E) {
-    if (e.k === 'rect') o.push(`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" rx="${e.r ?? 0}" fill="${e.fill}"${e.stroke ? ` stroke="${e.stroke}" stroke-width="1.5"` : ''}/>`)
+    if (e.k === 'rect') { o.push(`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" rx="${e.r ?? 0}" fill="${e.fill}"${e.stroke ? ` stroke="${e.stroke}" stroke-width="1.5"` : ''}/>`); if (e.t) txt(e.t) }
     else if (e.k === 'line') o.push(`<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${e.c}" stroke-width="${e.w}"${e.arrow ? ' marker-end="url(#ar)"' : ''}/>`)
     else if (e.k === 'img') { const u = imgs[e.src]; o.push(u ? `<image href="${u}" x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" preserveAspectRatio="xMidYMid meet"/>` : `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="#f1f3f5"/>`) }
-    else if (e.k === 'text') {
-      const lines = e.lines ?? fit(e).lines ?? []
-      const ind = e.bul ? e.s * 1.1 : 0
-      const ax = e.al === 'c' ? e.x + e.w / 2 : e.al === 'r' ? e.x + e.w - ind : e.x + ind
-      // in right-to-left text "start" is the right edge
-      const anc = e.al === 'c' ? 'middle' : (e.al === 'r') !== rtl ? 'end' : 'start'
-      const dy = e.al === 'c' && lines.length ? Math.max(0, (e.h - (lines[lines.length - 1].y + e.s * 0.3)) / 2) : 0
-      for (const l of lines) {
-        if (l.bul) {
-          const cx = e.al === 'r' ? e.x + e.w - e.s * 0.35 : e.x + e.s * 0.35, cy = e.y + l.y - e.s * 0.33, r = e.s * 0.17, bc = e.bc ?? '#e8762c'
-          o.push(e.bul === 'square' ? `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" fill="${bc}"/>` : e.bul === 'dash' ? `<rect x="${cx - r * 1.6}" y="${cy - r * 0.35}" width="${3.2 * r}" height="${0.7 * r}" fill="${bc}"/>`
-            : e.bul === 'diamond' ? `<path d="M${cx} ${cy - r * 1.3}L${cx + r * 1.3} ${cy}L${cx} ${cy + r * 1.3}L${cx - r * 1.3} ${cy}z" fill="${bc}"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${bc}"/>`)
-        }
-        o.push(`<text x="${ax}" y="${e.y + dy + l.y}" font-family="${fam(e.f)}" font-size="${e.s}" font-weight="${e.b ? 700 : 400}" fill="${e.c}" text-anchor="${anc}"${rtl ? ' direction="rtl"' : ''}>${esc(l.t)}</text>`)
-      }
-    } else if (e.k === 'table') {
+    else if (e.k === 'text') txt(e)
+    else if (e.k === 'table') {
       let yy = e.y
       e.rows.forEach((r, ri) => {
         let xx = rtl ? e.x + e.w : e.x
@@ -315,16 +357,29 @@ export async function toPptx(d: Deck, set: Settings, imgs: Record<string, string
   pp.title = d.title; pp.company = set.brand; pp.rtlMode = rtl
   const face = (f: string) => f.split(',')[0].replace(/"/g, '').trim(), BUL = { dot: '2022', square: '25A0', dash: '2014', diamond: '25C6' } as const
   const i = (v: number) => v / 96, pt = (v: number) => +(v * 0.75).toFixed(1), col = (c: string) => c.replace('#', '')
+  // the paragraphs of a text: the heading paragraph first, then the text, sizes as laid out
+  const runs = (e: Txt) => [
+    ...(e.hd ? [{ text: e.hd, options: { bold: true, fontSize: pt(e.lines?.find(l => l.h)?.s ?? e.s * 1.15), color: col(e.hc ?? e.c), fontFace: face(e.hf ?? e.f), breakLine: true, paraSpaceAfter: e.paras.length ? pt(e.s * 0.4) : 0 } }] : []),
+    ...e.paras.map(p => ({ text: p, options: { bold: !!e.b, fontSize: pt(e.s), color: col(e.c), fontFace: face(e.f), bullet: e.bul ? { indent: 18, code: BUL[e.bul] } : false, breakLine: true, paraSpaceAfter: e.bul ? pt(e.s * 0.45) : pt(e.s * 0.2) } })),
+  ]
+  const tOpts = (e: Txt) => ({ align: (e.al === 'c' ? 'center' : e.al === 'r' ? 'right' : 'left') as 'center' | 'right' | 'left', valign: (e.al === 'c' || e.vc ? 'middle' : 'top') as 'middle' | 'top', rtlMode: rtl, lineSpacingMultiple: 1.05 })
   d.slides.forEach((sl, n) => {
     const s = pp.addSlide()
-    for (const e of layout(sl, d, set, n + 1, d.slides.length)) {
-      if (e.k === 'rect') s.addShape(e.r ? 'roundRect' : 'rect', { x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), fill: { color: col(e.fill) }, line: e.stroke ? { color: col(e.stroke), width: 1 } : { type: 'none' }, ...(e.r ? { rectRadius: Math.min(0.5, e.r / Math.min(e.w, e.h)) } : {}) })
-      else if (e.k === 'line') s.addShape('line', { x: i(Math.min(e.x1, e.x2)), y: i(Math.min(e.y1, e.y2)), w: i(Math.abs(e.x2 - e.x1)) || 0.001, h: i(Math.abs(e.y2 - e.y1)) || 0.001, flipH: (e.x2 < e.x1) !== (e.y2 < e.y1), line: { color: col(e.c), width: e.w * 0.75, ...(e.arrow ? { endArrowType: 'triangle' } : {}) } })
+    const E = layout(sl, d, set, n + 1, d.slides.length)
+    // full-slide rectangles become the slide background, not shapes
+    const full = (e: El) => e.k === 'rect' && !e.t && e.x === 0 && e.y === 0 && e.w === f.W && e.h === f.H
+    const bg = [...E].reverse().find(full)
+    if (bg && bg.k === 'rect') s.background = { color: col(bg.fill) }
+    for (const e of E) {
+      if (full(e)) continue
+      if (e.k === 'rect') {
+        const geo = { x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), fill: { color: col(e.fill) }, line: e.stroke ? { color: col(e.stroke), width: 1 } : { type: 'none' as const }, ...(e.r ? { rectRadius: Math.min(0.5, e.r / Math.min(e.w, e.h)) } : {}) }
+        if (e.t) { const t = e.t; s.addText(runs(t), { shape: e.r ? 'roundRect' : 'rect', ...geo, ...tOpts(t), margin: [pt(t.x - e.x), pt(e.x + e.w - t.x - t.w), pt(e.y + e.h - t.y - t.h), pt(t.y - e.y)] } as never) }
+        else s.addShape(e.r ? 'roundRect' : 'rect', geo)
+      } else if (e.k === 'line') s.addShape('line', { x: i(Math.min(e.x1, e.x2)), y: i(Math.min(e.y1, e.y2)), w: i(Math.abs(e.x2 - e.x1)) || 0.001, h: i(Math.abs(e.y2 - e.y1)) || 0.001, flipH: (e.x2 < e.x1) !== (e.y2 < e.y1), line: { color: col(e.c), width: e.w * 0.75, ...(e.arrow ? { endArrowType: 'triangle' } : {}) } })
       else if (e.k === 'img') { const u = imgs[e.src]; if (u) s.addImage({ data: u, x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), sizing: { type: 'contain', w: i(e.w), h: i(e.h) } }) }
-      else if (e.k === 'text') {
-        const paras = e.paras.map(p => ({ text: p, options: { bullet: e.bul ? { indent: 18, code: BUL[e.bul] } : false, breakLine: true, paraSpaceAfter: e.bul ? pt(e.s * 0.45) : 0 } }))
-        s.addText(paras, { x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), fontFace: face(e.f), fontSize: pt(e.s), bold: !!e.b, color: col(e.c), align: e.al === 'c' ? 'center' : e.al === 'r' ? 'right' : 'left', valign: e.al === 'c' ? 'middle' : 'top', margin: 0, rtlMode: rtl, fit: 'shrink', lineSpacingMultiple: 1.05 })
-      } else if (e.k === 'table') {
+      else if (e.k === 'text') s.addText(runs(e), { x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), margin: 0, ...tOpts(e) })
+      else if (e.k === 'table') {
         const rows = e.rows.map((r, ri) => r.map(c => ({ text: c, options: { bold: ri === 0, fill: { color: ri === 0 ? col(e.head) : ri % 2 ? col(e.rowA) : col(e.rowB) }, color: ri === 0 ? col(e.headInk) : col(e.c) } })))
         s.addTable(rows, { x: i(e.x), y: i(e.y), w: i(e.w), colW: e.cw.map(i), fontFace: face(e.f), fontSize: pt(e.s), border: { type: 'solid', color: col(e.line), pt: 0.75 }, autoPage: false, ...(rtl ? { align: 'right' } : {}) })
       }
@@ -332,7 +387,19 @@ export async function toPptx(d: Deck, set: Settings, imgs: Record<string, string
     const notes = [sl.notes, sl.warn?.length ? (rtl ? 'للتحقق: ' : 'To check: ') + sl.warn.join('; ') : '', sl.sources.length ? (rtl ? 'المصادر: ' : 'Sources: ') + sl.sources.join('; ') : '', statusLabel(sl.status, d.lang)].filter(Boolean).join('\n\n')
     s.addNotes(notes)
   })
-  return (await pp.write({ outputType: 'blob' })) as Blob
+  const blob = (await pp.write({ outputType: 'blob' })) as Blob
+  // every shape gets an id and a name that no other slide uses: some viewers (the iPhone's) mix up
+  // shapes of different slides that share them
+  const { default: Zip } = await import('jszip')
+  const z = await Zip.loadAsync(blob)
+  const files = Object.keys(z.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+  for (const name of files) {
+    const sn = +(/slide(\d+)\.xml$/.exec(name)?.[1] ?? 0)
+    let c = 0
+    const x = (await z.file(name)!.async('string')).replace(/<p:cNvPr id="\d+" name="([^"]*)"/g, (_m, nm: string) => `<p:cNvPr id="${sn * 1000 + ++c}" name="${nm ? `${nm} s${sn}` : ''}"`)
+    z.file(name, x)
+  }
+  return z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', compression: 'DEFLATE' })
 }
 
 /* ---------- PDF: page pictures, a contents page with links, and bookmarks ---------- */

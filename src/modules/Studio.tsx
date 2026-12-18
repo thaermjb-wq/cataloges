@@ -31,7 +31,7 @@ const TX = {
     hideConf: 'Leave out confidential items (customer data, prices, RFQ details)', use: (a: number, b: number) => `${a} board items will be used${b ? ` · ${b} confidential left out` : ''}`,
     gen: '✦ Generate presentation', genL: 'Build from the board as it stands', genning: 'The presentation agent is reading the board and checking it against the library…', genFail: 'The agent could not finish. You can build from the board as it stands instead.', noAIgen: 'Outside Claude the deck is built from your board as it stands (your order and words, no rewriting). Open the academy in Claude to use the presentation agent.',
     byAI: 'Built by the presentation agent', byLocal: 'Built from the board as it stands', changes: 'What the agent changed', gaps: 'Gaps to fill',
-    slides: 'Slides', layout: 'Layout', layouts: { title: 'Title', section: 'Section', bullets: 'Bullets', two: 'Two columns', table: 'Table', flow: 'Process flow', map: 'Mind map', image: 'Picture', compare: 'Comparison', closing: 'Closing' } as Record<Layout, string>,
+    slides: 'Slides', layout: 'Layout', layouts: { title: 'Title', section: 'Section', bullets: 'Bullets', two: 'Two columns', table: 'Table', flow: 'Process flow', map: 'Mind map', image: 'Picture', compare: 'Comparison', cards: 'Cards', stats: 'Key figures', closing: 'Closing' } as Record<Layout, string>,
     stitle: 'Title', ssub: 'Subtitle', sb: 'Points (one per line)', sr: 'Second column (one per line)', st: 'Table (one row per line, cells separated by |)', sf: 'Steps (separated by →)', sc: 'Key message', sn: 'Speaker notes', sst: 'Status', visual: 'Picture or map', none: 'None',
     addS: '＋ Slide after', improve: '✦ Improve this slide', howPh: 'How? e.g. simpler, add a comparison table, for operators', regen: (n: number) => `✦ Regenerate selected (${n})`, selRe: 'Select to regenerate', improving: 'Improving…',
     warn: 'To check', present: '▶ Present', exit: 'Exit', prev: 'Previous', next: 'Next', back: '← Back to Brainstorm',
@@ -58,7 +58,7 @@ const TX = {
     hideConf: 'استبعد العناصر السرية (بيانات العملاء والأسعار وتفاصيل طلبات العروض)', use: (a: number, b: number) => `سيُستخدم ${a} من عناصر اللوحة${b ? ` · استُبعد ${b} سري` : ''}`,
     gen: '✦ أنشئ العرض', genL: 'ابنِ من اللوحة كما هي', genning: 'وكيل العروض يقرأ اللوحة ويتحقق منها مقابل المكتبة…', genFail: 'لم يكمل الوكيل. يمكنك البناء من اللوحة كما هي بدلًا من ذلك.', noAIgen: 'خارج Claude يُبنى العرض من لوحتك كما هي (ترتيبك وكلماتك دون إعادة صياغة). افتح الأكاديمية في Claude لاستخدام وكيل العروض.',
     byAI: 'بناه وكيل العروض', byLocal: 'بُني من اللوحة كما هي', changes: 'ما غيّره الوكيل', gaps: 'فجوات يجب ملؤها',
-    slides: 'الشرائح', layout: 'التخطيط', layouts: { title: 'عنوان', section: 'قسم', bullets: 'نقاط', two: 'عمودان', table: 'جدول', flow: 'تسلسل عملية', map: 'خريطة ذهنية', image: 'صورة', compare: 'مقارنة', closing: 'خاتمة' } as Record<Layout, string>,
+    slides: 'الشرائح', layout: 'التخطيط', layouts: { title: 'عنوان', section: 'قسم', bullets: 'نقاط', two: 'عمودان', table: 'جدول', flow: 'تسلسل عملية', map: 'خريطة ذهنية', image: 'صورة', compare: 'مقارنة', cards: 'بطاقات', stats: 'أرقام رئيسية', closing: 'خاتمة' } as Record<Layout, string>,
     stitle: 'العنوان', ssub: 'عنوان فرعي', sb: 'النقاط (سطر لكل نقطة)', sr: 'العمود الثاني (سطر لكل نقطة)', st: 'الجدول (صف لكل سطر، والخلايا مفصولة بـ |)', sf: 'الخطوات (مفصولة بـ →)', sc: 'الرسالة الرئيسية', sn: 'ملاحظات المتحدث', sst: 'الحالة', visual: 'صورة أو خريطة', none: 'لا شيء',
     addS: '＋ شريحة بعدها', improve: '✦ حسّن هذه الشريحة', howPh: 'كيف؟ مثلًا: أبسط، أضف جدول مقارنة، للمشغّلين', regen: (n: number) => `✦ أعد إنشاء المحدد (${n})`, selRe: 'حدّد لإعادة الإنشاء', improving: 'جارٍ التحسين…',
     warn: 'للتحقق', present: '▶ اعرض', exit: 'خروج', prev: 'السابق', next: 'التالي', back: 'العودة إلى العصف الذهني →',
@@ -141,7 +141,7 @@ function useGen(p: Project, t: T) {
     if (!sample) return false
     ctl.current = new AbortController(); setBusy(t.genning)
     let ok = false
-    try { const nd = await buildAI(sample, p, ctl.current.signal); update(p.id, q => ({ ...keepV(q, t.byAI), deck: nd })); ok = true } catch { setErr(t.genFail) }
+    try { const nd = await buildAI(sample, p, ctl.current.signal, m => setBusy(m)); update(p.id, q => ({ ...keepV(q, t.byAI), deck: nd })); ok = true } catch { setErr(t.genFail) }
     setBusy(''); return ok
   }
   return { sample, busy, err, gen, stop: () => ctl.current?.abort() }
@@ -170,6 +170,7 @@ function GenPanel({ p, t, lang }: { p: Project; t: T; lang: L }) {
 function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
   const [edit, setEdit] = useState<string | null>(null)
   const [shut, setShut] = useState<Set<string>>(new Set())
+  const [open, setOpen] = useState<Set<string>>(new Set())
   const [drag, setDrag] = useState<string | null>(null)
   const imgs = useImgs(p.items.map(i => i.img ?? ''))
   const set = (f: (xs: Item[]) => Item[]) => update(p.id, q => ({ ...q, items: f(q.items) }))
@@ -208,7 +209,7 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
         {it.kind !== 'note' && <label>{t.note}<input value={it.note ?? ''} placeholder={t.notePh} onChange={e => patch(it.id, { note: e.target.value })} /></label>}
       </div> : <div className="bsi-b0" onDoubleClick={() => setEdit(it.id)}>
         {it.kind === 'heading' ? <h3>{it.title}</h3> : <b className="bsi-t">{it.pn ? <code>{it.pn}</code> : null} {it.title}</b>}
-        {it.text && <p className="bsi-x">{it.text}</p>}
+        {it.text && <><p className={'bsi-x' + (open.has(it.id) ? ' all' : '')}>{it.text}</p>{it.text.length > 400 && <button className="bsi-b bsi-more" onClick={() => setOpen(s => { const x = new Set(s); if (x.has(it.id)) x.delete(it.id); else x.add(it.id); return x })}>{open.has(it.id) ? (lang === 'ar' ? 'إخفاء' : 'Show less') : (lang === 'ar' ? `عرض الكل (${it.text.split(/\s+/).length} كلمة)` : `Show all (${it.text.split(/\s+/).length} words)`)}</button>}</>}
         {it.note && <p className="note">✎ {it.note}</p>}
         {it.img && imgs[it.img] && <img className="bsi-img" src={imgs[it.img]} alt="" />}
         {it.map && <p className="note">🗺 {it.map.kids?.length ?? 0} {lang === 'ar' ? 'فروع' : 'branches'}: {(it.map.kids ?? []).slice(0, 6).map(k => k.t).join(' · ')}</p>}
@@ -393,7 +394,9 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
           <label className="w2">{t.sb}<textarea rows={5} value={sl.bullets.join('\n')} onChange={e => setSlide(ci, { bullets: ar(e.target.value) })} /></label>
           {(sl.layout === 'two' || sl.layout === 'compare') && <label className="w2">{t.sr}<textarea rows={4} value={(sl.right ?? []).join('\n')} onChange={e => setSlide(ci, { right: ar(e.target.value) })} /></label>}
           {(sl.layout === 'table' || sl.layout === 'compare') && <label className="w2">{t.st}<textarea rows={5} value={(sl.table ?? []).map(r => r.join(' | ')).join('\n')} onChange={e => setSlide(ci, { table: ar(e.target.value).map(r => r.split('|').map(c => c.trim())) })} /></label>}
-          {sl.layout === 'flow' && <label className="w2">{t.sf}<input value={(sl.flow ?? []).join(' → ')} onChange={e => setSlide(ci, { flow: e.target.value.split('→').map(x => x.trim()).filter(Boolean) })} /></label>}
+          {sl.layout === 'flow' && <label className="w2">{t.sf} <small>({lang === 'ar' ? 'سطر لكل خطوة: الخطوة | التفصيل' : 'one step per line: step | detail'})</small><textarea rows={5} value={(sl.flow ?? []).map((x, k) => x + (sl.flowD?.[k] ? ' | ' + sl.flowD[k] : '')).join('\n')} onChange={e => { const r = ar(e.target.value).map(l => l.split('|')); setSlide(ci, { flow: r.map(x => x[0].trim()), flowD: r.map(x => (x[1] ?? '').trim()) }) }} /></label>}
+          {sl.layout === 'cards' && <label className="w2">{lang === 'ar' ? 'البطاقات: سطر لكل بطاقة: العنوان | النص' : 'Cards: one per line: heading | text'}<textarea rows={6} value={(sl.cards ?? []).map(c => `${c.h} | ${c.t}`).join('\n')} onChange={e => setSlide(ci, { cards: ar(e.target.value).map(l => { const [h, ...x] = l.split('|'); return { h: h.trim(), t: x.join('|').trim() } }) })} /></label>}
+          {sl.layout === 'stats' && <label className="w2">{lang === 'ar' ? 'الأرقام: سطر لكل رقم: القيمة | الوصف' : 'Figures: one per line: value | what it is'}<textarea rows={4} value={(sl.stats ?? []).map(c => `${c.v} | ${c.l}`).join('\n')} onChange={e => setSlide(ci, { stats: ar(e.target.value).map(l => { const [v, ...x] = l.split('|'); return { v: v.trim(), l: x.join('|').trim() } }) })} /></label>}
           <label className="w2">{t.sc}<input value={sl.callout ?? ''} onChange={e => setSlide(ci, { callout: e.target.value || undefined })} /></label>
           <label className="w2">{t.visual}<select value={visuals.find(v => (v.img && v.img === sl.img) || (v.map && sl.map && v.map.id === sl.map.id))?.id ?? ''} onChange={e => { const v = visuals.find(x => x.id === e.target.value); setSlide(ci, v ? (v.map && !v.img ? { map: v.map, img: undefined, layout: 'map' } : { img: v.img, map: undefined, layout: sl.layout === 'map' ? 'image' : sl.layout }) : { img: undefined, map: undefined }) }}>
             <option value="">{t.none}</option>{visuals.map(v => <option key={v.id} value={v.id}>{v.map && !v.img ? '🗺 ' : '🖼 '}{v.title}</option>)}</select></label>

@@ -13,6 +13,7 @@ import { useMemory } from '../lib/memory'
 import { markNodesSeen, newNodes } from '../content/updates'
 import Icon, { hasIcon } from './Icon'
 import AddBS from './AddBS'
+import { nodeDetail } from '../lib/nodeDetail'
 
 type L = 'en' | 'ar'
 const TX = {
@@ -191,8 +192,8 @@ export function MapBoard({ root, title, notes = {}, hidden = [], star = [], sel,
     <label className="mapcust"><input type="checkbox" checked={customer} onChange={e => setCustomer(e.target.checked)} /> {t.customer}</label>
     {revision && <p className="note">{t.reveal} {t.revealed(revealed.size, withD)}</p>}
     <div className="map-add bsx"><span className="map-add-t">{lang === 'ar' ? 'إلى العصف الذهني: ' : 'To Brainstorm: '}<b>{pk.t}</b></span>
-      <AddBS label={lang === 'ar' ? '＋ هذه النقطة' : '＋ This point'} item={() => ({ kind: 'map', title: pk.t, text: [pk.d, ...(pk.kids ?? []).map(k => '• ' + k.t + (k.d ? ': ' + k.d : ''))].filter(Boolean).join('\n'), pn: pk.pn, src: pk.link, srcLabel: title })} />
-      {!!pk.kids?.length && <AddBS label={lang === 'ar' ? '＋ الفرع كخريطة' : '＋ Branch as a map'} item={() => ({ kind: 'map', title: pk.t, text: pk.d ?? '', map: JSON.parse(JSON.stringify(pk)), src: pk.link, srcLabel: title })} />}
+      <AddBS label={lang === 'ar' ? '＋ هذه النقطة' : '＋ This point'} item={() => ({ kind: 'map', title: pk.t, text: nodeDetail(pk, lang), pn: pk.pn, src: pk.link, srcLabel: title })} />
+      {!!pk.kids?.length && <AddBS label={lang === 'ar' ? '＋ الفرع كخريطة' : '＋ Branch as a map'} item={() => ({ kind: 'map', title: pk.t, text: nodeDetail(pk, lang), map: JSON.parse(JSON.stringify(pk)), src: pk.link, srcLabel: title })} />}
     </div>
     <div className="mapscroll" dir="ltr"><MapSvg root={root} o={o} sel={sel} onPick={pick} onToggle={toggle} svgRef={svg} lang={lang} /></div>
     {present != null && <Present root={visible(root, o) ?? root} o={o} i={present} set={setPresent} lang={lang} />}

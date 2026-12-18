@@ -1698,3 +1698,4 @@ details.st-set[open]>summary{margin-bottom:10px}
 .st-chat li.dc-agent{border-color:var(--acc)}
 .st-ask2{grid-template-columns:1fr auto}
 @media(max-width:760px){.st-ask2{grid-template-columns:1fr}}
+.bsi-x.all{display:block;-webkit-line-clamp:unset;max-height:60vh;overflow:auto}.bsi-more{margin-top:4px}

@@ -40,8 +40,27 @@ export function buildLocal(p: Project): Deck {
     const base = { sources: it.srcLabel ? [it.srcLabel] : [], status: it.status, from: [it.id], conf: it.conf, notes: it.note ?? '' }
     if (it.kind === 'heading') { slides.push(mk({ layout: 'section', title: it.title, sub: it.text || undefined, ...base, status: 'verified' })); continue }
     if (it.kind === 'note') { const last = slides[slides.length - 1]; last.notes = [last.notes, it.title, it.text].filter(Boolean).join('\n'); continue }
-    if (it.map) { slides.push(mk({ layout: 'map', title: it.title, map: trimMap(it.map), ...base })); continue }
+    // a long item with lecture headings (a map branch with its detail): one slide per heading
+    const parts = it.text.split(/\n(?=#{1,4} )/).map(x => { const m = /^#{1,4} (.*)\n?([\s\S]*)$/.exec(x); return m ? { h: m[1].trim(), b: m[2] } : { h: '', b: x } }).map(x => ({ ...x, b: x.b.split('\n').filter(l => !l.includes(' | ')).join('\n') })).filter(x => x.b.trim())
+    if (parts.length > 2) {
+      slides.push(mk({ layout: it.map ? 'map' : 'section', title: it.title, map: it.map ? trimMap(it.map) : undefined, ...base, status: it.map ? it.status : 'verified' }))
+      // short parts (map node lines) are grouped as bullets; long ones (lecture chapters) get a slide each;
+      // the item gets its share of the slides asked for
+      const quota = Math.max(3, Math.floor(s.slides / Math.max(1, items.filter(i => i.kind !== 'heading' && i.kind !== 'note').length)) - 1)
+      const out: { t: string; b: string[] }[] = []; let grp: string[] = []
+      const flush = () => { if (grp.length) out.push({ t: it.title, b: grp }); grp = [] }
+      for (const x of parts) {
+        if (x.b.trim().length < 220) { grp.push(x.h ? `${x.h}: ${x.b.trim().split('\n')[0]}` : x.b.trim()); if (grp.length >= per) flush(); continue }
+        flush()
+        const bs = sentences(x.b).filter(b => { const k = norm(b); if (!k || seen.has(k)) return false; seen.add(k); return true }).slice(0, per)
+        if (bs.length) out.push({ t: x.h || it.title, b: bs })
+      }
+      flush()
+      for (const x of out.slice(0, quota)) slides.push(mk({ layout: 'bullets', title: x.t, bullets: x.b.map(b => b.replace(/:\s*$/, '').slice(0, 260)), ...base }))
+      continue
+    }
     const tb = tableOf(it.text); if (tb) { slides.push(mk({ layout: 'table', title: it.title, table: tb, bullets: it.text.split('\n').filter(l => l.trim() && !/\t|\|/.test(l)).slice(0, 3).map(b => b.slice(0, 240)), ...base })); continue }
+    if (it.map) { slides.push(mk({ layout: 'map', title: it.title, map: trimMap(it.map), ...base })); continue }
     const fl = flowOf(it.text); if (fl) { slides.push(mk({ layout: 'flow', title: it.title, flow: fl, ...base })); continue }
     const bs = [...(it.pn ? [(ar ? 'رقم الكتالوج: ' : 'Catalogue number: ') + it.pn] : []), ...sentences(it.text)].filter(b => { const k = norm(b); if (!k || seen.has(k)) return false; seen.add(k); return true })
     const chunks: string[][] = []
@@ -64,7 +83,7 @@ export function check(slides: Slide[], items: Item[], lib: string, lang: 'en' | 
   const src = (items.map(i => `${i.title} ${i.text} ${i.pn ?? ''}`).join(' ') + ' ' + lib).toUpperCase()
   const ar = lang === 'ar'
   return slides.map(s => {
-    const txt = [s.title, s.sub, ...s.bullets, ...(s.right ?? []), ...(s.table ?? []).flat(), ...(s.flow ?? []), s.callout].filter(Boolean).join(' ')
+    const txt = [s.title, s.sub, ...s.bullets, ...(s.right ?? []), ...(s.table ?? []).flat(), ...(s.flow ?? []), ...(s.flowD ?? []), ...(s.cards ?? []).flatMap(c => [c.h, c.t]), ...(s.stats ?? []).flatMap(c => [c.v, c.l]), s.callout].filter(Boolean).join(' ')
     const warn: string[] = []
     const pns = [...new Set((txt.toUpperCase().match(PN) ?? []).filter(x => x.length >= 4 && /\d/.test(x) && /[A-Z]/.test(x) && !IGNORE.has(x) && !/^(IEC|EN|API|NFPA|IEEE|ISO|NEC|BS|UL)\d/.test(x) && !/^\d+(MM|M|IN|KG|KV|V|A|KW|HZ|FT|LB|MPH|C)$/.test(x) && !/^(19|20)\d\dS?$/.test(x)))]
     const miss = pns.filter(x => !src.includes(x))
@@ -82,10 +101,10 @@ export function check(slides: Slide[], items: Item[], lib: string, lang: 'en' | 
 /* ---------- with Claude ---------- */
 // every item goes to the agent whole, up to a total budget shared between the items
 const briefs = (xs: Item[], budget = 90000) => {
-  const per = Math.max(1500, Math.min(12000, Math.floor(budget / Math.max(1, xs.length))))
+  const per = Math.max(1500, Math.min(40000, Math.floor(budget / Math.max(1, xs.length))))
   return xs.map(i => ({ id: i.id, kind: i.kind, title: i.title, text: i.text.length > per ? i.text.slice(0, per) + ' […shortened]' : i.text, status: i.status, source: i.srcLabel ?? '', pn: i.pn, sub: i.lvl === 1 || undefined, note: i.note, hasMap: !!i.map, mapBranches: i.map ? (i.map.kids ?? []).map(k => k.t + ((k.kids ?? []).length ? ': ' + (k.kids ?? []).map(z => z.t).join(', ') : '')) : undefined, hasPicture: !!i.img }))
 }
-const SCHEMA = `{"id"?: keep if given, "layout": "title" | "section" | "bullets" | "two" | "table" | "flow" | "map" | "image" | "compare" | "closing", "title": "", "sub": "", "bullets": ["≤ 18 words each"], "right": ["second column, for two/compare"], "table": [["header", ...], [...]], "flow": ["step", ...], "callout": "one key message or ''", "mapFrom": "item id whose map to draw", "pictureFrom": "item id whose picture to show", "from": ["ids of the board items this slide uses"], "sources": ["academy titles or item sources used"], "status": "verified" (only if every statement is in the board or library text) | "assumption" | "ai", "notes": "speaker notes"}`
+const SCHEMA = `{"id"?: keep if given, "layout": "title" | "section" | "bullets" | "two" | "table" | "flow" | "map" | "image" | "compare" | "cards" | "stats" | "closing", "title": "an assertion headline that states the point, not a topic label", "sub": "one framing line", "bullets": ["complete statements of 8 to 24 words with the specific facts"], "right": ["second column, for two/compare"], "table": [["header", ...], [...]], "flow": ["short step name", ...], "flowD": ["one sentence of detail for each step, same order"], "cards": [{"h": "2 to 5 word heading", "t": "1 to 2 sentences with the specifics"}], "stats": [{"v": "a figure from the sources, e.g. 64", "l": "what it counts, e.g. local control stations in a typical LNG train"}], "callout": "the so-what for this audience, specific, or ''", "mapFrom": "item id whose map to draw", "pictureFrom": "item id whose picture to show", "from": ["ids of the board items this slide uses"], "sources": ["academy titles or item sources used"], "status": "verified" (only if every statement is in the board or library text) | "assumption" | "ai", "notes": "speaker notes"}`
 const RULES = `Rules you must follow:
 - Use only facts in the board and the library text below. Never invent part numbers, catalogue numbers, specifications, dimensions, certifications, standards, references, prices, discounts, delivery times or commitments. If something needed is missing, say so in "gaps" and keep the slide general.
 - Keep the user's order of headings and items; you may merge, split or move a point only to improve the flow, and say so in "summary".
@@ -102,7 +121,7 @@ function ctxFor(items: Item[], lang: 'en' | 'ar') {
 }
 const str = (v: unknown, n = 400) => (typeof v === 'string' ? v.slice(0, n) : '')
 const arr = (v: unknown) => (Array.isArray(v) ? v : [])
-const LAYOUTS: Layout[] = ['title', 'section', 'bullets', 'two', 'table', 'flow', 'map', 'image', 'compare', 'closing']
+const LAYOUTS: Layout[] = ['title', 'section', 'bullets', 'two', 'table', 'flow', 'map', 'image', 'compare', 'cards', 'stats', 'closing']
 function cleanSlide(v: unknown, items: Item[], keepId?: string): Slide | null {
   const o = (v ?? {}) as Record<string, unknown>
   const title = str(o.title, 160); if (!title) return null
@@ -111,36 +130,118 @@ function cleanSlide(v: unknown, items: Item[], keepId?: string): Slide | null {
   let layout = (LAYOUTS.includes(o.layout as Layout) ? o.layout : 'bullets') as Layout
   if (layout === 'map' && !mapIt?.map) layout = 'bullets'
   if (layout === 'image' && !picIt?.img) layout = 'bullets'
+  const cards = arr(o.cards).map(c => { const x = (c ?? {}) as Record<string, unknown>; return { h: str(x.h, 80), t: str(x.t, 320) } }).filter(c => c.h || c.t).slice(0, 6)
+  const stats = arr(o.stats).map(c => { const x = (c ?? {}) as Record<string, unknown>; return { v: str(x.v, 24), l: str(x.l, 140) } }).filter(c => c.v).slice(0, 4)
+  if (layout === 'cards' && !cards.length) layout = 'bullets'
+  if (layout === 'stats' && !stats.length) layout = 'bullets'
   const st = (['verified', 'assumption', 'ai'].includes(str(o.status)) ? o.status : 'ai') as Status
   return {
     id: keepId ?? (str(o.id, 30) || 's' + uid()), layout, title, sub: str(o.sub, 200) || undefined,
     bullets: arr(o.bullets).map(b => str(b, 300)).filter(Boolean).slice(0, 9), right: arr(o.right).map(b => str(b, 300)).filter(Boolean).slice(0, 9),
-    table: arr(o.table).map(r => arr(r).map(c => str(c, 120))).filter(r => r.length).slice(0, 14), flow: arr(o.flow).map(b => str(b, 60)).filter(Boolean).slice(0, 10),
+    table: arr(o.table).map(r => arr(r).map(c => str(c, 120))).filter(r => r.length).slice(0, 14), flow: arr(o.flow).map(b => str(b, 60)).filter(Boolean).slice(0, 10), flowD: arr(o.flowD).map(b => str(b, 220)).slice(0, 10), cards: cards.length ? cards : undefined, stats: stats.length ? stats : undefined,
     callout: str(o.callout, 220) || undefined, map: mapIt?.map ? trimMap(mapIt.map) : undefined, img: picIt?.img,
     from: arr(o.from).map(x => str(x, 40)).filter(id => items.some(i => i.id === id)), sources: arr(o.sources).map(x => str(x, 140)).filter(Boolean).slice(0, 6),
-    status: st, notes: str(o.notes, 2000),
+    status: st, notes: str(o.notes, 3000),
   }
 }
 
-export async function buildAI(sample: SampleFn, p: Project, signal?: AbortSignal): Promise<Deck> {
-  const s = p.set, items = usable(p), lib = ctxFor(items, s.lang)
-  const prompt = `You are the presentation agent of an oil & gas electrical academy (hazardous-area Ex products and B-Line cable tray). Build ${OUT[s.output]} from the user's Brainstorm board.
+const WRITE = `How to write each slide:
+- The headline states the point (for example "Every LNG train needs about 60 local control stations"), not a topic label.
+- Carry the real substance of the source text onto the slide: the specific equipment, zones, gas groups, temperature classes, typical quantities, materials, standards and reasons. Nothing generic that could be on any slide.
+- Choose the layout that fits the content: "stats" for 2 to 4 figures taken from the sources, "cards" for 3 to 6 parallel ideas (heading plus a sentence each), "flow" with "flowD" for a process, "table" for options against criteria (3 or more rows), "compare" for two options, "two" for two related lists, "map" only when an item has a map and the structure is the point, "image" when an item has a picture, "bullets" for an argument (3 to 6 bullets).
+- Vary the layouts: no more than two "bullets" slides in a row.
+- The callout is the so-what for this audience, specific to the slide; leave it empty rather than repeating the headline.
+- Speaker notes: 80 to 150 words a presenter can say, adding the explanation and the examples from the source text.
+- Figures (counts, lengths, temperatures) only as they are in the sources, said as typical or teaching figures when the source says so.`
 
-Settings: title "${s.title || p.name}"; objective "${s.objective || '(not given)'}"; audience: ${audName(s.audience, 'en')}; depth ${s.depth} of 3 (1 overview, 2 standard, 3 in-depth technical); about ${s.slides} slides or ${s.minutes} minutes; template "${themeOf(s).n[0]}" (${themeOf(s).d[0]}).
-${RULES.replace('LANG', s.lang === 'ar' ? 'Arabic' : 'English')}
+/** the brief: the user's own instructions on the board and in the settings */
+const briefOf = (p: Project, items: Item[]) => {
+  const s = p.set, notes = items.filter(i => i.kind === 'note').map(i => [i.title, i.text].filter(Boolean).join(': '))
+  return `Title "${s.title || p.name}". Objective: ${s.objective || '(not given)'}. Audience: ${audName(s.audience, 'en')}. Output: ${OUT[s.output]}. Depth ${s.depth} of 3 (1 overview, 2 standard, 3 in-depth technical). Length: ${s.slides} slides (about ${s.minutes} minutes).${notes.length ? `\nThe user's instructions, to follow exactly:\n- ${notes.join('\n- ')}` : ''}`
+}
+// the outline of an item for planning: its title, its headings and its opening
+const outlineOf = (i: Item) => ({ id: i.id, kind: i.kind, title: i.title, words: i.text.split(/\s+/).length, sub: i.lvl === 1 || undefined, status: i.status, hasMap: !!i.map, hasPicture: !!i.img, note: i.note,
+  headings: i.text.split('\n').filter(l => /^#{1,4} /.test(l)).map(l => l.replace(/^#+ /, '')).slice(0, 60), opening: i.text.replace(/^#+ .*$/gm, '').trim().slice(0, 500) })
 
-The board, in the user's order (headings start sections; sub: true means a subsection):
-${JSON.stringify(briefs(items))}
+type PlanSlide = { title: string; purpose: string; layout: string; from: string[]; use?: string }
+type Plan = { title: string; sub: string; storyline: string; summary: string; gaps: string[]; sections: { title: string; sub: string; slides: PlanSlide[] }[]; closing: { title: string; bullets: string[] } }
 
-The academy library text most related to this board (trusted, use it to check facts and fill gaps):
+export async function buildAI(sample: SampleFn, p: Project, signal?: AbortSignal, onStep?: (msg: string) => void): Promise<Deck> {
+  const s = p.set, items = usable(p).filter(i => i.kind !== 'note'), all = usable(p), lang = s.lang === 'ar' ? 'Arabic' : 'English'
+  // the title, the contents, the closing and one divider per section come on top of the content slides
+  const secs = Math.min(8, Math.max(2, Math.round(s.slides / 8))), content = Math.max(3, s.slides - 3 - secs)
+  // 1. the plan: storyline, sections and the job of every slide, from the brief
+  onStep?.(s.lang === 'ar' ? 'يخطط الوكيل للقصة والأقسام…' : 'The agent is planning the storyline and sections…')
+  const planPrompt = `You are the presentation agent of an oil & gas electrical academy (hazardous-area Ex products and B-Line cable tray). Plan ${OUT[s.output]} from the user's Brainstorm board.
+
+THE BRIEF (this decides everything):
+${briefOf(p, all)}
+
+The board, in the user's order (an outline of each item: its headings and its opening; the full text is used when the slides are written):
+${JSON.stringify(items.map(outlineOf))}
+
+Plan it like a senior presenter:
+- Work out what the audience must understand and believe at the end, and build a logical storyline to get there: context, then the substance, then what it means for them and what to do.
+- Use the board items that serve the brief; leave out items or parts that do not, and list them in "summary". Draw on the headings of long items: one item may give several slides.
+- Exactly ${content} content slides in total across the sections (the title, the section dividers and the closing are added on top). Group them into about ${secs} sections.
+- For every slide: a headline that states its point, its purpose (what it must prove or teach), the best layout (bullets, two, table, flow, map, image, compare, cards, stats), the ids of the items it draws on, and in "use" the headings or parts of those items to take the facts from.
+- Do not repeat a point on two slides.
+
+Reply as JSON: {"title": "", "sub": "", "storyline": "the logic of the deck in 2 to 4 sentences", "summary": "how you ordered it, what you merged and what you left out and why", "gaps": ["information missing for this brief that the user should add"], "sections": [{"title": "", "sub": "", "slides": [{"title": "", "purpose": "", "layout": "", "from": ["item ids"], "use": ""}]}], "closing": {"title": "", "bullets": ["3 to 5 takeaways and next steps"]}}. Write in ${lang}.`
+  const pv = (await sample.json(planPrompt, { signal, modelTier: 'default' })) as Partial<Plan>
+  const plan: Plan = { title: str(pv.title, 160) || s.title || p.name, sub: str(pv.sub, 200), storyline: str(pv.storyline, 800), summary: str(pv.summary, 1500), gaps: arr(pv.gaps).map(g => str(g, 300)).filter(Boolean).slice(0, 10),
+    sections: arr(pv.sections).map(x => { const o = (x ?? {}) as Record<string, unknown>; return { title: str(o.title, 160), sub: str(o.sub, 200), slides: arr(o.slides).map(y => { const q = (y ?? {}) as Record<string, unknown>; return { title: str(q.title, 200), purpose: str(q.purpose, 400), layout: str(q.layout, 20), from: arr(q.from).map(z => str(z, 40)), use: str(q.use, 400) } }).filter(y => y.title) } }).filter(x => x.title && x.slides.length),
+    closing: { title: str((pv.closing as Record<string, unknown> | undefined)?.title, 160), bullets: arr((pv.closing as Record<string, unknown> | undefined)?.bullets).map(b => str(b, 300)).filter(Boolean).slice(0, 6) } }
+  if (!plan.sections.length) throw new Error('empty')
+  const outline = plan.sections.map((x, k) => `${k + 1}. ${x.title}: ${x.slides.map(y => y.title).join(' | ')}`).join('\n')
+  // 2. the slides, a section (or part of one) at a time, from the full text of the items it uses
+  const jobs: { sec: number; slides: PlanSlide[] }[] = []
+  plan.sections.forEach((x, k) => { for (let i = 0; i < x.slides.length; i += 7) jobs.push({ sec: k, slides: x.slides.slice(i, i + 7) }) })
+  const out: Slide[][] = new Array(jobs.length)
+  let done = 0
+  const write = async (j: number) => {
+    const job = jobs[j], sec = plan.sections[job.sec]
+    const ids = new Set(job.slides.flatMap(x => x.from))
+    const used = items.filter(i => ids.has(i.id)), pool = used.length ? used : items
+    const lib = ctxFor(pool, s.lang)
+    const prompt = `You are the presentation agent of an oil & gas electrical academy (hazardous-area Ex products and B-Line cable tray). Write the slides of one section of a planned deck.
+
+THE BRIEF:
+${briefOf(p, all)}
+
+The storyline: ${plan.storyline}
+The whole deck: ${outline}
+
+Write section ${job.sec + 1} "${sec.title}"${jobs.filter(x => x.sec === job.sec).length > 1 ? ' (this part of it)' : ''}: exactly these ${job.slides.length} slides, in this order:
+${JSON.stringify(job.slides)}
+
+${RULES.replace('LANG', lang)}
+${WRITE}
+
+The full text of the board items these slides draw on:
+${JSON.stringify(briefs(pool, 70000))}
+
+The academy library text most related (trusted, use it to check facts and fill gaps):
 ${lib || '(nothing found)'}
 
-Reply as JSON: {"title": "", "sub": "", "summary": "what you changed in the order and why, what you removed as repeated", "gaps": ["missing information the user should add"], "slides": [${SCHEMA}]}. Start with a title slide and end with a closing slide.`
-  const v = (await sample.json(prompt, { signal, modelTier: 'default' })) as Record<string, unknown>
-  let slides = arr(v.slides).map(x => cleanSlide(x, items)).filter((x): x is Slide => !!x).slice(0, 60)
-  if (slides.length < 2) throw new Error('empty')
-  slides = check(slides, items, lib, s.lang)
-  return { title: str(v.title, 160) || s.title || p.name, sub: str(v.sub, 200), slides, at: Date.now(), by: 'ai', lang: s.lang, summary: str(v.summary, 1500), gaps: arr(v.gaps).map(g => str(g, 300)).filter(Boolean).slice(0, 10) }
+Reply as JSON: {"slides": [${SCHEMA}]}, one slide for each planned slide, in order.`
+    const v = (await sample.json(prompt, { signal, modelTier: 'default' })) as Record<string, unknown>
+    out[j] = arr(v.slides).map(x => cleanSlide(x, items)).filter((x): x is Slide => !!x)
+    done++; onStep?.(s.lang === 'ar' ? `كُتب ${done} من ${jobs.length} أجزاء…` : `Written ${done} of ${jobs.length} parts…`)
+  }
+  onStep?.(s.lang === 'ar' ? `يكتب الوكيل ${jobs.length} أجزاء…` : `The agent is writing ${jobs.length} parts…`)
+  for (let k = 0; k < jobs.length; k += 3) await Promise.all(jobs.slice(k, k + 3).map((_, i) => write(k + i)))
+  const mk = (x: Partial<Slide> & { layout: Layout; title: string }): Slide => ({ id: 's' + uid(), bullets: [], notes: '', sources: [], status: 'verified', ...x })
+  const slides: Slide[] = [mk({ layout: 'title', title: plan.title, sub: plan.sub || s.objective || undefined, bullets: [(s.lang === 'ar' ? 'لـ: ' : 'For: ') + audName(s.audience, s.lang)] })]
+  if (plan.sections.length > 1) slides.push(mk({ layout: 'cards', title: s.lang === 'ar' ? 'ما سنغطيه' : 'What we will cover', cards: plan.sections.slice(0, 6).map((x, k) => ({ h: `${k + 1}. ${x.title}`, t: x.sub })), status: 'ai' }))
+  plan.sections.forEach((x, k) => {
+    slides.push(mk({ layout: 'section', title: x.title, sub: x.sub || undefined, status: 'ai' }))
+    jobs.forEach((j, n) => { if (j.sec === k) slides.push(...(out[n] ?? [])) })
+  })
+  slides.push(mk({ layout: 'closing', title: plan.closing.title || (s.lang === 'ar' ? 'الخلاصة والخطوات التالية' : 'Summary and next steps'), bullets: plan.closing.bullets, status: 'ai' }))
+  if (slides.filter(x => !['title', 'section', 'closing', 'cards'].includes(x.layout) || x.from?.length).length < 2) throw new Error('empty')
+  const lib = ctxFor(items, s.lang)
+  return { title: plan.title, sub: plan.sub, slides: check(slides, all, lib, s.lang), at: Date.now(), by: 'ai', lang: s.lang, summary: [plan.storyline, plan.summary].filter(Boolean).join('\n\n'), gaps: plan.gaps }
 }
 
 /** improve or regenerate one slide, following the user's instruction */

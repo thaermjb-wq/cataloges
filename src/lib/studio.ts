@@ -13,10 +13,10 @@ export type Item = {
   pn?: string; map?: MapNode; img?: string // img: key of a picture in this browser's picture store
   at: number
 }
-export type Layout = 'title' | 'section' | 'bullets' | 'two' | 'table' | 'flow' | 'map' | 'image' | 'compare' | 'closing'
+export type Layout = 'title' | 'section' | 'bullets' | 'two' | 'table' | 'flow' | 'map' | 'image' | 'compare' | 'cards' | 'stats' | 'closing'
 export type Slide = {
   id: string; layout: Layout; title: string; sub?: string; bullets: string[]; right?: string[]
-  table?: string[][]; flow?: string[]; map?: MapNode; img?: string; callout?: string
+  table?: string[][]; flow?: string[]; flowD?: string[]; cards?: { h: string; t: string }[]; stats?: { v: string; l: string }[]; map?: MapNode; img?: string; callout?: string
   notes: string; sources: string[]; status: Status; warn?: string[]; from?: string[]; conf?: boolean
 }
 export type Deck = { title: string; sub: string; slides: Slide[]; at: number; by: 'ai' | 'local'; lang: 'en' | 'ar'; summary?: string; gaps?: string[] }
@@ -120,8 +120,11 @@ export async function addToBrainstorm(x: NewItem, lang: 'en' | 'ar'): Promise<st
   await startStudio()
   let p = activeProject()
   if (!p) p = newProject(lang === 'ar' ? 'مشروع جديد' : 'New project', lang)
-  // RFQ pages and anything priced are confidential until the user says otherwise
-  const conf = x.conf ?? (x.kind === 'rfq' || /\/practice\b/.test(x.src ?? '') || /\b(price|discount|quotation|offer|USD|AED|SAR|QAR|KWD|OMR|EUR)\b|\$\s?\d/i.test(x.text))
+  // RFQ pages and anything priced are confidential until the user says otherwise. Academy teaching
+  // content (maps, lectures, the library, products) talks about offers and quotations in general: it
+  // is only confidential when it carries an actual amount or a discount.
+  const money = /\b(USD|AED|SAR|QAR|KWD|OMR|BHD|EUR|GBP)\s?\d|\d[\d,.]*\s?(USD|AED|SAR|QAR|KWD|OMR|BHD|EUR|GBP)\b|[$€£]\s?\d|\bdiscount(ed)?\s+(of\s+)?\d/i
+  const conf = x.conf ?? (x.kind === 'rfq' || /\/practice\b/.test(x.src ?? '') || money.test(x.text) || (['text', 'ai', 'calc'].includes(x.kind) && /\b(price list|our price|unit price|quoted price|margin)\b/i.test(x.text)))
   const it: Item = { ...x, id: 'i' + uid(), at: Date.now(), status: x.status ?? (x.kind === 'ai' ? 'ai' : 'verified'), conf, inc: x.inc ?? true }
   update(p.id, q => ({ ...q, items: [...q.items, it] }))
   dispatchEvent(new CustomEvent(BS, { detail: { title: it.title, project: p.name } }))
