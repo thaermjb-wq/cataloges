@@ -11,6 +11,7 @@ import { getCapability, type SampleFn } from '../lib/teacher'
 import { useMemory } from '../lib/memory'
 import { markNodesSeen, newNodes } from '../content/updates'
 import Icon, { hasIcon } from './Icon'
+import AddBS from './AddBS'
 
 type L = 'en' | 'ar'
 const TX = {
@@ -169,7 +170,9 @@ export function MapBoard({ root, title, notes = {}, hidden = [], star = [], sel,
     if (!kids) return
     setOpen(s => { const n = new Set(s); const k = depth < maxDepth(level) ? '-' + id : id; if (n.has(k)) n.delete(k); else n.add(k); return n })
   }
-  const pick = (n: MapNode) => { if (revision) setRevealed(s => new Set(s).add(n.id)); onPick?.(n) }
+  const [picked, setPicked] = useState<MapNode | null>(null)
+  const pick = (n: MapNode) => { if (revision) setRevealed(s => new Set(s).add(n.id)); setPicked(n); onPick?.(n) }
+  const pk = picked && find(root, picked.id) ? find(root, picked.id)! : root
   const withD = useMemo(() => { let c = 0; const w = (n: MapNode) => { if (n.d) c++; n.kids?.forEach(w) }; w(root); return c }, [root])
   return <div className="mapboard">
     <div className="vtools maptools">
@@ -186,10 +189,16 @@ export function MapBoard({ root, title, notes = {}, hidden = [], star = [], sel,
     </div>
     <label className="mapcust"><input type="checkbox" checked={customer} onChange={e => setCustomer(e.target.checked)} /> {t.customer}</label>
     {revision && <p className="note">{t.reveal} {t.revealed(revealed.size, withD)}</p>}
+    <div className="map-add bsx"><span className="map-add-t">{lang === 'ar' ? 'إلى العصف الذهني: ' : 'To Brainstorm: '}<b>{pk.t}</b></span>
+      <AddBS label={lang === 'ar' ? '＋ هذه النقطة' : '＋ This point'} item={() => ({ kind: 'map', title: pk.t, text: [pk.d, ...(pk.kids ?? []).map(k => '• ' + k.t + (k.d ? ': ' + k.d : ''))].filter(Boolean).join('\n'), pn: pk.pn, src: pk.link, srcLabel: title })} />
+      {!!pk.kids?.length && <AddBS label={lang === 'ar' ? '＋ الفرع كخريطة' : '＋ Branch as a map'} item={() => ({ kind: 'map', title: pk.t, text: pk.d ?? '', map: JSON.parse(JSON.stringify(pk)), src: pk.link, srcLabel: title })} />}
+    </div>
     <div className="mapscroll" dir="ltr"><MapSvg root={root} o={o} sel={sel} onPick={pick} onToggle={toggle} svgRef={svg} lang={lang} /></div>
     {present != null && <Present root={visible(root, o) ?? root} o={o} i={present} set={setPresent} lang={lang} />}
   </div>
 }
+
+function find(n: MapNode, id: string): MapNode | null { if (n.id === id) return n; for (const k of n.kids ?? []) { const f = find(k, id); if (f) return f } return null }
 
 function Present({ root, o, i, set, lang }: { root: MapNode; o: Opts; i: number; set: (n: number | null) => void; lang: L }) {
   const t = TX[lang]

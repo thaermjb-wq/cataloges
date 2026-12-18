@@ -27,6 +27,7 @@ import { docsChapter, engChapters } from './engChapters'
 const OrderCode = lazy(() => import('./OrderCode'))
 import EngOverview from './EngOverview'
 import ThreeBoard, { type Three } from './ThreeBoard'
+import AddBS from './AddBS'
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 const TrayPartDrawing = lazy(() => import('./TrayPartDrawing'))
 const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
@@ -313,7 +314,7 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
   const FamIll = (f: RFam) => <div className="px-pi">
     {plate(f)}
     <div className="tpx-ill">
-      {pieces && kv && <Suspense fallback={null}><figure className="tpx-draw"><figcaption>{t.drawN}</figcaption><TrayPartDrawing pieces={pieces} name={[f.n, f.n]} pn={pn} ours={f.x} page={K?.page ?? f.p} src="cat" lang={lang} /></figure></Suspense>}
+      {pieces && kv && <Suspense fallback={null}><figure className="tpx-draw"><figcaption>{t.drawN} <AddBS className="agd-small" shot={() => document.querySelector('.tpx-draw svg')} item={() => ({ kind: 'drawing', title: f.n + (pn ? ' · ' + pn : ''), pn: pn || undefined, text: `${t.code}: ${pn || '—'}\n${t.ours}: ${hit?.ours ?? f.x} · ${t.page} ${f.p}`, status: pn && ok ? 'verified' : 'assumption' })} /></figcaption><TrayPartDrawing pieces={pieces} name={[f.n, f.n]} pn={pn} ours={f.x} page={K?.page ?? f.p} src="cat" lang={lang} /></figure></Suspense>}
       {img(f.x) && <img className="tpx-img" src={img(f.x)} alt={f.n} />}
     </div>
   </div>

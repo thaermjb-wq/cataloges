@@ -3,6 +3,7 @@
 // and moves the 3D model (highlight, explode, cut, switch product) while it explains.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import AddBS from './AddBS'
 import Marked from './Marked'
 import { askedBefore, correct, learnQA, myVote, useMemory, vote } from '../lib/memory'
 import { QUOTE_TOOLS } from '../lib/quoteTools'
@@ -377,6 +378,8 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
           {pres.kind === 'answer' && cur?.status === 'done' && cur.fb && <li className="tiers">⚠ {t.fbAg(agentName)}</li>}
           {pres.kind === 'answer' && cur?.err && <li className="err">{cur.err}</li>}
           {pres.kind === 'answer' && cur?.mem && <li><Feedback id={cur.mem} t={t.fb} /></li>}
+          {pres.segs.length > 0 && (pres.kind === 'lecture' || cur?.status === 'done') && <li className="bsx"><AddBS label={lang === 'ar' ? (pres.kind === 'lecture' ? '＋ المحاضرة إلى العصف الذهني' : '＋ الجواب إلى العصف الذهني') : (pres.kind === 'lecture' ? '＋ Lecture to Brainstorm' : '＋ Answer to Brainstorm')}
+            item={() => ({ kind: pres.kind === 'lecture' ? 'lecture' : 'ai', title: pres.kind === 'lecture' ? (lectureLabel ?? t.lecture) + ' · ' + (document.querySelector('main h1')?.textContent ?? '') : cur?.q ?? '', text: pres.segs.map(x => x.text.replace(/\s?\[[RWG]\]/g, '').replace(/\*\*/g, '')).join('\n\n'), status: pres.kind === 'lecture' || (cur && !cur.agent && cur.tiers.every(x => x === 'resources')) ? 'verified' : 'ai', ...(cur?.sources.length && pres.kind === 'answer' ? { srcLabel: cur.sources.map(x => x.title).slice(0, 3).join(' · ') } : {}) })} /></li>}
           {pres.kind === 'answer' && cur && cur.sources.length > 0 && <li className="srcs">{t.sources}: {cur.sources.map((s, i) => <a key={i} href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a>)}</li>}
         </ol>
       )}

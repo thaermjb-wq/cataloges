@@ -91,7 +91,7 @@ export function ProjectWin({ systems, chips, lang, onOpenPn, title, extra, note 
   const D = vs.drill != null ? proj.items.get(proj.insts[vs.drill].item) ?? null : null
   const center = proj.box.getCenter(new THREE.Vector3()), span = Math.max(120, proj.box.getSize(new THREE.Vector3()).length() * MM * 1.6)
   return <div className="tw3">
-    <Canvas camera={{ fov: 40, position: [30, 25, 40] }} dpr={[1, 1.75]} gl={{ antialias: true }} onPointerMissed={() => { if (vs.drill != null) setVs(v => ({ ...v, drill: null })) }}>
+    <Canvas camera={{ fov: 40, position: [30, 25, 40] }} dpr={[1, 1.75]} gl={{ preserveDrawingBuffer: true, antialias: true }} onPointerMissed={() => { if (vs.drill != null) setVs(v => ({ ...v, drill: null })) }}>
       <color attach="background" args={[theme === 'light' ? '#eef1f4' : '#1d2227']} />
       <hemisphereLight args={['#ffffff', theme === 'light' ? '#8b949c' : '#3a4046', theme === 'light' ? 0.8 : 0.55]} />
       <directionalLight position={[40, 80, 30]} intensity={1.3} />
@@ -172,7 +172,7 @@ export function ItemWin({ def, fin, lang, title, note, pn, extra }: { def: ItemD
   const pnOf = (p: Piece) => { if (p.ident === 'item') return pn; const n = IDENTS[p.ident]?.pn(fin) ?? ''; return n && lookup(n) ? n : '' }
   const anim = (to: number) => { const from = ex, t0 = performance.now(); const f = () => { const u = Math.min(1, (performance.now() - t0) / 1200); setEx(from + (to - from) * u); if (u < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }
   return <div className="tw3 tw3-item">
-    <Canvas camera={{ fov: 36, position: [1, 0.8, 1.4] }} dpr={[1, 2]} gl={{ antialias: true }} onPointerMissed={() => setSel(null)}>
+    <Canvas camera={{ fov: 36, position: [1, 0.8, 1.4] }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true, antialias: true }} onPointerMissed={() => setSel(null)}>
       <color attach="background" args={[theme === 'light' ? '#eef1f4' : '#1d2227']} />
       <hemisphereLight args={['#ffffff', theme === 'light' ? '#8b949c' : '#3a4046', 0.8]} />
       <directionalLight position={[3, 6, 4]} intensity={1.3} />

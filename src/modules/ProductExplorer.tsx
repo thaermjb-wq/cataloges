@@ -32,6 +32,7 @@ import { docsChapter, engChapters } from './engChapters'
 const OrderCode = lazy(() => import('./OrderCode'))
 import EngOverview from './EngOverview'
 import ThreeBoard, { type Three } from './ThreeBoard'
+import AddBS from './AddBS'
 const PartsView3D = lazy(() => import('./PartsView3D'))
 
 const ExConfig = lazy(() => import('./ExConfig'))
@@ -515,6 +516,8 @@ export default function ProductExplorer() {
           </tbody></table>
           {P.m.note && <p className="note">{P.m.note}</p>}
         </>}
+        {layer === 2 && stage && <div className="row bsx"><AddBS shot={() => document.querySelector('main canvas')?.parentElement ?? null} item={() => ({ kind: 'product', title: T(stage.n), text: [T(STAGE_TX[stage.id]?.d ?? ['', '']), T(STAGE_TX[stage.id]?.role ?? ['', '']), ...(STAGE_TX[stage.id]?.check ?? []).map(c => '• ' + T(c))].filter(Boolean).join('\n') })} /></div>}
+        {layer === 3 && P && <div className="row bsx"><AddBS shot={() => document.querySelector('main canvas')?.parentElement ?? null} item={() => ({ kind: 'product', title: P.name, pn: oKey ? oKey.ex.split('(')[0].trim() : undefined, text: [famText?.sum, famText?.where ? (ar ? 'الاستخدام: ' : 'Used: ') + famText.where : '', (ar ? 'العلامة' : 'Marking') + ' | ' + (P.m.mark ?? (ar ? 'للتأكيد' : 'confirm')), P.m.dust ? (ar ? 'الغبار' : 'Dust') + ' | ' + P.m.dust : '', P.m.nec ? 'NEC | ' + P.m.nec : '', P.m.amb ? (ar ? 'الحرارة المحيطة' : 'Ambient') + ' | ' + P.m.amb : '', (ar ? 'المصدر' : 'Source') + ' | ' + (P.docs || '—')].filter(Boolean).join('\n'), status: P.m.mark && !P.m.zt && !P.m.typo ? 'verified' : 'assumption' })} /></div>}
         <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}<button className="primary" onClick={() => { ask(P ? (ar ? `اشرح ${P.name}: أين يُستخدم، وما علامته ومناطقه، وكيف أختاره من الطلب؟` : `Explain ${P.name}: where it is used, its marking and zones, and how I select it from an inquiry.`) : stage ? (ar ? `اشرح مرحلة ${T(stage.n)} ومجموعاتها والمنتجات فيها.` : `Explain the ${T(stage.n)} stage, its groups and the products in it.`) : (ar ? 'اشرح المنظومة الكهربائية من التغذية إلى الموقع وأين تقع منتجات Ex.' : 'Explain the electrical system from the supply to the field and where the Ex products sit.')); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{t.ask}</button></div>
       </div>
       <h3 className="fx-step fx-ask-h px-ask-h"><span>2</span>{t.ask}{P ? `: ${P.name.split(/[:(]/)[0]}` : stage ? `: ${T(stage.n)}` : ''}</h3>

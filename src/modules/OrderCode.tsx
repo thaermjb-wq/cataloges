@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react'
 import { build, decode, exampleVals, optCode, stockOf, type OKey } from '../lib/okeys'
 import { charOf, CHARS, type EType } from '../content/eng'
+import AddBS from './AddBS'
 
 export default function OrderCode({ k, type, lang, onChar, onAsk }: { k: OKey; type: EType | null; lang: 'en' | 'ar'; onChar?: (id: string) => void; onAsk?: (q: string) => void }) {
   const ar = lang === 'ar', T = (x: [string, string]) => (ar ? x[1] : x[0])
@@ -55,6 +56,7 @@ export default function OrderCode({ k, type, lang, onChar, onAsk }: { k: OKey; t
 
     <div className="oc-out">
       <span>{ar ? 'الرقم الناتج' : 'Part number'}</span><code dir="ltr">{pn}</code>{stock && <small>{ar ? 'رقم المخزون' : 'stock no.'} <code>{stock}</code></small>}
+      <AddBS className="agd-small" item={() => ({ kind: 'pn', title: (ar ? 'فك رقم القطعة ' : 'Part number decoded: ') + pn, pn, text: k.segs.map((s, i) => `${(dec ? dec.parts[i]?.val : vals[i]) || '?'}: ${s.t}${s.cf ? (ar ? ' (للتأكيد)' : ' (confirm)') : ''}`).join('\n'), status: k.segs.some(s => s.cf) || (dec && (dec.rest || dec.parts.some(p => p.ok === 'miss'))) ? 'assumption' : 'verified' })} />
       <button className="agd-small" onClick={async () => { try { await navigator.clipboard.writeText(pn); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* blocked */ } }}>{copied ? '✓' : (ar ? 'انسخ' : 'Copy')}</button>
     </div>
     <p className="note">{ar ? 'يُبنى الرقم من مفتاح الكتالوج مقطعًا بمقطع؛ ليست كل التركيبات متاحة: أكّد التركيبة من صفحة الكتالوج قبل التسعير.' : 'The number is built from the catalogue key segment by segment; not every combination exists: confirm it on the catalogue page before quoting.'} {k.src && <>{ar ? 'المصدر: ' : 'Source: '}{k.src}.</>}</p>

@@ -14,6 +14,7 @@ import { useProgress } from '../lib/progress'
 import { setHandoff, takeTrayHandoff, TRAY_EVENT } from '../lib/handoff'
 import type { AnyView, Seg } from '../lib/teacher'
 import { sysTurns, TOUR } from '../lib/trayPrompt'
+import AddBS from './AddBS'
 import Teacher from './Teacher'
 import TrayOptions, { type Pick } from './TrayOptions'
 
@@ -400,7 +401,7 @@ export default function TrayExplorer() {
         </details>
         <div className="stagewrap">
           <div className="v3d tx-v3d" ref={v3d}>
-            <Canvas camera={{ fov: 36, position: [8, 7, 12] }} dpr={[1, 2]} gl={{ antialias: true }} onPointerMissed={e => { if (!(e.target as HTMLElement)?.closest?.('.lb,.chkb')) { if (st.drill) back() } }}>
+            <Canvas camera={{ fov: 36, position: [8, 7, 12] }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true, antialias: true }} onPointerMissed={e => { if (!(e.target as HTMLElement)?.closest?.('.lb,.chkb')) { if (st.drill) back() } }}>
               <hemisphereLight args={['#ffffff', theme === 'light' ? '#8b949c' : '#3a4046', theme === 'light' ? 0.75 : 0.55]} />
               <directionalLight position={[6, 12, 8]} intensity={1.35} />
               <directionalLight position={[-8, 4, -6]} intensity={0.45} color="#ffe2c4" />
@@ -450,6 +451,8 @@ export default function TrayExplorer() {
                 <button disabled={!p || !byId[p]} onClick={() => p && pick(p, null)}><b>{l.qty} {l.unit}</b> <code>{l.pn}</code> <span>{p && byId[p] ? L(byId[p].n).replace(PNTAIL, '') : t.notOn}</span></button></li> })}</ul>
             </div>}
             {rules && <div className="tx-checks"><h4>{t.checksH}</h4><ul>{sys.checks.map(c => <li key={c.id} className={c.ok === false ? 'bad' : c.ok ? 'ok' : 'info'}><button onClick={() => setSt({ drill: null, kid: null, focus: [c.part] })}><i>{c.ok === false ? '✕' : c.ok ? '✓' : 'i'}</i>{L(c.t)}</button></li>)}</ul></div>}
+            <div className="row bsx"><AddBS label={lang === 'ar' ? '＋ المسار وقائمة المواد إلى العصف الذهني' : '＋ Route and bill of materials to Brainstorm'} shot={() => v3d.current} item={() => ({ kind: 'model', title: lang === 'ar' ? 'مسار حامل الكابلات وقائمة المواد' : 'Cable tray route and bill of materials', text: [t.overviewD, '', (lang === 'ar' ? 'المكوّن | رقم الكتالوج' : 'Part | Catalogue number'), ...sys.parts.map(p => `${L(p.n).replace(PNTAIL, '')} | ${pnOf(p.id) || (lang === 'ar' ? 'يُؤكَّد' : 'confirm')}`)].join('\n') })} />
+              {quote && <AddBS label={lang === 'ar' ? '＋ طلب العرض' : '＋ RFQ lines'} item={() => ({ kind: 'rfq', conf: true, title: quote.title, text: [(lang === 'ar' ? 'الكمية | رقم الكتالوج' : 'Qty | Catalogue number'), ...quote.lines.map(l => `${l.qty} ${l.unit} | ${l.pn}`)].join('\n') })} />}</div>
             <h4>{t.bom}</h4>
             {GROUPS.map(g => { const ps = sys.parts.filter(p => p.grp === g.id); return ps.length ? <details key={g.id} className="bomg"><summary><h5 style={{ color: g.c }}>{L(g.n)}</h5><small>{ps.length}</small></summary><ul>{ps.map(p => <li key={p.id}><button onClick={() => show(p.id, null)}>{L(p.n).replace(PNTAIL, '')}{pnOf(p.id) && <code>{pnOf(p.id)}</code>}{alts[p.id] && <small className="px-cf"> ✎</small>}</button></li>)}</ul></details> : null })}
           </>}
@@ -463,7 +466,7 @@ export default function TrayExplorer() {
             {D.rules && <><h4>{t.rulesH}</h4><ul className="rules">{D.rules.map((r, i) => <li key={i}>{L(r)}</li>)}</ul></>}
             {D.kids.length > 1 && <><h4>{t.kids}</h4><div className="kids">{D.kids.map(k => <button key={k.id} className={k.id === st.kid ? 'on' : ''} onClick={() => show(D.id, k.id)}>{L(k.n)}</button>)}</div></>}
             {D.also && <p className="note">{t.also}</p>}
-            <div className="row"><button onClick={back}>{lang === 'ar' ? '→' : '←'} {t.back}</button><button className="primary" onClick={() => ask(K ? L(K.n) : L(D.n), K ? `${D.id}.${K.id}` : D.id)}>{t.ask}</button></div>
+            <div className="row bsx"><AddBS shot={() => v3d.current} item={() => ({ kind: 'product', title: (K ? L(K.n) : L(D.n)).replace(PNTAIL, ''), pn: K?.pn ?? pnOf(D.id) ?? undefined, text: [K ? L(K.d) : L(D.d), ...(D.facts ?? []).map(([en, ar, val]) => `${lang === 'ar' ? ar : en}: ${val}`), ...(D.rules ?? []).map(r => '• ' + L(r))].join('\n') })} /><button onClick={back}>{lang === 'ar' ? '→' : '←'} {t.back}</button><button className="primary" onClick={() => ask(K ? L(K.n) : L(D.n), K ? `${D.id}.${K.id}` : D.id)}>{t.ask}</button></div>
           </>}
         </div>
         <Teacher ctxKey="tray3d" resetKey={JSON.stringify(spec)} handoffProduct="ctsys" barHost={barHost} lecture={lecture} turns={turns} clean={clean}

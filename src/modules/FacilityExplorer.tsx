@@ -478,7 +478,7 @@ export default function FacilityExplorer() {
     <div className="tx-main">
       <div className="stagewrap">
         <div className="v3d tx-v3d fx-v3d">
-          <Canvas shadows camera={{ fov: 40, position: [400, 300, 500] }} dpr={[1, 1.75]} gl={{ antialias: true }} onPointerMissed={() => setSkid(null)}>
+          <Canvas shadows camera={{ fov: 40, position: [400, 300, 500] }} dpr={[1, 1.75]} gl={{ preserveDrawingBuffer: true, antialias: true }} onPointerMissed={() => setSkid(null)}>
             <SkyDome dim={theme !== 'light'} />
             <fog attach="fog" args={[theme === 'light' ? '#dde6ec' : '#9eacb6', 700, 3200]} />
             <hemisphereLight args={['#dfeaf5', '#9c8a6c', 0.55]} />

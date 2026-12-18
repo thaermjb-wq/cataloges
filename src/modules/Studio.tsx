@@ -1,0 +1,389 @@
+// Output & Presentation Studio: the academy's output side.
+// Learn → understand → summarise (My Maps) → select and organise (Brainstorm) → generate (Presentation Studio)
+// → save and reuse (Library). Everything is kept in this browser and saved as you work.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLang } from '../i18n'
+import { getCapability, type SampleFn } from '../lib/teacher'
+import { discuss } from '../lib/agents'
+import { AUDIENCES, OUTPUTS, activeProject, download, duplicate, fileName, getImage, importFile, newProject, projectFile, remove, setActive, startStudio, uid, update, useStudio, type Deck, type Item, type Kind, type Layout, type Project, type Settings, type Slide, type Status } from '../lib/studio'
+import { audName, buildAI, buildLocal, check, improveSlide, localAnswer, usable } from '../lib/studioAgent'
+import { fmtOf, slideSvg, statusColor, statusLabel, toHtml, toPdf, toPptx } from '../lib/deck'
+import { AskMaps, CheatSheets, MasterMaps } from './MyMaps'
+import AddBS from './AddBS'
+
+type L = 'en' | 'ar'
+export type Card = 'maps' | 'brainstorm' | 'studio' | 'library'
+const TX = {
+  en: {
+    cards: { maps: ['My Maps', 'Cascading maps of the whole academy: open a branch, then add a point or a branch to the board.'], brainstorm: ['Brainstorm', 'Collect, discuss and organise what goes into the output.'], studio: ['AI Presentation Studio', 'Generate, review, edit and export the presentation or document.'], library: ['Presentation Library', 'Every project with its board, versions and exports.'] },
+    flow: ['Learn', 'Understand', 'Summarise', 'Select', 'Brainstorm', 'Organise', 'Generate', 'Save', 'Reuse'],
+    project: 'Project', newP: '＋ New project', untitled: 'New project', rename: 'Project name', saved: (t: string) => `Saved in this browser ${t}`, saving: 'Saving…', err: 'Could not save: ',
+    mapsTabs: ['Academy maps', 'My saved maps', 'Map from a question'],
+    kinds: { map: 'Map', lecture: 'Lecture', deep: 'In-depth', ai: 'AI answer', product: 'Product', pn: 'Part number', calc: 'Calculation', rfq: 'RFQ', drawing: 'Drawing', model: '3D model', ref: 'Reference', text: 'Text', heading: 'Heading', note: 'Instruction' } as Record<Kind, string>,
+    status: { verified: 'Verified', assumption: 'Assumption', ai: 'AI-generated' } as Record<Status, string>,
+    empty: 'The board is empty. Add from My Maps, select any text in a lecture or answer and tap “Add selection to Brainstorm”, or use the ＋ Brainstorm buttons on product, tray and RFQ pages.',
+    addH: '＋ Heading', addN: '＋ Instruction', addT: '＋ Text', incAll: 'Include all', incNone: 'Exclude all', counts: (a: number, b: number, c: number) => `${a} items · ${b} included · ${c} confidential`,
+    edit: 'Edit', done: 'Done', dup: 'Duplicate', del: 'Remove', up: 'Move up', down: 'Move down', sub: 'Subsection', src: '↩ Source', inc: 'Include', conf: 'Confidential', note: 'Note to the agent', notePh: 'e.g. keep this short, compare with the steel option…', collapse: 'Collapse', expand: 'Expand', title: 'Title', text: 'Text', drag: 'Drag to reorder',
+    discuss: 'Discuss with an AI agent', agents: { og: 'Oil & gas agent', ex: 'Ex products agent', tray: 'Cable tray agent' }, askPh: 'Ask anything about this topic…', send: 'Ask', thinking: 'The agent is thinking…', noAI: 'Outside Claude the answers are quotes from the academy\'s own text. Open the academy in Claude for the agents.', fromLib: 'From the academy text (outside Claude)', addAns: '＋ Add answer', agentErr: 'The agent could not answer. Try again.',
+    set: 'Settings', ptitle: 'Title', obj: 'Objective', objPh: 'What should the audience understand or decide?', aud: 'Audience', depth: 'Depth', depths: ['Overview', 'Standard', 'In-depth technical'], nsl: 'Slides', mins: 'Minutes', brand: 'Branding (name on every slide)', color: 'Accent colour', lang: 'Language', out: 'Output', style: 'Style', styles: { clean: 'Clean', bold: 'Bold', technical: 'Technical' },
+    outs: { deck: 'Presentation (16:9)', solution: 'Solution presentation (16:9)', proposal: 'Technical proposal (A4)', training: 'Training material (A4)', customer: 'Customer document (A4)' },
+    hideConf: 'Leave out confidential items (customer data, prices, RFQ details)', use: (a: number, b: number) => `${a} board items will be used${b ? ` · ${b} confidential left out` : ''}`,
+    gen: '✦ Generate presentation', genL: 'Build from the board as it stands', genning: 'The presentation agent is reading the board and checking it against the library…', genFail: 'The agent could not finish. You can build from the board as it stands instead.', noAIgen: 'Outside Claude the deck is built from your board as it stands (your order and words, no rewriting). Open the academy in Claude to use the presentation agent.',
+    byAI: 'Built by the presentation agent', byLocal: 'Built from the board as it stands', changes: 'What the agent changed', gaps: 'Gaps to fill',
+    slides: 'Slides', layout: 'Layout', layouts: { title: 'Title', section: 'Section', bullets: 'Bullets', two: 'Two columns', table: 'Table', flow: 'Process flow', map: 'Mind map', image: 'Picture', compare: 'Comparison', closing: 'Closing' } as Record<Layout, string>,
+    stitle: 'Title', ssub: 'Subtitle', sb: 'Points (one per line)', sr: 'Second column (one per line)', st: 'Table (one row per line, cells separated by |)', sf: 'Steps (separated by →)', sc: 'Key message', sn: 'Speaker notes', sst: 'Status', visual: 'Picture or map', none: 'None',
+    addS: '＋ Slide after', improve: '✦ Improve this slide', howPh: 'How? e.g. simpler, add a comparison table, for operators', regen: (n: number) => `✦ Regenerate selected (${n})`, selRe: 'Select to regenerate', improving: 'Improving…',
+    warn: 'To check', present: '▶ Present', exit: 'Exit', prev: 'Previous', next: 'Next', back: '← Back to Brainstorm',
+    exp: 'Export', pptx: 'PowerPoint (.pptx, editable)', pdf: 'PDF (contents page with links)', html: 'Interactive HTML', exporting: 'Preparing…', saveV: 'Save version', vlabel: 'Version',
+    pdfNote: 'PDF pages are pictures of the slides (text is not selectable); the PowerPoint has the editable text.', copyNote: 'Only the academy\'s own drawings, maps, 3D captures and your text go into exports: no catalogue photographs.',
+    lib: 'Projects', open: 'Open', dupl: 'Duplicate', delete: 'Delete', sure: 'Tap again to delete', file: '⤓ Save as file', imp: '⤒ Open a project file', created: 'Created', updated: 'Updated', items: 'items', nslides: 'slides', versions: 'Versions', restore: 'Restore', exports: 'Exports', copy: ' (copy)', none2: 'No projects yet.', active: 'Active',
+    nodeck: 'No presentation yet: set it up above and generate.', impErr: 'That file is not a studio project.',
+  },
+  ar: {
+    cards: { maps: ['خرائطي', 'خرائط متدرجة للأكاديمية كلها: افتح فرعًا ثم أضف نقطة أو فرعًا إلى اللوحة.'], brainstorm: ['العصف الذهني', 'اجمع وناقش ونظّم ما يدخل في المخرج.'], studio: ['استوديو العروض بالذكاء الاصطناعي', 'أنشئ العرض أو المستند وراجعه وعدّله وصدّره.'], library: ['مكتبة العروض', 'كل مشروع مع لوحته ونسخه وتصديراته.'] },
+    flow: ['تعلّم', 'افهم', 'لخّص', 'اختر', 'اعصف', 'نظّم', 'أنشئ', 'احفظ', 'أعد الاستخدام'],
+    project: 'المشروع', newP: '＋ مشروع جديد', untitled: 'مشروع جديد', rename: 'اسم المشروع', saved: (t: string) => `محفوظ في هذا المتصفح ${t}`, saving: 'جارٍ الحفظ…', err: 'تعذّر الحفظ: ',
+    mapsTabs: ['خرائط الأكاديمية', 'خرائطي المحفوظة', 'خريطة من سؤال'],
+    kinds: { map: 'خريطة', lecture: 'محاضرة', deep: 'تعمّق', ai: 'جواب ذكاء اصطناعي', product: 'منتج', pn: 'رقم قطعة', calc: 'حساب', rfq: 'طلب عرض', drawing: 'رسم', model: 'مجسم', ref: 'مرجع', text: 'نص', heading: 'عنوان', note: 'تعليمات' } as Record<Kind, string>,
+    status: { verified: 'موثّق', assumption: 'افتراض', ai: 'مولَّد بالذكاء الاصطناعي' } as Record<Status, string>,
+    empty: 'اللوحة فارغة. أضف من خرائطي، أو حدّد أي نص في محاضرة أو جواب واضغط «أضف التحديد إلى العصف الذهني»، أو استخدم أزرار ＋ العصف الذهني في صفحات المنتجات والحوامل وطلبات العروض.',
+    addH: '＋ عنوان', addN: '＋ تعليمات', addT: '＋ نص', incAll: 'تضمين الكل', incNone: 'استبعاد الكل', counts: (a: number, b: number, c: number) => `${a} عناصر · ${b} مضمّنة · ${c} سرية`,
+    edit: 'تعديل', done: 'تم', dup: 'تكرار', del: 'حذف', up: 'إلى الأعلى', down: 'إلى الأسفل', sub: 'قسم فرعي', src: '↩ المصدر', inc: 'تضمين', conf: 'سري', note: 'ملاحظة للوكيل', notePh: 'مثلًا: اجعلها قصيرة، قارن مع خيار الفولاذ…', collapse: 'طي', expand: 'فتح', title: 'العنوان', text: 'النص', drag: 'اسحب لإعادة الترتيب',
+    discuss: 'ناقش مع وكيل ذكاء اصطناعي', agents: { og: 'وكيل النفط والغاز', ex: 'وكيل منتجات Ex', tray: 'وكيل حوامل الكابلات' }, askPh: 'اسأل أي شيء عن هذا الموضوع…', send: 'اسأل', thinking: 'الوكيل يفكر…', noAI: 'خارج Claude تكون الأجوبة اقتباسات من نص الأكاديمية. افتح الأكاديمية في Claude لاستخدام الوكلاء.', fromLib: 'من نص الأكاديمية (خارج Claude)', addAns: '＋ أضف الجواب', agentErr: 'تعذّر على الوكيل الإجابة. حاول مرة أخرى.',
+    set: 'الإعدادات', ptitle: 'العنوان', obj: 'الهدف', objPh: 'ماذا يجب أن يفهم الجمهور أو يقرر؟', aud: 'الجمهور', depth: 'العمق', depths: ['نظرة عامة', 'قياسي', 'تقني متعمق'], nsl: 'الشرائح', mins: 'الدقائق', brand: 'العلامة (الاسم على كل شريحة)', color: 'لون التمييز', lang: 'اللغة', out: 'المخرج', style: 'النمط', styles: { clean: 'بسيط', bold: 'جريء', technical: 'تقني' },
+    outs: { deck: 'عرض تقديمي (16:9)', solution: 'عرض حلول (16:9)', proposal: 'عرض فني (A4)', training: 'مادة تدريبية (A4)', customer: 'مستند للعميل (A4)' },
+    hideConf: 'استبعد العناصر السرية (بيانات العملاء والأسعار وتفاصيل طلبات العروض)', use: (a: number, b: number) => `سيُستخدم ${a} من عناصر اللوحة${b ? ` · استُبعد ${b} سري` : ''}`,
+    gen: '✦ أنشئ العرض', genL: 'ابنِ من اللوحة كما هي', genning: 'وكيل العروض يقرأ اللوحة ويتحقق منها مقابل المكتبة…', genFail: 'لم يكمل الوكيل. يمكنك البناء من اللوحة كما هي بدلًا من ذلك.', noAIgen: 'خارج Claude يُبنى العرض من لوحتك كما هي (ترتيبك وكلماتك دون إعادة صياغة). افتح الأكاديمية في Claude لاستخدام وكيل العروض.',
+    byAI: 'بناه وكيل العروض', byLocal: 'بُني من اللوحة كما هي', changes: 'ما غيّره الوكيل', gaps: 'فجوات يجب ملؤها',
+    slides: 'الشرائح', layout: 'التخطيط', layouts: { title: 'عنوان', section: 'قسم', bullets: 'نقاط', two: 'عمودان', table: 'جدول', flow: 'تسلسل عملية', map: 'خريطة ذهنية', image: 'صورة', compare: 'مقارنة', closing: 'خاتمة' } as Record<Layout, string>,
+    stitle: 'العنوان', ssub: 'عنوان فرعي', sb: 'النقاط (سطر لكل نقطة)', sr: 'العمود الثاني (سطر لكل نقطة)', st: 'الجدول (صف لكل سطر، والخلايا مفصولة بـ |)', sf: 'الخطوات (مفصولة بـ →)', sc: 'الرسالة الرئيسية', sn: 'ملاحظات المتحدث', sst: 'الحالة', visual: 'صورة أو خريطة', none: 'لا شيء',
+    addS: '＋ شريحة بعدها', improve: '✦ حسّن هذه الشريحة', howPh: 'كيف؟ مثلًا: أبسط، أضف جدول مقارنة، للمشغّلين', regen: (n: number) => `✦ أعد إنشاء المحدد (${n})`, selRe: 'حدّد لإعادة الإنشاء', improving: 'جارٍ التحسين…',
+    warn: 'للتحقق', present: '▶ اعرض', exit: 'خروج', prev: 'السابق', next: 'التالي', back: 'العودة إلى العصف الذهني →',
+    exp: 'تصدير', pptx: 'باوربوينت (.pptx قابل للتعديل)', pdf: 'PDF (صفحة محتويات بروابط)', html: 'HTML تفاعلي', exporting: 'جارٍ التحضير…', saveV: 'احفظ نسخة', vlabel: 'نسخة',
+    pdfNote: 'صفحات PDF صور للشرائح (النص غير قابل للتحديد)؛ النص القابل للتعديل في ملف باوربوينت.', copyNote: 'لا يدخل في التصدير إلا رسومات الأكاديمية وخرائطها ولقطات مجسماتها ونصك: بلا صور الكتالوجات.',
+    lib: 'المشاريع', open: 'افتح', dupl: 'تكرار', delete: 'حذف', sure: 'اضغط مرة أخرى للحذف', file: '⤓ احفظ كملف', imp: '⤒ افتح ملف مشروع', created: 'أنشئ', updated: 'حُدّث', items: 'عناصر', nslides: 'شرائح', versions: 'النسخ', restore: 'استعادة', exports: 'التصديرات', copy: ' (نسخة)', none2: 'لا مشاريع بعد.', active: 'النشط',
+    nodeck: 'لا عرض بعد: اضبط الإعدادات أعلاه ثم أنشئ.', impErr: 'هذا الملف ليس مشروع استوديو.',
+  },
+}
+type T = typeof TX.en
+const when = (t: number, l: L) => new Date(t).toLocaleString(l === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+
+function useSample() {
+  const [s, set] = useState<SampleFn | null | undefined>(undefined)
+  useEffect(() => { let on = true; getCapability<SampleFn>('sample').then(x => { if (on) set(() => x) }); return () => { on = false } }, [])
+  return s
+}
+function useImgs(keys: string[]) {
+  const [m, setM] = useState<Record<string, string>>({})
+  const k = keys.filter(Boolean).sort().join(',')
+  useEffect(() => {
+    let on = true
+    Promise.all(k.split(',').filter(Boolean).map(async x => [x, await getImage(x)] as const)).then(r => { if (on) setM(Object.fromEntries(r.filter(([, v]) => v) as [string, string][])) })
+    return () => { on = false }
+  }, [k])
+  return m
+}
+
+export default function Studio({ card }: { card: Card }) {
+  const { lang } = useLang(); const t = TX[lang]
+  const S = useStudio()
+  useEffect(() => { startStudio() }, [])
+  const p = S.projects.find(x => x.id === S.active)
+  const go = (c: Card) => { location.hash = 'studio/' + c }
+  return <div className="studio">
+    <ol className="st-flow" aria-label="workflow">{t.flow.map((f, i) => <li key={i}>{f}</li>)}</ol>
+    <div className="st-cards" role="tablist">
+      {(['maps', 'brainstorm', 'studio', 'library'] as Card[]).map((c, i) => <a key={c} role="tab" aria-selected={c === card} href={'#studio/' + c} className={'st-card' + (c === card ? ' on' : '')}>
+        <span className="st-n">{i + 1}</span><b>{t.cards[c][0]}</b><small>{t.cards[c][1]}</small>
+        <em>{c === 'brainstorm' && p ? `${p.items.length} ${t.items}` : c === 'studio' && p?.deck ? `${p.deck.slides.length} ${t.nslides}` : c === 'library' ? `${S.projects.length}` : ''}</em></a>)}
+    </div>
+    <ProjectBar t={t} lang={lang} />
+    {card === 'maps' && <MapsCard t={t} />}
+    {card === 'brainstorm' && (p ? <Board p={p} t={t} lang={lang} /> : <p className="note">{t.empty}</p>)}
+    {card === 'studio' && (p ? <StudioCard p={p} t={t} lang={lang} go={go} /> : <p className="note">{t.nodeck}</p>)}
+    {card === 'library' && <Library t={t} lang={lang} go={go} />}
+  </div>
+}
+
+function ProjectBar({ t, lang }: { t: T; lang: L }) {
+  const S = useStudio(); const p = activeProject()
+  return <div className="st-bar bsx">
+    <label className="st-pick"><span>{t.project}</span>
+      <select value={S.active} onChange={e => setActive(e.target.value)}>{!p && <option value="">—</option>}{S.projects.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+    {p && <label className="st-name"><span>{t.rename}</span><input value={p.name} onChange={e => update(p.id, q => ({ ...q, name: e.target.value }))} /></label>}
+    <button onClick={() => newProject(t.untitled + ' ' + (S.projects.length + 1), lang)}>{t.newP}</button>
+    <span className={'note st-save' + (S.err ? ' err' : '')}>{S.err ? t.err + S.err : S.saved ? t.saved(new Date(S.saved).toLocaleTimeString()) : ''}</span>
+  </div>
+}
+
+function MapsCard({ t }: { t: T }) {
+  const [k, setK] = useState(0)
+  return <section className="st-sec">
+    <div className="kids">{t.mapsTabs.map((x, i) => <button key={i} className={k === i ? 'on' : ''} aria-pressed={k === i} onClick={() => setK(i)}>{x}</button>)}</div>
+    {k === 0 ? <MasterMaps /> : k === 1 ? <CheatSheets /> : <AskMaps />}
+  </section>
+}
+
+/* ---------- Brainstorm ---------- */
+function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
+  const [edit, setEdit] = useState<string | null>(null)
+  const [shut, setShut] = useState<Set<string>>(new Set())
+  const [drag, setDrag] = useState<string | null>(null)
+  const imgs = useImgs(p.items.map(i => i.img ?? ''))
+  const set = (f: (xs: Item[]) => Item[]) => update(p.id, q => ({ ...q, items: f(q.items) }))
+  const patch = (id: string, x: Partial<Item>) => set(xs => xs.map(i => (i.id === id ? { ...i, ...x } : i)))
+  const move = (id: string, d: number) => set(xs => { const i = xs.findIndex(x => x.id === id), j = i + d; if (i < 0 || j < 0 || j >= xs.length) return xs; const a = [...xs];[a[i], a[j]] = [a[j], a[i]]; return a })
+  const dropOn = (target: string) => { if (!drag || drag === target) return; set(xs => { const a = xs.filter(x => x.id !== drag), it = xs.find(x => x.id === drag)!; const j = a.findIndex(x => x.id === target); a.splice(j < 0 ? a.length : j, 0, it); return a }); setDrag(null) }
+  const add = (kind: Kind, title: string) => { const id = 'i' + uid(); set(xs => [...xs, { id, kind, title, text: '', status: 'verified', conf: false, inc: true, at: Date.now() }]); setEdit(id) }
+  // which items are hidden under a collapsed heading
+  const hidden = new Set<string>(); let under = ''
+  for (const i of p.items) { if (i.kind === 'heading' && !i.lvl) under = shut.has(i.id) ? i.id : ''; else if (under) hidden.add(i.id) }
+  const nConf = p.items.filter(i => i.conf).length, nInc = p.items.filter(i => i.inc).length
+  return <section className="st-sec">
+    <div className="vtools st-tools">
+      <button onClick={() => add('heading', lang === 'ar' ? 'عنوان جديد' : 'New heading')}>{t.addH}</button>
+      <button onClick={() => add('note', lang === 'ar' ? 'تعليمات للوكيل' : 'Instruction for the agent')}>{t.addN}</button>
+      <button onClick={() => add('text', lang === 'ar' ? 'نقطة جديدة' : 'New point')}>{t.addT}</button>
+      <button onClick={() => set(xs => xs.map(i => ({ ...i, inc: true })))}>{t.incAll}</button>
+      <button onClick={() => set(xs => xs.map(i => ({ ...i, inc: false })))}>{t.incNone}</button>
+      <span className="note">{t.counts(p.items.length, nInc, nConf)}</span>
+    </div>
+    {!p.items.length && <p className="callout">{t.empty}</p>}
+    <ol className="bs-list">{p.items.map((it, n) => hidden.has(it.id) ? null : <li key={it.id} className={'bsi k-' + it.kind + (it.inc ? '' : ' off') + (it.lvl ? ' lvl1' : '') + (drag === it.id ? ' drag' : '')}
+      draggable={edit !== it.id} onDragStart={e => { setDrag(it.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id) }} onDragEnd={() => setDrag(null)} onDragOver={e => { if (drag) e.preventDefault() }} onDrop={e => { e.preventDefault(); dropOn(it.id) }}>
+      <div className="bsi-h">
+        <span className="bsi-grip" title={t.drag} aria-hidden="true">⋮⋮</span>
+        <span className="bsi-kind">{t.kinds[it.kind]}</span>
+        {it.kind !== 'heading' && it.kind !== 'note' && <select className="bsi-st" aria-label={t.sst} value={it.status} style={{ color: statusColor(it.status) }} onChange={e => patch(it.id, { status: e.target.value as Status })}>{(['verified', 'assumption', 'ai'] as Status[]).map(s => <option key={s} value={s}>{t.status[s]}</option>)}</select>}
+        <label className={'bsi-c' + (it.conf ? ' on' : '')}><input type="checkbox" checked={it.conf} onChange={e => patch(it.id, { conf: e.target.checked })} />🔒 {t.conf}</label>
+        <label className="bsi-c"><input type="checkbox" checked={it.inc} onChange={e => patch(it.id, { inc: e.target.checked })} /> {t.inc}</label>
+        {it.kind === 'heading' && !it.lvl && <button className="bsi-b" onClick={() => setShut(s => { const x = new Set(s); if (x.has(it.id)) x.delete(it.id); else x.add(it.id); return x })}>{shut.has(it.id) ? t.expand : t.collapse}</button>}
+      </div>
+      {edit === it.id ? <div className="bsi-ed">
+        <label>{t.title}<input value={it.title} onChange={e => patch(it.id, { title: e.target.value })} /></label>
+        <label>{t.text}<textarea rows={5} value={it.text} onChange={e => patch(it.id, { text: e.target.value })} /></label>
+        {it.kind !== 'note' && <label>{t.note}<input value={it.note ?? ''} placeholder={t.notePh} onChange={e => patch(it.id, { note: e.target.value })} /></label>}
+      </div> : <div className="bsi-b0" onDoubleClick={() => setEdit(it.id)}>
+        {it.kind === 'heading' ? <h3>{it.title}</h3> : <b className="bsi-t">{it.pn ? <code>{it.pn}</code> : null} {it.title}</b>}
+        {it.text && <p className="bsi-x">{it.text}</p>}
+        {it.note && <p className="note">✎ {it.note}</p>}
+        {it.img && imgs[it.img] && <img className="bsi-img" src={imgs[it.img]} alt="" />}
+        {it.map && <p className="note">🗺 {it.map.kids?.length ?? 0} {lang === 'ar' ? 'فروع' : 'branches'}: {(it.map.kids ?? []).slice(0, 6).map(k => k.t).join(' · ')}</p>}
+      </div>}
+      <div className="bsi-a">
+        <button onClick={() => move(it.id, -1)} disabled={n === 0} aria-label={t.up}>↑</button>
+        <button onClick={() => move(it.id, 1)} disabled={n === p.items.length - 1} aria-label={t.down}>↓</button>
+        {it.kind !== 'note' && <button className={it.lvl ? 'on' : ''} aria-pressed={!!it.lvl} onClick={() => patch(it.id, { lvl: it.lvl ? 0 : 1 })}>⇥ {t.sub}</button>}
+        <button onClick={() => setEdit(edit === it.id ? null : it.id)}>{edit === it.id ? t.done : t.edit}</button>
+        <button onClick={() => set(xs => { const i = xs.findIndex(x => x.id === it.id); const a = [...xs]; a.splice(i + 1, 0, { ...it, id: 'i' + uid(), at: Date.now() }); return a })}>{t.dup}</button>
+        <button onClick={() => set(xs => xs.filter(x => x.id !== it.id))}>{t.del}</button>
+        {it.src && <a className="bsi-src" href={it.src}>{t.src}{it.srcLabel ? ': ' + it.srcLabel : ''}</a>}
+      </div>
+    </li>)}</ol>
+    <Discuss p={p} t={t} lang={lang} />
+  </section>
+}
+
+function Discuss({ p, t, lang }: { p: Project; t: T; lang: L }) {
+  const sample = useSample()
+  const [agent, setAgent] = useState<'og' | 'ex' | 'tray'>('ex')
+  const [q, setQ] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  const ask = async () => {
+    const qq = q.trim(); if (!qq || busy) return
+    setBusy(true); setErr('')
+    try {
+      let a: string, cites: string[], who: string
+      if (sample) {
+        const turns = p.chat.slice(-4).flatMap(c => [{ role: 'user' as const, text: c.q }, { role: 'agent' as const, text: c.a }])
+        const r = await discuss(sample, { agent, lang, turns, q: qq, files: [], images: [] })
+        a = r.answer; cites = r.cites; who = t.agents[agent]
+      } else { const r = localAnswer(qq, lang); a = r.a || '—'; cites = r.cites; who = t.fromLib }
+      update(p.id, x => ({ ...x, chat: [...x.chat, { q: qq, a, cites, agent: who, at: Date.now() }].slice(-30) })); setQ('')
+    } catch { setErr(t.agentErr) }
+    setBusy(false)
+  }
+  return <div className="st-disc">
+    <h3>{t.discuss}</h3>
+    {sample === null && <p className="note">{t.noAI}</p>}
+    <ol className="st-chat">{p.chat.map((c, i) => <li key={i}><p className="st-q">{c.q}</p><p className="st-a">{c.a}</p>
+      <p className="note">{c.agent}{c.cites.length ? ' · ' + c.cites.join(' · ') : ''}</p>
+      <AddBS label={t.addAns} item={() => ({ kind: 'ai', title: c.q.slice(0, 100), text: c.a, status: sample ? 'ai' : 'verified', src: '#studio/brainstorm', srcLabel: c.agent + (c.cites.length ? ' · ' + c.cites.slice(0, 3).join(' · ') : '') })} /></li>)}</ol>
+    <form className="st-ask" onSubmit={e => { e.preventDefault(); ask() }}>
+      <select aria-label="agent" value={agent} onChange={e => setAgent(e.target.value as 'og')}>{(['og', 'ex', 'tray'] as const).map(a => <option key={a} value={a}>{t.agents[a]}</option>)}</select>
+      <textarea rows={2} value={q} placeholder={t.askPh} onChange={e => setQ(e.target.value)} />
+      <button type="submit" className="on" disabled={busy || !q.trim()}>{busy ? t.thinking : t.send}</button>
+    </form>
+    {err && <p className="err">{err}</p>}
+  </div>
+}
+
+/* ---------- AI Presentation Studio ---------- */
+function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Card) => void }) {
+  const sample = useSample()
+  const s = p.set, d = p.deck
+  const [busy, setBusy] = useState(''); const [err, setErr] = useState('')
+  const [cur, setCur] = useState(0); const [pick, setPick] = useState<Set<string>>(new Set()); const [how, setHow] = useState('')
+  const [show, setShow] = useState<number | null>(null)
+  const ctl = useRef<AbortController | null>(null)
+  const keys = useMemo(() => [...p.items.map(i => i.img ?? ''), ...(d?.slides.map(x => x.img ?? '') ?? [])], [p.items, d])
+  const imgs = useImgs(keys)
+  const setS = (x: Partial<Settings>) => update(p.id, q => ({ ...q, set: { ...q.set, ...x } }))
+  const setDeck = (f: (d: Deck) => Deck) => update(p.id, q => (q.deck ? { ...q, deck: f(q.deck) } : q))
+  const setSlide = (i: number, x: Partial<Slide>) => setDeck(dk => ({ ...dk, slides: dk.slides.map((sl, k) => (k === i ? { ...sl, ...x } : sl)) }))
+  const keep = (q: Project, label: string): Project => (q.deck ? { ...q, versions: [{ id: 'v' + uid(), at: Date.now(), label, deck: q.deck }, ...q.versions].slice(0, 12) } : q)
+  const nUse = usable(p).length, nHid = p.items.filter(i => i.inc && i.conf && s.hideConf).length
+  const gen = async (ai: boolean) => {
+    setErr(''); setCur(0); setPick(new Set())
+    if (!ai) { const nd = buildLocal(p); nd.slides = check(nd.slides, usable(p), '', s.lang); update(p.id, q => ({ ...keep(q, t.byLocal), deck: nd })); return }
+    if (!sample) return
+    ctl.current = new AbortController(); setBusy(t.genning)
+    try { const nd = await buildAI(sample, p, ctl.current.signal); update(p.id, q => ({ ...keep(q, t.byAI), deck: nd })) } catch { setErr(t.genFail) }
+    setBusy('')
+  }
+  const improve = async (ids: string[], batch = false) => {
+    if (!sample || !d) return
+    setBusy(t.improving); setErr('')
+    try {
+      let dk = d
+      for (const id of ids) { const i = dk.slides.findIndex(x => x.id === id); if (i < 0) continue; const n = await improveSlide(sample, p, dk, i, how); dk = { ...dk, slides: dk.slides.map((x, k) => (k === i ? n : x)) } }
+      update(p.id, q => ({ ...keep(q, t.improve), deck: dk })); if (batch) setPick(new Set())
+    } catch { setErr(t.agentErr) }
+    setBusy('')
+  }
+  const [xb, setXb] = useState('')
+  const exp = async (fmt: 'pptx' | 'pdf' | 'html') => {
+    if (!d) return
+    setXb(fmt)
+    try {
+      const name = fileName(d.title) + '.' + fmt
+      const b = fmt === 'pptx' ? await toPptx(d, s, imgs) : fmt === 'pdf' ? await toPdf(d, s, imgs) : toHtml(d, s, imgs)
+      download(b, name)
+      update(p.id, q => ({ ...q, exports: [{ at: Date.now(), fmt, file: name }, ...q.exports].slice(0, 40) }))
+    } catch (e) { setErr(String((e as Error)?.message ?? e)) }
+    setXb('')
+  }
+  const visuals = p.items.filter(i => i.img || i.map)
+  const sl = d?.slides[Math.min(cur, (d?.slides.length ?? 1) - 1)]
+  const ci = d ? Math.min(cur, d.slides.length - 1) : 0
+  const ar = (lines: string) => lines.split('\n').map(x => x.trim()).filter(Boolean)
+  return <section className="st-sec">
+    <div className="st-set">
+      <h3>{t.set}</h3>
+      <div className="st-grid">
+        <label className="w2">{t.ptitle}<input value={s.title} placeholder={p.name} onChange={e => setS({ title: e.target.value })} /></label>
+        <label className="w2">{t.obj}<input value={s.objective} placeholder={t.objPh} onChange={e => setS({ objective: e.target.value })} /></label>
+        <label>{t.aud}<select value={s.audience} onChange={e => setS({ audience: e.target.value as Settings['audience'] })}>{AUDIENCES.map(a => <option key={a} value={a}>{audName(a, lang)}</option>)}</select></label>
+        <label>{t.out}<select value={s.output} onChange={e => setS({ output: e.target.value as Settings['output'] })}>{OUTPUTS.map(o => <option key={o} value={o}>{t.outs[o]}</option>)}</select></label>
+        <label>{t.depth}<select value={s.depth} onChange={e => setS({ depth: +e.target.value as 1 })}>{t.depths.map((x, i) => <option key={i} value={i + 1}>{x}</option>)}</select></label>
+        <label>{t.lang}<select value={s.lang} onChange={e => setS({ lang: e.target.value as L })}><option value="en">English</option><option value="ar">العربية</option></select></label>
+        <label>{t.nsl}<input type="number" min={3} max={60} value={s.slides} onChange={e => setS({ slides: Math.max(3, Math.min(60, +e.target.value || 10)) })} /></label>
+        <label>{t.mins}<input type="number" min={5} max={180} value={s.minutes} onChange={e => setS({ minutes: Math.max(5, Math.min(180, +e.target.value || 20)) })} /></label>
+        <label>{t.style}<select value={s.style} onChange={e => setS({ style: e.target.value as Settings['style'] })}>{(['clean', 'bold', 'technical'] as const).map(x => <option key={x} value={x}>{t.styles[x]}</option>)}</select></label>
+        <label>{t.brand}<input value={s.brand} onChange={e => setS({ brand: e.target.value })} /></label>
+        <label>{t.color}<input type="color" value={s.color} onChange={e => setS({ color: e.target.value })} /></label>
+      </div>
+      <label className="chk st-conf"><input type="checkbox" checked={s.hideConf} onChange={e => setS({ hideConf: e.target.checked })} /> 🔒 {t.hideConf}</label>
+      <p className="note">{t.use(nUse, nHid)}</p>
+      {sample === null && <p className="note">{t.noAIgen}</p>}
+      <div className="vtools">
+        {sample && <button className="primary on" disabled={!!busy || !nUse} onClick={() => gen(true)}>{t.gen}</button>}
+        <button className={sample ? '' : 'primary on'} disabled={!!busy || !nUse} onClick={() => gen(false)}>{sample ? t.genL : t.gen}</button>
+        {busy && <button onClick={() => ctl.current?.abort()}>✕</button>}
+        <button onClick={() => go('brainstorm')}>{t.back}</button>
+      </div>
+      {busy && <p className="wait">{busy}</p>}
+      {err && <p className="err">{err}</p>}
+    </div>
+    {!d ? <p className="note">{t.nodeck}</p> : <div className="st-review">
+      <p className="note"><b>{d.by === 'ai' ? '✦ ' + t.byAI : t.byLocal}</b> · {when(d.at, lang)} · {d.slides.length} {t.nslides}{d.slides.some(x => x.warn) ? ` · ⚠ ${d.slides.filter(x => x.warn).length} ${t.warn}` : ''}</p>
+      {d.summary && <details><summary>{t.changes}</summary><p>{d.summary}</p></details>}
+      {!!d.gaps?.length && <details open><summary>{t.gaps} ({d.gaps.length})</summary><ul>{d.gaps.map((g, i) => <li key={i}>{g}</li>)}</ul></details>}
+      <div className="st-thumbs" role="listbox" aria-label={t.slides}>{d.slides.map((x, i) => <div key={x.id} className={'st-th' + (i === ci ? ' on' : '')} role="option" aria-selected={i === ci}>
+        <button className="st-thb" onClick={() => setCur(i)} aria-label={`${i + 1}. ${x.title}`}><span dangerouslySetInnerHTML={{ __html: slideSvg(d, s, i, imgs) }} /></button>
+        <label className="st-thl"><input type="checkbox" checked={pick.has(x.id)} onChange={() => setPick(ps => { const n = new Set(ps); if (n.has(x.id)) n.delete(x.id); else n.add(x.id); return n })} aria-label={t.selRe} />{i + 1}{x.warn ? ' ⚠' : ''}{x.conf ? ' 🔒' : ''}</label>
+      </div>)}</div>
+      {sl && <div className="st-edit">
+        <div className={'st-big' + (fmtOf(s).doc ? ' doc' : '')} dangerouslySetInnerHTML={{ __html: slideSvg(d, s, ci, imgs) }} />
+        {sl.warn && <p className="err">⚠ {t.warn}: {sl.warn.join(' · ')}</p>}
+        <p className="note" style={{ color: statusColor(sl.status) }}>● {statusLabel(sl.status, lang)}</p>
+        <div className="vtools">
+          <button onClick={() => setCur(Math.max(0, ci - 1))} disabled={ci === 0}>‹</button><span className="note">{ci + 1} / {d.slides.length}</span><button onClick={() => setCur(Math.min(d.slides.length - 1, ci + 1))} disabled={ci >= d.slides.length - 1}>›</button>
+          <button onClick={() => setDeck(dk => { const a = [...dk.slides]; if (ci > 0) [a[ci - 1], a[ci]] = [a[ci], a[ci - 1]]; return { ...dk, slides: a } })} disabled={ci === 0}>↑ {t.up}</button>
+          <button onClick={() => setDeck(dk => { const a = [...dk.slides]; if (ci < a.length - 1) [a[ci + 1], a[ci]] = [a[ci], a[ci + 1]]; return { ...dk, slides: a } })} disabled={ci >= d.slides.length - 1}>↓ {t.down}</button>
+          <button onClick={() => { setDeck(dk => { const a = [...dk.slides]; a.splice(ci + 1, 0, { id: 's' + uid(), layout: 'bullets', title: lang === 'ar' ? 'شريحة جديدة' : 'New slide', bullets: [], notes: '', sources: [], status: 'ai' }); return { ...dk, slides: a } }); setCur(ci + 1) }}>{t.addS}</button>
+          <button onClick={() => { setDeck(dk => { const a = [...dk.slides]; a.splice(ci + 1, 0, { ...a[ci], id: 's' + uid() }); return { ...dk, slides: a } }); setCur(ci + 1) }}>{t.dup}</button>
+          <button disabled={d.slides.length < 2} onClick={() => { setDeck(dk => ({ ...dk, slides: dk.slides.filter((_, k) => k !== ci) })); setCur(Math.max(0, ci - 1)) }}>{t.del}</button>
+          <button onClick={() => setShow(ci)}>{t.present}</button>
+        </div>
+        {sample && <div className="st-imp"><input value={how} placeholder={t.howPh} onChange={e => setHow(e.target.value)} /><button disabled={!!busy} onClick={() => improve([sl.id])}>{t.improve}</button><button disabled={!!busy || !pick.size} onClick={() => improve([...pick], true)}>{t.regen(pick.size)}</button></div>}
+        <div className="st-grid st-fields">
+          <label>{t.layout}<select value={sl.layout} onChange={e => setSlide(ci, { layout: e.target.value as Layout })}>{(Object.keys(t.layouts) as Layout[]).map(k => <option key={k} value={k}>{t.layouts[k]}</option>)}</select></label>
+          <label>{t.sst}<select value={sl.status} onChange={e => setSlide(ci, { status: e.target.value as Status })}>{(['verified', 'assumption', 'ai'] as Status[]).map(x => <option key={x} value={x}>{t.status[x]}</option>)}</select></label>
+          <label className="w2">{t.stitle}<input value={sl.title} onChange={e => setSlide(ci, { title: e.target.value })} /></label>
+          <label className="w2">{t.ssub}<input value={sl.sub ?? ''} onChange={e => setSlide(ci, { sub: e.target.value || undefined })} /></label>
+          <label className="w2">{t.sb}<textarea rows={5} value={sl.bullets.join('\n')} onChange={e => setSlide(ci, { bullets: ar(e.target.value) })} /></label>
+          {(sl.layout === 'two' || sl.layout === 'compare') && <label className="w2">{t.sr}<textarea rows={4} value={(sl.right ?? []).join('\n')} onChange={e => setSlide(ci, { right: ar(e.target.value) })} /></label>}
+          {(sl.layout === 'table' || sl.layout === 'compare') && <label className="w2">{t.st}<textarea rows={5} value={(sl.table ?? []).map(r => r.join(' | ')).join('\n')} onChange={e => setSlide(ci, { table: ar(e.target.value).map(r => r.split('|').map(c => c.trim())) })} /></label>}
+          {sl.layout === 'flow' && <label className="w2">{t.sf}<input value={(sl.flow ?? []).join(' → ')} onChange={e => setSlide(ci, { flow: e.target.value.split('→').map(x => x.trim()).filter(Boolean) })} /></label>}
+          <label className="w2">{t.sc}<input value={sl.callout ?? ''} onChange={e => setSlide(ci, { callout: e.target.value || undefined })} /></label>
+          <label className="w2">{t.visual}<select value={visuals.find(v => (v.img && v.img === sl.img) || (v.map && sl.map && v.map.id === sl.map.id))?.id ?? ''} onChange={e => { const v = visuals.find(x => x.id === e.target.value); setSlide(ci, v ? (v.map && !v.img ? { map: v.map, img: undefined, layout: 'map' } : { img: v.img, map: undefined, layout: sl.layout === 'map' ? 'image' : sl.layout }) : { img: undefined, map: undefined }) }}>
+            <option value="">{t.none}</option>{visuals.map(v => <option key={v.id} value={v.id}>{v.map && !v.img ? '🗺 ' : '🖼 '}{v.title}</option>)}</select></label>
+          <label className="w2">{t.sn}<textarea rows={3} value={sl.notes} onChange={e => setSlide(ci, { notes: e.target.value })} /></label>
+        </div>
+      </div>}
+      <div className="st-exp">
+        <h3>{t.exp}</h3>
+        <div className="vtools">
+          <button className="on" disabled={!!xb} onClick={() => exp('pptx')}>{xb === 'pptx' ? t.exporting : '⤓ ' + t.pptx}</button>
+          <button disabled={!!xb} onClick={() => exp('pdf')}>{xb === 'pdf' ? t.exporting : '⤓ ' + t.pdf}</button>
+          <button disabled={!!xb} onClick={() => exp('html')}>{xb === 'html' ? t.exporting : '⤓ ' + t.html}</button>
+          <button onClick={() => update(p.id, q => keep(q, t.vlabel + ' ' + (q.versions.length + 1)))}>{t.saveV}</button>
+        </div>
+        <p className="note">{t.pdfNote} {t.copyNote}</p>
+      </div>
+    </div>}
+    {show != null && d && <Show d={d} s={s} i={show} set={setShow} imgs={imgs} t={t} />}
+  </section>
+}
+
+function Show({ d, s, i, set, imgs, t }: { d: Deck; s: Settings; i: number; set: (n: number | null) => void; imgs: Record<string, string>; t: T }) {
+  const n = d.slides.length
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') set(null); else if (e.key === 'ArrowRight' || e.key === ' ') set(Math.min(n - 1, i + 1)); else if (e.key === 'ArrowLeft') set(Math.max(0, i - 1)) }
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k)
+  }, [i, n, set])
+  return <div className="present st-show" role="dialog" aria-modal="true" aria-label={d.title}>
+    <div className="present-bar"><b>{i + 1} / {n}</b><button onClick={() => set(Math.max(0, i - 1))} disabled={i === 0}>{t.prev}</button><button onClick={() => set(Math.min(n - 1, i + 1))} disabled={i >= n - 1}>{t.next}</button><button onClick={() => set(null)}>{t.exit} ✕</button></div>
+    <div className="present-body st-showb" onClick={() => set(Math.min(n - 1, i + 1))} dangerouslySetInnerHTML={{ __html: slideSvg(d, s, i, imgs) }} />
+  </div>
+}
+
+/* ---------- Library ---------- */
+function Library({ t, lang, go }: { t: T; lang: L; go: (c: Card) => void }) {
+  const S = useStudio(); const [sure, setSure] = useState(''); const [msg, setMsg] = useState('')
+  const fin = useRef<HTMLInputElement>(null)
+  return <section className="st-sec">
+    <div className="vtools">
+      <button onClick={() => fin.current?.click()}>{t.imp}</button>
+      <input ref={fin} type="file" hidden accept=".json,application/json" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setMsg('✓ ' + await importFile(f)) } catch { setMsg(t.impErr) } }} />
+      {msg && <span className="note">{msg}</span>}
+    </div>
+    {!S.projects.length && <p className="note">{t.none2}</p>}
+    <ul className="st-lib">{S.projects.map(p => <li key={p.id} className={p.id === S.active ? 'on' : ''}>
+      <div className="st-lh"><b>{p.name}</b>{p.id === S.active && <span className="chip">{t.active}</span>}</div>
+      <p className="note">{t.created} {when(p.at, lang)} · {t.updated} {when(p.upd, lang)} · {audName(p.set.audience, lang)} · {t.outs[p.set.output]}</p>
+      <p className="note">{p.items.length} {t.items} · {p.deck?.slides.length ?? 0} {t.nslides} · {p.versions.length} {t.versions} · {p.exports.length} {t.exports}</p>
+      <div className="vtools">
+        <button className="on" onClick={() => { setActive(p.id); go(p.deck ? 'studio' : 'brainstorm') }}>{t.open}</button>
+        <button onClick={() => duplicate(p.id, t.copy)}>{t.dupl}</button>
+        <button onClick={async () => download(await projectFile(p), fileName(p.name) + '.studio.json')}>{t.file}</button>
+        <button className={sure === p.id ? 'danger' : ''} onClick={() => { if (sure === p.id) { remove(p.id); setSure('') } else { setSure(p.id); setTimeout(() => setSure(''), 3000) } }}>{sure === p.id ? t.sure : t.delete}</button>
+      </div>
+      {p.id === S.active && (p.versions.length > 0 || p.exports.length > 0) && <details><summary>{t.versions} · {t.exports}</summary>
+        <ul>{p.versions.map(v => <li key={v.id}>{v.label} · {when(v.at, lang)} · {v.deck.slides.length} {t.nslides} <button onClick={() => update(p.id, q => ({ ...q, versions: q.deck ? [{ id: 'v' + uid(), at: Date.now(), label: t.vlabel, deck: q.deck }, ...q.versions.filter(x => x.id !== v.id)] : q.versions.filter(x => x.id !== v.id), deck: v.deck }))}>{t.restore}</button></li>)}</ul>
+        <ul>{p.exports.map((x, i) => <li key={i}>⤓ {x.file} · {when(x.at, lang)}</li>)}</ul>
+      </details>}
+    </li>)}</ul>
+  </section>
+}
+

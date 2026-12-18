@@ -3,6 +3,7 @@
 // to learn, waiting for approval, and what it has learned. Nothing it proposes is used until approved.
 import { useEffect, useRef, useState } from 'react'
 import { useLang } from '../i18n'
+import AddBS from './AddBS'
 import { getCapability, type SampleFn } from '../lib/teacher'
 import { decide, forgetNote, saveRfq, useMemory, type AgentId, type AgentNote, type HistLine } from '../lib/memory'
 import { AGENT_NAME, accuracy, discuss, draftText, due, keep, review, DRAFT_EVENT, type Reply, type SecId, type Turn } from '../lib/agents'
@@ -98,6 +99,7 @@ export default function AgentDesk({ agents }: { agents: AgentId[] }) {
         {m.text && <p>{m.text}</p>}
         {!!m.files?.length && <p className="note">📎 {m.files.join(', ')}</p>}
         {m.reply && !!m.reply.cites.length && <p className="note">{T('Sources', 'المصادر')}: {m.reply.cites.join(' · ')}</p>}
+        {m.reply && <div className="bsx"><AddBS item={() => ({ kind: agent === 'ae' ? 'rfq' : 'ai', title: (thread[i - 1]?.text ?? '').slice(0, 100) || T('Agent answer', 'جواب الوكيل'), text: m.text, status: 'ai', srcLabel: m.reply!.cites.slice(0, 3).join(' · ') || undefined, ...(agent === 'ae' ? { conf: true } : {}) })} /></div>}
         {m.reply && m.reply.proposals.length > 0 && <p className="note">{m.reply.proposals.length} {T('proposal(s) added to "Waiting for your approval" below.', 'اقتراح أُضيف إلى «بانتظار موافقتك» أدناه.')}</p>}
         {m.reply?.offer && <div className="agd-offer">
           <b>{m.reply.offer.title}</b> {m.reply.offer.date && <small>({m.reply.offer.date})</small>}

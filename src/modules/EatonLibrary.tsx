@@ -243,7 +243,7 @@ function Model3D({ tx, name, t }: { tx: FamText; name: string; t: T }) {
       {nA > 0 && areaOps.map((o, i) => <label key={i}><span>{t.area} {i + 1}</span><select value={o} onChange={e => { const n = [...areaOps]; n[i] = e.target.value as Op; setOps(n); setSel(-1) }}>{OPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>)}
     </div>
     <div className="stagewrap"><div className="v3d">
-      <Canvas camera={{ fov: 38 }} dpr={[1, 2]} gl={{ localClippingEnabled: true, antialias: true }} onPointerMissed={() => setSel(-1)}>
+      <Canvas camera={{ fov: 38 }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true, localClippingEnabled: true, antialias: true }} onPointerMissed={() => setSel(-1)}>
         <hemisphereLight args={['#ffffff', theme === 'light' ? '#8b949c' : '#3a4046', theme === 'light' ? 0.7 : 0.55]} />
         <directionalLight position={[6, 9, 7]} intensity={1.35} />
         <directionalLight position={[-7, 3, -5]} intensity={0.5} color="#ffe2c4" />

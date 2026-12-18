@@ -6,6 +6,7 @@ const deepIds = (ids: string[]) => ids.map(id => DEEP.find(c => c.id === id)).fi
 import { saveMap } from '../lib/maps'
 import { useLang } from '../i18n'
 import DeepFig from './DeepFigs'
+import AddBS from './AddBS'
 
 const NAME: Record<Track, [string, string]> = {
   og: ['Oil and gas in depth', 'النفط والغاز بعمق'],
@@ -49,6 +50,7 @@ export default function DeepLib({ track }: { track: Track }) {
       <article className="deep-ch" id="deep-read">
         <p className="kick">{lang === 'ar' ? `الفصل ${i + 1} من ${all.length}` : `Chapter ${i + 1} of ${all.length}`}</p>
         <h3>{T(c.t)}</h3>
+        <div className="bsx"><AddBS label={lang === 'ar' ? '＋ الفصل إلى العصف الذهني' : '＋ Chapter to Brainstorm'} item={() => ({ kind: 'deep', title: T(c.t), text: [T(c.lead), ...c.p.map(x => T(x)), ...(c.facts ? ['', T(c.facts.h[0]) + ' | ' + T(c.facts.h[1]), ...c.facts.rows.map(r => T(r[0]) + ' | ' + T(r[1]))] : [])].join('\n'), status: c.confirm ? 'assumption' : 'verified' })} /></div>
         <p className="deep-lead">{T(c.lead)}</p>
         {c.confirm && <p className="deep-cf">{lang === 'ar'
           ? 'يحتاج تأكيدًا: قواعد السلامة هنا ملخصات تعليمية. يجب أن يتحقق مهندس مؤهل منها مقابل الإصدار الحالي من سلسلة IEC 60079 (أو NEC/CEC ومعايير الصواني ذات الصلة) قبل الاعتماد عليها.'
@@ -134,12 +136,13 @@ export function DeepLayers({ ids, parts, place, onAsk, chapters, jump }: { ids: 
       {all.map((x, i) => match(x) && inPart(x.id) && <button key={x.id} role="tab" aria-selected={i === open} className={i === open ? 'on' : ''} title={T(x.t)} onClick={() => goCh(i)}><span>{i + 1}</span><em>{T(x.t)}</em></button>)}
     </div>
     <h4 className="dl-h">{T(c.t)}</h4>
+    <div className="bsx"><AddBS label={lang === 'ar' ? '＋ الفصل إلى العصف الذهني' : '＋ Chapter to Brainstorm'} item={() => ({ kind: 'deep', title: T(c.t), text: [T(c.lead), ...c.p.map(x => T(x)), ...(c.facts ? ['', T(c.facts.h[0]) + ' | ' + T(c.facts.h[1]), ...c.facts.rows.map(r => T(r[0]) + ' | ' + T(r[1]))] : [])].join('\n'), status: c.confirm ? 'assumption' : 'verified' })} /></div>
     {c.confirm && <p className="deep-cf">{lang === 'ar' ? 'يحتاج تأكيدًا: ملخص تعليمي لقواعد السلامة، يتحقق منه مهندس مؤهل مقابل الإصدار الحالي من IEC 60079 أو NEC/CEC.' : 'To confirm: a teaching summary of safety rules; a competent engineer checks it against the current IEC 60079 or NEC/CEC.'}</p>}
     {c.fig && <DeepFig f={c.fig} />}
     {c.node && c.nodeFirst && <div className="dl-node">{c.node}</div>}
     <div className="dl-boxes">{boxes.map(b => <div key={b.k} className={'dl-box ' + (b.cls ?? '') + (pop === b.k ? ' on' : '')} tabIndex={0} {...hold(b.k)}>
       {b.head && <b className="dl-bh">{b.head}</b>}<p>{b.text}</p>
-      {pop === b.k && <span className="dl-pop" role="menu"><button role="menuitem" className="primary" onClick={() => { setPop(null); ask(b.text) }}>{lang === 'ar' ? 'اسأل عن هذا' : 'Ask about this'}</button></span>}
+      {pop === b.k && <span className="dl-pop" role="menu"><button role="menuitem" className="primary" onClick={() => { setPop(null); ask(b.text) }}>{lang === 'ar' ? 'اسأل عن هذا' : 'Ask about this'}</button><AddBS item={() => ({ kind: 'deep', title: b.head || T(c.t), text: b.text, status: c.confirm ? 'assumption' : 'verified', srcLabel: T(c.t) })} /></span>}
     </div>)}</div>
     {c.node && !c.nodeFirst && <div className="dl-node">{c.node}</div>}
     <p className="note dl-hint">{lang === 'ar' ? 'اضغط مطولًا على أي فكرة لتسأل عنها.' : 'Press and hold any idea to ask about it.'}</p>

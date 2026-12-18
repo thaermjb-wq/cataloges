@@ -1,6 +1,10 @@
 import Logo from './modules/Logo'
 import { setTheme, useTheme } from './lib/theme'
-import { Suspense, useEffect, useMemo, useState, type ComponentType } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from 'react'
+import { BrainstormLayer } from './modules/AddBS'
+import type { Card } from './modules/Studio'
+const Studio = lazy(() => import('./modules/Studio'))
+const CARDS: Card[] = ['maps', 'brainstorm', 'studio', 'library']
 import { useLang } from './i18n'
 import { useProgress, type Progress } from './lib/progress'
 import { unseenSections, type Section } from './content/updates'
@@ -17,6 +21,7 @@ const avg = (subs: Sub[]) => (p: Progress) => subs.reduce((n, s) => n + Math.min
 // The same three steps in every section: learn the lecture, ask about it, then do the real work
 const STEP: Record<Sub['id'], L> = { learn: ['1 · Learn', '١ · تعلّم'], ask: ['2 · Ask', '٢ · اسأل'], practice: ['3 · RFQ', '٣ · طلب العرض'] }
 const STEPN: Record<Sub['id'], L> = { learn: ['Learn', 'تعلّم'], ask: ['Ask', 'اسأل'], practice: ['RFQ', 'طلب العرض'] }
+const STUDIO_N: Record<Card, L> = { maps: ['My Maps', 'خرائطي'], brainstorm: ['Brainstorm', 'العصف الذهني'], studio: ['AI Presentation Studio', 'استوديو العروض'], library: ['Presentation Library', 'مكتبة العروض'] }
 const STEPD: Record<Sub['id'], L> = { learn: ['Lecture and 3D', 'المحاضرة والمجسمات'], ask: ['Questions and maps', 'أسئلة وخرائط'], practice: ['Project or single item, live 3D', 'مشروع أو بند واحد، ثلاثي الأبعاد مباشر'] }
 // small line icons for the header controls
 const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -48,6 +53,7 @@ const OLD: Record<string, string> = {
 }
 const fromHash = (): [string, string] => {
   let h = location.hash.slice(1).split('?')[0]
+  if (h.startsWith('studio')) { const c = h.split('/')[1] as Card; return ['studio', CARDS.includes(c) ? c : 'brainstorm'] }
   if (h.startsWith('maps') || h.startsWith('ai') || h === 'learn' || h === 'build') h = 'og/ask'
   h = OLD[h] ?? h
   const [m0, s] = h.split('/')
@@ -69,11 +75,12 @@ export default function App() {
   useEffect(() => { visit(here); scrollTo(0, 0) }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const theme = useTheme()
-  const m = MODS.find(x => x.id === id)!
+  const isStudio = id === 'studio'
+  const m = MODS.find(x => x.id === id) ?? MODS[0]
   const idx = MODS.indexOf(m)
   const total = Math.round((MODS.reduce((n, x) => n + Math.min(1, x.done(p)), 0) / MODS.length) * 100)
   const title = (x: Mod) => t.mods[x.t][0]
-  const S = m.subs.find(x => x.id === sub)!
+  const S = m.subs.find(x => x.id === sub) ?? m.subs[0]
   const si = m.subs.indexOf(S)
   const Body = S.C
   const T = (x: L) => (lang === 'ar' ? x[1] : x[0])
@@ -106,6 +113,11 @@ export default function App() {
             {x.id === id && <div className="navsub">{x.subs.map(y => <a key={y.id} href={`#${x.id}/${y.id}`} className={(y.id === sub ? 'on' : '') + (Math.min(1, y.done(p)) >= 1 ? ' done' : '')} aria-current={y.id === sub ? 'page' : undefined}><i />{T(STEPN[y.id])}<small>{T(STEPD[y.id])}</small></a>)}</div>}
           </div>
         })}</div>
+        <p className="navh">{lang === 'ar' ? 'المخرجات' : 'Output'}</p>
+        <div className="navgrp"><div className={'navs' + (isStudio ? ' cur' : '')}><a href="#studio/brainstorm" className={isStudio ? 'on' : ''}>
+          <span className="dot">✦</span><span className="navt">{lang === 'ar' ? 'استوديو المخرجات والعروض' : 'Output & Presentation Studio'}<small>{lang === 'ar' ? 'خرائط · عصف ذهني · عروض · مكتبة' : 'Maps · Brainstorm · Presentations · Library'}</small></span></a>
+          {isStudio && <div className="navsub">{CARDS.map(c => <a key={c} href={`#studio/${c}`} className={c === sub ? 'on' : ''} aria-current={c === sub ? 'page' : undefined}><i />{T(STUDIO_N[c])}</a>)}</div>}
+        </div></div>
         <div className="navfoot">
           <div className="meter" title={t.progressTitle}><i style={{ width: `${total}%` }} /></div>
           <span className="pct">{t.complete(total)}</span>
@@ -114,6 +126,14 @@ export default function App() {
       </div></nav>
       <main id="main">
         <div className="in">
+          {isStudio ? <>
+          <header className="phead">
+            <p className="eyebrow">{lang === 'ar' ? 'المخرجات' : 'Output'}</p>
+            <h1>{lang === 'ar' ? 'استوديو المخرجات والعروض' : 'Output & Presentation Studio'}</h1>
+            <p className="lead">{lang === 'ar' ? 'الجانب الآخر من الأكاديمية: حوّل ما تعلّمته إلى عروض ومستندات. لخّص بالخرائط، واجمع في العصف الذهني ونظّم، ثم دع وكيل العروض يبني العرض، وراجعه وصدّره واحفظه لإعادة الاستخدام.' : 'The other side of the academy: turn what you learned into presentations and documents. Summarise with maps, collect and organise in Brainstorm, let the presentation agent build the deck, then review, export and keep it for reuse.'}</p>
+          </header>
+          <Suspense fallback={<div className="skel"><i /><i /><i /></div>}><Studio card={sub as Card} /></Suspense>
+          </> : <>
           <header className="phead">
             <p className="eyebrow">{sec[0]} {idx + 1} {sec[1]} {MODS.length}</p>
             <h1>{title(m)}</h1>
@@ -130,9 +150,11 @@ export default function App() {
             {prevHref && <a className="pv" href={prevHref}><small>{lang === 'ar' ? 'السابق' : 'Previous'}</small><b>{back} {prevLabel}</b></a>}
             {nextHref && <a className="fwd" href={nextHref}><small>{t.next}</small><b>{nextLabel} {fwd}</b></a>}
           </nav>
+          </>}
           <p className="note foot">{t.foot}</p>
         </div>
       </main>
+      <BrainstormLayer />
     </div>
   )
 }

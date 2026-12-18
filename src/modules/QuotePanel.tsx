@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react'
 import { isSteelTray, openTraySystem } from '../lib/trayLink'
 import { FIT_KEYS, WIDTHS, quoteEx, quoteTray, type Line, type Quote, type TraySpec, type Site } from '../content/quoteCatalog'
 import type { ItemMap } from '../lib/rfqReview'
+import AddBS from './AddBS'
 
 export const QTX = {
   en: {
@@ -93,6 +94,8 @@ export default function QuotePanel({ m, lang, onChange, onExplain, label, onLine
         <ul className="qchk">{q.checks.map((c, i) => <li key={i} className={c.ok === false ? 'no' : c.ok ? 'ok' : 'inf'}><span aria-hidden="true">{c.ok === false ? '✗' : c.ok ? '✓' : 'ℹ'}</span> <b>{c.label}:</b> {c.value} <small>— {c.note}</small></li>)}</ul>
         {q.notes.length > 0 && <><h5>{t.notes}</h5><ul className="qnotes">{q.notes.map((x, i) => <li key={i}>{x}</li>)}</ul></>}
         <div className="row qbtn">
+          <AddBS label={lang === 'ar' ? '＋ العرض والفحوص إلى العصف الذهني' : '＋ Quote and checks to Brainstorm'} item={() => ({ kind: 'rfq', conf: true, title: (label ? label + ' · ' : '') + q.title, text: [lang === 'ar' ? 'رقم القطعة | الكمية | الوصف | الحالة' : 'Part number | Qty | Description | Status', ...q.lines.map(l => `${l.pn} | ${l.qty} ${l.unit} | ${l.desc} | ${l.status === 'cat' ? (lang === 'ar' ? 'قاعدة كتالوج' : 'catalogue rule') : (lang === 'ar' ? 'للتأكيد' : 'confirm')}`)].join('\n'), status: q.lines.some(l => l.status !== 'cat') ? 'assumption' : 'verified' })} />
+          <AddBS label={lang === 'ar' ? '＋ الحسابات والفحوص' : '＋ Calculations and checks'} item={() => ({ kind: 'calc', title: (lang === 'ar' ? 'الفحوص: ' : 'Checks: ') + q.title, text: q.checks.map(c => `${c.ok === false ? '✗' : c.ok ? '✓' : 'ℹ'} ${c.label}: ${c.value} (${c.note})`).join('\n') })} />
           {onExplain && <button className="primary" onClick={() => onExplain(q)}>{t.explain} →</button>}
           {m.engine === 'tray' && isSteelTray(q) && <button onClick={() => openTraySystem(m.tray, q, lang)}>{t.built} →</button>}
           <button onClick={async () => { try { await navigator.clipboard.writeText(tsv([{ item: label, q }])); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* blocked */ } }}>{copied ? t.copied : t.copy}</button>

@@ -484,7 +484,7 @@ export default function TrayProject() {
         </details>
         <div className="stagewrap">
           <div className="v3d tx-v3d tp-v3d">
-            <Canvas camera={{ fov: 40, position: [30, 25, 40] }} dpr={[1, 1.75]} gl={{ antialias: true }} onPointerMissed={() => { if (vs.drill != null) setVs(v => ({ ...v, drill: null })) }}>
+            <Canvas camera={{ fov: 40, position: [30, 25, 40] }} dpr={[1, 1.75]} gl={{ preserveDrawingBuffer: true, antialias: true }} onPointerMissed={() => { if (vs.drill != null) setVs(v => ({ ...v, drill: null })) }}>
               <color attach="background" args={[theme === 'light' ? '#eef1f4' : '#1d2227']} />
               <hemisphereLight args={['#ffffff', theme === 'light' ? '#8b949c' : '#3a4046', theme === 'light' ? 0.8 : 0.55]} />
               <directionalLight position={[40, 80, 30]} intensity={1.3} />

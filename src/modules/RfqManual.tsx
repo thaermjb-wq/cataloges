@@ -30,6 +30,7 @@ import type { HistLine } from '../lib/memory'
 import ExConfig, { exConfigurable, type ExSel } from './ExConfig'
 import type { Family } from './RfqSite'
 import { V3D_TX } from './PartsView3D'
+import AddBS from './AddBS'
 const PartsView3D = lazy(() => import('./PartsView3D'))
 const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
 
@@ -329,7 +330,7 @@ export default function RfqManual({ family, lang, winHost }: { family: Family; l
         const pns: Record<string, string> = {}; q?.lines.forEach(l => { if (l.node && !pns[l.node]) pns[l.node] = l.pn })
         return <figure key={it.id} className="drawing">
           <PartsDrawing ref={el => { svgs.current[it.id] = el }} product={p.key} variant={p.variant} material={it.material} lang={lang} title={kindName(it.kind)} tag={it.tag || String(i + 1)} sheet={`${i + 1} / ${rows.filter(r => prodOf(r.it, r.q)).length}`} pns={pns} />
-          <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button><button onClick={() => glb(it, q, i)}>⤓ {t.glb}</button></figcaption>
+          <figcaption><AddBS shot={() => svgs.current[it.id] ?? null} item={() => ({ kind: 'drawing', conf: true, title: kindName(it.kind) + (it.tag ? ' · ' + it.tag : ''), text: Object.entries(pns).map(([k, v]) => `${k} | ${v}`).join('\n') })} /><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button><button onClick={() => glb(it, q, i)}>⤓ {t.glb}</button></figcaption>
         </figure> })}</div>
     </section>}
     {st.items.length > 0 && <InquiryAsk kinds={st.items.map(i => i.kind)} head={{ ...h, zone: h.zone === 'safe' ? '' : h.zone }} lang={lang} />}
