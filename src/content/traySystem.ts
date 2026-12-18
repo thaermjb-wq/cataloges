@@ -10,9 +10,9 @@ import { SERIES } from './trayDesign'
 
 export type V3 = [number, number, number]
 export type Tx = [string, string] // English, Arabic
-export type MatKey = 'tray' | 'pre' | 'struct' | 'conc' | 'nut' | 'dark' | 'cu' | 'cable' | 'is' | 'ctl' | 'xlpe' | 'bed' | 'arm' | 'grn' | 'motor' | 'lcs' | 'btnG' | 'btnR' | 'yel' | 'brass' | 'seal' | 'fill' | 'grout'
+export type MatKey = 'tray' | 'pre' | 'al' | 'ss' | 'frp' | 'struct' | 'conc' | 'nut' | 'dark' | 'cu' | 'cable' | 'is' | 'ctl' | 'xlpe' | 'bed' | 'arm' | 'grn' | 'motor' | 'lcs' | 'btnG' | 'btnR' | 'yel' | 'brass' | 'seal' | 'fill' | 'grout'
 export const MATS: Record<MatKey, { c: string; m?: number; r?: number }> = {
-  tray: { c: '#b4bcc1', m: 0.65, r: 0.42 }, pre: { c: '#cdd3d7', m: 0.7, r: 0.32 }, struct: { c: '#6b7682', m: 0.35, r: 0.62 },
+  tray: { c: '#b4bcc1', m: 0.65, r: 0.42 }, pre: { c: '#cdd3d7', m: 0.7, r: 0.32 }, al: { c: '#dfe3e6', m: 0.55, r: 0.3 }, ss: { c: '#c3c9ce', m: 0.92, r: 0.18 }, frp: { c: '#b9b08f', m: 0, r: 0.7 }, struct: { c: '#6b7682', m: 0.35, r: 0.62 },
   conc: { c: '#bdb7ab', r: 0.95 }, grout: { c: '#a39d92', r: 0.95 }, nut: { c: '#8c9399', m: 0.8, r: 0.35 }, dark: { c: '#2b3036', r: 0.8 },
   cu: { c: '#c8763a', m: 0.85, r: 0.3 }, cable: { c: '#1d1e20', r: 0.55 }, is: { c: '#2f6fb3', r: 0.5 }, ctl: { c: '#3b3f45', r: 0.55 },
   xlpe: { c: '#ece8dc', r: 0.45 }, bed: { c: '#5b6068', r: 0.8 }, arm: { c: '#a3abb0', m: 0.75, r: 0.35 }, grn: { c: '#3c9a4c', r: 0.5 },
@@ -29,7 +29,7 @@ export type SysPart = {
   facts?: Fact[]; rules?: Tx[]; kids: Kid[]; also?: Prim[]; sysEx?: V3; route?: V3[]
 }
 export type Check3D = { id: string; a: V3; b: V3; t: Tx; ok: boolean | null; part: string }
-export type SysSpec = { w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number; len?: number }
+export type SysSpec = { w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number; len?: number; tint?: 'al' | 'ss' | 'frp' }
 export const SYS_DEFAULT: SysSpec = { w: 24, series: '464', rail: 6, rung: 9, finish: 'G', cover: 'ventilated', rad: 36 }
 export const GROUPS: { id: Grp; n: Tx; c: string }[] = [
   { id: 'struct', n: ['Structure', 'الهيكل'], c: '#7d8792' }, { id: 'sup', n: ['Supports', 'الدعامات'], c: '#b7791f' },
@@ -219,7 +219,7 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   sp.w = [12, 18, 24, 30, 36].includes(sp.w) ? sp.w : sp.w < 12 ? 12 : sp.w > 36 ? 36 : 24
   sp.rad = [12, 24, 36, 48].includes(sp.rad) ? sp.rad : 24
   const r = RAILS[sp.rail] ?? RAILS[6], W = sp.w * IN, R = sp.rad * IN, tan = 76, pitch = sp.rung * IN
-  const k: MatKey = sp.finish === 'G' ? 'tray' : 'pre', fin = sp.finish === 'G' ? 'G' : 'ZN', F = sp.finish
+  const k: MatKey = sp.tint ?? (sp.finish === 'G' ? 'tray' : 'pre'), fin = sp.finish === 'G' ? 'G' : 'ZN', F = sp.finish
   const lenIn = sp.len && [120, 144, 240, 288, 300, 360].includes(sp.len) ? sp.len : sp.series.startsWith('2') ? 144 : 240
   const PN = {
     str: `${sp.series}${F}${pad2(sp.rung)}-${pad2(sp.w)}-${lenIn}`, str12: `${sp.series}${F}${pad2(sp.rung)}-12-${lenIn}`, ins: `346${F}${pad2(9)}-12-240`,

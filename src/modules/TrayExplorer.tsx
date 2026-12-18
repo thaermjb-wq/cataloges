@@ -252,7 +252,9 @@ export default function TrayExplorer() {
   const theme = useTheme()
   const { explorePart } = useProgress()
   const [spec, setSpec] = useState<SysSpec>(SYS_DEFAULT)
-  const sys = useMemo(() => buildSystem(spec), [spec])
+  const [bsys, setBsys] = useState('ST')
+  const tint = bsys === 'AL' || bsys === 'KR' ? 'al' as const : bsys === 'SS' ? 'ss' as const : bsys === 'FG' ? 'frp' as const : undefined
+  const sys = useMemo(() => buildSystem({ ...spec, tint }), [spec, tint])
   const built = useMemo(() => buildAll(sys.parts), [sys])
   useEffect(() => () => built.forEach(b => b.g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } })), [built])
   const [st, setSt] = useState<St>({ drill: null, kid: null, focus: [] })
@@ -381,7 +383,7 @@ export default function TrayExplorer() {
           </div>
           <div className="tbar" ref={setBarHost} />
         </div>
-        <TrayOptions part={D?.id ?? null} name={D ? L(D.n).replace(PNTAIL, '') : ''} pnNow={D?.pn} spec={spec} lang={lang} chosen={D ? alts[D.id] : undefined}
+        <TrayOptions sys={bsys} onSys={x => { setBsys(x); setAlts({}) }} part={D?.id ?? null} name={D ? L(D.n).replace(PNTAIL, '') : ''} pnNow={D?.pn} spec={spec} lang={lang} chosen={D ? alts[D.id] : undefined}
           onChoose={c => { if (!D) return; const id = D.id; setAlts(a => { const n = { ...a }; if (c) n[id] = c; else delete n[id]; return n }) }}
           onSpec={x => { setSpec(s => ({ ...s, ...x })); setQuote(null) }}
           parts={sys.parts.map(p => ({ id: p.id, n: L(p.n).replace(PNTAIL, ''), pn: pnOf(p.id) }))} onOpen={id => pick(id, null)} />
