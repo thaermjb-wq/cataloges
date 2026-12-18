@@ -1529,3 +1529,10 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .iqa-l label{display:flex;gap:.5rem;align-items:flex-start;font-size:.9rem}
 .iqa-l input{margin-top:.25rem;min-width:18px;min-height:18px}
 .iqa-l li.ok{opacity:.6}
+.eng-ov{margin:.5rem 0;border-top:1px solid var(--line,#d8dde6);padding-top:.5rem}
+.eng-ov h4{margin:0 0 .3rem}
+.eng-ov dl{margin:0;display:flex;flex-direction:column;gap:.35rem}
+.eng-ov dt{font-weight:600;font-size:.85rem}
+.eng-ov dd{margin:0;font-size:.9rem}
+/* phones and tablets: the window, then Overview → Ask → In depth, then the configurator, then the other ranges */
+@media(max-width:1099px){.tx.fx>.tx-main>.stagewrap{order:1}.tx.fx>.tx-side{order:2}.tx.fx>.tx-main>.px-rfq{order:3}.tx.fx>.tx-main>.fx-board{order:4}}

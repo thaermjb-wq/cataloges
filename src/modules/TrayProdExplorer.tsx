@@ -25,6 +25,7 @@ import type { OKey } from '../lib/okeys'
 import { ETYPES } from '../content/eng'
 import { docsChapter, engChapters } from './engChapters'
 const OrderCode = lazy(() => import('./OrderCode'))
+import EngOverview from './EngOverview'
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 const TrayPartDrawing = lazy(() => import('./TrayPartDrawing'))
 const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
@@ -237,7 +238,8 @@ export default function TrayProdExplorer() {
         noKey: ['No part-numbering key in the register for this family: it is ordered by the catalogue number in its table.', 'لا يوجد مفتاح ترقيم في السجل لهذه العائلة: تُطلب برقم الكتالوج في جدولها.'] })
       const docs = docsChapter('tray', [[ar ? 'صفحة الكتالوج' : 'Catalogue page', F.p], ...(K ? [[ar ? 'مفتاح الترقيم' : 'Numbering key', `p. ${K.page}`] as [string, string]] : []), [ar ? 'الخط' : 'Line', SYSTEMS[F.s] ?? F.s]], `${cite} · p. ${F.p}`)
       docs.p = [docs.p[0], ['For tray, the load and span table of the series, the fittings pages and the installation guide decide the support spacing and the splices; a project specification may call a standard (NEMA VE 1, IEC 61537) and a load class.', 'في الحوامل يحدد جدول الحمل والبحر للسلسلة وصفحات القطع ودليل التركيب تباعد الدعامات والوصلات؛ وقد تطلب مواصفة المشروع معيارًا (NEMA VE 1 أو IEC 61537) وفئة حمل.'], docs.p[2]]
-      return [...eng.p1, ...eng.p2, ...(eng.ov ? [eng.ov] : []), ...out, docs]
+      const by = (id: string) => out.filter(c => c.id === id)
+      return [...eng.p1, ...eng.p2, ...eng.p3, ...by('f-what'), ...by('f-sizes'), ...by('f-mat'), ...by('f-pick'), docs]
     }
     if (S) return kindsOf(S).map(k => { const fs = S.fams.filter(f => f.k === k), kt = KIND_TX[k]
       return ch('k-' + k, KIND_CODE[k], kt?.d ?? KIND_CODE[k], [kt?.role, ...(kt?.pick ?? [])].filter(Boolean) as Tx[], kt?.role ?? KIND_CODE[k], fs.map(f => [same(f.n), same(`${t.page} ${f.p} · ${f.v.length || '—'} ${t.nos}`)] as [Tx, Tx])) })
@@ -249,8 +251,8 @@ export default function TrayProdExplorer() {
     const ids = chapters.map(c => c.id)
     if (layer === 1) return [{ n: CAT_TX.ladder.n, ids: ids.filter(i => i === 'c-ladder') }, { n: ['Basket and channel', 'السلكي والقنوات'] as Tx, ids: ids.filter(i => ['c-basket', 'c-channel'].includes(i)) }, { n: ['Fixing, fire and reference', 'التثبيت والحريق والمرجع'] as Tx, ids: ids.filter(i => ['c-fix', 'c-app'].includes(i)) }].filter(p => p.ids.length)
     if (layer === 3) return [{ n: ['Decode the part number', 'فك رقم القطعة'] as Tx, ids: ids.filter(i => i === 'e-code' || i.startsWith('e1-')) },
-      { n: ['Not in the number', 'ما ليس في الرقم'] as Tx, ids: ids.filter(i => i.startsWith('e2-')) },
-      { n: ['The product and its engineering', 'المنتج وهندسته'] as Tx, ids: ids.filter(i => i !== 'e-code' && !/^e[12]-/.test(i)) }].filter(p => p.ids.length)
+      { n: ['Load, span and support', 'الحمل والبحر والدعم'] as Tx, ids: ids.filter(i => i.startsWith('e2-')) },
+      { n: ['Construction, finish and selection', 'التركيب والتشطيب والاختيار'] as Tx, ids: ids.filter(i => i.startsWith('e3-') || ['f-what', 'f-sizes', 'f-mat', 'f-pick', 'e-docs'].includes(i)) }].filter(p => p.ids.length)
     const k = Math.ceil(ids.length / 3)
     return [0, 1, 2].map(i => ({ n: (KIND_CODE[ids[i * k]?.slice(2)] ?? ['', '']) as Tx, ids: ids.slice(i * k, i * k + k) })).filter(p => p.ids.length)
   }, [chapters, layer])
@@ -418,6 +420,7 @@ export default function TrayProdExplorer() {
         {layer === 3 && F && <>
           <h3>{F.n}</h3>{badge(F)}{fit(F)}
           {KIND_TX[F.k] && <p>{T(KIND_TX[F.k].d)}</p>}
+          <EngOverview ty={ETYPES.tray} ar={ar} tray />
           <table className="facts"><tbody>
             <tr><th>{t.kind}</th><td>{T(KIND_CODE[F.k] ?? ['', ''])}</td></tr>
             <tr><th>{ar ? 'الخط' : 'Line'}</th><td>{SYSTEMS[F.s]}</td></tr>
@@ -438,7 +441,7 @@ export default function TrayProdExplorer() {
           : ['Ladder or solid bottom: when to use each?', 'How do I read a straight section number?', 'Pre-galvanized or galvanized after fabrication?', 'When do I need an expansion splice?']} />
       {chapters.length > 0 && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{t.deep}{F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : `: ${t.sys}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: chapters.find(c => c.id === 'e1-' + jump.id || c.id === 'e2-' + jump.id)?.id ?? '', n: jump.n }} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
       </section>}
     </aside>
   </div>

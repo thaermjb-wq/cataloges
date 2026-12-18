@@ -24,6 +24,10 @@ const BY_GROUP: Record<string, string> = {
   'inst.ijb': 'jb', 'inst.mar': 'jb', 'inst.fb': 'jb', 'inst.ic': 'acc',
   'acc.entry': 'gland', 'acc.mech': 'acc', 'acc.env': 'acc', 'acc.earth': 'acc',
 }
+// a group whose products carry only part of the type's characteristics (an empty enclosure has no breakers)
+const BOX_ONLY = ['dbtype', 'size', 'mat', 'entry', 'earth', 'prot', 'epl', 'gas', 'tclass', 'amb', 'ip', 'ik', 'cert']
+const GROUP_CHARS: Record<string, string[]> = { 'db.empty': BOX_ONLY, 'mcc.enc': BOX_ONLY }
+export const charsFor = (stage?: string, group?: string): string[] | null => (stage && group ? GROUP_CHARS[`${stage}.${group}`] ?? null : null)
 export const typeOf = (stage?: string, group?: string): EType | null => (stage && group && BY_GROUP[`${stage}.${group}`] ? ETYPES[BY_GROUP[`${stage}.${group}`]] : null)
 
 // the characteristic an ordering-code segment encodes: an explicit id wins, else the first keyword match

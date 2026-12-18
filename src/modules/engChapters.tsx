@@ -24,7 +24,7 @@ function OptTable({ c, segs, ar }: { c: EChar; segs: OSeg[]; ar: boolean }) {
   </div>
 }
 
-function charChapter(part: 1 | 2, c: EChar, track: Track, ar: boolean, segs: OSeg[], data: [string, string][], src: string | undefined): DeepChapter {
+function charChapter(part: 1 | 2 | 3, c: EChar, track: Track, ar: boolean, segs: OSeg[], data: [string, string][], src: string | undefined): DeepChapter {
   const tray = track === 'tray'
   return {
     id: `e${part}-${c.id}`, track, t: c.n, lead: c.mean,
@@ -42,9 +42,20 @@ export type EngBuild = {
   ar: boolean; track: Track; type: EType | null; key: OKey | null
   code: (k: OKey) => ReactNode          // the live ordering-code tool
   noKey: Tx                             // what to say when the range has no configurable key
+  only?: string[] | null                // the characteristics that apply to this product (else the type's)
+  models?: string[]                     // catalogue order numbers, shown when there is no key
+}
+// characteristics of protection and rating (Part 2) vs construction and installation (Part 3)
+const RATE = new Set(['prot', 'epl', 'gas', 'tclass', 'amb', 'ip', 'ik', 'cert', 'rated', 'curve', 'bcap', 'rcd', 'volt', 'lum', 'eff', 'cct', 'beam', 'emerg', 'tseries', 'tsupp'])
+
+function ModelTable({ models, ar }: { models: string[]; ar: boolean }) {
+  return <div className="scroll-x"><p className="eng-cap">{ar ? 'أرقام الطلب في الكتالوج' : 'Order numbers in the catalogue'} ({models.length})</p>
+    <table className="deep-facts"><thead><tr><th>{ar ? 'رقم الطلب' : 'Order no.'}</th><th>{ar ? 'الوصف' : 'Description'}</th></tr></thead>
+      <tbody>{models.slice(0, 40).map((m, i) => { const [c, ...d] = m.split(': '); return <tr key={i}><td dir="ltr"><code>{c}</code></td><td>{d.join(': ') || '—'}</td></tr> })}</tbody></table>
+    {models.length > 40 && <p className="note">+{models.length - 40}</p>}</div>
 }
 // Part 1 and Part 2 chapters, and the engineering overview for Part 3
-export function engChapters(b: EngBuild): { p1: DeepChapter[]; p2: DeepChapter[]; ov: DeepChapter | null } {
+export function engChapters(b: EngBuild): { p1: DeepChapter[]; p2: DeepChapter[]; p3: DeepChapter[]; ov: DeepChapter | null } {
   const { ar, track, type, key } = b
   const segsOf: Record<string, OSeg[]> = {}
   const order: string[] = []
@@ -64,13 +75,15 @@ export function engChapters(b: EngBuild): { p1: DeepChapter[]; p2: DeepChapter[]
     ex: ['', ''], src: [], cite: key.src, node: b.code(key), nodeFirst: true,
   } : {
     id: 'e-code', track, t: ['The part number', 'رقم القطعة'], lead: b.noKey,
-    p: [['Without a configurable key, each catalogue number is a fixed build: read the model table (sizes and models chapters) and match it to the characteristics below.', 'بلا مفتاح قابل للتهيئة يكون كل رقم في الكتالوج تركيبة ثابتة: اقرأ جدول الموديلات (فصل المقاسات والموديلات) وطابقه مع الخصائص أدناه.']],
+    p: [['Each catalogue number is a fixed build: find the row that matches the application in the table, then check its protection, rating and construction in Parts 2 and 3. The pages provided do not explain the number segment by segment, so do not build a number by hand: copy it from the table and confirm it.', 'كل رقم في الكتالوج تركيبة ثابتة: ابحث عن الصف المطابق للتطبيق في الجدول، ثم تحقق من حمايته وتقنينه وتركيبه في الجزأين 2 و3. الصفحات المتوفرة لا تشرح الرقم مقطعًا مقطعًا، فلا تبنِ رقمًا يدويًا: انسخه من الجدول وأكّده.']],
     ex: ['', ''], src: [], cite: ar ? 'سجل الكتالوج الخاص' : 'the private catalogue register',
+    node: b.models?.length ? <ModelTable models={b.models} ar={ar} /> : undefined, nodeFirst: true,
   }
   const p1 = [code, ...order.map(id => charChapter(1, CHARS[id], track, ar, segsOf[id], dataOf(id), key?.src))]
-  const rest = [...(type?.chars ?? []), ...(key?.data ?? []).map(d => d[2]).filter((x): x is string => !!x)]
+  const rest = [...(b.only ?? type?.chars ?? []), ...(key?.data ?? []).map(d => d[2]).filter((x): x is string => !!x)]
     .filter((id, i, a) => a.indexOf(id) === i && CHARS[id] && !segsOf[id])
-  const p2 = rest.map(id => charChapter(2, CHARS[id], track, ar, [], dataOf(id), key?.src))
+  const p2 = rest.filter(id => RATE.has(id)).map(id => charChapter(2, CHARS[id], track, ar, [], dataOf(id), key?.src))
+  const p3 = rest.filter(id => !RATE.has(id)).map(id => charChapter(3, CHARS[id], track, ar, [], dataOf(id), key?.src))
   const ov: DeepChapter | null = type ? {
     id: 'e-ov', track, t: ['Engineering overview', 'نظرة هندسية عامة'], lead: pre(['Purpose', 'الغرض'], type.purpose),
     p: [pre(['The problem it solves', 'المشكلة التي يحلها'], type.problem), pre(['Application', 'التطبيق'], type.application), pre(['Construction', 'التركيب'], type.construction),
@@ -78,7 +91,7 @@ export function engChapters(b: EngBuild): { p1: DeepChapter[]; p2: DeepChapter[]
     ex: type.exreq, exHead: track === 'tray' ? ['Site and installation requirements', 'متطلبات الموقع والتركيب'] : ['Hazardous-area requirements', 'متطلبات المناطق الخطرة'],
     src: track === 'tray' ? ['tray'] : EXSRC, confirm: true,
   } : null
-  return { p1, p2, ov }
+  return { p1, p2, p3, ov }
 }
 
 // The documents behind a product and what each one is for
