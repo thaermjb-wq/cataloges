@@ -63,7 +63,7 @@ function buildAll(parts: SysPart[]): BPart[] {
   })
 }
 // the two tiers are always named on the whole-route view, so the upper tray reads as the instrument tier
-const TIER: Record<string, Tx> = { tier2: ['Upper tier: instrument cables (covered)', 'الطابق العلوي: كابلات الأجهزة (مغطى)'] }
+const TIER: Record<string, Tx> = {}
 type Look = 'norm' | 'hi' | 'dim' | 'ghost' | 'soft'
 function look(mats: THREE.MeshStandardMaterial[], l: Look) {
   for (const m of mats) {

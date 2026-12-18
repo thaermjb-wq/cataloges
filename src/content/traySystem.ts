@@ -30,7 +30,7 @@ export type SysPart = {
 }
 export type Check3D = { id: string; a: V3; b: V3; t: Tx; ok: boolean | null; part: string }
 export type Bottom = 'lad' | 'vb' | 'sb'
-export type SysSpec = { w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number; len?: number; tint?: 'al' | 'ss' | 'frp'; bottom?: Bottom }
+export type SysSpec = { w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number; len?: number; tint?: 'al' | 'ss' | 'frp'; bottom?: Bottom; upper?: boolean }
 export const SYS_DEFAULT: SysSpec = { w: 24, series: '464', rail: 6, rung: 9, finish: 'G', cover: 'none', rad: 36, bottom: 'lad' }
 export const GROUPS: { id: Grp; n: Tx; c: string }[] = [
   { id: 'struct', n: ['Structure', 'الهيكل'], c: '#7d8792' }, { id: 'sup', n: ['Supports', 'الدعامات'], c: '#b7791f' },
@@ -630,8 +630,10 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   }
 
   /* ================= TIER 2: instrument tray, barrier, cover ================= */
+  // The learning route is one tray run. The instrument tier (a second tray on the upper beams) is drawn only
+  // when asked for: shown by default it read as a stray ladder above the route.
   BOTTOM = 'lad' // the instrument tier stays a 346 ladder whatever the power tier is
-  {
+  if (sp.upper) {
     const r4 = RAILS[4], z2 = 500, W2 = Wb
     const T2 = new Path({ p: v(-900, Y2, z2), T: X.clone(), N: Y.clone(), B: Z.clone() }, [{ t: 'L', len: 7300 }])
     const l = ladder(T2, 0, 7300, 0, W2, r4)
@@ -703,8 +705,8 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   checks.push({ id: 'rad', part: 'vo', a: [xr + R, Y1 - R, pv.z], b: pv.toArray() as V3, t: R >= need ? [`Radius ${Math.round(R)} mm vs 12 × 57 = ${need} mm`, `نصف القطر ${Math.round(R)} مم مقابل 12 × 57 = ${need} مم`] : [`Radius ${Math.round(R)} mm is under 12 × 57 = ${need} mm for the largest cable: use ${R < 914 ? 36 : 48} in`, `نصف القطر ${Math.round(R)} مم أقل من 12 × 57 = ${need} مم لأكبر كابل: استخدم ${R < 914 ? 36 : 48} بوصة`], ok: R >= need })
   const fillW = nPow * 57 + 39 + 20
   checks.push({ id: 'fill', part: 'pwr', a: M.pt(sx(1600), rt + 80, -W / 2).toArray() as V3, b: M.pt(sx(1600), rt + 80, W / 2).toArray() as V3, t: [`Single layer: ${fillW} mm of cable on ${Math.round(W)} mm`, `طبقة واحدة: ${fillW} مم كابلات على ${Math.round(W)} مم`], ok: fillW <= W })
-  checks.push({ id: 'tiers', part: 'rack', a: [-450, Y1 + r.A, 1700], b: [-450, Y2 - 190, 1700], t: [`Clear between tiers: ${Math.round(Y2 - 190 - Y1 - r.A)} mm`, `الفراغ بين الطابقين: ${Math.round(Y2 - 190 - Y1 - r.A)} مم`], ok: Y2 - 190 - Y1 - r.A >= 300 })
-  checks.push({ id: 'is', part: 'barrier', a: [2000, Y2 + 140, 480], b: [2000, Y2 + 140, 520], t: ['IS separated by earthed barrier', 'فصل IS بحاجز مؤرض'], ok: true })
+  if (sp.upper) checks.push({ id: 'tiers', part: 'rack', a: [-450, Y1 + r.A, 1700], b: [-450, Y2 - 190, 1700], t: [`Clear between tiers: ${Math.round(Y2 - 190 - Y1 - r.A)} mm`, `الفراغ بين الطابقين: ${Math.round(Y2 - 190 - Y1 - r.A)} مم`], ok: Y2 - 190 - Y1 - r.A >= 300 })
+  if (sp.upper) checks.push({ id: 'is', part: 'barrier', a: [2000, Y2 + 140, 480], b: [2000, Y2 + 140, 520], t: ['IS separated by earthed barrier', 'فصل IS بحاجز مؤرض'], ok: true })
   checks.push({ id: 'bond', part: 'jumper', a: M.pt(sJx - 140, 20, W / 2 + 40).toArray() as V3, b: M.pt(sJx + 140, 20, W / 2 + 40).toArray() as V3, t: ['Jumpers across the expansion joint', 'وصلات ربط عبر وصلة التمدد'], ok: true })
 
   const sizes = { W, R, A: r.A, Y1, Y2, xb, xh0, lcsZ: yLcs.lcsZ, motorZ: yLcs.motorZ }
