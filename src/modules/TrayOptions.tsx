@@ -60,8 +60,8 @@ export type Pick = { pn: string; fam: string; page: string; ours: string }
 // fill the catalogue pattern for this route; what stays open is still in brackets
 // the material letters each system puts in a catalogue number (fittings L-3, M-14, KR-17; hardware 9(*))
 const ss = (sp: SysSpec) => sp.ss ?? 'SS6'
-const prefixOf = (sp: SysSpec) => ({ ST: `${sp.rail}${sp.finish}`, AL: `${sp.rail}A`, SS: `${sp.rail}${ss(sp)}`, FG: `${sp.rail}FV`, KR: `KR${sp.rail}A09` })[sp.sys ?? 'ST']
-const hwOf = (sp: SysSpec) => ({ ST: sp.finish === 'G' ? 'G' : 'ZN', AL: 'A', SS: ss(sp), FG: 'SS6', KR: 'A' })[sp.sys ?? 'ST']
+const prefixOf = (sp: SysSpec) => ({ ST: `${sp.rail}${sp.finish}`, S1: `1${sp.rail}${sp.finish}`, AL: `${sp.rail}A`, SS: `${sp.rail}${ss(sp)}`, FG: `${sp.rail}FV`, KR: `KR${sp.rail}A09` })[sp.sys ?? 'ST']
+const hwOf = (sp: SysSpec) => ({ ST: sp.finish === 'G' ? 'G' : 'ZN', S1: sp.finish === 'G' ? 'G' : 'ZN', AL: 'A', SS: ss(sp), FG: 'SS6', KR: 'A' })[sp.sys ?? 'ST']
 function fill(pn: string, sp: SysSpec, part: string) {
   return pn.replace(/^9\(\*\)/, '9' + hwOf(sp)).replace(/^\((?:Prefix|Pre)\)/, prefixOf(sp)).replace(/90\(\*\)/, part === 'vo' || part === 'vo2' ? '90VO' : '90(*)')
 }
@@ -144,7 +144,7 @@ export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onC
   const choose = (f: RFam, v: [string, string, string]) => {
     const pn = routeSys ? fill(v[0], spec, part) : v[0]
     // a 90° bend or tee of this width at another radius: the route can draw it
-    const m = /^(?:\d(?:G|P|A|SS4|SS6|FV)|KR\dA09)-(\d{2})-(90HB|90VO|HT)(\d{2})$/.exec(pn)
+    const m = /^(?:\d(?:G|P|A|SS4|SS6|FV)|1\d[GP]|KR\dA09)-(\d{2})-(90HB|90VO|HT)(\d{2})$/.exec(pn)
     if (routeSys && m && (part === 'hb' || part === 'vo' || part === 'tee') && +m[1] === spec.w && SYS_RAD[spec.sys ?? 'ST'].includes(+m[3]) && ((m[2] === 'HT') === (part === 'tee'))) {
       onSpec({ rad: +m[3] }); onChoose(null); setMsg(t.drawn); return
     }

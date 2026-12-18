@@ -44,6 +44,13 @@ function meshes(prims: Prim[], tag: Record<string, string>) {
     const mesh = new THREE.Mesh(merged, mat)
     mesh.userData = tag
     g.add(mesh)
+    // an orange rim (the piece's own shape pushed out a few mm, drawn from behind), shown only while it is selected
+    const hull = merged.clone(), pos = hull.getAttribute('position'), nor = hull.getAttribute('normal')
+    for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * 16, pos.getY(i) + nor.getY(i) * 16, pos.getZ(i) + nor.getZ(i) * 16)
+    const edge = new THREE.Mesh(hull, new THREE.MeshBasicMaterial({ color: 0xe8922f, side: THREE.BackSide }))
+    edge.visible = false; edge.raycast = () => {}
+    mat.userData.edge = edge
+    g.add(edge)
   }
   return { g, mats }
 }
@@ -67,10 +74,12 @@ const TIER: Record<string, Tx> = {}
 type Look = 'norm' | 'hi' | 'dim' | 'ghost' | 'soft'
 function look(mats: THREE.MeshStandardMaterial[], l: Look) {
   for (const m of mats) {
-    // a highlighted piece turns the academy's orange, so it stands out on light steel; others keep their colour
+    // a highlighted piece keeps its own material colour (so steel, aluminium, stainless and GRP stay told apart)
+    // and glows warm, while the rest of the part fades back
     if (!m.userData.c0) m.userData.c0 = m.color.getHex()
-    m.color.setHex(l === 'hi' ? 0xe8922f : m.userData.c0 as number)
-    m.emissive.setHex(l === 'hi' ? 0x6a3000 : 0)
+    m.color.setHex(m.userData.c0 as number)
+    m.emissive.setHex(l === 'hi' ? 0x2a1300 : 0)
+    if (m.userData.edge) (m.userData.edge as THREE.Mesh).visible = l === 'hi'
     const op = l === 'ghost' ? 0.07 : l === 'dim' ? 0.14 : l === 'soft' ? 0.28 : 1
     m.opacity = op; m.transparent = op < 1; m.depthWrite = op >= 1; m.needsUpdate = true
   }
@@ -137,7 +146,7 @@ function Model({ built, st, hidden, sysEx, partEx, onPick, labels, notes, quoted
           {!labels && TIER[b.part.id] && !nt ? L(TIER[b.part.id]) : L(b.part.n).replace(PNTAIL, '')}{nt && <code>{nt}</code>}</button>
       </Html>
     })}
-    {drilled && drilled.kids.map(k => {
+    {drilled && drilled.kids.filter(k => k.kid.id !== st.kid).map(k => {
       const bx = kidBoxAt(k, partEx), c = bx.getCenter(new THREE.Vector3())
       return <Html key={k.kid.id} position={[c.x, bx.max.y + 40, c.z]} center zIndexRange={[20, 0]}>
         <button className={'lb' + (st.kid === k.kid.id ? ' on' : '')} data-pri={st.kid === k.kid.id ? 0 : 5} onClick={() => onPick(drilled.part.id, k.kid.id)}>{L(k.kid.n)}</button>
@@ -237,8 +246,11 @@ const TT = {
   en: {
     sys: 'Tray system', overview: 'B-Line ladder route on a pipe rack', overviewD: 'A complete route as it is built on a plant: from the trench up a riser, along the rack with every kind of joint, a tee to a motor branch, a bend on trapezes, an instrument tier above. Tap any part to open it; tap again inside it to go deeper.',
     tapHint: 'Tap any part of the route to open it.', back: 'Back', explode: 'Lift layers', apart: 'Take apart', rules: 'Rule check', labels: 'Labels', layers: 'Show', reset: 'Reset view',
-    width: 'Width', mat: 'Material', mats: { G: 'Steel, HDG after fabrication (G)', P: 'Steel, pre-galvanized (P)', AL: 'Aluminium', SS: 'Stainless steel', FG: 'GRP (glass-reinforced plastic)', KR: 'KwikRail aluminium' } as Record<string, string>, sysN: { ST: 'Series 2-5 steel', AL: 'Series 2-5 aluminium', SS: 'Series 3 & 4 stainless steel', FG: 'GRP', KR: 'KwikRail aluminium' } as Record<string, string>,
-    noDraw: (n: string) => `${n} is not drawn in this route window: the 3D and its numbers stay on the last ladder system. Its parts and catalogue numbers are in the B-Line options below.`, other: 'Other system (see B-Line options)', bottom: 'Bottom', bots: { lad: 'Ladder (rungs)', vb: 'Ventilated trough', sb: 'Solid bottom trough' } as Record<string, string>, series: 'Series (rail)', rung: 'Rungs', finish: 'Finish', cover: 'Cover (power tier)', radius: 'Fitting radius', hdg: 'HDG after fabrication (G)', pre: 'Pre-galvanized (P)',
+    width: 'Width', mat: 'Material', mats: { G: 'Steel, HDG after fabrication (G)', P: 'Steel, pre-galvanized (P)', AL: 'Aluminium', SS: 'Stainless steel', FG: 'GRP (glass-reinforced plastic)', KR: 'KwikRail aluminium' } as Record<string, string>, sysN: { ST: 'Series 2-5 steel', S1: 'Series 1 steel', AL: 'Series 2-5 aluminium', SS: 'Series 3 & 4 stainless steel', FG: 'GRP', KR: 'KwikRail aluminium' } as Record<string, string>,
+    noDraw: (n: string) => `${n} is not drawn in this route window: the 3D and its numbers stay on the last ladder system. Its parts and catalogue numbers are in the B-Line options below.`,
+    why: { FX: 'Flextray wire basket cannot carry this route: its load chart (catalogue page D-3) stops at an 8 ft (2.4 m) support span, and this rack has supports 3.0 m apart. The 3D stays on the last ladder system; Flextray parts and catalogue numbers are in the B-Line options below.',
+      KS: 'KwikSplice cable channel is made 2, 4 and 6 in wide (page E-2) for a few small cables; it cannot replace this 24 in power ladder. The 3D stays on the last ladder system; its parts and numbers are in the B-Line options below.',
+      CC: 'Cable channel is made 3, 4 and 6 in wide (pages E-23 to E-32) for a few small cables; it cannot replace this 24 in power ladder. The 3D stays on the last ladder system; its parts and numbers are in the B-Line options below.' } as Record<string, string>, other: 'Other system (see B-Line options)', bottom: 'Bottom', bots: { lad: 'Ladder (rungs)', vb: 'Ventilated trough', sb: 'Solid bottom trough' } as Record<string, string>, series: 'Series (rail)', rung: 'Rungs', finish: 'Finish', cover: 'Cover (power tier)', radius: 'Fitting radius', hdg: 'HDG after fabrication (G)', pre: 'Pre-galvanized (P)',
     none: 'None', solid: 'Solid', vent: 'Ventilated', facts: 'Facts', rulesH: 'Rules and why', kids: 'Inside this part: tap to go deeper', ask: 'Ask the teacher about this', askQ: (n: string) => `Explain the ${n} on this route: what it does, how it is specified and installed, and what goes wrong if it is missing.`,
     src: { cat: 'From the catalog', approx: 'Shape estimated from catalog drawings', confirm: 'Code to confirm with Eaton' }, pn: 'Part no.', also: 'The same part is used in other places on the route (shown lighter).',
     bom: 'Parts of the route', quote: 'Your quote on the model', notOn: 'not drawn', open: 'Open', clearQ: 'Clear quote', fromQ: 'Built from your quote inputs', cfg: 'Build the route', tour: 'Walk the route', ph: 'Ask about this tray system: the teacher explains on the model…',
@@ -247,8 +259,11 @@ const TT = {
   ar: {
     sys: 'منظومة الحوامل', overview: 'مسار سلّم B-Line على حامل أنابيب', overviewD: 'مسار كامل كما يُبنى في المصنع: من الخندق صعوداً بالصاعد، على الحامل مع كل أنواع الوصلات، ووصلة T إلى فرع محرك، وانحناء على أراجيح، وطابق أجهزة في الأعلى. انقر أي جزء لفتحه، ثم انقر داخله للتعمق.',
     tapHint: 'انقر أي جزء من المسار لفتحه.', back: 'رجوع', explode: 'رفع الطبقات', apart: 'فكّ القطعة', rules: 'فحص القواعد', labels: 'التسميات', layers: 'إظهار', reset: 'إعادة العرض',
-    width: 'العرض', mat: 'المادة', mats: { G: 'فولاذ مجلفن بالغمس بعد التصنيع (G)', P: 'فولاذ مجلفن مسبقًا (P)', AL: 'ألمنيوم', SS: 'فولاذ مقاوم للصدأ', FG: 'GRP (بلاستيك مقوّى بالألياف الزجاجية)', KR: 'ألمنيوم KwikRail' } as Record<string, string>, sysN: { ST: 'فولاذ السلسلة 2-5', AL: 'ألمنيوم السلسلة 2-5', SS: 'فولاذ مقاوم للصدأ السلسلة 3 و4', FG: 'GRP', KR: 'ألمنيوم KwikRail' } as Record<string, string>,
-    noDraw: (n: string) => `${n} غير مرسوم في نافذة المسار: يبقى المجسم وأرقامه على آخر نظام سلّم. أجزاؤه وأرقام كتالوجه في خيارات B-Line أدناه.`, other: 'منظومة أخرى (انظر خيارات B-Line)', bottom: 'القاع', bots: { lad: 'سلّم (درجات)', vb: 'حوض مهوّى', sb: 'حوض مصمت القاع' } as Record<string, string>, series: 'السلسلة (القضيب)', rung: 'الدرجات', finish: 'التشطيب', cover: 'الغطاء (طابق القوى)', radius: 'نصف قطر القطع', hdg: 'غمس ساخن بعد التصنيع (G)', pre: 'مجلفن مسبقاً (P)',
+    width: 'العرض', mat: 'المادة', mats: { G: 'فولاذ مجلفن بالغمس بعد التصنيع (G)', P: 'فولاذ مجلفن مسبقًا (P)', AL: 'ألمنيوم', SS: 'فولاذ مقاوم للصدأ', FG: 'GRP (بلاستيك مقوّى بالألياف الزجاجية)', KR: 'ألمنيوم KwikRail' } as Record<string, string>, sysN: { ST: 'فولاذ السلسلة 2-5', S1: 'فولاذ السلسلة 1', AL: 'ألمنيوم السلسلة 2-5', SS: 'فولاذ مقاوم للصدأ السلسلة 3 و4', FG: 'GRP', KR: 'ألمنيوم KwikRail' } as Record<string, string>,
+    noDraw: (n: string) => `${n} غير مرسوم في نافذة المسار: يبقى المجسم وأرقامه على آخر نظام سلّم. أجزاؤه وأرقام كتالوجه في خيارات B-Line أدناه.`,
+    why: { FX: 'سلال Flextray السلكية لا تحمل هذا المسار: جدول أحمالها (صفحة الكتالوج D-3) يتوقف عند بحر 8 أقدام (2.4 م)، ودعامات هذا الحامل كل 3.0 م. يبقى المجسم على آخر نظام سلّم؛ أجزاء Flextray وأرقامها في خيارات B-Line أدناه.',
+      KS: 'قناة KwikSplice تُصنع بعرض 2 و4 و6 بوصات (صفحة E-2) لعدد قليل من الكابلات الصغيرة؛ لا تحل محل سلّم القوى هذا بعرض 24 بوصة. يبقى المجسم على آخر نظام سلّم؛ أجزاؤها وأرقامها في خيارات B-Line أدناه.',
+      CC: 'قناة الكابلات تُصنع بعرض 3 و4 و6 بوصات (الصفحات E-23 إلى E-32) لعدد قليل من الكابلات الصغيرة؛ لا تحل محل سلّم القوى هذا بعرض 24 بوصة. يبقى المجسم على آخر نظام سلّم؛ أجزاؤها وأرقامها في خيارات B-Line أدناه.' } as Record<string, string>, other: 'منظومة أخرى (انظر خيارات B-Line)', bottom: 'القاع', bots: { lad: 'سلّم (درجات)', vb: 'حوض مهوّى', sb: 'حوض مصمت القاع' } as Record<string, string>, series: 'السلسلة (القضيب)', rung: 'الدرجات', finish: 'التشطيب', cover: 'الغطاء (طابق القوى)', radius: 'نصف قطر القطع', hdg: 'غمس ساخن بعد التصنيع (G)', pre: 'مجلفن مسبقاً (P)',
     none: 'بلا', solid: 'مصمت', vent: 'مهوّى', facts: 'معلومات', rulesH: 'القواعد وأسبابها', kids: 'داخل هذه القطعة: انقر للتعمق', ask: 'اسأل المعلم عن هذا', askQ: (n: string) => `اشرح ${n} في هذا المسار: ماذا يفعل، وكيف يُحدَّد ويُركَّب، وما الذي يحدث إن غاب.`,
     src: { cat: 'من الكتالوج', approx: 'الشكل تقديري من رسومات الكتالوج', confirm: 'رمز يجب تأكيده مع Eaton' }, pn: 'رقم القطعة', also: 'تُستخدم القطعة نفسها في مواضع أخرى من المسار (تظهر أفتح).',
     bom: 'أجزاء المسار', quote: 'عرض السعر على النموذج', notOn: 'غير مرسوم', open: 'افتح', clearQ: 'إزالة العرض', fromQ: 'مبني من مدخلات عرض السعر', cfg: 'ابنِ المسار', tour: 'جولة في المسار', ph: 'اسأل عن منظومة الحوامل: يشرح المعلم على النموذج…',
@@ -264,7 +279,7 @@ export default function TrayExplorer() {
   const [spec, setSpec] = useState<SysSpec>(SYS_DEFAULT)
   const [bsys, setBsys] = useState('ST')
   const sys = useMemo(() => buildSystem(spec), [spec])
-  const SYS_NAME: Record<string, string> = { S1: 'Series 1 steel', FX: 'Flextray wire basket', KS: 'KwikSplice cable channel', CC: 'Cable channel (ACC/PCC)' }
+  const SYS_NAME: Record<string, string> = { FX: 'Flextray wire basket', KS: 'KwikSplice cable channel', CC: 'Cable channel (ACC/PCC)' }
   const sy: TraySys = spec.sys ?? 'ST', drawn = (SYS_DRAWN as string[]).includes(bsys)
   // a tray system chosen from the tiles or the material list: the route is rebuilt in it, with its own numbers
   const chooseSys = (x: string) => {
@@ -376,8 +391,8 @@ export default function TrayExplorer() {
             <label className="pb-sel"><span>{t.width}</span><select value={spec.w} onChange={e => set('w', +e.target.value)}>{[12, 18, 24, 30, 36].map(w => <option key={w} value={w}>{w} in ({Math.round(w * 25.4)} mm)</option>)}</select></label>
             <label className="pb-sel"><span>{t.series}</span><select value={spec.series} onChange={e => { const v = e.target.value, s = sy === 'ST' ? SERIES.find(x => x.id === v) : SYS_SERIES[sy].find(x => x.id === v); if (!s) return; setSpec(p => ({ ...p, series: v, rail: s.rail, len: undefined })); setQuote(null) }}>{sy === 'ST' ? steel.map(s => <option key={s.id} value={s.id}>{s.id} ({s.rail} in, {s.gauge} ga)</option>) : SYS_SERIES[sy].map(s => <option key={s.id} value={s.id}>{s.id} ({s.rail} in)</option>)}</select></label>
             <label className="pb-sel"><span>{t.rung}</span><select disabled={(spec.bottom ?? 'lad') !== 'lad'} value={spec.rung} onChange={e => set('rung', +e.target.value)}>{[6, 9, 12].map(x => <option key={x} value={x}>{x} in</option>)}</select></label>
-            <label className="pb-sel"><span>{t.mat}</span><select value={bsys === 'ST' ? spec.finish : ['AL', 'SS', 'FG', 'KR'].includes(bsys) ? bsys : 'other'} onChange={e => { const x = e.target.value
-              if (x === 'G' || x === 'P') { chooseSys('ST'); setSpec(s => ({ ...s, finish: x })) } else chooseSys(x) }}>{['G', 'P', 'AL', 'SS', 'FG', 'KR'].map(x => <option key={x} value={x}>{t.mats[x]}</option>)}{!['ST', 'AL', 'SS', 'FG', 'KR'].includes(bsys) && <option value="other" disabled>{t.other}</option>}</select></label>
+            <label className="pb-sel"><span>{t.mat}</span><select value={bsys === 'ST' || bsys === 'S1' ? spec.finish : ['AL', 'SS', 'FG', 'KR'].includes(bsys) ? bsys : 'other'} onChange={e => { const x = e.target.value
+              if (x === 'G' || x === 'P') { if (bsys !== 'S1') chooseSys('ST'); setSpec(s => ({ ...s, finish: x })) } else chooseSys(x) }}>{['G', 'P', 'AL', 'SS', 'FG', 'KR'].map(x => <option key={x} value={x}>{t.mats[x]}</option>)}{!['ST', 'S1', 'AL', 'SS', 'FG', 'KR'].includes(bsys) && <option value="other" disabled>{t.other}</option>}</select></label>
             <label className="pb-sel"><span>{t.bottom}</span><select value={spec.bottom ?? 'lad'} onChange={e => set('bottom', e.target.value as SysSpec['bottom'])}>{['lad', 'sb'].map(x => <option key={x} value={x}>{t.bots[x]}</option>)}</select></label>
             <label className="pb-sel"><span>{t.cover}</span><select value={spec.cover} onChange={e => set('cover', e.target.value as SysSpec['cover'])}><option value="ventilated">{t.vent}</option><option value="solid">{t.solid}</option><option value="none">{t.none}</option></select></label>
             <label className="pb-sel"><span>{t.radius}</span><select value={spec.rad} onChange={e => set('rad', +e.target.value)}>{SYS_RAD[sy].map(x => <option key={x} value={x}>{x} in ({Math.round(x * 25.4)} mm)</option>)}</select></label>
@@ -400,9 +415,9 @@ export default function TrayExplorer() {
               <button onClick={() => setSt({ drill: null, kid: null, focus: [] })} className={!D ? 'on' : ''}>{t.sys}{!D && <small className="crumb-sys"> · {t.sysN[sy]}</small>}</button>
               {D && <><span>›</span><button className={!K ? 'on' : ''} onClick={() => setSt({ drill: D.id, kid: null, focus: [] })}>{L(D.n).replace(PNTAIL, '')}</button></>}
               {K && <><span>›</span><button className="on">{L(K.n)}</button></>}
-              {D && (K?.pn ?? pnOf(D.id)) && <code className="crumb-pn">{K?.pn ?? pnOf(D.id)}</code>}
+              {D && (K?.pn ?? pnOf(D.id)) && <code className="crumb-pn">{K?.pn ?? pnOf(D.id)}</code>}{D && <small className="crumb-mat">{t.sysN[sy]}</small>}
             </nav>
-            {!drawn && <div className="tx-nodraw" role="status">{t.noDraw(SYS_NAME[bsys] ?? bsys)}</div>}
+            {!drawn && <div className="tx-nodraw" role="status">{t.why[bsys] ?? t.noDraw(SYS_NAME[bsys] ?? bsys)}</div>}
             {subtitle ? <div className="subtitle">{subtitle}</div> : !D && <div className="tx-hint">{t.tapHint}</div>}
           </div>
           <div className="tbar" ref={setBarHost} />
