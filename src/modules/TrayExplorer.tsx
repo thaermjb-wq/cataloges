@@ -15,6 +15,7 @@ import { setHandoff, takeTrayHandoff, TRAY_EVENT } from '../lib/handoff'
 import type { AnyView, Seg } from '../lib/teacher'
 import { sysTurns, TOUR } from '../lib/trayPrompt'
 import Teacher from './Teacher'
+import TrayOptions, { type Pick } from './TrayOptions'
 
 const MM = 0.001
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -266,6 +267,9 @@ export default function TrayExplorer() {
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
   const v3d = useRef<HTMLDivElement>(null)
   const byId = useMemo(() => Object.fromEntries(sys.parts.map(p => [p.id, p])), [sys])
+  // B-Line options chosen per part that the route cannot draw: the number changes, the shape stays standard
+  const [alts, setAlts] = useState<Record<string, Pick>>({})
+  const pnOf = (id: string) => alts[id]?.pn ?? byId[id]?.pn
 
   // a quote sent from the RFQ review or the lab
   useEffect(() => {
@@ -337,7 +341,7 @@ export default function TrayExplorer() {
           <summary>{t.cfg}{quote && <em> · {t.fromQ}</em>} <code>{`${spec.series}${spec.finish}${String(spec.rung).padStart(2, '0')}-${String(spec.w).padStart(2, '0')}`}</code></summary>
           <div className="tx-sels">
             <label className="pb-sel"><span>{t.width}</span><select value={spec.w} onChange={e => set('w', +e.target.value)}>{[12, 18, 24, 30, 36].map(w => <option key={w} value={w}>{w} in ({Math.round(w * 25.4)} mm)</option>)}</select></label>
-            <label className="pb-sel"><span>{t.series}</span><select value={spec.series} onChange={e => { const s = SERIES.find(x => x.id === e.target.value)!; setSpec(p => ({ ...p, series: s.id, rail: s.rail })); setQuote(null) }}>{steel.map(s => <option key={s.id} value={s.id}>{s.id} ({s.rail} in, {s.gauge} ga)</option>)}</select></label>
+            <label className="pb-sel"><span>{t.series}</span><select value={spec.series} onChange={e => { const s = SERIES.find(x => x.id === e.target.value)!; setSpec(p => ({ ...p, series: s.id, rail: s.rail, len: undefined })); setQuote(null) }}>{steel.map(s => <option key={s.id} value={s.id}>{s.id} ({s.rail} in, {s.gauge} ga)</option>)}</select></label>
             <label className="pb-sel"><span>{t.rung}</span><select value={spec.rung} onChange={e => set('rung', +e.target.value)}>{[6, 9, 12].map(x => <option key={x} value={x}>{x} in</option>)}</select></label>
             <label className="pb-sel"><span>{t.finish}</span><select value={spec.finish} onChange={e => set('finish', e.target.value as 'G' | 'P')}><option value="G">{t.hdg}</option><option value="P">{t.pre}</option></select></label>
             <label className="pb-sel"><span>{t.cover}</span><select value={spec.cover} onChange={e => set('cover', e.target.value as SysSpec['cover'])}><option value="ventilated">{t.vent}</option><option value="solid">{t.solid}</option><option value="none">{t.none}</option></select></label>
@@ -377,6 +381,10 @@ export default function TrayExplorer() {
           </div>
           <div className="tbar" ref={setBarHost} />
         </div>
+        <TrayOptions part={D?.id ?? null} name={D ? L(D.n).replace(PNTAIL, '') : ''} pnNow={D?.pn} spec={spec} lang={lang} chosen={D ? alts[D.id] : undefined}
+          onChoose={c => { if (!D) return; const id = D.id; setAlts(a => { const n = { ...a }; if (c) n[id] = c; else delete n[id]; return n }) }}
+          onSpec={x => { setSpec(s => ({ ...s, ...x })); setQuote(null) }}
+          parts={sys.parts.map(p => ({ id: p.id, n: L(p.n).replace(PNTAIL, ''), pn: pnOf(p.id) }))} onOpen={id => pick(id, null)} />
       </div>
       <aside className="tx-side">
         <div className="dcard" aria-live="polite">
@@ -391,12 +399,12 @@ export default function TrayExplorer() {
             </div>}
             {rules && <div className="tx-checks"><h4>{t.checksH}</h4><ul>{sys.checks.map(c => <li key={c.id} className={c.ok === false ? 'bad' : c.ok ? 'ok' : 'info'}><button onClick={() => setSt({ drill: null, kid: null, focus: [c.part] })}><i>{c.ok === false ? '✕' : c.ok ? '✓' : 'i'}</i>{L(c.t)}</button></li>)}</ul></div>}
             <h4>{t.bom}</h4>
-            {GROUPS.map(g => { const ps = sys.parts.filter(p => p.grp === g.id); return ps.length ? <div key={g.id} className="bomg"><h5 style={{ color: g.c }}>{L(g.n)}</h5><ul>{ps.map(p => <li key={p.id}><button onClick={() => pick(p.id, null)}>{L(p.n).replace(PNTAIL, '')}{p.pn && <code>{p.pn}</code>}</button></li>)}</ul></div> : null })}
+            {GROUPS.map(g => { const ps = sys.parts.filter(p => p.grp === g.id); return ps.length ? <div key={g.id} className="bomg"><h5 style={{ color: g.c }}>{L(g.n)}</h5><ul>{ps.map(p => <li key={p.id}><button onClick={() => pick(p.id, null)}>{L(p.n).replace(PNTAIL, '')}{pnOf(p.id) && <code>{pnOf(p.id)}</code>}{alts[p.id] && <small className="px-cf"> ✎</small>}</button></li>)}</ul></div> : null })}
           </>}
           {D && <>
             <p className="grp" style={{ color: GCOL[D.grp] }}>{L(GROUPS.find(g => g.id === D.grp)!.n)}</p>
             <h3>{K ? L(K.n) : L(D.n)}</h3>
-            {(K?.pn ?? D.pn) && <p className="pn">{t.pn} <code>{K?.pn ?? D.pn}</code></p>}
+            {(K?.pn ?? pnOf(D.id)) && <p className="pn">{t.pn} <code>{K?.pn ?? pnOf(D.id)}</code></p>}
             {K ? <p>{L(K.d)}</p> : <p>{L(D.d)}</p>}
             {!K && <p className={'src ' + D.src}>{t.src[D.src]}</p>}
             {D.facts && <><h4>{t.facts}</h4><table className="facts"><tbody>{D.facts.map(([en, ar, val]) => <tr key={en}><th>{lang === 'ar' ? ar : en}</th><td>{val}</td></tr>)}</tbody></table></>}

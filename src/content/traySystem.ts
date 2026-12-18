@@ -29,7 +29,7 @@ export type SysPart = {
   facts?: Fact[]; rules?: Tx[]; kids: Kid[]; also?: Prim[]; sysEx?: V3; route?: V3[]
 }
 export type Check3D = { id: string; a: V3; b: V3; t: Tx; ok: boolean | null; part: string }
-export type SysSpec = { w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number }
+export type SysSpec = { w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number; len?: number }
 export const SYS_DEFAULT: SysSpec = { w: 24, series: '464', rail: 6, rung: 9, finish: 'G', cover: 'ventilated', rad: 36 }
 export const GROUPS: { id: Grp; n: Tx; c: string }[] = [
   { id: 'struct', n: ['Structure', 'الهيكل'], c: '#7d8792' }, { id: 'sup', n: ['Supports', 'الدعامات'], c: '#b7791f' },
@@ -220,7 +220,7 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   sp.rad = [12, 24, 36, 48].includes(sp.rad) ? sp.rad : 24
   const r = RAILS[sp.rail] ?? RAILS[6], W = sp.w * IN, R = sp.rad * IN, tan = 76, pitch = sp.rung * IN
   const k: MatKey = sp.finish === 'G' ? 'tray' : 'pre', fin = sp.finish === 'G' ? 'G' : 'ZN', F = sp.finish
-  const lenIn = sp.series.startsWith('2') ? 144 : 240
+  const lenIn = sp.len && [120, 144, 240, 288, 300, 360].includes(sp.len) ? sp.len : sp.series.startsWith('2') ? 144 : 240
   const PN = {
     str: `${sp.series}${F}${pad2(sp.rung)}-${pad2(sp.w)}-${lenIn}`, str12: `${sp.series}${F}${pad2(sp.rung)}-12-${lenIn}`, ins: `346${F}${pad2(9)}-12-240`,
     vo: `${sp.rail}${F}-${pad2(sp.w)}-90VO${sp.rad}`, ht: `${sp.rail}${F}-${pad2(sp.w)}-HT${sp.rad}`, hb: `${sp.rail}${F}-${pad2(sp.w)}-90HB${sp.rad}`,
