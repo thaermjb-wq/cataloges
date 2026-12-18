@@ -5,7 +5,7 @@
 //   Layer 3: one family. RFQ = the product itself: the inputs change the catalogue number, the size and the drawing.
 // Every family, catalogue number, size, page and part-numbering key comes from the private register of the B-Line
 // catalogue at run time (public/eaton: bline.json, traykeys.json, bline/<family>.jpg); this file holds no catalogue data.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLang } from '../i18n'
 import { FAMS, KIND_CODE, SYSTEMS, lookup, type RFam } from '../lib/blineLookup'
 import { hashQuery, syncQuery } from '../lib/nav'
@@ -99,7 +99,7 @@ const TT = {
     fromDraw: 'No catalogue-number table for this family in the register (it is shown as a drawing or a key on the page): quote it from the catalogue page and confirm.', size: 'Size / row', fin: 'Finish codes', src: 'Source',
     tokH: 'Fill the code letters the catalogue leaves open', tokPre: 'prefix (series and material): defined on the catalogue\'s prefix page, confirm', tokOpt: 'option code: see the catalogue page', matches: 'matches the catalogue pattern', notMatch: 'not yet a full catalogue number',
     series: 'Series', type: 'Type', len: 'Length', keyN: 'Part-numbering key', example: 'Catalogue example', drawN: 'Drawing from the 3D library (steel series only)', inRfq: 'in the project RFQ', fromRfq: 'From the project RFQ',
-    stdP: 'Standard project', stdBack: 'Back to the standard project', rfqP: 'Project from the RFQ', v3: '3D', v2: 'Map', cover: 'Cover', cNone: 'none', cSolid: 'solid', cVent: 'ventilated', lv: 'Levels', rad: 'Radius',
+    stdP: 'Standard project', stdBack: 'Back to the standard project', rfqP: 'Project from the RFQ', v3: '3D', v2: 'B-Line catalogue', cover: 'Cover', cNone: 'none', cSolid: 'solid', cVent: 'ventilated', lv: 'Levels', rad: 'Radius',
     stdNote: 'A standard project from the 3D library, changed by the options; numbers show only where the B-Line register lists them. Build a project on the RFQ page and this window shows that project.',
     lineN: 'This line\'s material on the standard project: the chips light up each component kind.', no3d: 'No 3D model for this line yet: its families are shown from the catalogue.', no3dF: 'No 3D model for this family yet: shown from the catalogue page.',
     approx: '3D from the library, close to this family: confirm the details on the catalogue page.', asmN: 'Assemble and take apart: every piece with its B-Line number' },
@@ -111,13 +111,14 @@ const TT = {
     fromDraw: 'لا جدول أرقام كتالوج لهذه العائلة في السجل (تظهر في الصفحة رسمًا أو مفتاحًا): سعّرها من صفحة الكتالوج وأكّدها.', size: 'المقاس / السطر', fin: 'رموز التشطيب', src: 'المصدر',
     tokH: 'املأ رموز الحروف التي يتركها الكتالوج مفتوحة', tokPre: 'البادئة (السلسلة والمادة): معرّفة في صفحة البادئة في الكتالوج، للتأكيد', tokOpt: 'رمز خيار: راجع صفحة الكتالوج', matches: 'يطابق نمط الكتالوج', notMatch: 'ليس رقم كتالوج كاملًا بعد',
     series: 'السلسلة', type: 'النوع', len: 'الطول', keyN: 'مفتاح ترقيم القطع', example: 'مثال الكتالوج', drawN: 'رسم من مكتبة النماذج (سلاسل الفولاذ فقط)', inRfq: 'في طلب المشروع', fromRfq: 'من طلب المشروع',
-    stdP: 'المشروع القياسي', stdBack: 'العودة إلى المشروع القياسي', rfqP: 'المشروع من طلب العرض', v3: 'ثلاثي الأبعاد', v2: 'خريطة', cover: 'الغطاء', cNone: 'بدون', cSolid: 'مصمت', cVent: 'مهوّى', lv: 'المستويات', rad: 'نصف القطر',
+    stdP: 'المشروع القياسي', stdBack: 'العودة إلى المشروع القياسي', rfqP: 'المشروع من طلب العرض', v3: 'ثلاثي الأبعاد', v2: 'كتالوج B-Line', cover: 'الغطاء', cNone: 'بدون', cSolid: 'مصمت', cVent: 'مهوّى', lv: 'المستويات', rad: 'نصف القطر',
     stdNote: 'مشروع قياسي من مكتبة النماذج تغيّره الخيارات؛ تظهر الأرقام فقط حيث يذكرها سجل B-Line. أنشئ مشروعًا في صفحة طلب العرض فتعرض هذه النافذة ذلك المشروع.',
     lineN: 'مادة هذا الخط على المشروع القياسي: تضيء الشارات كل نوع من المكونات.', no3d: 'لا نموذج ثلاثي الأبعاد لهذا الخط بعد: تُعرض عائلاته من الكتالوج.', no3dF: 'لا نموذج ثلاثي الأبعاد لهذه العائلة بعد: تُعرض من صفحة الكتالوج.',
     approx: 'نموذج من المكتبة قريب من هذه العائلة: أكّد التفاصيل من صفحة الكتالوج.', asmN: 'التجميع والتفكيك: كل قطعة برقم B-Line' },
 }
 
-export default function TrayProdExplorer() {
+// win1: the window of the first layer (the guided tray route with its B-Line numbers); it brings its own Ask
+export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
   const { lang } = useLang()
   const ar = lang === 'ar', t = TT[lang], T = (x: Tx) => (ar ? x[1] : x[0])
   const keys = useKeys()
@@ -137,7 +138,7 @@ export default function TrayProdExplorer() {
   const [fromRfq, setFromRfq] = useState(() => !!peekTrayHandoff())
   const [hTick, setHTick] = useState(0)
   useEffect(() => { const f = () => { setFromRfq(true); setHTick(x => x + 1) }; window.addEventListener(TRAY_EVENT, f); return () => window.removeEventListener(TRAY_EVENT, f) }, [])
-  const [mode, setMode] = useState<'3d' | '2d'>('3d')
+  const [mode, setMode] = useState<'3d' | '2d'>('2d')
   const [b3, setB3] = useState<Built3D | null | undefined>(undefined)
 
   const systems = useMemo<Sys[]>(() => Object.entries(SYSTEMS).map(([id, title]) => ({ id, title, cat: catOf(id, title), mats: matsOf(title), fams: FAMS.filter(f => f.s === id) })), [])
@@ -384,14 +385,15 @@ export default function TrayProdExplorer() {
   const three: Three[] = THREE_T.map(g => { const ss = systems.filter(s => g.cats.includes(s.cat))
     return { k: g.k, n: g.n, d: g.d, c: g.c, names: ss.map(s => s.title), stats: [[ss.reduce((a, s) => a + s.fams.length, 0), [t.fams, t.fams]], [ss.reduce((a, s) => a + s.fams.reduce((b, f) => b + f.v.length, 0), 0), [t.nos, t.nos]]],
       go: [`${ss.length} product lines, open →`, `${ss.length} خطوط منتجات، افتح ←`], kids: <div className="vc-row px-grid">{ss.map(sysCard)}</div> } })
-  return <div className="tx fx px tpx">
+  const own = !(layer === 1 && win1)
+  return <>{!own && win1}<div className="tx fx px tpx">
     <div className="tx-main">
-      <div className="stagewrap">
+      {own && <div className="stagewrap">
         <div className={'v3d tx-v3d px-ill' + (is3d ? ' tw3-on' : '')}>
           {layer === 1 && (mode === '3d' ? <Suspense fallback={<p className="note">…</p>}><ProjectWin systems={projSys} lang={lang} title={fromRfq ? t.rfqP : t.stdP} onOpenPn={openPn} extra={optBar} note={note3d} /></Suspense> : SystemSvg())}
           {layer === 2 && S && (mode === '3d' && line3d ? <Suspense fallback={<p className="note">…</p>}><ProjectWin systems={lineSys} chips={chips} lang={lang} title="" onOpenPn={openPn} note={note3d} /></Suspense> : LineIll(S))}
           {layer === 3 && F && (mode === '3d' && b3 ? <Suspense fallback={<p className="note">…</p>}><ItemWin def={b3.def} fin={kv?.mat.startsWith('P') ? 'P' : 'G'} lang={lang} title="" note={note3d} pn={ok ? pn : ''} extra={plate(F)} /></Suspense> : FamIll(F))}
-          <span className="tw3-mode" role="group"><button className={mode === '3d' ? 'on' : ''} aria-pressed={mode === '3d'} onClick={() => setMode('3d')}>{t.v3}</button><button className={mode === '2d' ? 'on' : ''} aria-pressed={mode === '2d'} onClick={() => setMode('2d')}>{t.v2}</button></span>
+          <span className="tw3-mode" role="group"><button className={mode === '2d' ? 'on' : ''} aria-pressed={mode === '2d'} onClick={() => setMode('2d')}>{t.v2}</button><button className={mode === '3d' ? 'on' : ''} aria-pressed={mode === '3d'} onClick={() => setMode('3d')}>{t.v3}</button></span>
           <nav className="crumbs" aria-label="breadcrumb">
             <button className={layer === 1 ? 'on' : ''} onClick={() => go(null)}>{t.sys}</button>
             {fS && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go(fS.id)}>{fS.title}</button></>}
@@ -401,7 +403,7 @@ export default function TrayProdExplorer() {
         </div>
         {reqBar}
         <div className="tbar" ref={setBarHost} />
-      </div>
+      </div>}
       <div className="fx-board">
         {layer === 1 && <ThreeBoard parts={three} flow={[['the cables leave the tray at drops and boxes', 'تغادر الكابلات الحامل عند النزلات والصناديق'], ['every run is fixed, bonded and sealed', 'كل مسار يُثبَّت ويُربط ويُحكم']]} lead={['Pick how the cables are carried: its product lines open, ready to explore.', 'اختر كيف تُحمل الكابلات: تظهر خطوط منتجاته جاهزة لتستكشفها.']} back={['The three parts', 'الأجزاء الثلاثة']} open={grp} setOpen={setGrp} ar={ar} />}
         {layer === 2 && S && <div className="vc"><div className="vc-col" style={{ ['--sc' as string]: CAT_C[S.cat] }}>
@@ -444,18 +446,18 @@ export default function TrayProdExplorer() {
           </tbody></table>
           {F.f.filter(l => l.length > 24 && !/Fastest shipped/.test(l)).slice(0, 3).map((l, i) => <p key={i} className="note">{l}</p>)}
         </>}
-        <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}<button className="primary" onClick={() => { ask(F ? (ar ? `اشرح ${F.n}: ما وظيفته في المنظومة، وكيف أقرأ رقم الكتالوج، وكيف أختاره من الطلب؟` : `Explain ${F.n}: what it does in the system, how to read its catalogue number, and how I select it from an inquiry.`) : S ? (ar ? `اشرح خط ${S.title} وأنواع مكوناته.` : `Explain the ${S.title} line and its component kinds.`) : (ar ? 'اشرح خطوط حوامل الكابلات ومتى يُستخدم كل منها.' : 'Explain the cable tray product lines and when each is used.')); toAsk() }}>{t.ask}</button></div>
+        <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}{own && <button className="primary" onClick={() => { ask(F ? (ar ? `اشرح ${F.n}: ما وظيفته في المنظومة، وكيف أقرأ رقم الكتالوج، وكيف أختاره من الطلب؟` : `Explain ${F.n}: what it does in the system, how to read its catalogue number, and how I select it from an inquiry.`) : S ? (ar ? `اشرح خط ${S.title} وأنواع مكوناته.` : `Explain the ${S.title} line and its component kinds.`) : (ar ? 'اشرح خطوط حوامل الكابلات ومتى يُستخدم كل منها.' : 'Explain the cable tray product lines and when each is used.')); toAsk() }}>{t.ask}</button>}</div>
       </div>
-      <h3 className="fx-step fx-ask-h tpx-ask-h"><span>2</span>{t.ask}{F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : ''}</h3>
+      {own && <><h3 className="fx-step fx-ask-h tpx-ask-h"><span>2</span>{t.ask}{F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : ''}</h3>
       <Teacher ctxKey="trayprod" resetKey={(sy ?? '') + ':' + (fx ?? '')} handoffProduct="trayprod" barHost={barHost} lecture={lecture} clean={cleanProd} onView={applyView} onSubtitle={setSubtitle}
         lectureLabel={ar ? 'محاضرة هذه الطبقة' : 'Lecture on this layer'} askPh={ar ? 'اسأل عن هذا الخط أو المنتج…' : 'Ask about this line or product…'}
         turns={(q, step, web, history, extra) => prodTurns({ lang, q, step, web, history, extra, view, ctx, intro: `You are the lecturer of "Cable tray" in an academy for engineers who sell cable tray systems. The learner explores one manufacturer's cable tray catalogue in three layers: the product lines, one line with its component kinds, and one product family. The screen shows ${F ? 'one product family' : S ? 'one product line' : 'all product lines'}. Answer only from that catalogue.` })}
         suggest={ar ? ['متى أختار الحامل السلمي ومتى الحوضي؟', 'كيف أقرأ رقم المقطع المستقيم؟', 'ما الفرق بين المجلفن مسبقًا والمجلفن بعد التصنيع؟', 'متى أحتاج وصلة تمدد؟']
-          : ['Ladder or solid bottom: when to use each?', 'How do I read a straight section number?', 'Pre-galvanized or galvanized after fabrication?', 'When do I need an expansion splice?']} />
+          : ['Ladder or solid bottom: when to use each?', 'How do I read a straight section number?', 'Pre-galvanized or galvanized after fabrication?', 'When do I need an expansion splice?']} /></>}
       {chapters.length > 0 && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{t.deep}{F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : `: ${t.sys}`}</h3>
         <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
       </section>}
     </aside>
-  </div>
+  </div></>
 }

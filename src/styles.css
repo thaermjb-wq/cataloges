@@ -1540,3 +1540,4 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 /* layer 3: the other ranges of the group as one swipeable row, so the product's own steps follow at once */
 .px-sib .vc-row{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:8px;scroll-snap-type:x proximity;padding-bottom:4px}
 .px-sib .vc-row>.vc-card{flex:0 0 min(240px,72vw);scroll-snap-align:start}
+@media(max-width:900px){.vc-arrow span{white-space:normal;max-width:calc(50% - 34px);line-height:1.2}}

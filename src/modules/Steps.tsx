@@ -93,8 +93,7 @@ export function EtoPractice() {
 // ---- Cable tray
 export function TrayLearn() {
   return <>
-    <Suspense fallback={<p className="note">…</p>}><TrayProdExplorer /></Suspense>
-    <Fold title={['The tray system in 3D: every part on a pipe rack', 'منظومة الحامل ثلاثية الأبعاد: كل قطعة على حامل الأنابيب']}><TrayExplorer /></Fold>
+    <Suspense fallback={<p className="note">…</p>}><TrayProdExplorer win1={<TrayExplorer />} /></Suspense>
     <Fold title={['In depth: ten chapters on tray types, loads, fill, fittings, earthing', 'بعمق: عشرة فصول عن الأنواع والأحمال والامتلاء والملحقات والتأريض']}><DeepLib track="tray" /></Fold>
     <Fold title={['Every component in 3D: assemble and take apart', 'كل مكوّن ثلاثي الأبعاد: ركّب وفكّك']}><Lab3D only={['ct']} /></Fold>
     <Fold title={['Sizing the system: width, load class, span', 'تصميم المنظومة: العرض وفئة الحمل والبحر']}><TrayDesign /></Fold>

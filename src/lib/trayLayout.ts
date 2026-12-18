@@ -188,7 +188,7 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null, sh?: Shared
   }
   const legStart = cur.m.clone()
   let turn = 1, branchNo = 0, reach = 0
-  const branchStarts: { m: THREE.Matrix4; ks: K.Spec }[] = []
+  const branchStarts: { m: THREE.Matrix4; ks: K.Spec; mT: THREE.Vector3 }[] = []
   if (sh) {
     // follow the common plan path: corners at the shared vertices, tees spread along this system's length
     cur = new Cursor(new THREE.Matrix4().setPosition(0, Yb, 0), ks0, 'main', 0, true, 'Main run')
@@ -226,7 +226,7 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null, sh?: Shared
         lay(e.at - s); const d = K.fitting('sr', cur.ks, 0, 1, redTo); cur.fit(d); cur.ks = { ...cur.ks, w: redTo }; s += d.len
       } else {
         lay(e.at - s); const d = K.fitting(e.f === 'T' ? 'ht' : 'hx', cur.ks)
-        const br = cur.fit(d); br.forEach(m => branchStarts.push({ m, ks: { ...cur.ks } })); s += d.len
+        const mT = cur.T; const br = cur.fit(d); br.forEach(m => branchStarts.push({ m, ks: { ...cur.ks }, mT })); s += d.len
       }
     }
     lay(total - s); reach = Math.max(s, total)
@@ -238,8 +238,8 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null, sh?: Shared
   if (!sh) feats.forEach((f, i) => {
     cur.straight(gapN[i], undefined, expAt(0))
     if (f === 'T' || f === 'X') {
-      const br = cur.fit(K.fitting(f === 'T' ? 'ht' : 'hx', cur.ks))
-      br.forEach(m => branchStarts.push({ m, ks: { ...cur.ks } }))
+      const mT = cur.T, br = cur.fit(K.fitting(f === 'T' ? 'ht' : 'hx', cur.ks))
+      br.forEach(m => branchStarts.push({ m, ks: { ...cur.ks }, mT }))
     } else if (f === 'C') { cur.fit(K.fitting('hb', cur.ks, 90, turn)); turn = -turn }
     else if (f === 'J') { cur.fit(K.fitting('hb', cur.ks, 45, turn)); cur.straight(0); cur.fit(K.fitting('hb', cur.ks, 45, -turn)) }
     else if (f === 'R') { cur.fit(K.fitting('vi', cur.ks, 45)); cur.fit(K.fitting('vo', cur.ks, 45)) }
@@ -261,10 +261,13 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null, sh?: Shared
   runs.push({ id: 'main', n: ['Main run on the pipe rack', 'المسار الرئيسي على حامل الأنابيب'], pts: condPts.map(p => p.clone()) })
 
   /* ---- upper tiers along the first leg ---- */
+  // they stay on the first leg's rack frames: never longer than that leg
+  const leg0 = segs.find(x => x.run === 'main' && !x.vert)
+  const upperN = leg0 ? Math.max(1, Math.min(upperEach, Math.floor(leg0.len / SEC))) : upperEach
   for (let k = 1; k < L; k++) {
     const m = legStart.clone(); m.elements[13] += k * TIER
     const c = new Cursor(m, ks0, `tier${k + 1}`, k, true, `Tier ${k + 1}`)
-    c.straight(upperEach, undefined, expAt(0))
+    c.straight(upperN, undefined, expAt(0))
     runs.push({ id: `tier${k + 1}`, n: [`Tier ${k + 1} (above the main run)`, `الطابق ${k + 1} (فوق المسار الرئيسي)`], pts: [] })
   }
 
@@ -275,7 +278,8 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null, sh?: Shared
     const c = new Cursor(b.m, b.ks, `br${branchNo}`, 0, false, `Branch ${branchNo}`)
     const n1 = Math.ceil(perBranch / 2), n2 = perBranch - n1
     c.straight(n1)
-    if (branchHB > 0) { c.fit(K.fitting('hb', c.ks, 90, i % 2 ? 1 : -1)); branchHB-- }
+    // every branch turns the way the main run goes, so branches off the same side never run into each other
+    if (branchHB > 0) { const t1 = new THREE.Vector3().setFromMatrixColumn(c.m.clone().multiply(K.fitting('hb', c.ks, 90, 1).ends.end), 0).dot(b.mT) > 0 ? 1 : -1; c.fit(K.fitting('hb', c.ks, 90, t1)); branchHB-- }
     c.straight(n2)
     if (i < drops) {
       c.fit(K.fitting('vo', c.ks, 90))
@@ -404,7 +408,7 @@ export function buildProject(spec: TraySpec, quoteIn?: Quote | null, sh?: Shared
       const p = new THREE.Vector3().setFromMatrixPosition(h.m)
       const lp = new THREE.Vector3().setFromMatrixPosition(legStart), T0 = new THREE.Vector3().setFromMatrixColumn(legStart, 0)
       const along = p.clone().sub(lp).dot(T0), lat = p.clone().sub(lp).sub(T0.clone().multiplyScalar(along)).setY(0).length()
-      if (along < 300 || along > upperEach * SEC - 300 || lat > 50) return
+      if (along < 300 || along > upperN * SEC - 300 || lat > 50) return
       const m = h.m.clone(); m.elements[13] += k * TIER
       if (h.anchor) put(K.beamClamp(h.ks, false), m, `Tier ${k + 1} · anchor support`, `tier${k + 1}`)
       else if (h.guide) put(K.beamClamp(h.ks, true), m, `Tier ${k + 1} · guide support`, `tier${k + 1}`)
