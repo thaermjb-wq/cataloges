@@ -1535,4 +1535,8 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .eng-ov dt{font-weight:600;font-size:.85rem}
 .eng-ov dd{margin:0;font-size:.9rem}
 /* phones and tablets: the window, then Overview → Ask → In depth, then the configurator, then the other ranges */
-@media(max-width:1099px){.tx.fx>.tx-main>.stagewrap{order:1}.tx.fx>.tx-side{order:2}.tx.fx>.tx-main>.px-rfq{order:3}.tx.fx>.tx-main>.fx-board{order:4}}
+/* phones and tablets: the window with its layer cards (system → stage → product), then Overview → Ask → In depth, then the configurator */
+@media(max-width:1099px){.tx.fx>.tx-main>.stagewrap{order:1}.tx.fx>.tx-main>.fx-board{order:2}.tx.fx>.tx-side{order:3}.tx.fx>.tx-main>.px-rfq{order:4}}
+/* layer 3: the other ranges of the group as one swipeable row, so the product's own steps follow at once */
+.px-sib .vc-row{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:8px;scroll-snap-type:x proximity;padding-bottom:4px}
+.px-sib .vc-row>.vc-card{flex:0 0 min(240px,72vw);scroll-snap-align:start}

@@ -5,10 +5,10 @@
 //   Layer 3: one family. RFQ = the product itself: the inputs change the catalogue number, the size and the drawing.
 // Every family, catalogue number, size, page and part-numbering key comes from the private register of the B-Line
 // catalogue at run time (public/eaton: bline.json, traykeys.json, bline/<family>.jpg); this file holds no catalogue data.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import { FAMS, KIND_CODE, SYSTEMS, lookup, type RFam } from '../lib/blineLookup'
-import { hashQuery } from '../lib/nav'
+import { hashQuery, syncQuery } from '../lib/nav'
 import { peekTrayHandoff, setHandoff, TRAY_EVENT } from '../lib/handoff'
 import { SAMPLE, type TraySys } from '../lib/trayLayout'
 import type { TraySpec } from '../content/quoteCatalog'
@@ -26,6 +26,7 @@ import { ETYPES } from '../content/eng'
 import { docsChapter, engChapters } from './engChapters'
 const OrderCode = lazy(() => import('./OrderCode'))
 import EngOverview from './EngOverview'
+import ThreeBoard, { type Three } from './ThreeBoard'
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 const TrayPartDrawing = lazy(() => import('./TrayPartDrawing'))
 const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
@@ -123,6 +124,7 @@ export default function TrayProdExplorer() {
   const q0 = useMemo(hashQuery, [])
   const [sy, setSy] = useState<string | null>(q0.get('sy'))
   const [fx, setFx] = useState<string | null>(q0.get('f'))
+  const [grp, setGrp] = useState<string | null>(q0.get('g'))
   const [req, setReq] = useState<Req>({ mat: '', w: '' })
   const [subtitle, setSubtitle] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
@@ -150,6 +152,8 @@ export default function TrayProdExplorer() {
   const fS = F ? systems.find(s => s.id === F.s) ?? null : S
   const layer = F ? 3 : S ? 2 : 1
   const go = (s: string | null, f: string | null = null) => { setSy(s); setFx(f); setSubtitle('') }
+  const navFirst = useRef(true)
+  useEffect(() => { syncQuery({ g: sy || fx ? null : grp, sy: fx ? null : sy, f: fx }, navFirst.current); navFirst.current = false }, [sy, fx, grp])
   const back = () => (F ? go(F.s) : go(null))
   const K = F && keys ? keys[F.x] : undefined
   const [jump, setJump] = useState<{ id: string; n: number } | undefined>(undefined)
@@ -313,6 +317,11 @@ export default function TrayProdExplorer() {
   </div>
 
   // ---- cards
+  const THREE_T: { k: string; n: Tx; d: Tx; c: string; cats: Cat[] }[] = [
+    { k: 'lad', n: CAT_TX.ladder.n, d: CAT_TX.ladder.d, c: '#e8590c', cats: ['ladder'] },
+    { k: 'bc', n: ['Basket and channel', 'السلكي والقنوات'], d: [`${CAT_TX.basket.d[0]} ${CAT_TX.channel.d[0]}`, `${CAT_TX.basket.d[1]} ${CAT_TX.channel.d[1]}`], c: '#0c8599', cats: ['basket', 'channel'] },
+    { k: 'fix', n: ['Fixing, fire and reference', 'التثبيت والحريق والمرجع'], d: [`${CAT_TX.fix.d[0]} ${CAT_TX.app.d[0]}`, `${CAT_TX.fix.d[1]} ${CAT_TX.app.d[1]}`], c: '#5f3dc4', cats: ['fix', 'app'] },
+  ]
   const sysCard = (s: Sys) => <button key={s.id} className="vc-card px-card" style={{ ['--fc' as string]: CAT_C[s.cat] }} onClick={() => go(s.id)}>
     <small className="px-k">{T(CAT_TX[s.cat].n)}</small><b>{s.title}</b>{sysBadge(s)}
     <span className="vc-ex">{kindsOf(s).map(k => <span key={k}><strong>{s.fams.filter(f => f.k === k).length}</strong> {T(KIND_CODE[k]).split(' /')[0]}</span>)}</span>
@@ -372,6 +381,9 @@ export default function TrayProdExplorer() {
     <select aria-label={t.rad} value={std.r} onChange={e => setStd(o => ({ ...o, r: +e.target.value }))}>{[12, 24, 36].map(n => <option key={n} value={n}>{t.rad}: {n}"</option>)}</select>
   </div>
 
+  const three: Three[] = THREE_T.map(g => { const ss = systems.filter(s => g.cats.includes(s.cat))
+    return { k: g.k, n: g.n, d: g.d, c: g.c, names: ss.map(s => s.title), stats: [[ss.reduce((a, s) => a + s.fams.length, 0), [t.fams, t.fams]], [ss.reduce((a, s) => a + s.fams.reduce((b, f) => b + f.v.length, 0), 0), [t.nos, t.nos]]],
+      go: [`${ss.length} product lines, open →`, `${ss.length} خطوط منتجات، افتح ←`], kids: <div className="vc-row px-grid">{ss.map(sysCard)}</div> } })
   return <div className="tx fx px tpx">
     <div className="tx-main">
       <div className="stagewrap">
@@ -391,13 +403,13 @@ export default function TrayProdExplorer() {
         <div className="tbar" ref={setBarHost} />
       </div>
       <div className="fx-board">
-        {layer === 1 && <div className="vc">{CATS.filter(c => systems.some(s => s.cat === c)).map(c => <div key={c} className="vc-grp"><h5>{T(CAT_TX[c].n)}</h5><div className="vc-row px-grid">{systems.filter(s => s.cat === c).map(sysCard)}</div></div>)}</div>}
+        {layer === 1 && <ThreeBoard parts={three} flow={[['the cables leave the tray at drops and boxes', 'تغادر الكابلات الحامل عند النزلات والصناديق'], ['every run is fixed, bonded and sealed', 'كل مسار يُثبَّت ويُربط ويُحكم']]} lead={['Pick how the cables are carried: its product lines open, ready to explore.', 'اختر كيف تُحمل الكابلات: تظهر خطوط منتجاته جاهزة لتستكشفها.']} back={['The three parts', 'الأجزاء الثلاثة']} open={grp} setOpen={setGrp} ar={ar} />}
         {layer === 2 && S && <div className="vc"><div className="vc-col" style={{ ['--sc' as string]: CAT_C[S.cat] }}>
           <h4>{S.title}</h4><p className="note">{T(CAT_TX[S.cat].d)}</p>
           {kindsOf(S).map(k => <div key={k} id={'tpxk-' + k} className="vc-grp"><h5>{T(KIND_CODE[k])}</h5>{KIND_TX[k] && <p className="note">{T(KIND_TX[k].d)}</p>}
             <div className="vc-row">{S.fams.filter(f => f.k === k).map(famCard)}</div></div>)}
         </div></div>}
-        {layer === 3 && F && fS && <div className="vc"><div className="vc-col vc-grp"><h5>{fS.title} › {T(KIND_CODE[F.k] ?? ['', ''])}</h5><div className="vc-row">{fS.fams.filter(f => f.k === F.k).map(famCard)}</div></div></div>}
+        {layer === 3 && F && fS && <div className="vc px-sib"><div className="vc-col vc-grp"><h5>{fS.title} › {T(KIND_CODE[F.k] ?? ['', ''])}</h5><div className="vc-row">{fS.fams.filter(f => f.k === F.k).map(famCard)}</div></div></div>}
       </div>
 {layer < 3 && <section className="dcard px-rfq px-rfqlink">{rfqLink}</section>}
       {layer === 3 && F && famRfq(F)}
@@ -408,7 +420,8 @@ export default function TrayProdExplorer() {
         {layer === 1 && <>
           <h3>{t.sys}</h3>
           <p>{ar ? 'خطوط المنتجات في كتالوج حوامل الكابلات مرتبة حسب ما يُصنع منه الحامل: سلمي وحوضي، سلكي، قنوات، ثم التثبيت وإيقاف الحريق. كل خط يُبنى من نفس السلسلة: دعامات، مقاطع مستقيمة، قطع خاصة، وصلات، أغطية وحواجز، مخارج، تأريض، مثبتات وعتاد.' : 'The product lines of the cable tray catalogue, grouped by what the tray is made as: ladder and trough, wire basket, channel, then cable fixing and fire stopping. Every line is built from the same chain: supports, straight sections, fittings, splices, covers and barriers, drop-outs, earthing, hold-downs and hardware.'}</p>
-          <ol className="px-ol">{systems.map(s => <li key={s.id}><button className="linkish" onClick={() => go(s.id)}>{s.title}</button> {sysBadge(s)}</li>)}</ol>
+          {THREE_T.map(g => <div key={g.k} className="fx-seg"><h4 style={{ color: g.c }}>{T(g.n)}</h4><p className="note">{T(g.d)}</p>
+            <div className="kids">{systems.filter(x => g.cats.includes(x.cat)).map(x => <button key={x.id} onClick={() => go(x.id)}>{x.title}</button>)}</div></div>)}
           <p className="note">{ar ? 'كل عائلة ورقم كتالوج ومقاس وصفحة على البطاقات من سجل كتالوج B-Line؛ ما لا يذكره السجل يظهر «للتأكيد».' : 'Every family, catalogue number, size and page on the cards comes from the B-Line catalogue register; what the register does not state shows as "confirm".'}</p>
         </>}
         {layer === 2 && S && <>

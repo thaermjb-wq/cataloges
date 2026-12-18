@@ -7,7 +7,7 @@
 //            the picture and the 3D model in the illustration window.
 // Every range, marking, model, size and page comes from the owner's private catalogue register at run
 // time (public/eaton: tree.json, marks.json, the range lists); this file holds no catalogue data.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import { useEnt, useLib, type Ent, type Lib } from '../lib/eaton'
 import { loadLight, type LibKind, type LImg, type LItem, type Light } from './LightingLib'
@@ -16,7 +16,7 @@ import { layoutGroups, SEP, type ExGroup } from '../lib/exProject3d'
 import type { Part } from '../content/products3d'
 import { V3D_TX } from './PartsView3D'
 import { useDesign, type Design } from '../lib/design'
-import { hashQuery } from '../lib/nav'
+import { hashQuery, syncQuery } from '../lib/nav'
 import { setHandoff } from '../lib/handoff'
 import { RFQ_EVENT, rfqItems } from '../lib/rfqStore'
 import { cleanProd, pFromFocus, prodTurns, pToFocus, setKnown, type PView } from '../lib/prodPrompt'
@@ -31,6 +31,7 @@ import { charsFor, typeOf } from '../content/eng'
 import { docsChapter, engChapters } from './engChapters'
 const OrderCode = lazy(() => import('./OrderCode'))
 import EngOverview from './EngOverview'
+import ThreeBoard, { type Three } from './ThreeBoard'
 const PartsView3D = lazy(() => import('./PartsView3D'))
 
 const ExConfig = lazy(() => import('./ExConfig'))
@@ -130,6 +131,7 @@ export default function ProductExplorer() {
   const q0 = useMemo(hashQuery, [])
   const [st, setSt] = useState<string | null>(q0.get('st'))
   const [pr, setPr] = useState<string | null>(q0.get('p'))
+  const [grp, setGrp] = useState<string | null>(q0.get('g'))
   const [req, setReq] = useState<Req>({ zone: '', gas: '', t: '' })
   const [subtitle, setSubtitle] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
@@ -179,6 +181,8 @@ export default function ProductExplorer() {
   const G = P ? grpOf(P.ref, pStage) : null
   const layer = P ? 3 : stage ? 2 : 1
   const go = (s: string | null, p: string | null = null) => { setSt(s); setPr(p); setSubtitle('') }
+  const navFirst = useRef(true)
+  useEffect(() => { syncQuery({ g: st || pr ? null : grp, st: pr ? null : st, p: pr }, navFirst.current); navFirst.current = false }, [st, pr, grp])
 
   // ---- the 3D window: products from their catalogue-sized models, laid out as a project (layer 1) or a stage (layer 2)
   const [ld, setLd] = useState<LDims | null | undefined>(undefined)
@@ -411,6 +415,14 @@ export default function ProductExplorer() {
       <span className="vc-go">{t.open}</span>
     </button> }
 
+  const THREE_P: { k: string; n: Tx; d: Tx; c: string; ids: string[] }[] = [
+    { k: 'sup', n: ['Supply and boards', 'التغذية واللوحات'], d: ['Where the power arrives and is split: the incomer, the switchrack and MCC, the distribution boards.', 'حيث تصل القدرة وتُقسَّم: الوارد وحامل المفاتيح ومركز التحكم بالمحركات ولوحات التوزيع.'], c: '#e8590c', ids: ['inc', 'mcc', 'db'] },
+    { k: 'feed', n: ['The three feeders', 'المغذيات الثلاثة'], d: ['Where the power goes out to the field: motors, lighting and small power, each with its protection, boxes and end equipment.', 'حيث تخرج القدرة إلى الموقع: المحركات والإنارة والقدرة الصغيرة، لكل منها حمايته وصناديقه ومعداته النهائية.'], c: '#0c8599', ids: ['motor', 'light', 'power'] },
+    { k: 'sig', n: ['Signals and accessories', 'الإشارات والملحقات'], d: ['What every feeder shares: instrument boxes and the entries, glands, breathers and earthing that keep each enclosure safe.', 'ما تشترك فيه كل المغذيات: صناديق الأجهزة والمداخل والجلندات وفتحات التنفس والتأريض التي تحفظ سلامة كل غلاف.'], c: '#5f3dc4', ids: ['inst', 'acc'] },
+  ]
+  const three: Three[] = THREE_P.map(g => { const ss = g.ids.map(id => stages.find(s => s.id === id)).filter(Boolean) as Stage[]
+    return { k: g.k, n: g.n, d: g.d, c: g.c, names: ss.map(s => T(s.n)), stats: [[ss.reduce((a, s) => a + s.g.reduce((b, x) => b + x.refs.length, 0), 0), ['catalogue ranges', 'مجموعة كتالوج']], [ss.length, ['stages', 'مراحل']]],
+      go: [`${ss.length} stages, open →`, `${ss.length} مراحل، افتح ←`], kids: <div className="vc-row px-grid">{ss.map(s => stageCard(s, stages.indexOf(s)))}</div> } })
   const reqBar = <div className="vtools px-req" role="group" aria-label={t.req}>
     <button onClick={back} disabled={layer === 1}>{ar ? '→' : '←'} {t.back}</button>
     <span className="tp-lab">{t.req}:</span>
@@ -453,7 +465,7 @@ export default function ProductExplorer() {
         <div className="tbar" ref={setBarHost} />
       </div>
       <div className="fx-board">
-        {layer === 1 && <div className="vc"><div className="vc-row px-grid">{stages.map(stageCard)}</div></div>}
+        {layer === 1 && <ThreeBoard parts={three} flow={[['power to the feeders', 'القدرة إلى المغذيات'], ['signals and accessories serve every feeder', 'الإشارات والملحقات تخدم كل مغذٍّ']]} lead={['Pick a part of the system: its stages open, ready to explore.', 'اختر جزءًا من المنظومة: تظهر مراحله جاهزة لتستكشفها.']} back={['The three parts', 'الأجزاء الثلاثة']} open={grp} setOpen={setGrp} ar={ar} />}
         {layer === 2 && stage && <div className="vc"><div className="vc-col" style={{ ['--sc' as string]: stage.feeder ? '#0c8599' : '#e8590c' }}>
           <h4>{T(stage.n)}</h4><p className="note">{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p>
           {stage.g.map(g => <div key={g.id} id={'pxg-' + stage.id + '-' + g.id} className="vc-grp"><h5>{T(g.n)} {rangeBadge(g.refs)}</h5>{GROUP_TX[`${stage.id}.${g.id}`] && <p className="note">{T(GROUP_TX[`${stage.id}.${g.id}`].d)}</p>}
@@ -461,7 +473,7 @@ export default function ProductExplorer() {
               {g.more.map(n => <div key={n} className="vc-card px-card px-nocat"><b>{n}</b><span className="vc-opp">{t.noCat}</span></div>)}
               {g.items.map((x, j) => <div key={j} className="vc-card px-card px-nocat"><b>{T(x)}</b><span className="vc-opp">{t.end}</span></div>)}</div></div>)}
         </div></div>}
-        {layer === 3 && P && pStage && G && <div className="vc"><div className="vc-col vc-grp"><h5>{T(pStage.n)} › {T(G.n)}</h5><div className="vc-row">{G.refs.map(r => prodCard(pStage, r))}</div></div></div>}
+        {layer === 3 && P && pStage && G && <div className="vc px-sib"><div className="vc-col vc-grp"><h5>{T(pStage.n)} › {T(G.n)}</h5><div className="vc-row">{G.refs.map(r => prodCard(pStage, r))}</div></div></div>}
       </div>
 {layer < 3 && <section className="dcard px-rfq px-rfqlink">{rfqLink}</section>}
       {layer === 3 && P && prodRfq(P)}
@@ -472,7 +484,8 @@ export default function ProductExplorer() {
         {layer === 1 && <>
           <h3>{t.sys}</h3>
           <p>{ar ? 'المنتجات مرتبة كما تسري الطاقة: من التغذية الواردة إلى حامل المفاتيح ومركز التحكم بالمحركات، ثم لوحة التوزيع، ثم المغذيات الثلاثة (المحركات والإنارة والقدرة) حتى المعدات في الموقع، مع الأجهزة والملحقات المشتركة.' : 'The products follow the power: from the incoming supply to the switchrack and MCC, then the distribution board, then the three feeders (motor, lighting, power) out to the field equipment, with instrumentation and the common accessories.'}</p>
-          <ol className="px-ol">{stages.map(s => <li key={s.id}><button className="linkish" onClick={() => go(s.id)}>{T(s.n)}</button> {rangeBadge(s.g.flatMap(g => g.refs))}</li>)}</ol>
+          {THREE_P.map(g => <div key={g.k} className="fx-seg"><h4 style={{ color: g.c }}>{T(g.n)}</h4><p className="note">{T(g.d)}</p>
+            <div className="kids">{g.ids.map(id => stages.find(x => x.id === id)).filter((x): x is Stage => !!x).map(x => <button key={x.id} onClick={() => go(x.id)}>{T(x.n)}</button>)}</div></div>)}
           <p className="note">{ar ? 'كل علامة ومنطقة وفئة حرارة على البطاقات مقروءة من صفحات الكتالوج المتوفرة؛ ما لا تذكره الصفحات يظهر «للتأكيد».' : 'Every marking, zone and temperature class on the cards is read from the catalogue pages provided; what the pages do not state shows as "confirm".'}</p>
         </>}
         {layer === 2 && stage && <>

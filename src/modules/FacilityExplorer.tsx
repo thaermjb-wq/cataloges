@@ -11,7 +11,7 @@ import { useTheme } from '../lib/theme'
 import { cleanFac, facTurns, fromFocus, toFocus } from '../lib/facPrompt'
 import { saveMap, type MapNode } from '../lib/maps'
 import { setHandoff } from '../lib/handoff'
-import { hashQuery, productHash } from '../lib/nav'
+import { hashQuery, productHash, syncQuery } from '../lib/nav'
 import type { AnyView } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
@@ -457,6 +457,8 @@ export default function FacilityExplorer() {
     return L.box.clone().expandByScalar(6).translate(up)
   }, [f, L, s, chainBox])
   const go = (id: string | null) => { if (!id && fac && FAC[fac] && FAC[fac].seg !== 'util') setSeg(FAC[fac].seg as Loc3); setFac(id); setSkid(null); setSaved('') }
+  const navFirst = useRef(true)
+  useEffect(() => { syncQuery({ f: fac, s: fac ? skid : null }, navFirst.current); navFirst.current = false }, [fac, skid])
   const toggle = (k: It) => setHi(h => { const n = new Set(h); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const view: FView = { fac: fac ?? undefined, skid: skid ?? undefined, items: [...hi], zones }
   const applyView = useCallback((v: AnyView) => {
