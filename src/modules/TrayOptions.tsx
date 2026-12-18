@@ -45,13 +45,13 @@ const TT = {
   en: { h: 'B-Line options', now: 'In the route now', pick: 'Choose', chosen: 'chosen', page: 'page', ours: 'Our no.', open: 'still open in the catalogue pattern: fill it from the catalogue page',
     drawn: 'The route is rebuilt with this option.', kept: 'Number changed; the 3D keeps the standard shape of this part: confirm the fit on the catalogue page.', reset: 'Back to the route\'s own number',
     none: 'The register has no catalogue numbers for this part.', key: 'Straight section: build the number', series: 'Series', mat: 'Finish', type: 'Type', width: 'Width', len: 'Length',
-    route: 'Only widths 12–36 in, ladder rungs and steel are drawn in the route; other choices change the number only.', tap: 'Tap a part of the route, or a name below, to see every B-Line option for it with its catalogue numbers.',
+    route: 'Only widths 12–36 in, ladder rungs and steel are drawn in the route; other choices change the number only.', tap: 'Tap a part in the window above, or in Parts of the route, to see its B-Line options with catalogue numbers.', opts0: 'B-Line options',
     all: 'All rows', fits: 'For this route', sys: 'Tray system', comps: 'Components of', fam: 'families', nos: 'catalogue numbers', noRows: 'numbered on the catalogue page (no number list in the register)',
     other: 'The route is drawn as a ladder tray; its own numbers are Series 2-5 steel. Choose each part\'s number for this system: the shape stays the ladder, the number changes.', parts: 'Parts of the route' },
   ar: { h: 'خيارات B-Line', now: 'في المسار الآن', pick: 'اختر', chosen: 'مختار', page: 'صفحة', ours: 'رقمنا', open: 'ما زال مفتوحًا في نمط الكتالوج: أكمله من صفحة الكتالوج',
     drawn: 'أُعيد بناء المسار بهذا الخيار.', kept: 'تغيّر الرقم؛ يبقى الشكل ثلاثي الأبعاد هو الشكل القياسي لهذه القطعة: أكّد الملاءمة من صفحة الكتالوج.', reset: 'العودة إلى رقم المسار',
     none: 'لا أرقام كتالوج لهذه القطعة في السجل.', key: 'المقطع المستقيم: ركّب الرقم', series: 'السلسلة', mat: 'التشطيب', type: 'النوع', width: 'العرض', len: 'الطول',
-    route: 'المسار يرسم فقط عروض 12–36 بوصة والدرجات والفولاذ؛ الخيارات الأخرى تغيّر الرقم فقط.', tap: 'انقر قطعة في المسار أو اسمًا بالأسفل لترى كل خيارات B-Line لها بأرقام الكتالوج.',
+    route: 'المسار يرسم فقط عروض 12–36 بوصة والدرجات والفولاذ؛ الخيارات الأخرى تغيّر الرقم فقط.', tap: 'انقر قطعة في النافذة أعلاه أو في قطع المسار لترى خيارات B-Line لها بأرقام الكتالوج.', opts0: 'خيارات B-Line',
     all: 'كل الصفوف', fits: 'لهذا المسار', sys: 'منظومة الحامل', comps: 'مكونات', fam: 'عائلة', nos: 'رقم كتالوج', noRows: 'مرقّمة في صفحة الكتالوج (لا قائمة أرقام في السجل)',
     other: 'المسار مرسوم كحامل سلمي؛ أرقامه الأصلية من الفولاذ 2-5. اختر رقم كل قطعة لهذه المنظومة: يبقى الشكل سلميًا ويتغيّر الرقم.', parts: 'قطع المسار' },
 }
@@ -75,11 +75,10 @@ function suits(pn: string, part: string, sp: SysSpec) {
   return true
 }
 
-export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onChoose, onSpec, parts, onOpen, sys, onSys }: {
+export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onChoose, onSpec, sys, onSys }: {
   sys: string; onSys: (s: string) => void
   part: string | null; name: string; pnNow?: string; spec: SysSpec; lang: 'en' | 'ar'; chosen?: Pick
   onChoose: (p: Pick | null) => void; onSpec: (s: Partial<SysSpec>) => void
-  parts: { id: string; n: string; pn?: string }[]; onOpen: (id: string) => void
 }) {
   const t = TT[lang]
   const [keys, setKeys] = useState<Record<string, Key> | null>(null)
@@ -92,13 +91,12 @@ export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onC
     : famsOf(sys).filter(f => f.k === PART_KIND[part] && f.v.some(v => !PART_RE[part] || PART_RE[part].test(v[0])))
       .map(f => (PART_RE[part] ? { ...f, v: f.v.filter(v => PART_RE[part].test(v[0])) } : f))), [part, sys, steel])
   const mine = useMemo(() => famsOf(sys), [sys])
-  const head = <>
-    <h3>{t.sys}</h3>
-    <div className="tro-sys" role="group" aria-label={t.sys}>{TRAY_SYS.filter(x => SYSTEMS[x]).map(x => { const fs = famsOf(x)
+  const head = <details className="tro-sysd">
+    <summary><b>{t.sys}:</b> {SYSTEMS[sys]}</summary>
+    <div className="tro-sys" role="group" aria-label={t.sys}>{TRAY_SYS.filter(x => SYSTEMS[x]).map(x => { const fs = FAMS.filter(f => f.s === x)
       return <button key={x} className={x === sys ? 'on' : ''} aria-pressed={x === sys} onClick={() => onSys(x)}><b>{SYSTEMS[x]}</b><small>{fs.length} {t.fam} · {fs.reduce((a, f) => a + f.v.length, 0)} {t.nos}</small></button> })}</div>
-    {!steel && <p className="note">{t.other}</p>}
-  </>
-  const comps = <details className="tro-comps" open={!part}>
+  </details>
+  const comps = <details className="tro-comps">
     <summary><b>{t.comps} {SYSTEMS[sys]}</b></summary>
     {KIND_ORDER.map(k => { const fs = mine.filter(f => f.k === k); return fs.length ? <details key={k} className="tro-fam">
       <summary><b>{lang === 'ar' ? KIND_CODE[k]?.[1] : KIND_CODE[k]?.[0]}</b> <small>{fs.length} {t.fam}</small></summary>
@@ -108,10 +106,11 @@ export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onC
   </details>
 
   if (!part) return <section className="dcard tro">
+    <h3>{t.opts0}</h3>
     {head}
+    {!steel && <p className="note">{t.other}</p>}
     {comps}
-    <h3>{t.parts}</h3><p className="note">{t.tap}</p>
-    <div className="tro-parts">{parts.filter(p => hasOptions(p.id)).map(p => <button key={p.id} onClick={() => onOpen(p.id)}>{p.n}{p.pn && <code>{p.pn}</code>}</button>)}</div>
+    <p className="note">{t.tap}</p>
   </section>
 
   // straight sections: the catalogue's numbering key for the four steel side-rail heights

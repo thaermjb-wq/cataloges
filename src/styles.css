@@ -1570,3 +1570,13 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .tro-codes{display:flex;flex-wrap:wrap;gap:4px 10px}
 .tro-codes code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--acc2,#b45309)}
 @media(max-width:640px){.tro-sys{grid-template-columns:1fr 1fr}}
+/* tray route window first, then build settings, options, overview (desktop and phone) */
+.tx.trx>.tx-main>.stagewrap{order:1}.tx.trx>.tx-main>.tx-cfg{order:2}.tx.trx>.tx-main>.tro{order:3}.tx.trx>.tx-side{order:4}
+.dcard details.bomg{border:1px solid var(--line,#3334);border-radius:8px;margin:6px 0;padding:0 8px}
+.dcard details.bomg>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;min-height:40px;list-style:none}
+.dcard details.bomg>summary::-webkit-details-marker{display:none}
+.dcard details.bomg>summary h5{margin:0}
+.dcard details.bomg>summary small::after{content:' ▸'}.dcard details.bomg[open]>summary small::after{content:' ▾'}
+.tro-sysd{margin:6px 0 8px}.tro-sysd>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line,#3334);border-radius:8px}
+.tro-sysd[open]>summary{margin-bottom:8px}
+.tro-sysd>summary::before,.tro-comps>summary::before{content:'▸';font-size:12px}.tro-sysd[open]>summary::before,.tro-comps[open]>summary::before{content:'▾'}.tro-sysd>summary::-webkit-details-marker,.tro-comps>summary::-webkit-details-marker{display:none}.tro-sysd>summary,.tro-comps>summary{list-style:none}

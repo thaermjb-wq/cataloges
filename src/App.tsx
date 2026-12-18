@@ -34,7 +34,7 @@ const MODS: Mod[] = [
     ask: ['Ask about ETO and standard Ex products and Ex protection: each answer is drawn as a map. Then check yourself on products and standards.', 'اسأل عن منتجات ETO ومنتجات Ex القياسية وحماية Ex: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنتجات والمعايير.'],
     practice: ['One RFQ for a project or a single item: the live 3D window is first, the item list below it.', 'طلب واحد لمشروع أو لبند واحد: نافذة المجسم المباشرة أولًا، وقائمة البنود تحتها.'] }),
   mk('tray', 'trayhub', [TrayLearn, TrayAsk, TrayPractice], {
-    learn: ['Three layers from the B-Line catalogue: the product lines, one line with its component kinds, one family with its catalogue number. The 3D route, chapters and sizing are below.', 'ثلاث طبقات من كتالوج B-Line: خطوط المنتجات، ثم خط واحد بأنواع مكوناته، ثم عائلة واحدة برقم كتالوجها. المسار ثلاثي الأبعاد والفصول والتصميم أدناه.'],
+    learn: ['The route in 3D first: tap any part to open it and see its B-Line options.', 'المسار بالمجسم أولًا: انقر أي قطعة لفتحها ورؤية خيارات B-Line لها.'],
     ask: ['Ask about cable tray: each answer is drawn as a map. Then check yourself.', 'اسأل عن حوامل الكابلات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
     practice: ['One RFQ for a project or a single item: the live 3D window is first, the systems list below it.', 'طلب واحد لمشروع أو لبند واحد: نافذة المجسم المباشرة أولًا، وقائمة المنظومات تحتها.'] }),
 ]

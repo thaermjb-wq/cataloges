@@ -249,8 +249,9 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
     if (S) return kindsOf(S).map(k => { const fs = S.fams.filter(f => f.k === k), kt = KIND_TX[k]
       return ch('k-' + k, KIND_CODE[k], kt?.d ?? KIND_CODE[k], [kt?.role, ...(kt?.pick ?? [])].filter(Boolean) as Tx[], kt?.role ?? KIND_CODE[k], fs.map(f => [same(f.n), same(`${t.page} ${f.p} · ${f.v.length || '—'} ${t.nos}`)] as [Tx, Tx])) })
     return CATS.filter(c => systems.some(s => s.cat === c)).map(c => { const ss = systems.filter(s => s.cat === c)
-      return ch('c-' + c, CAT_TX[c].n, CAT_TX[c].d, ss.map(s => [`${s.title}: ${s.fams.length} families, ${s.fams.reduce((a, f) => a + f.v.length, 0)} catalogue numbers.`, `${s.title}: ${s.fams.length} عائلة، ${s.fams.reduce((a, f) => a + f.v.length, 0)} رقم كتالوج.`] as Tx), CAT_TX[c].d,
-        ss.map(s => [same(s.title), same(`${s.fams.length} ${t.fams} · ${kindsOf(s).map(k => KIND_CODE[k][0]).join(', ')}`)] as [Tx, Tx])) })
+      return ch('c-' + c, CAT_TX[c].n, CAT_TX[c].d, ss.map(s => { const n = s.fams.reduce((a, f) => a + f.v.length, 0), ks = kindsOf(s)
+        return [`${s.title} (${s.fams.length} families, ${n} catalogue numbers): ${ks.map(k => KIND_CODE[k][0].toLowerCase()).join(', ')}.`, `${s.title} (${s.fams.length} عائلة، ${n} رقم كتالوج): ${ks.map(k => KIND_CODE[k][1]).join('، ')}.`] as Tx }),
+        ['Choose the line from the inquiry: the material and finish the site asks for, then quote every component kind from that same line\'s tables.', 'اختر الخط من الطلب: المادة والتشطيب اللذان يطلبهما الموقع، ثم سعّر كل نوع مكوّن من جداول الخط نفسه.']) })
   }, [F, S, fS, K, systems, ar, t, lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const parts = useMemo(() => {
     const ids = chapters.map(c => c.id)
@@ -422,8 +423,6 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
         {layer === 1 && <>
           <h3>{t.sys}</h3>
           <p>{ar ? 'خطوط المنتجات في كتالوج حوامل الكابلات مرتبة حسب ما يُصنع منه الحامل: سلمي وحوضي، سلكي، قنوات، ثم التثبيت وإيقاف الحريق. كل خط يُبنى من نفس السلسلة: دعامات، مقاطع مستقيمة، قطع خاصة، وصلات، أغطية وحواجز، مخارج، تأريض، مثبتات وعتاد.' : 'The product lines of the cable tray catalogue, grouped by what the tray is made as: ladder and trough, wire basket, channel, then cable fixing and fire stopping. Every line is built from the same chain: supports, straight sections, fittings, splices, covers and barriers, drop-outs, earthing, hold-downs and hardware.'}</p>
-          {THREE_T.map(g => <div key={g.k} className="fx-seg"><h4 style={{ color: g.c }}>{T(g.n)}</h4><p className="note">{T(g.d)}</p>
-            <div className="kids">{systems.filter(x => g.cats.includes(x.cat)).map(x => <button key={x.id} onClick={() => go(x.id)}>{x.title}</button>)}</div></div>)}
           <p className="note">{ar ? 'كل عائلة ورقم كتالوج ومقاس وصفحة على البطاقات من سجل كتالوج B-Line؛ ما لا يذكره السجل يظهر «للتأكيد».' : 'Every family, catalogue number, size and page on the cards comes from the B-Line catalogue register; what the register does not state shows as "confirm".'}</p>
         </>}
         {layer === 2 && S && <>

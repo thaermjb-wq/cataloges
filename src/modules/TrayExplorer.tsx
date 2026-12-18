@@ -337,7 +337,7 @@ export default function TrayExplorer() {
   const steel = SERIES.filter(s => s.rail === 4 || s.rail === 6 || s.rail === 5 || s.rail === 7)
 
   return (
-    <div className="tx">
+    <div className="tx trx">
       <div className="tx-main">
         <details className="prodbar tx-cfg" open={innerWidth >= 900}>
           <summary>{t.cfg}{quote && <em> · {t.fromQ}</em>} <code>{`${spec.series}${spec.finish}${String(spec.rung).padStart(2, '0')}-${String(spec.w).padStart(2, '0')}`}</code></summary>
@@ -385,8 +385,7 @@ export default function TrayExplorer() {
         </div>
         <TrayOptions sys={bsys} onSys={x => { setBsys(x); setAlts({}) }} part={D?.id ?? null} name={D ? L(D.n).replace(PNTAIL, '') : ''} pnNow={D?.pn} spec={spec} lang={lang} chosen={D ? alts[D.id] : undefined}
           onChoose={c => { if (!D) return; const id = D.id; setAlts(a => { const n = { ...a }; if (c) n[id] = c; else delete n[id]; return n }) }}
-          onSpec={x => { setSpec(s => ({ ...s, ...x })); setQuote(null) }}
-          parts={sys.parts.map(p => ({ id: p.id, n: L(p.n).replace(PNTAIL, ''), pn: pnOf(p.id) }))} onOpen={id => pick(id, null)} />
+          onSpec={x => { setSpec(s => ({ ...s, ...x })); setQuote(null) }} />
       </div>
       <aside className="tx-side">
         <div className="dcard" aria-live="polite">
@@ -401,7 +400,7 @@ export default function TrayExplorer() {
             </div>}
             {rules && <div className="tx-checks"><h4>{t.checksH}</h4><ul>{sys.checks.map(c => <li key={c.id} className={c.ok === false ? 'bad' : c.ok ? 'ok' : 'info'}><button onClick={() => setSt({ drill: null, kid: null, focus: [c.part] })}><i>{c.ok === false ? '✕' : c.ok ? '✓' : 'i'}</i>{L(c.t)}</button></li>)}</ul></div>}
             <h4>{t.bom}</h4>
-            {GROUPS.map(g => { const ps = sys.parts.filter(p => p.grp === g.id); return ps.length ? <div key={g.id} className="bomg"><h5 style={{ color: g.c }}>{L(g.n)}</h5><ul>{ps.map(p => <li key={p.id}><button onClick={() => pick(p.id, null)}>{L(p.n).replace(PNTAIL, '')}{pnOf(p.id) && <code>{pnOf(p.id)}</code>}{alts[p.id] && <small className="px-cf"> ✎</small>}</button></li>)}</ul></div> : null })}
+            {GROUPS.map(g => { const ps = sys.parts.filter(p => p.grp === g.id); return ps.length ? <details key={g.id} className="bomg"><summary><h5 style={{ color: g.c }}>{L(g.n)}</h5><small>{ps.length}</small></summary><ul>{ps.map(p => <li key={p.id}><button onClick={() => pick(p.id, null)}>{L(p.n).replace(PNTAIL, '')}{pnOf(p.id) && <code>{pnOf(p.id)}</code>}{alts[p.id] && <small className="px-cf"> ✎</small>}</button></li>)}</ul></details> : null })}
           </>}
           {D && <>
             <p className="grp" style={{ color: GCOL[D.grp] }}>{L(GROUPS.find(g => g.id === D.grp)!.n)}</p>
