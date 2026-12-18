@@ -5,6 +5,7 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useLang } from '../i18n'
 import type { Topic } from '../content/quizBank'
+import type { AgentId } from '../lib/memory'
 import { PRODUCTS } from '../content/products3d'
 import { EQUIP_KEYS } from '../content/equipment3d'
 import TrayDesign from './TrayDesign'
@@ -23,6 +24,7 @@ const ProductExplorer = lazy(() => import('./ProductExplorer'))
 const TrayProdExplorer = lazy(() => import('./TrayProdExplorer'))
 const EatonLibrary = lazy(() => import('./EatonLibrary'))
 const DeepLib = lazy(() => import('./DeepLib'))
+const AgentDesk = lazy(() => import('./AgentDesk'))
 const AskMaps = lazy(() => import('./MyMaps').then(m => ({ default: m.AskMaps })))
 const ETO_KEYS = PRODUCTS.filter(x => x.key !== 'ct').map(x => x.key)
 
@@ -41,11 +43,12 @@ function Step({ n, title, children }: { n: number | string; title: L; children: 
   const { lang } = useLang()
   return <><h2 className="stepH"><span className="stepN">{n}</span>{lang === 'ar' ? title[1] : title[0]}</h2><Suspense fallback={<p className="note">…</p>}>{children}</Suspense></>
 }
-function Ask({ topics, suggest }: { topics: Topic[]; suggest: { en: string[]; ar: string[] } }) {
+function Ask({ topics, suggest, agents }: { topics: Topic[]; suggest: { en: string[]; ar: string[] }; agents: AgentId[] }) {
   const { lang } = useLang()
   return <>
-    <Step n={1} title={['Ask about the lecture: the answer comes back as an illustrated map', 'اسأل عن المحاضرة: يعود الجواب خريطة مصوّرة']}><AskMaps suggest={suggest[lang]} /></Step>
-    <Step n={2} title={['Check your understanding', 'اختبر فهمك']}><Practice topics={topics} /></Step>
+    <Step n={1} title={['Discuss with the agent: ask, attach files and pictures', 'ناقش الوكيل: اسأل وأرفق ملفات وصورًا']}><AgentDesk agents={agents} /></Step>
+    <Step n={2} title={['Ask about the lecture: the answer comes back as an illustrated map', 'اسأل عن المحاضرة: يعود الجواب خريطة مصوّرة']}><AskMaps suggest={suggest[lang]} /></Step>
+    <Step n={3} title={['Check your understanding', 'اختبر فهمك']}><Practice topics={topics} /></Step>
     <p className="note">{lang === 'ar' ? 'أثناء المحاضرة في خطوة «تعلّم» يمكنك أيضًا أن تسأل المعلم مباشرة عن أي جزء في النموذج ثلاثي الأبعاد.' : 'During the lecture in the Learn step you can also ask the teacher directly about any part of the 3D model.'}</p>
   </>
 }
@@ -57,7 +60,7 @@ export function OgLearn() {
     <FacilityExplorer />
   </>
 }
-export const OgAsk = () => <Ask topics={['fac', 'haz']} suggest={{
+export const OgAsk = () => <Ask agents={['og']} topics={['fac', 'haz']} suggest={{
   en: ['What does a GOSP do, skid by skid?', 'Which zones are around a wellhead and why?', 'What does a tank farm need electrically, area by area?', 'Compare a gas plant and a refinery for Ex products'],
   ar: ['ماذا يفعل معمل فصل الغاز وحدةً بوحدة؟', 'ما النطاقات حول رأس البئر ولماذا؟', 'ما الاحتياجات الكهربائية لمزرعة الخزانات منطقة بمنطقة؟', 'قارن بين معمل الغاز والمصفاة من حيث منتجات Ex'] }} />
 export function OgPractice() {
@@ -77,7 +80,7 @@ export function EtoLearn() {
     <Fold title={['From enquiry to site: the ETO workflow', 'من الاستفسار إلى الموقع: سير عمل ETO']}><Process /></Fold>
   </>
 }
-export const EtoAsk = () => <Ask topics={['prod', 'std']} suggest={{
+export const EtoAsk = () => <Ask agents={['ex', 'ae']} topics={['prod', 'std']} suggest={{
   en: ['How do I size a local control station from the inquiry?', 'Ex d vs Ex e enclosure for a distribution board', 'How many glands fit on a junction box face?', 'What is on the nameplate of an Ex control station?'],
   ar: ['كيف أحدد مقاس محطة التحكم المحلية من الطلب؟', 'غلاف Ex d مقابل Ex e للوحة التوزيع', 'كم جلندًا يتسع على وجه صندوق التوصيل؟', 'ماذا يوجد على لوحة بيانات محطة تحكم Ex؟'] }} />
 export function EtoPractice() {
@@ -97,7 +100,7 @@ export function TrayLearn() {
     <Fold title={['Sizing the system: width, load class, span', 'تصميم المنظومة: العرض وفئة الحمل والبحر']}><TrayDesign /></Fold>
   </>
 }
-export const TrayAsk = () => <Ask topics={['tray']} suggest={{
+export const TrayAsk = () => <Ask agents={['tray', 'ae']} topics={['tray']} suggest={{
   en: ['Ladder vs perforated tray: when to use each', 'How do I check cable fill and load class?', 'Which fittings does a tray route need?', 'Hot-dip galvanised vs stainless offshore'],
   ar: ['السلّمي مقابل المثقّب: متى نستخدم كلًا منهما', 'كيف أتحقق من نسبة الامتلاء وفئة الحمل؟', 'ما الملحقات التي يحتاجها مسار الحامل؟', 'المجلفن بالغمس الساخن مقابل الستانلس في البحر'] }} />
 // the tray RFQ in one place: the window at its top builds the system in 3D with its B-Line numbers as you edit
@@ -120,7 +123,7 @@ export function ExLearn() {
     <Fold title={['Product library: families, sizes and order codes', 'مكتبة المنتجات: العائلات والمقاسات ورموز الطلب']}><EatonLibrary /></Fold>
   </>
 }
-export const ExAsk = () => <Ask topics={['prod', 'std', 'haz']} suggest={{
+export const ExAsk = () => <Ask agents={['ex', 'ae']} topics={['prod', 'std', 'haz']} suggest={{
   en: ['How do I size a local control station from the inquiry?', 'Ex d vs Ex e enclosure for a distribution board', 'Ex d vs Ex e vs Ex i in one map', 'How do I read an ATEX / IECEx marking?', 'Which gland for an armoured cable into Ex e?', 'What does T4 mean for a light fitting?'],
   ar: ['كيف أحدد مقاس محطة التحكم المحلية من الطلب؟', 'غلاف Ex d مقابل Ex e للوحة التوزيع', 'Ex d مقابل Ex e مقابل Ex i في خريطة واحدة', 'كيف أقرأ علامة ATEX / IECEx؟', 'أي جلند لكابل مدرّع داخل Ex e؟', 'ماذا تعني T4 لوحدة إنارة؟'] }} />
 // one RFQ for the whole Ex products page: ETO and standard products, a project or a single MRO item,

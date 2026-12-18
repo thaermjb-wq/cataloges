@@ -19,6 +19,9 @@ import { linesToFocus, type Quote } from '../content/quoteCatalog'
 import { learnQuoteEdit, logInquiry, quoteLessonsFor } from '../lib/memory'
 import RfqSite, { RfqHead, type Family } from './RfqSite'
 import RfqManual from './RfqManual'
+import AePanel from './AePanel'
+import { setDraft, type DraftItem } from '../lib/agents'
+import type { HistLine } from '../lib/memory'
 import { setRfqItems } from '../lib/rfqStore'
 
 const TX = {
@@ -125,6 +128,7 @@ export default function RfqReview({ family = 'eto', hint }: { family?: Family; h
   const images = st.files.flatMap(f => f.images).slice(0, Math.max(imgMax, 0))
 
   async function run() {
+    userEd.current.clear(); aeEd.current.clear()
     if (!sample) return
     const ar = lang === 'ar'
     if (text.replace(/=====.*=====|--- (page|sheet) .* ---/g, '').trim().length < 40 && !images.length) { setErr(t.empty); setPhase('error'); return }
@@ -200,11 +204,14 @@ export default function RfqReview({ family = 'eto', hint }: { family?: Family; h
   // Every input the estimator changes is a lesson for the next similar RFQ (saved after a pause).
   const editT = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
   const firstVal = useRef<Record<string, string>>({})
-  const setMap = (m: ItemMap) => {
+  // which inputs the estimator's draft got wrong: changed by you, or by the application engineer's Apply
+  const userEd = useRef(new Set<string>()), aeEd = useRef(new Set<string>())
+  const flat = (x: ItemMap): Record<string, string> => ({ engine: x.engine, qty: String(x.qty), ...Object.fromEntries(Object.entries(x.engine === 'tray' ? x.tray : x.site).map(([k, v]) => [k, String(v)])) })
+  const setMap = (m: ItemMap, by: 'user' | 'ae' = 'user') => {
     const old = st.maps.find(x => x.id === m.id)
     const it = st.extract?.items.find(i => i.id === m.id)
-    if (old && it) {
-      const flat = (x: ItemMap): Record<string, string> => ({ engine: x.engine, qty: String(x.qty), ...Object.fromEntries(Object.entries(x.engine === 'tray' ? x.tray : x.site).map(([k, v]) => [k, String(v)])) })
+    if (old) { const a = flat(old), b = flat(m); for (const k of Object.keys(b)) if (a[k] !== b[k]) (by === 'ae' ? aeEd : userEd).current.add(m.id + ':' + k) }
+    if (old && it && by === 'user') {
       const a = flat(old), b = flat(m)
       for (const k of Object.keys(b)) if (a[k] !== b[k]) {
         const key = m.id + ':' + k
@@ -216,6 +223,25 @@ export default function RfqReview({ family = 'eto', hint }: { family?: Family; h
     setSt(s => ({ ...s, maps: s.maps.map(x => (x.id === m.id ? m : x)) }))
   }
   const allQuotes = st.extract ? st.maps.map(m => ({ m, it: st.extract!.items.find(i => i.id === m.id), q: quoteFor(m) })).filter(x => x.q && x.it) : []
+  // the draft as the application engineer sees it (also from the Ask page)
+  const draft: DraftItem[] = st.extract ? st.maps.map((m): DraftItem | null => { const it = st.extract!.items.find(i => i.id === m.id); const q = quoteFor(m); return it ? { id: m.id, title: (it.tag ? it.tag + ' ' : '') + it.title, family: it.family, engine: m.engine, inputs: flat(m), pns: (q?.lines ?? []).map(l => ({ pn: l.pn, qty: l.qty, status: l.status })) } : null }).filter((x): x is DraftItem => !!x) : []
+  const siteTxt = st.extract ? st.extract.site.map(r => `${r.name}: ${r.value}`).join('; ') : ''
+  const draftSig = JSON.stringify(draft)
+  useEffect(() => { if (draft.length) setDraft(family, draft, siteTxt) }, [draftSig]) // eslint-disable-line react-hooks/exhaustive-deps
+  const aeFix = (id: string, field: string, value: string) => {
+    const m = st.maps.find(x => x.id === id); if (!m) return false
+    const cast = (old: unknown) => (typeof old === 'number' ? (isFinite(+value) ? +value : old) : typeof old === 'boolean' ? /^(true|yes|1)$/i.test(value) : value)
+    if (field === 'engine') { if (!['tray', 'st', 'exd', 'db', 'sg', 'none'].includes(value)) return false; setMap({ ...m, engine: value as ItemMap['engine'] }, 'ae'); return true }
+    if (field === 'qty') { if (!(+value > 0)) return false; setMap({ ...m, qty: Math.round(+value) }, 'ae'); return true }
+    if (m.engine === 'tray' && field in m.tray) { setMap({ ...m, tray: { ...m.tray, [field]: cast((m.tray as Record<string, unknown>)[field]) } }, 'ae'); return true }
+    if (m.engine !== 'tray') { setMap({ ...m, site: { ...m.site, [field]: cast((m.site as Record<string, unknown>)[field]) } }, 'ae'); return true }
+    return false
+  }
+  const aeRecord = () => {
+    const lines: HistLine[] = allQuotes.flatMap(({ m, it, q }) => q!.lines.map(l => ({ t: it!.title.slice(0, 200), fam: it!.family, eng: m.engine, inp: Object.entries(flat(m)).filter(([k]) => k !== 'engine').map(([k, v]) => `${k} ${v}`).join(', ').slice(0, 400), pn: l.pn, qty: l.qty, note: l.status === 'confirm' ? 'confirm' : undefined })))
+    const fields = st.maps.reduce((n, m) => n + Object.keys(flat(m)).length, 0)
+    return { lines, acc: fields ? { fields, user: userEd.current.size, ae: aeEd.current.size } : undefined }
+  }
   const [copiedAll, setCopiedAll] = useState(false)
 
   const copyText = async () => {
@@ -304,13 +330,15 @@ export default function RfqReview({ family = 'eto', hint }: { family?: Family; h
           <button onClick={async () => { try { await navigator.clipboard.writeText(tsv(allQuotes.map(({ it, q }) => ({ item: (it!.tag ? it!.tag + ' ' : '') + it!.title, q: q! })))); setCopiedAll(true); setTimeout(() => setCopiedAll(false), 2000) } catch { /* blocked */ } }}>{copiedAll ? t.copied : t.copyAll}</button>
         </section>}
 
+        {draft.length > 0 && <AePanel items={draft} site={siteTxt} lang={lang} family={family} auto={phase === 'done'} onFix={aeFix} record={aeRecord} />}
+
         <section className="card">
           <h2>{t.items} ({ex.items.length})</h2>
           {ex.items.map(it => {
             const r = st.items.find(x => x.id === it.id)
             return <details key={it.id} className="item" open={ex.items.length <= 3}>
               <summary><span className="itl">{it.tag && <code>{it.tag}</code>} {it.title}{it.qty && <small> · {t.qty} {it.qty}</small>}</span>{r ? <Chip s={r.status} t={t.st} /> : busy && <span className="wait-t">…</span>}</summary>
-              {(() => { const m = st.maps.find(x => x.id === it.id); return m ? <QuotePanel m={m} lang={lang} onChange={setMap} label={(it.tag ? it.tag + ' ' : '') + it.title} onExplain={ai === 'on' ? q => quoteTo3d(it.id, q) : undefined} /> : null })()}
+              {(() => { const m = st.maps.find(x => x.id === it.id); return m ? <QuotePanel m={m} lang={lang} onChange={x => setMap(x)} label={(it.tag ? it.tag + ' ' : '') + it.title} onExplain={ai === 'on' ? q => quoteTo3d(it.id, q) : undefined} /> : null })()}
               {r && <>
                 {r.offer && <p className="offer"><b>{t.offer}: </b><Marked text={r.offer} tip={t.marks} /></p>}
                 {r.product && <p className="row3d"><span><b>{t.model}: </b>{modelName(r.product, r.variant, lang)}</span>

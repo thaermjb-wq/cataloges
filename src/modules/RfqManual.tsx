@@ -23,6 +23,9 @@ import { dxfOf, glbOf, offerHtml, type OfferItem } from '../lib/offerPack'
 import { buildSized, sizeText } from '../lib/sizes'
 import { productParts } from '../content/knowledge'
 import Icon from './Icon'
+import AePanel from './AePanel'
+import { setDraft, type DraftItem } from '../lib/agents'
+import type { HistLine } from '../lib/memory'
 import ExConfig, { exConfigurable, type ExSel } from './ExConfig'
 import type { Family } from './RfqSite'
 import { V3D_TX } from './PartsView3D'
@@ -156,6 +159,23 @@ export default function RfqManual({ family, lang, winHost }: { family: Family; l
     setH({ area: id, zone: s.zone === 'safe' ? 'safe' : s.zone === '0' || s.zone === '1' || s.zone === '2' ? s.zone : h.zone, gas: ['IIA', 'IIB', 'IIC'].includes(gas) ? gas : h.gas, tclass: /T(\d)/.exec(s.t ?? fac.t)?.[1] ?? h.tclass, offshore: fac.id === 'offshore' || fac.id === 'jetty' || h.offshore })
   }
   const rows = useMemo(() => st.items.map(it => { const q = quoteOf(it, h); return { it, q0: q, q: withSize(it, q, S, lang, siteOf(h)) } }), [st.items, h, S, lang])
+  // the manual draft as the application engineer sees it
+  const HEADF = ['zone', 'gas', 'tclass', 'taMax', 'ip', 'offshore'] as const
+  const inputsOf = (it: Item): Record<string, string> => ({ qty: String(it.qty), variant: String(it.variant), material: it.material, ...(it.size ? { size: it.size.id } : {}), ...Object.fromEntries(HEADF.map(k => [k, String(h[k])])), ...(it.kind === 'tray' ? Object.fromEntries(Object.entries(it.tray).map(([k, v]) => [k, String(v)])) : {}) })
+  const draft: DraftItem[] = rows.map(({ it, q }, i) => ({ id: it.id, title: (it.tag || `${i + 1}`) + ' — ' + kindName(it.kind), family, engine: it.kind, inputs: inputsOf(it), pns: (q?.lines ?? []).map(l => ({ pn: l.pn, qty: l.qty, status: l.status })) }))
+  const draftSig = JSON.stringify(draft)
+  const siteTxt = [h.fac, h.area, h.zone === 'safe' ? 'safe area' : 'Zone ' + h.zone, h.gas, 'T' + h.tclass, 'Ta ' + h.taMax + ' °C', 'IP' + h.ip, h.offshore ? 'offshore' : ''].filter(Boolean).join(', ')
+  useEffect(() => { setDraft(family + '-manual', draft, siteTxt) }, [draftSig, siteTxt]) // eslint-disable-line react-hooks/exhaustive-deps
+  const aeFix = (id: string, f: string, v: string) => {
+    const it = st.items.find(x => x.id === id); if (!it) return false
+    if (f === 'qty' && +v > 0) { setI(id, { qty: Math.round(+v) }); return true }
+    if (f === 'material' && (v === 'grp' || v === 'ss')) { setI(id, { material: v }); return true }
+    if (f === 'offshore') { setH({ offshore: /^(true|yes|1)$/i.test(v) }); return true }
+    if ((HEADF as readonly string[]).includes(f)) { setH({ [f]: v.replace(/^(zone\s*|t(?=\d)|ip)/i, '') }); return true }
+    if (it.kind === 'tray' && f in it.tray) { const o = (it.tray as Record<string, unknown>)[f]; setI(id, { tray: { ...it.tray, [f]: typeof o === 'number' ? (isFinite(+v) ? +v : o) : typeof o === 'boolean' ? /^(true|yes|1)$/i.test(v) : v } }); return true }
+    return false
+  }
+  const aeRecord = () => ({ lines: rows.flatMap(({ it, q }) => (q?.lines ?? []).map((l): HistLine => ({ t: kindName(it.kind), fam: it.kind, eng: it.kind, inp: Object.entries(inputsOf(it)).map(([k, v]) => `${k} ${v}`).join(', ').slice(0, 400), pn: l.pn, qty: l.qty, note: l.status === 'confirm' ? 'confirm' : undefined }))) })
   const label = (it: Item, i: number) => (it.tag || `${t.product} ${i + 1}`) + ' — ' + kindName(it.kind)
   const allTsv = () => tsv(rows.filter(r => r.q).map((r, i) => ({ item: label(r.it, i), q: r.q! })))
   const explain = (it: Item, q: Quote | null, play?: 'assemble' | 'disassemble') => {
@@ -311,5 +331,6 @@ export default function RfqManual({ family, lang, winHost }: { family: Family; l
           <figcaption><button onClick={() => { const el = svgs.current[it.id]; if (el) download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(it.tag || 'item-' + (i + 1)).replace(/[^\w-]+/g, '_')}.svg`) }}>⤓ {t.svg}</button><button onClick={() => glb(it, q, i)}>⤓ {t.glb}</button></figcaption>
         </figure> })}</div>
     </section>}
+    {draft.length > 0 && <AePanel items={draft} site={siteTxt} lang={lang} family={family} onFix={aeFix} record={aeRecord} />}
   </div>
 }

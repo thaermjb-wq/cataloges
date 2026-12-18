@@ -24,15 +24,23 @@ export type QuoteLesson = { id: string; item: string; engine: string; field: str
 export type Resource = { id: string; title: string; kind: string; lang: 'en' | 'ar'; at: number; chars: number; pages: number; product?: string; summary?: string; facts?: string[]; topics?: string[] }
 export type Inquiry = { id: string; at: number; lang: 'en' | 'ar'; items: { title: string; engine: string }[] }
 type Piece = { h: string; t: string }
+// What an agent proposes from what it has seen; nothing is used until a person approves it.
+export type AgentId = 'og' | 'ex' | 'tray' | 'ae'
+export type NoteKind = 'fact' | 'fix' | 'image' | 'lesson' | 'faq'
+export type AgentNote = { id: string; agent: AgentId; kind: NoteKind; text: string; target: string; why: string; evid: string[]; conf: number; status: 'pending' | 'ok' | 'no'; at: number; decidedAt?: number; engine?: string; field?: string; value?: string }
+// One RFQ as it was finally quoted (or a past offer you uploaded): item lines only, no customer or site names.
+export type HistLine = { t: string; fam: string; eng: string; inp: string; pn: string; qty: number; price?: number; cur?: string; note?: string }
+export type RfqRec = { id: string; at: number; src: 'rfq' | 'offer'; title: string; outcome: 'quoted' | 'won' | 'lost' | 'offer'; lines: HistLine[]; acc?: { fields: number; user: number; ae: number }; date?: string }
+export type AgentRun = { id: string; agent: AgentId; at: number; seen: number; made: number; note: string }
 
-export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; err?: string; stale?: boolean }
+export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; err?: string; stale?: boolean }
 
-const COL = { qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq' } as const
+const COL = { qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq', ag: 'agent_notes', rh: 'rfq_history', ar: 'agent_runs' } as const
 type Kind = keyof typeof COL
 const LS = 'exmem:'
 const LEARN_KEY = 'exmem-learn', VOTED_KEY = 'exmem-voted'
 
-let st: MemState = { mode: 'loading', qa: [], ql: [], res: [], inq: [] }
+let st: MemState = { mode: 'loading', qa: [], ql: [], res: [], inq: [], ag: [], rh: [], ar: [] }
 const subs = new Set<() => void>()
 const emit = (p: Partial<MemState>) => { st = { ...st, ...p }; subs.forEach(f => f()) }
 export const useMemory = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => st)
@@ -57,6 +65,11 @@ const clean: { [K in Kind]: (id: string, d: Record<string, unknown>) => MemState
   ql: (id, d) => ({ id, item: S(d.item, 240), engine: S(d.engine, 8), field: S(d.field, 30), from: S(d.from, 40), to: S(d.to, 40), at: N(d.at), times: N(d.times) || 1 }),
   res: (id, d) => ({ id, title: S(d.title, 160), kind: S(d.kind, 10), lang: L(d.lang), at: N(d.at), chars: N(d.chars), pages: Math.min(400, N(d.pages)), product: S(d.product, 20) || undefined, summary: S(d.summary, 2000) || undefined, facts: arr(d.facts, x => (typeof x === 'string' ? x.slice(0, 300) : null), 40), topics: arr(d.topics, x => (typeof x === 'string' ? x.slice(0, 40) : null), 12) }),
   inq: (id, d) => ({ id, at: N(d.at), lang: L(d.lang), items: arr(d.items, x => { const o = x as { title?: unknown; engine?: unknown }; return o ? { title: S(o.title, 160), engine: S(o.engine, 8) } : null }, 60) }),
+  ag: (id, d) => ({ id, agent: (['og', 'ex', 'tray', 'ae'].includes(String(d.agent)) ? d.agent : 'ex') as AgentId, kind: (['fact', 'fix', 'image', 'lesson', 'faq'].includes(String(d.kind)) ? d.kind : 'fact') as NoteKind, text: S(d.text, 1200), target: S(d.target, 120), why: S(d.why, 800), evid: arr(d.evid, x => (typeof x === 'string' ? x.slice(0, 300) : null), 6), conf: Math.max(0, Math.min(1, N(d.conf))), status: (['pending', 'ok', 'no'].includes(String(d.status)) ? d.status : 'pending') as AgentNote['status'], at: N(d.at), decidedAt: N(d.decidedAt) || undefined, engine: S(d.engine, 12) || undefined, field: S(d.field, 30) || undefined, value: S(d.value, 60) || undefined }),
+  rh: (id, d) => ({ id, at: N(d.at), src: d.src === 'offer' ? 'offer' : 'rfq', title: S(d.title, 160), outcome: (['quoted', 'won', 'lost', 'offer'].includes(String(d.outcome)) ? d.outcome : 'quoted') as RfqRec['outcome'], date: S(d.date, 20) || undefined,
+    lines: arr(d.lines, x => { const o = x as Record<string, unknown>; return o && typeof o.t === 'string' ? { t: S(o.t, 200), fam: S(o.fam, 60), eng: S(o.eng, 12), inp: S(o.inp, 400), pn: S(o.pn, 80), qty: N(o.qty) || 1, price: N(o.price) || undefined, cur: S(o.cur, 6) || undefined, note: S(o.note, 300) || undefined } : null }, 200),
+    acc: d.acc && typeof d.acc === 'object' ? { fields: N((d.acc as Record<string, unknown>).fields), user: N((d.acc as Record<string, unknown>).user), ae: N((d.acc as Record<string, unknown>).ae) } : undefined }),
+  ar: (id, d) => ({ id, agent: (['og', 'ex', 'tray', 'ae'].includes(String(d.agent)) ? d.agent : 'ex') as AgentId, at: N(d.at), seen: N(d.seen), made: N(d.made), note: S(d.note, 300) }),
 }
 
 /* ---------- start: the shared database if Claude grants it, else this browser ---------- */
@@ -83,10 +96,10 @@ function subscribe() {
     if (!s.metadata.fromCache) { clearTimeout(stale); if (st.stale) emit({ stale: false }) }
     const rows = s.docs.filter(x => x.exists).map(x => clean[k](x.id, x.data() ?? {}))
     emit({ [k]: rows } as Partial<MemState>)
-    if (k === 'res') loadPages(rows as Resource[]).then(rebuild); else if (k === 'qa') rebuild()
+    if (k === 'res') loadPages(rows as Resource[]).then(rebuild); else if (k === 'qa' || k === 'ag') rebuild()
   }, e => { clearTimeout(stale); emit({ err: e.code }) })
   const c = (k: Kind) => db!.collection(COL[k]).orderBy('at', 'desc')
-  watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200))
+  watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200)); watch('ag', c('ag').limit(800)); watch('rh', c('rh').limit(400)); watch('ar', c('ar').limit(200))
 }
 
 async function loadPages(rs: Resource[]) {
@@ -108,7 +121,7 @@ async function loadPages(rs: Resource[]) {
 function loadLocal() {
   const get = (k: Kind) => { try { return (JSON.parse(localStorage.getItem(LS + k) ?? '[]') as Record<string, unknown>[]).map(d => clean[k](String(d.id), d)) } catch { return [] } }
   const res = get('res') as Resource[]
-  emit({ qa: get('qa') as QA[], ql: get('ql') as QuoteLesson[], res, inq: get('inq') as Inquiry[] })
+  emit({ qa: get('qa') as QA[], ql: get('ql') as QuoteLesson[], res, inq: get('inq') as Inquiry[], ag: get('ag') as AgentNote[], rh: get('rh') as RfqRec[], ar: get('ar') as AgentRun[] })
   loadPages(res).then(rebuild)
 }
 
@@ -121,7 +134,7 @@ async function put<K extends Kind>(k: K, row: MemState[K][number]) {
     if (db) await db.doc(`${COL[k]}/${row.id}`).set(JSON.parse(JSON.stringify(row)))
     else localStorage.setItem(LS + k, JSON.stringify(st[k]))
   } catch (e) { emit({ err: (e as { code?: string }).code ?? 'storage' }) }
-  if (k === 'qa') rebuild()
+  if (k === 'qa' || k === 'ag') rebuild()
 }
 async function drop(k: Kind, id: string) {
   await ready
@@ -181,9 +194,12 @@ export const forgetQuoteLesson = (id: string) => drop('ql', id)
 // The lessons most like these items, as lines for the mapping prompt.
 export function quoteLessonsFor(text: string, n = 14): string[] {
   const qt = new Set(tokens(text))
-  return st.ql.map(r => ({ r, s: tokens(r.item).filter(w => qt.has(w)).length + r.times * 0.3 }))
+  const taught = st.ag.filter(r => r.agent === 'ae' && r.kind === 'lesson' && r.status === 'ok')
+    .map(r => ({ r, s: tokens(r.target + ' ' + r.text).filter(w => qt.has(w)).length })).filter(x => x.s >= 1).sort((a, b) => b.s - a.s).slice(0, 10)
+    .map(({ r }) => `Approved lesson from the application engineer: ${r.text}${r.engine && r.field && r.value ? ` (${r.engine}: set ${r.field} to ${r.value})` : ''}`)
+  return [...taught, ...st.ql.map(r => ({ r, s: tokens(r.item).filter(w => qt.has(w)).length + r.times * 0.3 }))
     .filter(x => x.s >= 1).sort((a, b) => b.s - a.s).slice(0, n)
-    .map(({ r }) => `For an item like "${r.item}" (${r.engine}), the estimator changed ${r.field} from ${r.from} to ${r.to}${r.times > 1 ? ` (${r.times} times)` : ''}.`)
+    .map(({ r }) => `For an item like "${r.item}" (${r.engine}), the estimator changed ${r.field} from ${r.from} to ${r.to}${r.times > 1 ? ` (${r.times} times)` : ''}.`)].slice(0, n + 10)
 }
 export async function logInquiry(items: { title: string; engine: string }[], lang: 'en' | 'ar') {
   if (!learning() || !items.length) return
@@ -249,5 +265,36 @@ function rebuild() {
     if (r.fix) cs.push({ id: `fix-${r.id}`, title: `Expert correction (trusted, from the team) to the question "${r.q}"`, text: r.fix, product: r.product, lang: r.lang, learned: 'fix' })
     else if (r.up >= r.down && r.tiers.length) cs.push({ id: `qa-${r.id}`, title: `Learned answer to an earlier question "${r.q}"${r.up ? ` (rated helpful ${r.up}×)` : ''}${r.sources.length ? ' — web sources: ' + r.sources.slice(0, 3).map(s => s.url).join(' ') : ''}`, text: r.a, product: r.product, lang: r.lang, learned: 'qa' })
   }
+  for (const n of st.ag) if (n.status === 'ok' && n.agent !== 'ae' && n.kind !== 'image')
+    cs.push({ id: `ag-${n.id}`, title: `Approved by the team (${n.agent} agent, ${n.kind}): ${n.target}`, text: n.text, product: undefined, lang: 'en', learned: 'fix' })
   setLearned(cs)
+}
+
+/* ---------- the agents' notebook ---------- */
+export async function addNotes(agent: AgentId, xs: Omit<AgentNote, 'id' | 'agent' | 'status' | 'at'>[]) {
+  await ready
+  const have = new Set(st.ag.filter(n => n.agent === agent).map(n => qKey(n.text)))
+  let made = 0
+  for (const x of xs) {
+    const k = qKey(x.text); if (!k || have.has(k)) continue // the same proposal twice is noise
+    have.add(k); made++
+    await put('ag', { ...x, id: 'n' + uid(), agent, status: 'pending', at: Date.now() })
+  }
+  return made
+}
+export async function decide(id: string, status: 'ok' | 'no', text?: string) {
+  const n = st.ag.find(x => x.id === id); if (!n) return
+  await put('ag', { ...n, status, text: text?.trim() ? text.trim().slice(0, 1200) : n.text, decidedAt: Date.now() })
+}
+export const forgetNote = (id: string) => drop('ag', id)
+export async function logRun(agent: AgentId, seen: number, made: number, note: string) { await put('ar', { id: 'a' + uid(), agent, at: Date.now(), seen, made, note: note.slice(0, 300) }) }
+export const lastRun = (agent: AgentId) => st.ar.filter(r => r.agent === agent).reduce((m, r) => Math.max(m, r.at), 0)
+export async function saveRfq(r: Omit<RfqRec, 'id' | 'at'>) { await put('rh', { ...r, id: 'h' + uid(), at: Date.now() }) }
+export const forgetRfq = (id: string) => drop('rh', id)
+// past lines most like these item titles: the application engineer's experience for this RFQ
+export function historyFor(text: string, n = 24): (HistLine & { rec: string; at: number; outcome: string; src: string; date?: string })[] {
+  const qt = new Set(tokens(text))
+  const all = st.rh.flatMap(r => r.lines.map(l => ({ ...l, rec: r.id, at: r.at, outcome: r.outcome, src: r.src, date: r.date })))
+  return all.map(l => ({ l, s: tokens(l.t + ' ' + l.fam + ' ' + l.pn).filter(w => qt.has(w)).length }))
+    .filter(x => x.s >= 2).sort((a, b) => b.s - a.s || b.l.at - a.l.at).slice(0, n).map(x => x.l)
 }

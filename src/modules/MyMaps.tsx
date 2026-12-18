@@ -284,7 +284,7 @@ export function AskMaps({ suggest }: { suggest?: string[] } = {}) {
   const [map, setMap] = useState<{ root: MapNode; ai: boolean } | null>(null)
   const [err, setErr] = useState('')
   const [saved, setSaved] = useState(false)
-  useEffect(() => { getCapability<SampleFn>('sample').then(s => setSample(s)) }, [])
+  useEffect(() => { getCapability<SampleFn>('sample').then(s => setSample(() => s)) }, [])
   const go = async (question = q) => {
     const qq = question.trim()
     if (!qq) return
