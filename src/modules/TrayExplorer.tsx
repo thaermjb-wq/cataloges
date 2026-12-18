@@ -67,8 +67,11 @@ const TIER: Record<string, Tx> = {}
 type Look = 'norm' | 'hi' | 'dim' | 'ghost' | 'soft'
 function look(mats: THREE.MeshStandardMaterial[], l: Look) {
   for (const m of mats) {
-    m.emissive.setHex(l === 'hi' ? 0x5a2600 : 0)
-    const op = l === 'ghost' ? 0.07 : l === 'dim' ? 0.14 : l === 'soft' ? 0.4 : 1
+    // a highlighted piece turns the academy's orange, so it stands out on light steel; others keep their colour
+    if (!m.userData.c0) m.userData.c0 = m.color.getHex()
+    m.color.setHex(l === 'hi' ? 0xe8922f : m.userData.c0 as number)
+    m.emissive.setHex(l === 'hi' ? 0x6a3000 : 0)
+    const op = l === 'ghost' ? 0.07 : l === 'dim' ? 0.14 : l === 'soft' ? 0.28 : 1
     m.opacity = op; m.transparent = op < 1; m.depthWrite = op >= 1; m.needsUpdate = true
   }
 }
@@ -317,6 +320,14 @@ export default function TrayExplorer() {
     if (stRef.current.drill !== part) setPartEx(0)
     explorePart('ctsys', part)
   }, [explorePart])
+  // a name tapped in a list below the window: open it and bring the window into view, so the highlight is seen
+  const show = (part: string, kid: string | null) => {
+    pick(part, kid)
+    const el = v3d.current
+    if (!el) return
+    const r = el.getBoundingClientRect(), head = (document.querySelector('header') as HTMLElement | null)?.getBoundingClientRect().bottom ?? 0
+    if (r.top < head || r.bottom > innerHeight) scrollTo({ top: scrollY + r.top - Math.max(0, head) - 8, behavior: 'smooth' })
+  }
   const back = () => setSt(s => (s.kid ? { ...s, kid: null } : { drill: null, kid: null, focus: [] }))
   const applyView = useCallback((v: AnyView) => {
     const f = (v.focus ?? []).filter(x => byId[x.split('.')[0]])
@@ -380,6 +391,7 @@ export default function TrayExplorer() {
               <button onClick={() => setSt({ drill: null, kid: null, focus: [] })} className={!D ? 'on' : ''}>{t.sys}</button>
               {D && <><span>›</span><button className={!K ? 'on' : ''} onClick={() => setSt({ drill: D.id, kid: null, focus: [] })}>{L(D.n).replace(PNTAIL, '')}</button></>}
               {K && <><span>›</span><button className="on">{L(K.n)}</button></>}
+              {D && (K?.pn ?? pnOf(D.id)) && <code className="crumb-pn">{K?.pn ?? pnOf(D.id)}</code>}
             </nav>
             {subtitle ? <div className="subtitle">{subtitle}</div> : !D && <div className="tx-hint">{t.tapHint}</div>}
           </div>
@@ -414,7 +426,7 @@ export default function TrayExplorer() {
             </div>}
             {rules && <div className="tx-checks"><h4>{t.checksH}</h4><ul>{sys.checks.map(c => <li key={c.id} className={c.ok === false ? 'bad' : c.ok ? 'ok' : 'info'}><button onClick={() => setSt({ drill: null, kid: null, focus: [c.part] })}><i>{c.ok === false ? '✕' : c.ok ? '✓' : 'i'}</i>{L(c.t)}</button></li>)}</ul></div>}
             <h4>{t.bom}</h4>
-            {GROUPS.map(g => { const ps = sys.parts.filter(p => p.grp === g.id); return ps.length ? <details key={g.id} className="bomg"><summary><h5 style={{ color: g.c }}>{L(g.n)}</h5><small>{ps.length}</small></summary><ul>{ps.map(p => <li key={p.id}><button onClick={() => pick(p.id, null)}>{L(p.n).replace(PNTAIL, '')}{pnOf(p.id) && <code>{pnOf(p.id)}</code>}{alts[p.id] && <small className="px-cf"> ✎</small>}</button></li>)}</ul></details> : null })}
+            {GROUPS.map(g => { const ps = sys.parts.filter(p => p.grp === g.id); return ps.length ? <details key={g.id} className="bomg"><summary><h5 style={{ color: g.c }}>{L(g.n)}</h5><small>{ps.length}</small></summary><ul>{ps.map(p => <li key={p.id}><button onClick={() => show(p.id, null)}>{L(p.n).replace(PNTAIL, '')}{pnOf(p.id) && <code>{pnOf(p.id)}</code>}{alts[p.id] && <small className="px-cf"> ✎</small>}</button></li>)}</ul></details> : null })}
           </>}
           {D && <>
             <p className="grp" style={{ color: GCOL[D.grp] }}>{L(GROUPS.find(g => g.id === D.grp)!.n)}</p>
@@ -424,7 +436,7 @@ export default function TrayExplorer() {
             {!K && <p className={'src ' + D.src}>{t.src[D.src]}</p>}
             {D.facts && <><h4>{t.facts}</h4><table className="facts"><tbody>{D.facts.map(([en, ar, val]) => <tr key={en}><th>{lang === 'ar' ? ar : en}</th><td>{val}</td></tr>)}</tbody></table></>}
             {D.rules && <><h4>{t.rulesH}</h4><ul className="rules">{D.rules.map((r, i) => <li key={i}>{L(r)}</li>)}</ul></>}
-            {D.kids.length > 1 && <><h4>{t.kids}</h4><div className="kids">{D.kids.map(k => <button key={k.id} className={k.id === st.kid ? 'on' : ''} onClick={() => pick(D.id, k.id)}>{L(k.n)}</button>)}</div></>}
+            {D.kids.length > 1 && <><h4>{t.kids}</h4><div className="kids">{D.kids.map(k => <button key={k.id} className={k.id === st.kid ? 'on' : ''} onClick={() => show(D.id, k.id)}>{L(k.n)}</button>)}</div></>}
             {D.also && <p className="note">{t.also}</p>}
             <div className="row"><button onClick={back}>{lang === 'ar' ? '→' : '←'} {t.back}</button><button className="primary" onClick={() => ask(K ? L(K.n) : L(D.n), K ? `${D.id}.${K.id}` : D.id)}>{t.ask}</button></div>
           </>}
