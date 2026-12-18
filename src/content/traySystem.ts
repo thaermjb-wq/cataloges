@@ -12,7 +12,7 @@ export type V3 = [number, number, number]
 export type Tx = [string, string] // English, Arabic
 export type MatKey = 'tray' | 'pre' | 'al' | 'ss' | 'frp' | 'struct' | 'conc' | 'nut' | 'dark' | 'cu' | 'cable' | 'is' | 'ctl' | 'xlpe' | 'bed' | 'arm' | 'grn' | 'motor' | 'lcs' | 'btnG' | 'btnR' | 'yel' | 'brass' | 'seal' | 'fill' | 'grout'
 export const MATS: Record<MatKey, { c: string; m?: number; r?: number }> = {
-  tray: { c: '#b4bcc1', m: 0.65, r: 0.42 }, pre: { c: '#cdd3d7', m: 0.7, r: 0.32 }, al: { c: '#dfe3e6', m: 0.55, r: 0.3 }, ss: { c: '#c3c9ce', m: 0.92, r: 0.18 }, frp: { c: '#b9b08f', m: 0, r: 0.7 }, struct: { c: '#6b7682', m: 0.35, r: 0.62 },
+  tray: { c: '#b4bcc1', m: 0.65, r: 0.42 }, pre: { c: '#cdd3d7', m: 0.7, r: 0.32 }, al: { c: '#dfe3e6', m: 0.55, r: 0.3 }, ss: { c: '#c3c9ce', m: 0.92, r: 0.18 }, frp: { c: '#c9b25e', m: 0, r: 0.75 }, struct: { c: '#6b7682', m: 0.35, r: 0.62 },
   conc: { c: '#bdb7ab', r: 0.95 }, grout: { c: '#a39d92', r: 0.95 }, nut: { c: '#8c9399', m: 0.8, r: 0.35 }, dark: { c: '#2b3036', r: 0.8 },
   cu: { c: '#c8763a', m: 0.85, r: 0.3 }, cable: { c: '#1d1e20', r: 0.55 }, is: { c: '#2f6fb3', r: 0.5 }, ctl: { c: '#3b3f45', r: 0.55 },
   xlpe: { c: '#ece8dc', r: 0.45 }, bed: { c: '#5b6068', r: 0.8 }, arm: { c: '#a3abb0', m: 0.75, r: 0.35 }, grn: { c: '#3c9a4c', r: 0.5 },
@@ -29,8 +29,9 @@ export type SysPart = {
   facts?: Fact[]; rules?: Tx[]; kids: Kid[]; also?: Prim[]; sysEx?: V3; route?: V3[]
 }
 export type Check3D = { id: string; a: V3; b: V3; t: Tx; ok: boolean | null; part: string }
-export type SysSpec = { w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number; len?: number; tint?: 'al' | 'ss' | 'frp' }
-export const SYS_DEFAULT: SysSpec = { w: 24, series: '464', rail: 6, rung: 9, finish: 'G', cover: 'ventilated', rad: 36 }
+export type Bottom = 'lad' | 'vb' | 'sb'
+export type SysSpec = { w: number; series: string; rail: number; rung: number; finish: 'G' | 'P'; cover: 'none' | 'solid' | 'ventilated'; rad: number; len?: number; tint?: 'al' | 'ss' | 'frp'; bottom?: Bottom }
+export const SYS_DEFAULT: SysSpec = { w: 24, series: '464', rail: 6, rung: 9, finish: 'G', cover: 'none', rad: 36, bottom: 'lad' }
 export const GROUPS: { id: Grp; n: Tx; c: string }[] = [
   { id: 'struct', n: ['Structure', 'الهيكل'], c: '#7d8792' }, { id: 'sup', n: ['Supports', 'الدعامات'], c: '#b7791f' },
   { id: 'tray', n: ['Straight sections', 'المقاطع المستقيمة'], c: '#2b6cb0' }, { id: 'fit', n: ['Fittings', 'القطع الخاصة'], c: '#6b46c1' },
@@ -136,13 +137,27 @@ const RAILS: Record<number, Rail & { cat: boolean }> = {
 function railOn(P: Path, s0: number, s1: number, z: number | ((s: number) => number), r: Rail, k: MatKey, extra = 0): Prim[] {
   return [...strip(P, s0, s1, r.A / 2, z, r.A, 2.5, k, extra), ...strip(P, s0, s1, r.A - 1.5, z, 3, r.D, k, extra), ...strip(P, s0, s1, 1.5, z, 3, r.D, k, extra)]
 }
+// the tray's bottom: rungs (ladder), or a continuous sheet (ventilated or solid bottom trough); set per build
+let BOTTOM: Bottom = 'lad', PITCH = 229
 function rungAt(P: Path, s: number, zc: number, W: number, r: Rail, k: MatKey): Prim[] {
   const f = P.frameAt(s), yt = r.A - r.Bd, c = P.pt(s, yt - 1.5, zc)
+  if (BOTTOM !== 'lad') {
+    const out = [bxm([PITCH + 2, 2.5, W], f.T, f.N, P.pt(s, yt - 1.25, zc), k)]
+    if (BOTTOM === 'vb') for (const z of [-0.3, 0, 0.3]) out.push(bxm([60, 0.6, W * 0.2], f.T, f.N, P.pt(s, yt + 0.4, zc + z * W), 'bed'))
+    return out
+  }
   const leg = (dx: number) => bxm([3, 22, W], f.T, f.N, P.pt(s, yt - 14, zc).add(f.T.clone().multiplyScalar(dx)), k)
   return [bxm([38, 3, W], f.T, f.N, c, k), leg(-17.5), leg(17.5)]
 }
 function rungsOn(P: Path, s0: number, s1: number, zc: number, W: number, r: Rail, pitch: number, k: MatKey): Prim[] {
   const out: Prim[] = []
+  if (BOTTOM !== 'lad') {
+    // a sheet bottom runs continuously between the rails, following the path
+    const yt = r.A - r.Bd
+    out.push(...strip(P, s0, s1, yt - 1.25, zc, 2.5, W, k))
+    if (BOTTOM === 'vb') for (let s = s0 + 100; s < s1 - 60; s += 150) { const f = P.frameAt(s); for (const z of [-0.3, 0, 0.3]) out.push(bxm([60, 0.6, W * 0.2], f.T, f.N, P.pt(s, yt + 0.4, zc + z * W), 'bed')) }
+    return out
+  }
   for (let s = s0 + pitch / 2; s < s1 - 20; s += pitch) out.push(...rungAt(P, s, zc, W, r, k))
   return out
 }
@@ -178,7 +193,7 @@ function flangeClamp(P: Path, s: number, zc: number, W: number, r: Rail, guide: 
 }
 function coverOn(P: Path, s0: number, s1: number, zc: number, W: number, r: Rail, vent: boolean, k: MatKey): Prim[] {
   const out = [...strip(P, s0, s1, r.A + 3, zc, 2, W + 52, k), ...strip(P, s0, s1, r.A - 4, zc + W / 2 + 27, 14, 2, k), ...strip(P, s0, s1, r.A - 4, zc - W / 2 - 27, 14, 2, k)]
-  if (vent) for (let s = s0 + 90; s < s1 - 90; s += 200) for (const z of [-0.28, 0, 0.28]) { const f = P.frameAt(s); out.push(bxm([110, 1, W * 0.22], f.T, f.N, P.pt(s, r.A + 4.2, zc + z * W), 'dark')) }
+  if (vent) for (let s = s0 + 120; s < s1 - 90; s += 260) for (const z of [-0.25, 0.25]) { const f = P.frameAt(s); out.push(bxm([70, 0.6, W * 0.16], f.T, f.N, P.pt(s, r.A + 4.2, zc + z * W), 'bed')) }
   return out
 }
 // Heavy-duty wrap-around cover clamp: a strap over the cover, down the rail and hooked under the bottom flange
@@ -219,10 +234,12 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   sp.w = [12, 18, 24, 30, 36].includes(sp.w) ? sp.w : sp.w < 12 ? 12 : sp.w > 36 ? 36 : 24
   sp.rad = [12, 24, 36, 48].includes(sp.rad) ? sp.rad : 24
   const r = RAILS[sp.rail] ?? RAILS[6], W = sp.w * IN, R = sp.rad * IN, tan = 76, pitch = sp.rung * IN
+  const bot: Bottom = sp.bottom ?? 'lad'; BOTTOM = bot; PITCH = pitch
+  const rc = bot === 'lad' ? pad2(sp.rung) : bot.toUpperCase()
   const k: MatKey = sp.tint ?? (sp.finish === 'G' ? 'tray' : 'pre'), fin = sp.finish === 'G' ? 'G' : 'ZN', F = sp.finish
   const lenIn = sp.len && [120, 144, 240, 288, 300, 360].includes(sp.len) ? sp.len : sp.series.startsWith('2') ? 144 : 240
   const PN = {
-    str: `${sp.series}${F}${pad2(sp.rung)}-${pad2(sp.w)}-${lenIn}`, str12: `${sp.series}${F}${pad2(sp.rung)}-12-${lenIn}`, ins: `346${F}${pad2(9)}-12-240`,
+    str: `${sp.series}${F}${rc}-${pad2(sp.w)}-${lenIn}`, str12: `${sp.series}${F}${rc}-12-${lenIn}`, ins: `346${F}${pad2(9)}-12-240`,
     vo: `${sp.rail}${F}-${pad2(sp.w)}-90VO${sp.rad}`, ht: `${sp.rail}${F}-${pad2(sp.w)}-HT${sp.rad}`, hb: `${sp.rail}${F}-${pad2(sp.w)}-90HB${sp.rad}`,
     red: `${sp.rail}${F}-${pad2(sp.w)}-RR12`, vo2: `${sp.rail}${F}-12-90VO24`, spl: `9${fin}-800${sp.rail}`, spl4: `9${fin}-8004`, exp: `9${fin}-801${sp.rail}`,
     hold: `9${fin}-1249HD`, guide: `9${fin}-1249`, cov: `${sp.cover === 'solid' ? '80' : '81'}${sp.series.startsWith('2') ? '2' : '3'}${F === 'G' ? 'G18' : 'P'}-${pad2(sp.w)}-${F === 'G' ? 72 : 144}`,
@@ -325,7 +342,7 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   const sH0 = M.marks.h0
   {
     const l = ladder(M, sH0, sJq)
-    add({ id: 's1', grp: 'tray', src: 'cat', pn: PN.str, n: [`Ladder straight section, ${PN.str}`, `مقطع سلّم مستقيم، ${PN.str}`],
+    add({ id: 's1', grp: 'tray', src: 'cat', pn: PN.str, n: bot === 'lad' ? [`Ladder straight section, ${PN.str}`, `مقطع سلّم مستقيم، ${PN.str}`] : bot === 'vb' ? [`Ventilated trough straight section, ${PN.str}`, `مقطع حوضي مهوّى مستقيم، ${PN.str}`] : [`Solid bottom trough straight section, ${PN.str}`, `مقطع حوضي مصمت القاع مستقيم، ${PN.str}`],
       d: [`Series ${sp.series} steel ladder, ${sp.finish === 'G' ? 'hot-dip galvanized after fabrication (G) for outdoor plant' : 'pre-galvanized (P), indoor and dry areas only'}, ${sp.w} in inside width, ${sp.rung} in rung spacing, ${lenIn / 12} ft catalog length (drawn shorter so every joint fits in view). Each section comes with one pair of splice plates.`,
         `سلّم فولاذي من السلسلة ${sp.series}، ${sp.finish === 'G' ? 'مجلفن بالغمس الساخن بعد التصنيع (G) للمواقع الخارجية' : 'مجلفن مسبقاً (P) للأماكن الداخلية الجافة فقط'}، عرض داخلي ${sp.w} بوصة، تباعد الدرجات ${sp.rung} بوصة، طول الكتالوج ${lenIn / 12} قدماً (مرسوم أقصر لتظهر كل الوصلات). يأتي كل مقطع مع زوج ألواح وصل.`],
       facts: [['Part number', 'رقم القطعة', PN.str], ['Inside width', 'العرض الداخلي', `${sp.w} in (${Math.round(W)} mm)`], ['Overall width', 'العرض الكلي', `${sp.w + 1.375} in`], ['Side rail height', 'ارتفاع الجانب', `${r.A} mm${RAILS[sp.rail]?.cat ? '' : ' (approx.)'}`], ['Loading depth', 'عمق التحميل', `${r.Bd} mm`], ['Rung spacing', 'تباعد الدرجات', `${sp.rung} in (${Math.round(pitch)} mm)`], ['Catalog length', 'طول الكتالوج', `${lenIn / 12} ft`]],
@@ -333,7 +350,7 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
       kids: [
         { id: 'railL', n: ['Side rail, near side', 'القضيب الجانبي القريب'], d: [`I-beam side rail, ${r.A} mm high, 14 gauge for series 464. It carries the load to the supports and is the earth path.`, `قضيب جانبي بمقطع I بارتفاع ${r.A} مم. ينقل الحمل إلى الدعامات وهو مسار التأريض.`], g: l.railL, ex: [0, 0, 260] },
         { id: 'railR', n: ['Side rail, far side', 'القضيب الجانبي البعيد'], d: ['The second rail. Cables sit between the rails on the rungs, below the rail top by the loading depth.', 'القضيب الثاني. تستقر الكابلات بين القضيبين على الدرجات، أسفل حافة القضيب بعمق التحميل.'], g: l.railR, ex: [0, 0, -260] },
-        { id: 'rungs', n: ['Rungs', 'الدرجات'], d: [`Channel rungs welded to the rails every ${sp.rung} in. Their flat top supports the cables; the open ladder lets heat out and water through.`, `درجات بمقطع قناة ملحومة بالقضبان كل ${sp.rung} بوصات. سطحها المستوي يحمل الكابلات، والسلّم المفتوح يسمح بخروج الحرارة ومرور الماء.`], g: l.rungs, ex: [0, 320, 0] },
+        { id: 'rungs', n: bot === 'lad' ? ['Rungs', 'الدرجات'] : ['Trough bottom', 'قاع الحوض'], d: bot !== 'lad' ? [bot === 'vb' ? 'A ventilated bottom sheet instead of rungs: it supports small cables along their whole length and still lets heat and water out through its openings.' : 'A solid bottom sheet instead of rungs: full support and shielding for small or many cables, but it holds heat and water, so check the cable rating and drainage.', bot === 'vb' ? 'قاع مهوّى بدل الدرجات: يسند الكابلات الصغيرة على طولها ويسمح بخروج الحرارة والماء من فتحاته.' : 'قاع مصمت بدل الدرجات: سند وحماية كاملان للكابلات الصغيرة أو الكثيرة، لكنه يحبس الحرارة والماء، فتحقق من تقنين الكابلات والتصريف.'] : [`Channel rungs welded to the rails every ${sp.rung} in. Their flat top supports the cables; the open ladder lets heat out and water through.`, `درجات بمقطع قناة ملحومة بالقضبان كل ${sp.rung} بوصات. سطحها المستوي يحمل الكابلات، والسلّم المفتوح يسمح بخروج الحرارة ومرور الماء.`], g: l.rungs, ex: [0, 320, 0] },
       ] })
     const segs: [string, Tx, number, number][] = [['s2', ['Section to the expansion joint', 'المقطع حتى وصلة التمدد'], sJq, sJx], ['s3', ['Short field-cut section to the tee', 'مقطع قصير مقصوص في الموقع حتى الوصلة T'], sJx, sTee0], ['s4', ['Section between tee and bend', 'المقطع بين الوصلة T والانحناء'], sTee1, M.marks.hb0], ['s5', ['Outgoing leg', 'المسار الخارج'], M.marks.hb1, M.marks.end]]
     add({ id: 'straights', grp: 'tray', src: 'cat', pn: PN.str, n: ['More straight sections, same part number', 'مقاطع مستقيمة أخرى بنفس رقم القطعة'],
@@ -613,6 +630,7 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   }
 
   /* ================= TIER 2: instrument tray, barrier, cover ================= */
+  BOTTOM = 'lad' // the instrument tier stays a 346 ladder whatever the power tier is
   {
     const r4 = RAILS[4], z2 = 500, W2 = Wb
     const T2 = new Path({ p: v(-900, Y2, z2), T: X.clone(), N: Y.clone(), B: Z.clone() }, [{ t: 'L', len: 7300 }])
@@ -647,11 +665,14 @@ export function buildSystem(spec0: Partial<SysSpec> = {}): System {
   }
 
   /* ================= COVERS on tier 1 ================= */
+  BOTTOM = bot
   if (sp.cover !== 'none') {
     const vent = sp.cover === 'ventilated', cv: Prim[] = [], cl: Prim[] = [], fc: Prim[] = []
     for (const [a, b] of [[sH0, sTee0], [sTee1, M.marks.hb0], [M.marks.hb1, M.marks.end]] as [number, number][]) {
       cv.push(...coverOn(M, a, b, 0, W, r, vent, k)); for (let s = a + 300; s < b - 100; s += 900) cl.push(...hdClamp(M, s, 0, W, r))
     }
+    // the tee's run is covered too (its fitting cover), so the whole tier reads as one covered run
+    fc.push(...coverOn(M, sTee0, sTee1, 0, W, r, vent, k))
     fc.push(...coverOn(M, M.marks.hb0, M.marks.hb1, 0, W, r, vent, k)); for (const s of [M.marks.hb0 + 200, (M.marks.hb0 + M.marks.hb1) / 2, M.marks.hb1 - 200]) fc.push(...hdClamp(M, s, 0, W, r))
     add({ id: 'cover', grp: 'cover', src: 'cat', pn: `${PN.cov} + ${PN.hd}`, sysEx: [0, 800, 0], n: [`${vent ? 'Ventilated' : 'Solid'} cover, ${PN.cov}`, `غطاء ${vent ? 'مهوّى' : 'مصمت'}، ${PN.cov}`],
       d: [`${vent ? 'Ventilated covers let the power cables shed heat while keeping sun and falling objects off: preferred over solid covers on power trays.' : 'Solid covers give full shielding, but they trap heat: check the cable rating.'} Outdoors, use heavy-duty wrap-around clamps: standard clips can let a cover blow off, and a flying cover is a serious hazard. Fitting covers take the cover prefix and the fitting suffix.`,

@@ -62,6 +62,8 @@ function buildAll(parts: SysPart[]): BPart[] {
     return { part, g, kids, also, alsoMats, box }
   })
 }
+// the two tiers are always named on the whole-route view, so the upper tray reads as the instrument tier
+const TIER: Record<string, Tx> = { tier2: ['Upper tier: instrument cables (covered)', 'الطابق العلوي: كابلات الأجهزة (مغطى)'] }
 type Look = 'norm' | 'hi' | 'dim' | 'ghost' | 'soft'
 function look(mats: THREE.MeshStandardMaterial[], l: Look) {
   for (const m of mats) {
@@ -121,13 +123,15 @@ function Model({ built, st, hidden, sysEx, partEx, onPick, labels, notes, quoted
   return <group scale={MM} onClick={click}>
     {built.map(b => <primitive key={b.part.id} object={b.g} />)}
     {/* part labels at system level */}
-    {!drilled && built.filter(b => ((labels && !rules) || st.focus.includes(b.part.id) || notes[b.part.id] || quoted[b.part.id]) && !hidden.has(b.part.grp) && !b.box.isEmpty()).map(b => {
-      const c = b.box.getCenter(new THREE.Vector3()), top: V3 = [c.x, b.box.max.y + 60, c.z]
+    {!drilled && built.filter(b => ((labels && !rules) || (!rules && !st.focus.length && TIER[b.part.id]) || st.focus.includes(b.part.id) || notes[b.part.id] || quoted[b.part.id]) && !hidden.has(b.part.grp) && !b.box.isEmpty()).map(b => {
+      const c = b.box.getCenter(new THREE.Vector3()), tl = !labels && TIER[b.part.id]
+      // tier names sit apart: tier 2 above its far end, tier 1 under its run
+      const top: V3 = tl && b.part.id === 'tier2' ? [b.box.max.x - (b.box.max.x - b.box.min.x) * 0.15, b.box.max.y + 60, c.z] : tl ? [c.x, b.box.min.y - 120, c.z] : [c.x, b.box.max.y + 60, c.z]
       const nt = notes[b.part.id] || quoted[b.part.id]
       const pri = st.focus.includes(b.part.id) ? 1 : nt ? 2 : 50 + GROUPS.findIndex(g => g.id === b.part.grp)
       return <Html key={b.part.id} position={top} center zIndexRange={[20, 0]}>
         <button className={'lb sys' + (nt ? ' call' : '')} data-pri={pri} style={{ borderInlineStartColor: GCOL[b.part.grp] }} onClick={() => onPick(b.part.id, null)}>
-          {L(b.part.n).replace(PNTAIL, '')}{nt && <code>{nt}</code>}</button>
+          {!labels && TIER[b.part.id] && !nt ? L(TIER[b.part.id]) : L(b.part.n).replace(PNTAIL, '')}{nt && <code>{nt}</code>}</button>
       </Html>
     })}
     {drilled && drilled.kids.map(k => {
@@ -230,7 +234,7 @@ const TT = {
   en: {
     sys: 'Tray system', overview: 'B-Line ladder route on a pipe rack', overviewD: 'A complete route as it is built on a plant: from the trench up a riser, along the rack with every kind of joint, a tee to a motor branch, a bend on trapezes, an instrument tier above. Tap any part to open it; tap again inside it to go deeper.',
     tapHint: 'Tap any part of the route to open it.', back: 'Back', explode: 'Lift layers', apart: 'Take apart', rules: 'Rule check', labels: 'Labels', layers: 'Show', reset: 'Reset view',
-    width: 'Width', series: 'Series (rail)', rung: 'Rungs', finish: 'Finish', cover: 'Cover (power tier)', radius: 'Fitting radius', hdg: 'HDG after fabrication (G)', pre: 'Pre-galvanized (P)',
+    width: 'Width', mat: 'Material', mats: { G: 'Steel, HDG after fabrication (G)', P: 'Steel, pre-galvanized (P)', AL: 'Aluminium', SS: 'Stainless steel', FG: 'Fiberglass (FRP / GRP)' } as Record<string, string>, other: 'Other system (see B-Line options)', bottom: 'Bottom', bots: { lad: 'Ladder (rungs)', vb: 'Ventilated trough', sb: 'Solid bottom trough' } as Record<string, string>, series: 'Series (rail)', rung: 'Rungs', finish: 'Finish', cover: 'Cover (power tier)', radius: 'Fitting radius', hdg: 'HDG after fabrication (G)', pre: 'Pre-galvanized (P)',
     none: 'None', solid: 'Solid', vent: 'Ventilated', facts: 'Facts', rulesH: 'Rules and why', kids: 'Inside this part: tap to go deeper', ask: 'Ask the teacher about this', askQ: (n: string) => `Explain the ${n} on this route: what it does, how it is specified and installed, and what goes wrong if it is missing.`,
     src: { cat: 'From the catalog', approx: 'Shape estimated from catalog drawings', confirm: 'Code to confirm with Eaton' }, pn: 'Part no.', also: 'The same part is used in other places on the route (shown lighter).',
     bom: 'Parts of the route', quote: 'Your quote on the model', notOn: 'not drawn', open: 'Open', clearQ: 'Clear quote', fromQ: 'Built from your quote inputs', cfg: 'Build the route', tour: 'Walk the route', ph: 'Ask about this tray system: the teacher explains on the model…',
@@ -239,7 +243,7 @@ const TT = {
   ar: {
     sys: 'منظومة الحوامل', overview: 'مسار سلّم B-Line على حامل أنابيب', overviewD: 'مسار كامل كما يُبنى في المصنع: من الخندق صعوداً بالصاعد، على الحامل مع كل أنواع الوصلات، ووصلة T إلى فرع محرك، وانحناء على أراجيح، وطابق أجهزة في الأعلى. انقر أي جزء لفتحه، ثم انقر داخله للتعمق.',
     tapHint: 'انقر أي جزء من المسار لفتحه.', back: 'رجوع', explode: 'رفع الطبقات', apart: 'فكّ القطعة', rules: 'فحص القواعد', labels: 'التسميات', layers: 'إظهار', reset: 'إعادة العرض',
-    width: 'العرض', series: 'السلسلة (القضيب)', rung: 'الدرجات', finish: 'التشطيب', cover: 'الغطاء (طابق القوى)', radius: 'نصف قطر القطع', hdg: 'غمس ساخن بعد التصنيع (G)', pre: 'مجلفن مسبقاً (P)',
+    width: 'العرض', mat: 'المادة', mats: { G: 'فولاذ مجلفن بالغمس بعد التصنيع (G)', P: 'فولاذ مجلفن مسبقًا (P)', AL: 'ألمنيوم', SS: 'فولاذ مقاوم للصدأ', FG: 'ألياف زجاجية (FRP / GRP)' } as Record<string, string>, other: 'منظومة أخرى (انظر خيارات B-Line)', bottom: 'القاع', bots: { lad: 'سلّم (درجات)', vb: 'حوض مهوّى', sb: 'حوض مصمت القاع' } as Record<string, string>, series: 'السلسلة (القضيب)', rung: 'الدرجات', finish: 'التشطيب', cover: 'الغطاء (طابق القوى)', radius: 'نصف قطر القطع', hdg: 'غمس ساخن بعد التصنيع (G)', pre: 'مجلفن مسبقاً (P)',
     none: 'بلا', solid: 'مصمت', vent: 'مهوّى', facts: 'معلومات', rulesH: 'القواعد وأسبابها', kids: 'داخل هذه القطعة: انقر للتعمق', ask: 'اسأل المعلم عن هذا', askQ: (n: string) => `اشرح ${n} في هذا المسار: ماذا يفعل، وكيف يُحدَّد ويُركَّب، وما الذي يحدث إن غاب.`,
     src: { cat: 'من الكتالوج', approx: 'الشكل تقديري من رسومات الكتالوج', confirm: 'رمز يجب تأكيده مع Eaton' }, pn: 'رقم القطعة', also: 'تُستخدم القطعة نفسها في مواضع أخرى من المسار (تظهر أفتح).',
     bom: 'أجزاء المسار', quote: 'عرض السعر على النموذج', notOn: 'غير مرسوم', open: 'افتح', clearQ: 'إزالة العرض', fromQ: 'مبني من مدخلات عرض السعر', cfg: 'ابنِ المسار', tour: 'جولة في المسار', ph: 'اسأل عن منظومة الحوامل: يشرح المعلم على النموذج…',
@@ -350,8 +354,11 @@ export default function TrayExplorer() {
           <div className="tx-sels">
             <label className="pb-sel"><span>{t.width}</span><select value={spec.w} onChange={e => set('w', +e.target.value)}>{[12, 18, 24, 30, 36].map(w => <option key={w} value={w}>{w} in ({Math.round(w * 25.4)} mm)</option>)}</select></label>
             <label className="pb-sel"><span>{t.series}</span><select value={spec.series} onChange={e => { const s = SERIES.find(x => x.id === e.target.value)!; setSpec(p => ({ ...p, series: s.id, rail: s.rail, len: undefined })); setQuote(null) }}>{steel.map(s => <option key={s.id} value={s.id}>{s.id} ({s.rail} in, {s.gauge} ga)</option>)}</select></label>
-            <label className="pb-sel"><span>{t.rung}</span><select value={spec.rung} onChange={e => set('rung', +e.target.value)}>{[6, 9, 12].map(x => <option key={x} value={x}>{x} in</option>)}</select></label>
-            <label className="pb-sel"><span>{t.finish}</span><select value={spec.finish} onChange={e => set('finish', e.target.value as 'G' | 'P')}><option value="G">{t.hdg}</option><option value="P">{t.pre}</option></select></label>
+            <label className="pb-sel"><span>{t.rung}</span><select disabled={(spec.bottom ?? 'lad') !== 'lad'} value={spec.rung} onChange={e => set('rung', +e.target.value)}>{[6, 9, 12].map(x => <option key={x} value={x}>{x} in</option>)}</select></label>
+            <label className="pb-sel"><span>{t.mat}</span><select value={bsys === 'ST' ? spec.finish : ['AL', 'SS', 'FG'].includes(bsys) ? bsys : 'other'} onChange={e => { const x = e.target.value
+              if (x === 'G' || x === 'P') { setBsys('ST'); setSpec(s => ({ ...s, finish: x })) } else setBsys(x)
+              setAlts({}); setQuote(null) }}>{['G', 'P', 'AL', 'SS', 'FG'].map(x => <option key={x} value={x}>{t.mats[x]}</option>)}{!['ST', 'AL', 'SS', 'FG'].includes(bsys) && <option value="other" disabled>{t.other}</option>}</select></label>
+            <label className="pb-sel"><span>{t.bottom}</span><select value={spec.bottom ?? 'lad'} onChange={e => set('bottom', e.target.value as SysSpec['bottom'])}>{['lad', 'sb'].map(x => <option key={x} value={x}>{t.bots[x]}</option>)}</select></label>
             <label className="pb-sel"><span>{t.cover}</span><select value={spec.cover} onChange={e => set('cover', e.target.value as SysSpec['cover'])}><option value="ventilated">{t.vent}</option><option value="solid">{t.solid}</option><option value="none">{t.none}</option></select></label>
             <label className="pb-sel"><span>{t.radius}</span><select value={spec.rad} onChange={e => set('rad', +e.target.value)}>{[12, 24, 36, 48].map(x => <option key={x} value={x}>{x} in ({Math.round(x * 25.4)} mm)</option>)}</select></label>
           </div>
