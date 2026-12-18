@@ -52,7 +52,7 @@ type Row = { x: string; qty: number; pn: string }
 // the standard project's options: material, width, cover, levels, bend radius
 type StdM = 'hdg' | 'pg' | 'al' | 'ss' | 'frp' | 'wm'
 type StdOpt = { m: StdM; w: number; cover: TraySpec['cover']; lv: number; r: number }
-const STD_M: [StdM, [string, string]][] = [['hdg', ['Steel, hot-dip galvanized', 'فولاذ مجلفن بالغمس الساخن']], ['pg', ['Steel, pre-galvanized', 'فولاذ مجلفن مسبقًا']], ['al', ['Aluminium', 'ألومنيوم']], ['ss', ['Stainless steel', 'فولاذ مقاوم للصدأ']], ['frp', ['Fibreglass (FRP)', 'ألياف زجاجية']], ['wm', ['Wire basket', 'سلة سلكية']]]
+const STD_M: [StdM, [string, string]][] = [['hdg', ['Steel, hot-dip galvanized', 'فولاذ مجلفن بالغمس الساخن']], ['pg', ['Steel, pre-galvanized', 'فولاذ مجلفن مسبقًا']], ['al', ['Aluminium', 'ألومنيوم']], ['ss', ['Stainless steel', 'فولاذ مقاوم للصدأ']], ['frp', ['GRP (glass-reinforced plastic)', 'GRP (بلاستيك مقوّى بالألياف الزجاجية)']], ['wm', ['Wire basket', 'سلة سلكية']]]
 const specOf = (o: StdOpt, base: TraySpec = SAMPLE): TraySpec => ({ ...base, system: o.m === 'frp' ? 'frp' : 'steel', finish: o.m === 'pg' ? 'P' : 'G', mtl: o.m === 'al' || o.m === 'ss' || o.m === 'wm' ? o.m : undefined, widthIn: o.w, cover: o.cover, levels: o.lv, radiusIn: o.r })
 const mOfMtl = (m: string): StdM => (m === 'al' ? 'al' : m === 'ss' ? 'ss' : m === 'frp' ? 'frp' : m === 'wm' ? 'wm' : 'hdg')
 type Req = { mat: '' | Mat; w: string }

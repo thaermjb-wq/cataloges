@@ -105,7 +105,7 @@ function build(): Chunk[] {
   const tab = (title: string, text: string) => add({ lang: 'en', product: 'ct', title, text })
   tab('Eaton B-Line steel/aluminium ladder load table (kg/m, safety factor 1.5, NEMA BI 50015 simple beam), by span in m',
     SERIES.map(s => `Series ${s.id}: rail ${s.rail} in, load depth ${s.depth} in, ${s.gauge} ga, NEMA ${s.nema}: ` + s.pts.map(([a, b]) => `${a} m ${b}`).join(', ')).join('\n'))
-  tab('Eaton fibreglass (GRP/FRP) ladder load table (kg/m, safety factor 1.5) and temperature derating',
+  tab('Eaton GRP (fibreglass) ladder load table (kg/m, safety factor 1.5) and temperature derating',
     FRP.map(s => `${s.id}: rail ${s.rail}, NEMA ${s.nema}: ` + s.pts.map(([a, b]) => `${a} m ${b}`).join(', ')).join('\n') + '\nStrength kept at continuous temperature: ' + FRP_TEMP.map(([t, f]) => `${t} °C ${Math.round(f * 100)}%`).join(', '))
   tab('Eaton B-Line strut B22 and B22A beam loads (kN, simple span, uniform load): span mm, max, L/240, L/360',
     'B22: ' + B22.map(r => r.join('/')).join('; ') + '\nB22A (back-to-back): ' + B22A.map(r => r.join('/')).join('; '))

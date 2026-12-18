@@ -169,7 +169,7 @@ export function quoteTray(s: TraySpec): Quote {
     add({ pn: `9${fin}-1249HD`, desc: 'Cable tray hold-down clamp (no drilling, flange ≤ 28 mm)', qty: anchors * 2 * s.levels, unit: 'pc', why: 'Fixes the tray at one support per expansion segment, the one nearest its midpoint, so it expands both ways. Two per tray.', src: SRC.clamp, status: 'cat' })
     add({ pn: `9${fin}-1249`, desc: 'Cable tray expansion guide', qty: guides * 2 * s.levels, unit: 'pc', why: 'Holds the tray sideways but lets it slide, at every other support. Two per tray.', src: SRC.clamp, status: 'cat' })
   } else {
-    add({ pn: 'FRP hold-down clamps and expansion guides', desc: 'Fibreglass or 316 clamps and guides from the catalog M-section accessories', qty: (anchors + guides) * 2 * s.levels, unit: 'pc', why: 'Same rule as steel: fix at one support per expansion segment, guide at every other support. Confirm the code for the beam flange.', src: 'Eaton B-Line catalog M-section accessories', status: 'confirm' })
+    add({ pn: 'GRP hold-down clamps and expansion guides', desc: 'GRP or 316 clamps and guides from the catalog M-section accessories', qty: (anchors + guides) * 2 * s.levels, unit: 'pc', why: 'Same rule as steel: fix at one support per expansion segment, guide at every other support. Confirm the code for the beam flange.', src: 'Eaton B-Line catalog M-section accessories', status: 'confirm' })
   }
 
   // Covers

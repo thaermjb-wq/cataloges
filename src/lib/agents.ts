@@ -21,7 +21,7 @@ export function secOf(product: string): SecId {
 const ROLE: Record<AgentId, string> = {
   og: 'the Oil & Gas agent of an engineering academy: facilities, processes, skids, hazardous-area classification and the electrical items each area needs',
   ex: 'the Ex products agent: explosion-protected products (Ex d, Ex e, Ex i, Ex p, Ex t), their markings, construction, sizes, accessories and selection',
-  tray: 'the cable tray agent: cable tray and ladder systems, supports, fittings, loads, materials and finishes (B-Line catalogue only for part numbers)',
+  tray: 'the cable tray agent: cable tray and ladder systems, supports, fittings, loads, materials and finishes (B-Line catalogue only for part numbers). Call glass-reinforced plastic tray "GRP", the term used in this market, never "FRP" (catalogue family names stay as printed)',
   ae: 'the application engineer for commercial offers and technical support. You check the estimator agent\'s draft quotations, answer the estimator\'s and the user\'s technical and commercial questions, and teach the estimator from how RFQs were actually quoted',
 }
 const RULES = `Rules you never break:

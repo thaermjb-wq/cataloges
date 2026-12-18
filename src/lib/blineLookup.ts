@@ -9,7 +9,7 @@ export let SYSTEMS: Record<string, string> = {}
 let loadP: Promise<void> | null = null
 export function loadBline(): Promise<void> {
   loadP ??= fetch('eaton/bline.json').then(r => (r.ok ? r.json() : null)).then((j: { fams: RFam[]; systems: Record<string, string> } | null) => {
-    if (j) { FAMS = j.fams; SYSTEMS = j.systems; rows = null; cache.clear() }
+    if (j) { FAMS = j.fams; SYSTEMS = { ...j.systems, ...(j.systems.FG ? { FG: 'GRP (glass-reinforced plastic)' } : {}) }; rows = null; cache.clear() }
   }).catch(() => undefined)
   return loadP
 }

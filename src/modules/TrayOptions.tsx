@@ -62,8 +62,7 @@ function fill(pn: string, sp: SysSpec, part: string) {
   const fin = sp.finish === 'G' ? 'G' : 'ZN'
   return pn.replace(/^9\(\*\)/, '9' + fin).replace(/^\((?:Prefix|Pre)\)/, `${sp.rail}${sp.finish}`).replace(/90\(\*\)/, part === 'vo' || part === 'vo2' ? '90VO' : '90(*)')
 }
-// GRP is the same material as FRP (glass-reinforced plastic): say both so it can be found
-const sysName = (x: string) => (x === 'FG' ? (SYSTEMS[x] ?? '').replace(/\(FRP\)/, '(FRP / GRP)') : SYSTEMS[x] ?? x)
+const sysName = (x: string) => SYSTEMS[x] ?? x
 const isOpen = (pn: string) => /[(][^)]*[)]|‡|†/.test(pn)
 // rows that suit this route: the width of the run, and the side-rail height where the code carries it
 function suits(pn: string, part: string, sp: SysSpec) {

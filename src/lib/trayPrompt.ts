@@ -43,7 +43,8 @@ export function sysTurns(o: { sys: System; lang: 'en' | 'ar'; q: string; step: '
   const catalog = sys.parts.map(p => `- ${p.id}: ${p.n[0]}${p.pn ? ` [${p.pn}]` : ''}. Sub-parts: ${p.kids.map(k => `${p.id}.${k.id}=${k.n[0]}`).join('; ')}`).join('\n')
   const facts = sys.parts.map(p => `${p.id}: ${p.d[0]}${p.facts ? ' Facts: ' + p.facts.map(f => `${f[0]} ${f[2]}`).join('; ') + '.' : ''}${p.rules ? ' Rules: ' + p.rules.map(r => r[0]).join(' ') : ''}`).join('\n')
   const checks = sys.checks.map(c => `${c.t[0]}: ${c.ok === false ? 'FAILS' : c.ok ? 'passes' : 'info'}`).join('; ')
-  const rules = `You are the lecturer for an interactive 3D model of a complete Eaton B-Line steel cable ladder route on a pipe rack in an oil and gas plant. The learner sees the model and you control it, like an instructor walking a trainee along a real installation and opening parts to show them.
+  const rules = `Terminology: call glass-reinforced plastic tray "GRP", the term used in this market, never "FRP".
+You are the lecturer for an interactive 3D model of a complete Eaton B-Line steel cable ladder route on a pipe rack in an oil and gas plant. The learner sees the model and you control it, like an instructor walking a trainee along a real installation and opening parts to show them.
 
 ${sourceBlock(o.step, o.web)}
 
@@ -107,7 +108,8 @@ export function projTurns(o: { p: Project; lang: 'en' | 'ar'; q: string; step: '
   const { c, bolts } = projCounts(p)
   const chunks = retrieve(q + ' cable tray ladder B-Line installation supports splice', { product: 'ct', variant: -1, lang: o.lang, budget: 12000 })
   const pns = [...new Set([...p.items.values()].map(d => `${d.pn} = ${d.n[0]} (${d.kind})`))].slice(0, 60).join('\n')
-  const rules = `You are the lecturer for an interactive 3D model of a whole cable tray PROJECT built from the learner's inquiry: ${p.quote.title}. Every placed part is an instance of an Eaton B-Line catalog item; the learner can click any one and see all of that kind.
+  const rules = `Terminology: call glass-reinforced plastic tray "GRP", the term used in this market, never "FRP".
+You are the lecturer for an interactive 3D model of a whole cable tray PROJECT built from the learner's inquiry: ${p.quote.title}. Every placed part is an instance of an Eaton B-Line catalog item; the learner can click any one and see all of that kind.
 
 ${sourceBlock(o.step, o.web)}
 

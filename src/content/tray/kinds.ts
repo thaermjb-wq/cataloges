@@ -57,7 +57,7 @@ export function catOf(code: string, title: string): Cat {
 }
 // Material read from the line's catalogue title.
 export type Mat = 'steel' | 'alu' | 'ss' | 'frp' | 'wire'
-export const MAT_TX: Record<Mat, Tx> = { steel: ['Steel', 'فولاذ'], alu: ['Aluminium', 'ألمنيوم'], ss: ['Stainless steel', 'ستانلس ستيل'], frp: ['Fibreglass (FRP)', 'ألياف زجاجية (FRP)'], wire: ['Steel wire', 'سلك فولاذي'] }
+export const MAT_TX: Record<Mat, Tx> = { steel: ['Steel', 'فولاذ'], alu: ['Aluminium', 'ألمنيوم'], ss: ['Stainless steel', 'ستانلس ستيل'], frp: ['GRP (glass-reinforced plastic)', 'GRP (بلاستيك مقوّى بالألياف الزجاجية)'], wire: ['Steel wire', 'سلك فولاذي'] }
 export function matsOf(title: string): Mat[] {
   const t = title.toLowerCase(), m: Mat[] = []
   if (/wire basket/.test(t)) return ['wire']

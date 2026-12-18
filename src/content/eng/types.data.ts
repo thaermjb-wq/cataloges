@@ -107,8 +107,8 @@ export const TYPES: EType[] = [
     construction: ['Straight sections (side rails and rungs or a bottom), fittings (bends, tees, risers, reducers), splice plates, supports, covers, hardware, bonding jumpers.', 'مقاطع مستقيمة (جانبان ودرجات أو قاع)، وقطع (أكواع وتفرعات وصاعدات ومخفضات)، ووصلات، ودعامات، وأغطية، وعتاد، ووصلات ربط.'],
     principle: ['The tray is a beam on supports: the load table gives safe load per span; materials resist corrosion; open ladders let cables cool.', 'الحامل عارضة على دعامات: جدول الأحمال يعطي الحمل الآمن لكل امتداد؛ والمواد تقاوم التآكل؛ والسلالم المفتوحة تسمح بتبريد الكابلات.'],
     integration: ['Carries power, control and instrument cables with segregation; connects to equipment by conduit or drops; bonded to the earthing system.', 'تحمل كابلات القدرة والتحكم والأجهزة مع الفصل؛ وتتصل بالمعدات بمواسير أو تفرعات هابطة؛ وتُربط بنظام التأريض.'],
-    variations: ['Ladder, trough, solid bottom, wire mesh, channel; steel, stainless, aluminium, FRP.', 'سلّمي وحوضي وبقاع مصمت وشبكي وقنوات؛ فولاذ ومقاوم وألومنيوم وFRP.'],
-    exreq: ['Not Ex equipment itself, but earthing and bonding, static on FRP, and fire behaviour matter in hazardous areas.', 'ليست معدات Ex بذاتها، لكن التأريض والربط والشحنة الساكنة على FRP وسلوك الحريق مهمة في المناطق الخطرة.'],
+    variations: ['Ladder, trough, solid bottom, wire mesh, channel; steel, stainless, aluminium, GRP.', 'سلّمي وحوضي وبقاع مصمت وشبكي وقنوات؛ فولاذ ومقاوم وألومنيوم وFRP.'],
+    exreq: ['Not Ex equipment itself, but earthing and bonding, static on GRP, and fire behaviour matter in hazardous areas.', 'ليست معدات Ex بذاتها، لكن التأريض والربط والشحنة الساكنة على GRP وسلوك الحريق مهمة في المناطق الخطرة.'],
     chars: ['tseries', 'tmat', 'ttype', 'twidth', 'tlen', 'tfit', 'tsupp', 'tbond'],
   },
 ]

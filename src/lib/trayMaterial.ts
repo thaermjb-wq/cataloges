@@ -14,10 +14,10 @@ export const MTL_NAME: Record<Mtl, K.Tx> = {
   st: ['Steel', 'حديد'],
   al: ['Aluminium', 'ألومنيوم'],
   ss: ['Stainless steel 316', 'ستانلس ستيل 316'],
-  frp: ['Fibreglass (GRP / FRP)', 'ألياف زجاجية (GRP / FRP)'],
+  frp: ['GRP (glass-reinforced plastic)', 'GRP (بلاستيك مقوّى بالألياف الزجاجية)'],
   wm: ['Wire mesh basket (Flextray)', 'حامل شبكي سلكي (Flextray)'],
 }
-const TAG: Record<Exclude<Mtl, 'st'>, string> = { al: 'AL', ss: 'SS316', frp: 'FRP', wm: 'FX' }
+const TAG: Record<Exclude<Mtl, 'st'>, string> = { al: 'AL', ss: 'SS316', frp: 'GRP', wm: 'FX' }
 
 type Out = { pn: string; src: K.ItemDef['src']; page?: string; note?: string }
 // rail height in inches: second digit of a straight's series (248G09-…), first digit of a fitting (4G-…) or splice (9G-8004)
