@@ -1,17 +1,49 @@
 // One layout for every output: a slide is laid out once as boxes (in px at 96 dpi), then drawn
 // as SVG (preview, interactive HTML, PDF pages) or as native PowerPoint shapes and text (editable PPTX).
+// A template (theme) decides colours, fonts, the cover, the heading style and the bullets.
 import type { MapNode } from './maps'
 import type { Deck, Settings, Slide, Status } from './studio'
 
 export type Fmt = { W: number; H: number; doc: boolean }
 export const fmtOf = (s: Settings): Fmt => (['proposal', 'training', 'customer'].includes(s.output) ? { W: 794, H: 1123, doc: true } : { W: 1280, H: 720, doc: false })
 
-type Txt = { k: 'text'; x: number; y: number; w: number; h: number; s: number; c: string; b?: boolean; paras: string[]; bul?: boolean; al?: 'l' | 'c' | 'r'; lines?: { t: string; y: number; bul: boolean }[] }
+type Bul = 'dot' | 'square' | 'dash' | 'diamond'
+type Txt = { k: 'text'; x: number; y: number; w: number; h: number; s: number; c: string; b?: boolean; paras: string[]; bul?: Bul; bc?: string; al?: 'l' | 'c' | 'r'; f: string; lines?: { t: string; y: number; bul: boolean }[] }
 type Rect = { k: 'rect'; x: number; y: number; w: number; h: number; fill: string; stroke?: string; r?: number }
 type Line = { k: 'line'; x1: number; y1: number; x2: number; y2: number; c: string; w: number; arrow?: boolean }
 type Img = { k: 'img'; x: number; y: number; w: number; h: number; src: string }
-type Tab = { k: 'table'; x: number; y: number; w: number; rows: string[][]; s: number; cw: number[]; rh: number[]; c: string; head: string }
+type Tab = { k: 'table'; x: number; y: number; w: number; rows: string[][]; s: number; cw: number[]; rh: number[]; c: string; head: string; headInk: string; rowA: string; rowB: string; line: string; f: string }
 export type El = Txt | Rect | Line | Img | Tab
+
+/* ---------- templates ---------- */
+const SANS = 'Barlow, "Segoe UI", Tahoma, Arial, sans-serif'
+const SERIF = 'Georgia, "Times New Roman", Tahoma, serif'
+const PAL = '"Palatino Linotype", Palatino, Georgia, Tahoma, serif'
+const TREB = '"Trebuchet MS", "Segoe UI", Tahoma, sans-serif'
+const HELV = '"Helvetica Neue", Helvetica, Arial, Tahoma, sans-serif'
+export type Theme = {
+  id: string; n: [string, string]; d: [string, string]
+  bg: string; ink: string; mut: string; acc: string; onAcc: string; line: string; card: string; card2: string
+  cover: 'panel' | 'full' | 'band' | 'frame'; coverBg: string; coverInk: string; coverMut: string
+  secBg: string; secInk: string; secMut: string
+  head: 'bar' | 'rule' | 'band' | 'side'; headBg?: string; headInk?: string
+  hf: string; bf: string; bul: Bul; r: number; th: string; thInk: string; rowB: string; stripe?: boolean; grid?: string
+}
+export const THEMES: Theme[] = [
+  { id: 'academy', n: ['Ex Academy', 'إكس أكاديمي'], d: ['The academy look: charcoal and orange, clean and technical.', 'مظهر الأكاديمية: فحمي وبرتقالي، نظيف وتقني.'], bg: '#ffffff', ink: '#16191c', mut: '#59636d', acc: '#e8762c', onAcc: '#1b0d03', line: '#e3e6e9', card: '#f4f5f6', card2: '#fff4ec', cover: 'panel', coverBg: '#1d2125', coverInk: '#ffffff', coverMut: '#c9d0d6', secBg: '#1d2125', secInk: '#ffffff', secMut: '#c9d0d6', head: 'bar', hf: SANS, bf: SANS, bul: 'dot', r: 10, th: '#e8762c', thInk: '#1b0d03', rowB: '#f6f7f8' },
+  { id: 'executive', n: ['Executive', 'تنفيذي'], d: ['Navy and gold with serif titles, for senior management.', 'كحلي وذهبي بعناوين مذيّلة، للإدارة العليا.'], bg: '#ffffff', ink: '#1b2a41', mut: '#5b6b80', acc: '#b08d57', onAcc: '#ffffff', line: '#e2e5ea', card: '#f4f6f9', card2: '#f8f3ea', cover: 'band', coverBg: '#1b2a41', coverInk: '#ffffff', coverMut: '#c9d3e0', secBg: '#1b2a41', secInk: '#ffffff', secMut: '#c9d3e0', head: 'rule', hf: SERIF, bf: SANS, bul: 'dash', r: 2, th: '#1b2a41', thInk: '#ffffff', rowB: '#f4f6f9' },
+  { id: 'midnight', n: ['Midnight', 'منتصف الليل'], d: ['Dark navy with a sky-blue accent, for screens and evening talks.', 'كحلي داكن بلون سماوي، للشاشات والعروض المسائية.'], bg: '#0f1b2d', ink: '#eef3f9', mut: '#9fb0c6', acc: '#38bdf8', onAcc: '#06202e', line: '#24364f', card: '#17263c', card2: '#12304a', cover: 'full', coverBg: '#0b1524', coverInk: '#ffffff', coverMut: '#9fb0c6', secBg: '#0b1524', secInk: '#ffffff', secMut: '#9fb0c6', head: 'rule', hf: SANS, bf: SANS, bul: 'square', r: 8, th: '#38bdf8', thInk: '#06202e', rowB: '#152338' },
+  { id: 'graphite', n: ['Graphite', 'غرافيت'], d: ['Charcoal with a bright orange accent: bold and modern.', 'فحمي مع برتقالي ساطع: جريء وحديث.'], bg: '#1e2124', ink: '#f1f1f1', mut: '#a7adb3', acc: '#ff7a1a', onAcc: '#1b0d03', line: '#33383d', card: '#2a2e33', card2: '#3a2b20', cover: 'panel', coverBg: '#121416', coverInk: '#ffffff', coverMut: '#a7adb3', secBg: '#121416', secInk: '#ffffff', secMut: '#a7adb3', head: 'bar', hf: SANS, bf: SANS, bul: 'dot', r: 10, th: '#ff7a1a', thInk: '#1b0d03', rowB: '#25292d' },
+  { id: 'ocean', n: ['Ocean', 'المحيط'], d: ['Deep blue heading bands on a light page, calm and clear.', 'أشرطة عناوين زرقاء عميقة على صفحة فاتحة، هادئ وواضح.'], bg: '#f5f9fc', ink: '#0b2540', mut: '#4e6680', acc: '#0e7490', onAcc: '#ffffff', line: '#d8e4ee', card: '#ffffff', card2: '#e6f2f5', cover: 'full', coverBg: '#0b3a5c', coverInk: '#ffffff', coverMut: '#b8d3e6', secBg: '#0b3a5c', secInk: '#ffffff', secMut: '#b8d3e6', head: 'band', headBg: '#0b3a5c', headInk: '#ffffff', hf: TREB, bf: TREB, bul: 'dot', r: 8, th: '#0b3a5c', thInk: '#ffffff', rowB: '#edf4f9' },
+  { id: 'desert', n: ['Desert sand', 'رمال الصحراء'], d: ['Warm sand and terracotta with elegant serif titles.', 'رملي دافئ وطيني بعناوين مذيّلة أنيقة.'], bg: '#faf6ef', ink: '#3b2a1e', mut: '#7a6656', acc: '#c0612b', onAcc: '#ffffff', line: '#e8dccb', card: '#f1e7d8', card2: '#f6e2d3', cover: 'frame', coverBg: '#faf6ef', coverInk: '#3b2a1e', coverMut: '#7a6656', secBg: '#3b2a1e', secInk: '#faf6ef', secMut: '#d9c7b3', head: 'rule', hf: PAL, bf: SANS, bul: 'diamond', r: 4, th: '#c0612b', thInk: '#ffffff', rowB: '#f3eadc' },
+  { id: 'emerald', n: ['Emerald', 'زمرد'], d: ['White with a deep green side strip: fresh and confident.', 'أبيض بشريط جانبي أخضر عميق: منعش وواثق.'], bg: '#ffffff', ink: '#12261e', mut: '#4f6b5f', acc: '#0f9d6b', onAcc: '#ffffff', line: '#dfe9e4', card: '#f2f7f4', card2: '#e3f4ec', cover: 'panel', coverBg: '#0b3d2e', coverInk: '#ffffff', coverMut: '#b9d8ca', secBg: '#0b3d2e', secInk: '#ffffff', secMut: '#b9d8ca', head: 'side', hf: SANS, bf: SANS, bul: 'square', r: 6, th: '#0b3d2e', thInk: '#ffffff', rowB: '#f2f7f4' },
+  { id: 'blueprint', n: ['Blueprint', 'المخطط الأزرق'], d: ['Engineering blueprint grid with yellow highlights, for technical teams.', 'شبكة مخطط هندسي مع إبراز أصفر، للفرق الفنية.'], bg: '#0d3b66', ink: '#ffffff', mut: '#b9d3ee', acc: '#ffd166', onAcc: '#1a1400', line: '#2a5d8f', card: '#11497d', card2: '#1a5a8f', cover: 'full', coverBg: '#0a2f52', coverInk: '#ffffff', coverMut: '#b9d3ee', secBg: '#0a2f52', secInk: '#ffffff', secMut: '#b9d3ee', head: 'rule', hf: SANS, bf: SANS, bul: 'square', r: 2, th: '#ffd166', thInk: '#1a1400', rowB: '#104272', grid: '#164c80' },
+  { id: 'mono', n: ['Minimal mono', 'أحادي بسيط'], d: ['Black and white, generous space and fine rules: quiet and premium.', 'أسود وأبيض بمساحات واسعة وخطوط دقيقة: هادئ وراقٍ.'], bg: '#ffffff', ink: '#111111', mut: '#6b6b6b', acc: '#111111', onAcc: '#ffffff', line: '#e5e5e5', card: '#f6f6f6', card2: '#ededed', cover: 'frame', coverBg: '#ffffff', coverInk: '#111111', coverMut: '#6b6b6b', secBg: '#111111', secInk: '#ffffff', secMut: '#bdbdbd', head: 'rule', hf: HELV, bf: HELV, bul: 'dash', r: 0, th: '#111111', thInk: '#ffffff', rowB: '#f6f6f6' },
+  { id: 'royal', n: ['Royal', 'ملكي'], d: ['Deep purple heading bands with gold: ceremonial and rich.', 'أشرطة بنفسجية عميقة مع الذهبي: فخم وغني.'], bg: '#ffffff', ink: '#221a33', mut: '#6a5f7d', acc: '#c9a227', onAcc: '#1f1600', line: '#e7e2ef', card: '#f6f3fa', card2: '#fbf5e3', cover: 'full', coverBg: '#3b1f5c', coverInk: '#ffffff', coverMut: '#d6c8e8', secBg: '#3b1f5c', secInk: '#ffffff', secMut: '#d6c8e8', head: 'band', headBg: '#3b1f5c', headInk: '#ffffff', hf: SERIF, bf: SANS, bul: 'diamond', r: 6, th: '#3b1f5c', thInk: '#ffffff', rowB: '#f6f3fa' },
+  { id: 'safety', n: ['Hazard safety', 'السلامة'], d: ['Ex safety yellow and black with a hazard stripe, for site and safety talks.', 'أصفر وأسود السلامة مع شريط التحذير، لعروض الموقع والسلامة.'], bg: '#ffffff', ink: '#111111', mut: '#555555', acc: '#f5c400', onAcc: '#111111', line: '#e6e6e6', card: '#f5f5f5', card2: '#fff6cc', cover: 'panel', coverBg: '#111111', coverInk: '#ffffff', coverMut: '#cfcfcf', secBg: '#111111', secInk: '#ffffff', secMut: '#cfcfcf', head: 'bar', hf: SANS, bf: SANS, bul: 'square', r: 4, th: '#111111', thInk: '#f5c400', rowB: '#f6f6f6', stripe: true },
+  { id: 'arctic', n: ['Arctic', 'القطب'], d: ['Ice grey with teal, white cards and soft corners: light and airy.', 'رمادي جليدي مع أزرق مخضر وبطاقات بيضاء: خفيف ومريح.'], bg: '#f3f6f8', ink: '#1d2a33', mut: '#5f6f7a', acc: '#14b8a6', onAcc: '#042f2a', line: '#dbe3e8', card: '#ffffff', card2: '#e6f7f5', cover: 'band', coverBg: '#14b8a6', coverInk: '#042f2a', coverMut: '#0d5c54', secBg: '#1d2a33', secInk: '#ffffff', secMut: '#b8c6cf', head: 'bar', hf: SANS, bf: SANS, bul: 'dot', r: 14, th: '#14b8a6', thInk: '#042f2a', rowB: '#eef3f6' },
+]
+export const themeOf = (s: Settings): Theme => THEMES.find(t => t.id === s.theme) ?? THEMES[0]
 
 const STATUS: Record<Status, { en: string; ar: string; c: string }> = {
   verified: { en: 'Verified from academy sources', ar: 'موثّق من مصادر الأكاديمية', c: '#1f8a4c' },
@@ -20,21 +52,22 @@ const STATUS: Record<Status, { en: string; ar: string; c: string }> = {
 }
 export const statusLabel = (s: Status, l: 'en' | 'ar') => STATUS[s][l]
 export const statusColor = (s: Status) => STATUS[s].c
+const lum = (c: string) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255 }
+const statusOn = (s: Status, bg: string) => (lum(bg) < 0.45 ? ({ verified: '#5fd394', assumption: '#f3c45a', ai: '#c4a7ff' } as const)[s] : STATUS[s].c)
 
 /* ---------- text measuring and wrapping ---------- */
-const FONT = 'Barlow, "Segoe UI", Tahoma, Arial, sans-serif'
 let cv: CanvasRenderingContext2D | null = null
 const ctx = () => (cv ??= document.createElement('canvas').getContext('2d')!)
-const mw = (t: string, s: number, b?: boolean) => { const c = ctx(); c.font = `${b ? 700 : 400} ${s}px ${FONT}`; return c.measureText(t).width }
-function wrap(t: string, s: number, w: number, b?: boolean): string[] {
+const mw = (t: string, s: number, f: string, b?: boolean) => { const c = ctx(); c.font = `${b ? 700 : 400} ${s}px ${f}`; return c.measureText(t).width }
+function wrap(t: string, s: number, w: number, f: string, b?: boolean): string[] {
   const out: string[] = []
   for (const para of t.split('\n')) {
     let cur = ''
     for (const word of para.split(/\s+/).filter(Boolean)) {
       const nx = cur ? cur + ' ' + word : word
-      if (mw(nx, s, b) <= w || !cur) cur = nx; else { out.push(cur); cur = word }
-      while (mw(cur, s, b) > w && cur.length > 8) { // a very long token: break it
-        let i = cur.length - 1; while (i > 4 && mw(cur.slice(0, i), s, b) > w) i--
+      if (mw(nx, s, f, b) <= w || !cur) cur = nx; else { out.push(cur); cur = word }
+      while (mw(cur, s, f, b) > w && cur.length > 8) { // a very long token: break it
+        let i = cur.length - 1; while (i > 4 && mw(cur.slice(0, i), s, f, b) > w) i--
         out.push(cur.slice(0, i)); cur = cur.slice(i)
       }
     }
@@ -47,7 +80,7 @@ function fit(e: Txt, min = 11): Txt {
   for (let s = e.s; s >= min; s -= 1) {
     const lh = s * 1.3, gap = e.bul ? s * 0.45 : 0, ind = e.bul ? s * 1.1 : 0
     const lines: Txt['lines'] = []; let y = s
-    for (const p of e.paras) { wrap(p, s, e.w - ind, e.b).forEach((t, i) => { lines.push({ t, y, bul: !!e.bul && i === 0 }); y += lh }); y += gap }
+    for (const p of e.paras) { wrap(p, s, e.w - ind, e.f, e.b).forEach((t, i) => { lines.push({ t, y, bul: !!e.bul && i === 0 }); y += lh }); y += gap }
     if (y - gap - lh + s * 0.35 <= e.h || s === min) return { ...e, s, lines }
   }
   return e
@@ -55,52 +88,92 @@ function fit(e: Txt, min = 11): Txt {
 
 /* ---------- laying out one slide ---------- */
 export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: number): El[] {
-  const { W, H, doc } = fmtOf(set)
-  const rtl = d.lang === 'ar', acc = set.color || '#e8762c', ink = '#16191c', mut = '#59636d'
+  const { W, H, doc } = fmtOf(set), th = themeOf(set)
+  const rtl = d.lang === 'ar', acc = set.color || th.acc, ink = th.ink, mut = th.mut
   const M = doc ? 56 : 64, top = doc ? 60 : 50
-  const E: El[] = [{ k: 'rect', x: 0, y: 0, w: W, h: H, fill: '#ffffff' }]
-  const T = (x: number, y: number, w: number, h: number, paras: string[], s: number, o: Partial<Txt> = {}) => { E.push(fit({ k: 'text', x, y, w, h, s, c: ink, paras: paras.filter(p => p.trim()), al: rtl ? 'r' : 'l', ...o })) }
+  const E: El[] = [{ k: 'rect', x: 0, y: 0, w: W, h: H, fill: th.bg }]
+  const T = (x: number, y: number, w: number, h: number, paras: string[], s: number, o: Partial<Txt> = {}) => { E.push(fit({ k: 'text', x, y, w, h, s, c: ink, f: th.bf, paras: paras.filter(p => p.trim()), al: rtl ? 'r' : 'l', ...o })) }
+  const H1 = (x: number, y: number, w: number, h: number, t: string, s: number, o: Partial<Txt> = {}) => T(x, y, w, h, [t], s, { b: true, f: th.hf, ...o })
+  const grid = () => { if (!th.grid) return; for (let x = 40; x < W; x += 40) E.push({ k: 'line', x1: x, y1: 0, x2: x, y2: H, c: th.grid, w: 0.6 }); for (let y = 40; y < H; y += 40) E.push({ k: 'line', x1: 0, y1: y, x2: W, y2: y, c: th.grid, w: 0.6 }) }
+  const stripe = (y: number, h: number) => { const s = 28; for (let x = 0, k = 0; x < W; x += s, k++) E.push({ k: 'rect', x, y, w: s, h, fill: k % 2 ? '#111111' : th.acc }) }
+  grid()
   const foot = () => {
-    E.push({ k: 'line', x1: M, y1: H - 44, x2: W - M, y2: H - 44, c: '#e3e6e9', w: 1 })
-    T(rtl ? W / 2 : M, H - 38, W / 2 - M, 22, [set.brand + (sl.conf ? (rtl ? '  ·  داخلي: يحتوي معلومات سرية' : '  ·  INTERNAL: contains confidential information') : '')], 12, { c: sl.conf ? '#b42318' : mut, b: !!sl.conf })
-    T(rtl ? M : W / 2, H - 38, W / 2 - M, 22, [`${statusLabel(sl.status, d.lang)}   ${n}/${total}`], 12, { c: statusColor(sl.status), al: rtl ? 'l' : 'r' })
+    E.push({ k: 'line', x1: M, y1: H - 44, x2: W - M, y2: H - 44, c: th.line, w: 1 })
+    T(rtl ? W / 2 : M, H - 38, W / 2 - M, 22, [set.brand + (sl.conf ? (rtl ? '  ·  داخلي: يحتوي معلومات سرية' : '  ·  INTERNAL: contains confidential information') : '')], 12, { c: sl.conf ? '#e5484d' : mut, b: !!sl.conf })
+    T(rtl ? M : W / 2, H - 38, W / 2 - M, 22, [`${statusLabel(sl.status, d.lang)}   ${n}/${total}`], 12, { c: statusOn(sl.status, th.bg), al: rtl ? 'l' : 'r' })
     if (sl.sources.length) T(M, H - 64, W - 2 * M, 18, [(rtl ? 'المصادر: ' : 'Sources: ') + sl.sources.slice(0, 4).join(' · ')], 10.5, { c: mut })
+    if (th.stripe) stripe(H - 10, 10)
   }
   if (sl.layout === 'title') {
-    E.push({ k: 'rect', x: 0, y: 0, w: doc ? W : W * 0.36, h: doc ? H * 0.34 : H, fill: '#1d2125' })
-    E.push({ k: 'rect', x: doc ? 0 : W * 0.36, y: doc ? H * 0.34 : 0, w: doc ? W : 10, h: doc ? 10 : H, fill: acc })
-    T(doc ? M : 40, doc ? 80 : H - 150, doc ? W - 2 * M : W * 0.36 - 80, 100, [set.brand], 26, { c: '#ffffff', b: true, al: 'l' })
-    const x0 = doc ? M : W * 0.36 + 60, w0 = doc ? W - 2 * M : W - x0 - M, y0 = doc ? H * 0.34 + 80 : 170
-    T(x0, y0, w0, 190, [sl.title], doc ? 40 : 50, { b: true })
-    T(x0, y0 + 205, w0, 130, [sl.sub ?? '', ...sl.bullets], 22, { c: mut })
+    const sub = [sl.sub ?? '', ...sl.bullets]
+    if (th.cover === 'panel') {
+      E.push({ k: 'rect', x: doc ? 0 : rtl ? W * 0.64 : 0, y: 0, w: doc ? W : W * 0.36, h: doc ? H * 0.34 : H, fill: th.coverBg })
+      E.push({ k: 'rect', x: doc ? 0 : rtl ? W * 0.64 - 10 : W * 0.36, y: doc ? H * 0.34 : 0, w: doc ? W : 10, h: doc ? 10 : H, fill: acc })
+      T(doc ? M : rtl ? W * 0.64 + 40 : 40, doc ? 80 : H - 150, doc ? W - 2 * M : W * 0.36 - 80, 100, [set.brand], 26, { c: th.coverInk, b: true, f: th.hf })
+      const x0 = doc ? M : rtl ? M : W * 0.36 + 60, w0 = doc ? W - 2 * M : W * 0.64 - 60 - M, y0 = doc ? H * 0.34 + 80 : 170
+      H1(x0, y0, w0, 190, sl.title, doc ? 40 : 50); T(x0, y0 + 205, w0, 130, sub, 22, { c: mut })
+    } else if (th.cover === 'full') {
+      E.push({ k: 'rect', x: 0, y: 0, w: W, h: H, fill: th.coverBg }); grid()
+      E.push({ k: 'rect', x: rtl ? W - M - 110 : M, y: H * 0.3, w: 110, h: 8, fill: acc })
+      H1(M, H * 0.3 + 30, W - 2 * M, doc ? 260 : 200, sl.title, doc ? 44 : 56, { c: th.coverInk })
+      T(M, H * 0.3 + (doc ? 300 : 240), W - 2 * M, 140, sub, 22, { c: th.coverMut })
+      T(M, H - 80, W - 2 * M, 40, [set.brand], 20, { c: th.coverInk, b: true, f: th.hf })
+    } else if (th.cover === 'band') {
+      const bh = H * (doc ? 0.42 : 0.58)
+      E.push({ k: 'rect', x: 0, y: 0, w: W, h: bh, fill: th.coverBg }, { k: 'rect', x: 0, y: bh, w: W, h: 8, fill: acc })
+      T(M, 40, W - 2 * M, 40, [set.brand], 20, { c: th.coverInk, b: true, f: th.hf })
+      H1(M, bh - (doc ? 230 : 190), W - 2 * M, doc ? 200 : 170, sl.title, doc ? 42 : 52, { c: th.coverInk })
+      T(M, bh + 40, W - 2 * M, H - bh - 80, sub, 22, { c: mut })
+    } else {
+      E.push({ k: 'rect', x: 30, y: 30, w: W - 60, h: H - 60, fill: th.coverBg, stroke: acc, r: th.r })
+      E.push({ k: 'rect', x: W / 2 - 50, y: H * 0.3, w: 100, h: 4, fill: acc })
+      H1(M + 40, H * 0.3 + 30, W - 2 * M - 80, doc ? 260 : 200, sl.title, doc ? 42 : 52, { c: th.coverInk, al: 'c' })
+      T(M + 40, H * 0.3 + (doc ? 300 : 240), W - 2 * M - 80, 120, sub, 21, { c: th.coverMut, al: 'c' })
+      T(M + 40, H - 110, W - 2 * M - 80, 40, [set.brand], 18, { c: th.coverInk, b: true, f: th.hf, al: 'c' })
+    }
+    if (th.stripe) stripe(H - 16, 16)
     return E
   }
   if (sl.layout === 'section') {
-    E.push({ k: 'rect', x: 0, y: 0, w: W, h: H, fill: '#1d2125' }, { k: 'rect', x: M, y: H / 2 - 70, w: 90, h: 8, fill: acc })
-    T(M, H / 2 - 40, W - 2 * M, 130, [sl.title], doc ? 38 : 48, { c: '#ffffff', b: true })
-    T(M, H / 2 + 100, W - 2 * M, 120, [sl.sub ?? '', ...sl.bullets.slice(0, 3)], 20, { c: '#c9d0d6' })
+    E.push({ k: 'rect', x: 0, y: 0, w: W, h: H, fill: th.secBg }); grid()
+    E.push({ k: 'rect', x: rtl ? W - M - 90 : M, y: H / 2 - 70, w: 90, h: 8, fill: acc })
+    H1(M, H / 2 - 40, W - 2 * M, 130, sl.title, doc ? 38 : 48, { c: th.secInk })
+    T(M, H / 2 + 100, W - 2 * M, 120, [sl.sub ?? '', ...sl.bullets.slice(0, 3)], 20, { c: th.secMut })
+    if (th.stripe) stripe(H - 16, 16)
     return E
   }
-  // the heading band shared by every content slide
-  E.push({ k: 'rect', x: rtl ? W - M - 70 : M, y: top, w: 70, h: 6, fill: acc })
-  T(M, top + 14, W - 2 * M, doc ? 96 : 84, [sl.title], doc ? 30 : 36, { b: true })
-  if (sl.sub) T(M, top + (doc ? 104 : 96), W - 2 * M, 30, [sl.sub], 17, { c: mut })
-  const bx = M, by = top + (sl.sub ? (doc ? 142 : 134) : (doc ? 116 : 108)), bw = W - 2 * M, bh = H - by - (sl.callout ? 150 : 80)
-  const bul = (x: number, y: number, w: number, h: number, ps: string[]) => T(x, y, w, h, ps, doc ? 19 : 24, { bul: true })
+  // the heading of every content slide, in the template's style
+  let hy = top
+  if (th.stripe) { stripe(0, 12); hy += 10 }
+  if (th.head === 'band') {
+    const bh = doc ? 150 : 128
+    E.push({ k: 'rect', x: 0, y: 0, w: W, h: bh, fill: th.headBg ?? th.coverBg }, { k: 'rect', x: 0, y: bh, w: W, h: 5, fill: acc })
+    H1(M, 30, W - 2 * M, bh - (sl.sub ? 66 : 44), sl.title, doc ? 30 : 34, { c: th.headInk ?? '#fff' })
+    if (sl.sub) T(M, bh - 40, W - 2 * M, 30, [sl.sub], 16, { c: th.headInk ?? '#fff' })
+    hy = bh - (doc ? 92 : 80)
+  } else {
+    if (th.head === 'bar') E.push({ k: 'rect', x: rtl ? W - M - 70 : M, y: hy, w: 70, h: 6, fill: acc })
+    if (th.head === 'side') E.push({ k: 'rect', x: rtl ? W - 14 : 0, y: 0, w: 14, h: H, fill: acc })
+    H1(M, hy + 14, W - 2 * M, doc ? 96 : 84, sl.title, doc ? 30 : 36)
+    if (sl.sub) T(M, hy + (doc ? 104 : 96), W - 2 * M, 30, [sl.sub], 17, { c: mut })
+    if (th.head === 'rule') E.push({ k: 'line', x1: M, y1: hy + (sl.sub ? (doc ? 136 : 128) : (doc ? 108 : 100)), x2: W - M, y2: hy + (sl.sub ? (doc ? 136 : 128) : (doc ? 108 : 100)), c: acc, w: 1.5 })
+  }
+  const bx = M, by = hy + (sl.sub ? (doc ? 150 : 142) : (doc ? 124 : 116)), bw = W - 2 * M, bh = H - by - (sl.callout ? 150 : 80)
+  const bul = (x: number, y: number, w: number, h: number, ps: string[]) => T(x, y, w, h, ps, doc ? 19 : 24, { bul: th.bul, bc: acc })
   switch (sl.layout) {
     case 'two': case 'compare': {
       const cw = (bw - 40) / 2, L = rtl ? bx + cw + 40 : bx, R = rtl ? bx : bx + cw + 40
       if (sl.layout === 'compare') {
-        E.push({ k: 'rect', x: L, y: by, w: cw, h: bh, fill: '#f5f6f7', r: 10 }, { k: 'rect', x: R, y: by, w: cw, h: bh, fill: '#fff4ec', r: 10 })
+        E.push({ k: 'rect', x: L, y: by, w: cw, h: bh, fill: th.card, stroke: th.line, r: th.r }, { k: 'rect', x: R, y: by, w: cw, h: bh, fill: th.card2, stroke: th.line, r: th.r })
         bul(L + 18, by + 16, cw - 36, bh - 32, sl.bullets); bul(R + 18, by + 16, cw - 36, bh - 32, sl.right ?? [])
-      } else { bul(L, by, cw, bh, sl.bullets); E.push({ k: 'line', x1: bx + cw + 20, y1: by, x2: bx + cw + 20, y2: by + bh, c: '#e3e6e9', w: 1 }); bul(R, by, cw, bh, sl.right ?? []) }
+      } else { bul(L, by, cw, bh, sl.bullets); E.push({ k: 'line', x1: bx + cw + 20, y1: by, x2: bx + cw + 20, y2: by + bh, c: th.line, w: 1 }); bul(R, by, cw, bh, sl.right ?? []) }
       break
     }
     case 'table': {
       const rows = (sl.table ?? []).filter(r => r.length).slice(0, 14)
       const top2 = sl.bullets.length ? Math.min(bh * 0.32, 40 + sl.bullets.length * 34) : 0
       if (top2) bul(bx, by, bw, top2 - 10, sl.bullets)
-      if (rows.length) E.push(table(bx, by + top2, bw, bh - top2, rows, doc ? 15 : 17, ink, acc))
+      if (rows.length) E.push(table(bx, by + top2, bw, bh - top2, rows, doc ? 15 : 17, th, acc))
       break
     }
     case 'flow': {
@@ -109,8 +182,8 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
       st.forEach((s, i) => {
         const r = Math.floor(i / per), c = i % per, cc = rtl ? per - 1 - c : c
         const x = bx + cc * (w + gap), y = by + 10 + r * (h + 40)
-        E.push({ k: 'rect', x, y, w, h, fill: i === 0 ? acc : '#f1f3f5', stroke: i === 0 ? acc : '#cfd5da', r: 10 })
-        T(x + 10, y + 10, w - 20, h - 20, [s], 17, { b: true, c: i === 0 ? '#1b0d03' : ink, al: 'c' })
+        E.push({ k: 'rect', x, y, w, h, fill: i === 0 ? acc : th.card, stroke: i === 0 ? acc : th.line, r: th.r })
+        T(x + 10, y + 10, w - 20, h - 20, [s], 17, { b: true, c: i === 0 ? th.onAcc : ink, al: 'c' })
         if (c < per - 1 && i < st.length - 1) E.push({ k: 'line', x1: rtl ? x - 4 : x + w + 4, y1: y + h / 2, x2: rtl ? x - gap + 4 : x + w + gap - 4, y2: y + h / 2, c: mut, w: 2.5, arrow: true })
       })
       const left = by + 10 + rowsN * (h + 40)
@@ -118,7 +191,7 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
       break
     }
     case 'map': {
-      if (sl.map) mapEls(sl.map, bx, by, bw, bh, rtl, acc, ink, mut).forEach(e => E.push(e.k === 'text' ? fit(e) : e))
+      if (sl.map) mapEls(sl.map, bx, by, bw, bh, rtl, acc, th).forEach(e => E.push(e.k === 'text' ? fit(e) : e))
       break
     }
     case 'image': {
@@ -132,45 +205,47 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
       else bul(bx, by, bw, bh, sl.bullets)
     }
   }
-  if (sl.callout) { const y = H - 140; E.push({ k: 'rect', x: bx, y, w: bw, h: 62, fill: '#fff4ec', stroke: acc, r: 8 }); T(bx + 16, y + 8, bw - 32, 48, [sl.callout], 18, { b: true }) }
+  if (sl.callout) { const y = H - 140; E.push({ k: 'rect', x: bx, y, w: bw, h: 62, fill: th.card2, stroke: acc, r: Math.min(th.r, 8) }); T(bx + 16, y + 8, bw - 32, 48, [sl.callout], 18, { b: true }) }
   foot()
   return E
 }
 
-function table(x: number, y: number, w: number, h: number, rows: string[][], s0: number, c: string, head: string): Tab {
+function table(x: number, y: number, w: number, h: number, rows: string[][], s0: number, th: Theme, acc: string): Tab {
   const n = Math.max(...rows.map(r => r.length))
   const len = Array.from({ length: n }, (_, i) => Math.max(4, ...rows.map(r => Math.min(40, (r[i] ?? '').length))))
   const tot = len.reduce((a, b) => a + b, 0), cw = len.map(l => (l / tot) * w)
+  const head = th.th === th.acc ? acc : th.th
   for (let s = s0; s >= 10; s--) {
-    const rh = rows.map((r, ri) => Math.max(...cw.map((wc, i) => wrap(r[i] ?? '', s, wc - 14, ri === 0).length)) * s * 1.3 + 12)
-    if (rh.reduce((a, b) => a + b, 0) <= h || s === 10) return { k: 'table', x, y, w, rows: rows.map(r => Array.from({ length: n }, (_, i) => r[i] ?? '')), s, cw, rh, c, head }
+    const rh = rows.map((r, ri) => Math.max(...cw.map((wc, i) => wrap(r[i] ?? '', s, wc - 14, th.bf, ri === 0).length)) * s * 1.3 + 12)
+    if (rh.reduce((a, b) => a + b, 0) <= h || s === 10) return { k: 'table', x, y, w, rows: rows.map(r => Array.from({ length: n }, (_, i) => r[i] ?? '')), s, cw, rh, c: th.ink, head, headInk: th.thInk, rowA: th.bg, rowB: th.rowB, line: th.line, f: th.bf }
   }
   throw new Error('unreachable')
 }
 
-function mapEls(m: MapNode, x: number, y: number, w: number, h: number, rtl: boolean, acc: string, ink: string, mut: string): El[] {
+function mapEls(m: MapNode, x: number, y: number, w: number, h: number, rtl: boolean, acc: string, th: Theme): El[] {
   const E: El[] = []; const kids = (m.kids ?? []).slice(0, 8)
   const rw = Math.min(230, w * 0.24), kx = x + rw + 70, kw = Math.min(300, w * 0.3), gx = kx + kw + 26, gw = x + w - gx
   const fx = (a: number, ww: number) => (rtl ? x + w - (a - x) - ww : a)
   const rh = 90, ry = y + h / 2 - rh / 2
-  E.push({ k: 'rect', x: fx(x, rw), y: ry, w: rw, h: rh, fill: acc, r: 12 })
-  E.push({ k: 'text', x: fx(x, rw) + 10, y: ry + 8, w: rw - 20, h: rh - 16, s: 20, c: '#1b0d03', b: true, paras: [m.t], al: 'c' })
+  E.push({ k: 'rect', x: fx(x, rw), y: ry, w: rw, h: rh, fill: acc, r: Math.max(4, th.r) })
+  E.push({ k: 'text', x: fx(x, rw) + 10, y: ry + 8, w: rw - 20, h: rh - 16, s: 20, c: th.onAcc, b: true, paras: [m.t], al: 'c', f: th.hf })
   const kh = Math.min(64, (h - 8 * (kids.length - 1)) / Math.max(1, kids.length))
   kids.forEach((k, i) => {
     const yy = y + i * (kh + 8) + (h - kids.length * (kh + 8) + 8) / 2
     E.push({ k: 'line', x1: rtl ? fx(x, rw) : x + rw, y1: ry + rh / 2, x2: rtl ? fx(kx, kw) + kw : kx, y2: yy + kh / 2, c: acc, w: 2.5 })
-    E.push({ k: 'rect', x: fx(kx, kw), y: yy, w: kw, h: kh, fill: '#f4f5f6', stroke: '#cfd5da', r: 8 })
-    E.push({ k: 'text', x: fx(kx, kw) + 10, y: yy + 4, w: kw - 20, h: kh - 8, s: 16, c: ink, b: true, paras: [k.t], al: rtl ? 'r' : 'l' })
+    E.push({ k: 'rect', x: fx(kx, kw), y: yy, w: kw, h: kh, fill: th.card, stroke: th.line, r: th.r })
+    E.push({ k: 'text', x: fx(kx, kw) + 10, y: yy + 4, w: kw - 20, h: kh - 8, s: 16, c: th.ink, b: true, paras: [k.t], al: rtl ? 'r' : 'l', f: th.bf })
     const g = (k.kids ?? []).map(z => z.t).slice(0, 6).join(' · ') || k.d || ''
-    if (g && gw > 80) E.push({ k: 'text', x: fx(gx, gw), y: yy + 2, w: gw, h: kh - 4, s: 13, c: mut, paras: [g], al: rtl ? 'r' : 'l' })
+    if (g && gw > 80) E.push({ k: 'text', x: fx(gx, gw), y: yy + 2, w: gw, h: kh - 4, s: 13, c: th.mut, paras: [g], al: rtl ? 'r' : 'l', f: th.bf })
   })
   return E
 }
 
 /* ---------- SVG ---------- */
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-export function toSvg(E: El[], f: Fmt, imgs: Record<string, string>, rtl: boolean): string {
-  const o: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f.W} ${f.H}" width="${f.W}" height="${f.H}" font-family='${FONT}'><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#59636d"/></marker></defs>`]
+const fam = (f: string) => f.replace(/"/g, "'")
+export function toSvg(E: El[], f: Fmt, imgs: Record<string, string>, rtl: boolean, arrow = '#59636d'): string {
+  const o: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f.W} ${f.H}" width="${f.W}" height="${f.H}" font-family="${fam(SANS)}"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${arrow}"/></marker></defs>`]
   for (const e of E) {
     if (e.k === 'rect') o.push(`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" rx="${e.r ?? 0}" fill="${e.fill}"${e.stroke ? ` stroke="${e.stroke}" stroke-width="1.5"` : ''}/>`)
     else if (e.k === 'line') o.push(`<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${e.c}" stroke-width="${e.w}"${e.arrow ? ' marker-end="url(#ar)"' : ''}/>`)
@@ -183,28 +258,43 @@ export function toSvg(E: El[], f: Fmt, imgs: Record<string, string>, rtl: boolea
       const anc = e.al === 'c' ? 'middle' : (e.al === 'r') !== rtl ? 'end' : 'start'
       const dy = e.al === 'c' && lines.length ? Math.max(0, (e.h - (lines[lines.length - 1].y + e.s * 0.3)) / 2) : 0
       for (const l of lines) {
-        if (l.bul) o.push(`<circle cx="${e.al === 'r' ? e.x + e.w - e.s * 0.35 : e.x + e.s * 0.35}" cy="${e.y + l.y - e.s * 0.33}" r="${e.s * 0.17}" fill="#e8762c"/>`)
-        o.push(`<text x="${ax}" y="${e.y + dy + l.y}" font-size="${e.s}" font-weight="${e.b ? 700 : 400}" fill="${e.c}" text-anchor="${anc}"${rtl ? ' direction="rtl"' : ''}>${esc(l.t)}</text>`)
+        if (l.bul) {
+          const cx = e.al === 'r' ? e.x + e.w - e.s * 0.35 : e.x + e.s * 0.35, cy = e.y + l.y - e.s * 0.33, r = e.s * 0.17, bc = e.bc ?? '#e8762c'
+          o.push(e.bul === 'square' ? `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" fill="${bc}"/>` : e.bul === 'dash' ? `<rect x="${cx - r * 1.6}" y="${cy - r * 0.35}" width="${3.2 * r}" height="${0.7 * r}" fill="${bc}"/>`
+            : e.bul === 'diamond' ? `<path d="M${cx} ${cy - r * 1.3}L${cx + r * 1.3} ${cy}L${cx} ${cy + r * 1.3}L${cx - r * 1.3} ${cy}z" fill="${bc}"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${bc}"/>`)
+        }
+        o.push(`<text x="${ax}" y="${e.y + dy + l.y}" font-family="${fam(e.f)}" font-size="${e.s}" font-weight="${e.b ? 700 : 400}" fill="${e.c}" text-anchor="${anc}"${rtl ? ' direction="rtl"' : ''}>${esc(l.t)}</text>`)
       }
     } else if (e.k === 'table') {
       let yy = e.y
       e.rows.forEach((r, ri) => {
         let xx = rtl ? e.x + e.w : e.x
-        o.push(`<rect x="${e.x}" y="${yy}" width="${e.w}" height="${e.rh[ri]}" fill="${ri === 0 ? e.head : ri % 2 ? '#ffffff' : '#f6f7f8'}"/>`)
+        o.push(`<rect x="${e.x}" y="${yy}" width="${e.w}" height="${e.rh[ri]}" fill="${ri === 0 ? e.head : ri % 2 ? e.rowA : e.rowB}"/>`)
         r.forEach((cell, ci) => {
           const w = e.cw[ci]; if (rtl) xx -= w
-          wrap(cell, e.s, w - 14, ri === 0).forEach((t, li) => o.push(`<text x="${rtl ? xx + w - 7 : xx + 7}" y="${yy + 6 + e.s + li * e.s * 1.3}" font-size="${e.s}" font-weight="${ri === 0 ? 700 : 400}" fill="${ri === 0 ? '#1b0d03' : e.c}" text-anchor="start"${rtl ? ' direction="rtl"' : ''}>${esc(t)}</text>`))
+          wrap(cell, e.s, w - 14, e.f, ri === 0).forEach((t, li) => o.push(`<text x="${rtl ? xx + w - 7 : xx + 7}" y="${yy + 6 + e.s + li * e.s * 1.3}" font-family="${fam(e.f)}" font-size="${e.s}" font-weight="${ri === 0 ? 700 : 400}" fill="${ri === 0 ? e.headInk : e.c}" text-anchor="start"${rtl ? ' direction="rtl"' : ''}>${esc(t)}</text>`))
           if (!rtl) xx += w
         })
         yy += e.rh[ri]
-        o.push(`<line x1="${e.x}" y1="${yy}" x2="${e.x + e.w}" y2="${yy}" stroke="#dfe3e6"/>`)
+        o.push(`<line x1="${e.x}" y1="${yy}" x2="${e.x + e.w}" y2="${yy}" stroke="${e.line}"/>`)
       })
     }
   }
   o.push('</svg>')
   return o.join('')
 }
-export const slideSvg = (d: Deck, set: Settings, i: number, imgs: Record<string, string>) => toSvg(layout(d.slides[i], d, set, i + 1, d.slides.length), fmtOf(set), imgs, d.lang === 'ar')
+export const slideSvg = (d: Deck, set: Settings, i: number, imgs: Record<string, string>) => toSvg(layout(d.slides[i], d, set, i + 1, d.slides.length), fmtOf(set), imgs, d.lang === 'ar', themeOf(set).mut)
+
+/** a sample cover and content slide in a template, for the template gallery */
+export function sampleSvg(theme: string, set: Settings, which: 'title' | 'content', lang: 'en' | 'ar'): string {
+  const s = { ...set, theme, color: (THEMES.find(t => t.id === theme) ?? THEMES[0]).acc }
+  const ar = lang === 'ar'
+  const sl: Slide = which === 'title'
+    ? { id: 'x', layout: 'title', title: set.title || (ar ? 'عنوان العرض' : 'Presentation title'), sub: ar ? 'العنوان الفرعي' : 'Subtitle and objective', bullets: [], notes: '', sources: [], status: 'verified' }
+    : { id: 'y', layout: 'bullets', title: ar ? 'شريحة محتوى' : 'A content slide', bullets: ar ? ['نقطة أولى واضحة', 'نقطة ثانية', 'نقطة ثالثة'] : ['A clear first point', 'A second point', 'A third point'], callout: ar ? 'الرسالة الرئيسية' : 'The key message', notes: '', sources: [], status: 'verified' }
+  const d: Deck = { title: '', sub: '', slides: [sl], at: 0, by: 'local', lang }
+  return toSvg(layout(sl, d, s, 1, 1), fmtOf(s), {}, ar, themeOf(s).mut)
+}
 
 // SVG → picture (for PDF pages and PowerPoint pictures)
 export function raster(svg: string, W: number, H: number, scale = 2, type = 'image/jpeg'): Promise<string> {
@@ -223,6 +313,7 @@ export async function toPptx(d: Deck, set: Settings, imgs: Record<string, string
   const f = fmtOf(set), pp = new P(), rtl = d.lang === 'ar'
   pp.defineLayout({ name: 'EXA', width: f.W / 96, height: f.H / 96 }); pp.layout = 'EXA'
   pp.title = d.title; pp.company = set.brand; pp.rtlMode = rtl
+  const face = (f: string) => f.split(',')[0].replace(/"/g, '').trim(), BUL = { dot: '2022', square: '25A0', dash: '2014', diamond: '25C6' } as const
   const i = (v: number) => v / 96, pt = (v: number) => +(v * 0.75).toFixed(1), col = (c: string) => c.replace('#', '')
   d.slides.forEach((sl, n) => {
     const s = pp.addSlide()
@@ -231,11 +322,11 @@ export async function toPptx(d: Deck, set: Settings, imgs: Record<string, string
       else if (e.k === 'line') s.addShape('line', { x: i(Math.min(e.x1, e.x2)), y: i(Math.min(e.y1, e.y2)), w: i(Math.abs(e.x2 - e.x1)) || 0.001, h: i(Math.abs(e.y2 - e.y1)) || 0.001, flipH: (e.x2 < e.x1) !== (e.y2 < e.y1), line: { color: col(e.c), width: e.w * 0.75, ...(e.arrow ? { endArrowType: 'triangle' } : {}) } })
       else if (e.k === 'img') { const u = imgs[e.src]; if (u) s.addImage({ data: u, x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), sizing: { type: 'contain', w: i(e.w), h: i(e.h) } }) }
       else if (e.k === 'text') {
-        const paras = e.paras.map(p => ({ text: p, options: { bullet: e.bul ? { indent: 18 } : false, breakLine: true, paraSpaceAfter: e.bul ? pt(e.s * 0.45) : 0 } }))
-        s.addText(paras, { x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), fontFace: 'Barlow', fontSize: pt(e.s), bold: !!e.b, color: col(e.c), align: e.al === 'c' ? 'center' : e.al === 'r' ? 'right' : 'left', valign: e.al === 'c' ? 'middle' : 'top', margin: 0, rtlMode: rtl, fit: 'shrink', lineSpacingMultiple: 1.05 })
+        const paras = e.paras.map(p => ({ text: p, options: { bullet: e.bul ? { indent: 18, code: BUL[e.bul] } : false, breakLine: true, paraSpaceAfter: e.bul ? pt(e.s * 0.45) : 0 } }))
+        s.addText(paras, { x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), fontFace: face(e.f), fontSize: pt(e.s), bold: !!e.b, color: col(e.c), align: e.al === 'c' ? 'center' : e.al === 'r' ? 'right' : 'left', valign: e.al === 'c' ? 'middle' : 'top', margin: 0, rtlMode: rtl, fit: 'shrink', lineSpacingMultiple: 1.05 })
       } else if (e.k === 'table') {
-        const rows = e.rows.map((r, ri) => r.map(c => ({ text: c, options: { bold: ri === 0, fill: { color: ri === 0 ? col(e.head) : ri % 2 ? 'FFFFFF' : 'F6F7F8' }, color: ri === 0 ? '1B0D03' : col(e.c) } })))
-        s.addTable(rows, { x: i(e.x), y: i(e.y), w: i(e.w), colW: e.cw.map(i), fontFace: 'Barlow', fontSize: pt(e.s), border: { type: 'solid', color: 'DFE3E6', pt: 0.75 }, autoPage: false, ...(rtl ? { align: 'right' } : {}) })
+        const rows = e.rows.map((r, ri) => r.map(c => ({ text: c, options: { bold: ri === 0, fill: { color: ri === 0 ? col(e.head) : ri % 2 ? col(e.rowA) : col(e.rowB) }, color: ri === 0 ? col(e.headInk) : col(e.c) } })))
+        s.addTable(rows, { x: i(e.x), y: i(e.y), w: i(e.w), colW: e.cw.map(i), fontFace: face(e.f), fontSize: pt(e.s), border: { type: 'solid', color: col(e.line), pt: 0.75 }, autoPage: false, ...(rtl ? { align: 'right' } : {}) })
       }
     }
     const notes = [sl.notes, sl.warn?.length ? (rtl ? 'للتحقق: ' : 'To check: ') + sl.warn.join('; ') : '', sl.sources.length ? (rtl ? 'المصادر: ' : 'Sources: ') + sl.sources.join('; ') : '', statusLabel(sl.status, d.lang)].filter(Boolean).join('\n\n')
@@ -256,8 +347,9 @@ export async function toPdf(d: Deck, set: Settings, imgs: Record<string, string>
   pages.push(await raster(slideSvg(d, set, 0, imgs), f.W, f.H)); onStep?.(1)
   for (let p = 0; p < tocPages; p++) {
     const part = toc.slice(p * rows, (p + 1) * rows)
-    const E: El[] = [{ k: 'rect', x: 0, y: 0, w: f.W, h: f.H, fill: '#fff' }, { k: 'rect', x: rtl ? f.W - 134 : 64, y: 60, w: 70, h: 6, fill: set.color }, fit({ k: 'text', x: 64, y: 74, w: f.W - 128, h: 60, s: 36, b: true, c: '#16191c', paras: [rtl ? 'المحتويات' : 'Contents'], al: rtl ? 'r' : 'l' })]
-    part.forEach((x, k) => E.push(fit({ k: 'text', x: 64, y: 150 + k * 34, w: f.W - 128, h: 30, s: 19, c: '#1d4f91', paras: [`${x.n + 1 + tocPages}.  ${x.t}`], al: rtl ? 'r' : 'l' })))
+    const th = themeOf(set)
+    const E: El[] = [{ k: 'rect', x: 0, y: 0, w: f.W, h: f.H, fill: th.bg }, { k: 'rect', x: rtl ? f.W - 134 : 64, y: 60, w: 70, h: 6, fill: set.color || th.acc }, fit({ k: 'text', x: 64, y: 74, w: f.W - 128, h: 60, s: 36, b: true, c: th.ink, f: th.hf, paras: [rtl ? 'المحتويات' : 'Contents'], al: rtl ? 'r' : 'l' })]
+    part.forEach((x, k) => E.push(fit({ k: 'text', x: 64, y: 150 + k * 34, w: f.W - 128, h: 30, s: 19, c: th.ink, f: th.bf, paras: [`${x.n + 1 + tocPages}.  ${x.t}`], al: rtl ? 'r' : 'l' })))
     pages.push(await raster(toSvg(E, f, {}, rtl), f.W, f.H))
   }
   for (let n = 1; n < d.slides.length; n++) { pages.push(await raster(slideSvg(d, set, n, imgs), f.W, f.H)); onStep?.(n + 1) }

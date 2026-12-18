@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { saveFile } from '../lib/save'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
@@ -384,7 +385,7 @@ export default function TrayProject() {
   const csv = () => {
     const rows = [['Our no.', 'Catalog no.', 'Name', 'Qty', 'Catalog page'], ...bom.map(b => [b.ours, b.pn, b.n[0], String(b.q), b.page])]
     const blob = new Blob([rows.map(r => r.map(x => `"${x.replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cable-tray-project-bom.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+    saveFile(blob, 'cable-tray-project-bom.csv')
   }
   // search: catalog no., our no. or name
   const search = (s: string) => {
@@ -415,7 +416,7 @@ export default function TrayProject() {
     if (k && FITS.includes(k as typeof FITS[number])) apply({ ...sp, [k]: Math.max(0, ((sp[k] as number) || 0) + d) }, at)
   }
   const canEdit = (pn: string, kind: Kind) => kind === 'str' || (kind === 'fit' && !!fitKey(pn))
-  const dlDrawing = () => { const el = drawRef.current; if (!el) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' })); a.download = `drawing-${(info?.pn || 'part').replace(/[^\w-]+/g, '_')}.svg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }
+  const dlDrawing = () => { const el = drawRef.current; if (!el) return; saveFile(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), `drawing-${(info?.pn || 'part').replace(/[^\w-]+/g, '_')}.svg`) }
   const drawPieces = useMemo(() => {
     if (!info) return null
     if (vs.sel.t === 'id') { const id = vs.sel.id; const e = built.entries.find(x => x.piece.ident === id); return e ? { pcs: [e.piece], note: e.piece.q > 1 ? [`Shown as fitted on ${e.def.pn}: ${e.piece.q} of them`, `معروضة كما تركب على ${e.def.pn}: عددها ${e.piece.q}`] as Tx : undefined } : null }

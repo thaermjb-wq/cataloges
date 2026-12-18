@@ -6,8 +6,9 @@ import { useLang } from '../i18n'
 import { getCapability, type SampleFn } from '../lib/teacher'
 import { discuss } from '../lib/agents'
 import { AUDIENCES, OUTPUTS, activeProject, download, duplicate, fileName, getImage, importFile, newProject, projectFile, remove, setActive, startStudio, uid, update, useStudio, type Deck, type Item, type Kind, type Layout, type Project, type Settings, type Slide, type Status } from '../lib/studio'
-import { audName, buildAI, buildLocal, check, improveSlide, localAnswer, usable } from '../lib/studioAgent'
-import { fmtOf, slideSvg, statusColor, statusLabel, toHtml, toPdf, toPptx } from '../lib/deck'
+import { audName, buildAI, buildLocal, check, improveSlide, localAnswer, localOptimise, optimise, usable } from '../lib/studioAgent'
+import { THEMES, fmtOf, sampleSvg, slideSvg, statusColor, statusLabel, themeOf, toHtml, toPdf, toPptx } from '../lib/deck'
+import { saveMsg } from '../lib/save'
 import { AskMaps, CheatSheets, MasterMaps } from './MyMaps'
 import AddBS from './AddBS'
 
@@ -37,7 +38,9 @@ const TX = {
     exp: 'Export', pptx: 'PowerPoint (.pptx, editable)', pdf: 'PDF (contents page with links)', html: 'Interactive HTML', exporting: 'Preparing…', saveV: 'Save version', vlabel: 'Version',
     pdfNote: 'PDF pages are pictures of the slides (text is not selectable); the PowerPoint has the editable text.', copyNote: 'Only the academy\'s own drawings, maps, 3D captures and your text go into exports: no catalogue photographs.',
     lib: 'Projects', open: 'Open', dupl: 'Duplicate', delete: 'Delete', sure: 'Tap again to delete', file: '⤓ Save as file', imp: '⤒ Open a project file', created: 'Created', updated: 'Updated', items: 'items', nslides: 'slides', versions: 'Versions', restore: 'Restore', exports: 'Exports', copy: ' (copy)', none2: 'No projects yet.', active: 'Active',
-    nodeck: 'No presentation yet: set it up above and generate.', impErr: 'That file is not a studio project.',
+    nodeck: 'No presentation yet: generate it at the end of the Brainstorm card.', impErr: 'That file is not a studio project.',
+    genH: 'Generate the presentation', setupSum: (o: string, a: string, dp: string, n: number, tp: string, c: boolean) => `${o} · ${a} · ${dp} · about ${n} slides · template “${tp}”${c ? ' · confidential left out' : ''}`, toSetup: 'Change the setup in AI Studio →', toGen: '✦ Generate ↓', opened: 'Done: the presentation is open in AI Studio.',
+    setupH: 'Setup', tplH: 'Templates', tplNote: 'Tap a template: every slide and every export changes. You can also ask the agent below for a look.', chatH: 'Improve with the presentation agent', chatPh: 'e.g. make it fit 12 slides for senior management, use the Executive template, add a comparison of steel and GRP…', chatSend: 'Send', chatBusy: 'The agent is revising the deck…', chatNoAI: 'Outside Claude this chat can only switch templates by name. Open the academy in Claude for the agent to rework the slides.', changedN: (n: number) => `${n} slide(s) changed`, rebuild: '↻ Rebuild the whole deck with this setup', goGen: '← Go to Brainstorm to generate', saveFail: 'Not saved: ',
   },
   ar: {
     cards: { maps: ['خرائطي', 'خرائط متدرجة للأكاديمية كلها: افتح فرعًا ثم أضف نقطة أو فرعًا إلى اللوحة.'], brainstorm: ['العصف الذهني', 'اجمع وناقش ونظّم ما يدخل في المخرج.'], studio: ['استوديو العروض بالذكاء الاصطناعي', 'أنشئ العرض أو المستند وراجعه وعدّله وصدّره.'], library: ['مكتبة العروض', 'كل مشروع مع لوحته ونسخه وتصديراته.'] },
@@ -62,7 +65,9 @@ const TX = {
     exp: 'تصدير', pptx: 'باوربوينت (.pptx قابل للتعديل)', pdf: 'PDF (صفحة محتويات بروابط)', html: 'HTML تفاعلي', exporting: 'جارٍ التحضير…', saveV: 'احفظ نسخة', vlabel: 'نسخة',
     pdfNote: 'صفحات PDF صور للشرائح (النص غير قابل للتحديد)؛ النص القابل للتعديل في ملف باوربوينت.', copyNote: 'لا يدخل في التصدير إلا رسومات الأكاديمية وخرائطها ولقطات مجسماتها ونصك: بلا صور الكتالوجات.',
     lib: 'المشاريع', open: 'افتح', dupl: 'تكرار', delete: 'حذف', sure: 'اضغط مرة أخرى للحذف', file: '⤓ احفظ كملف', imp: '⤒ افتح ملف مشروع', created: 'أنشئ', updated: 'حُدّث', items: 'عناصر', nslides: 'شرائح', versions: 'النسخ', restore: 'استعادة', exports: 'التصديرات', copy: ' (نسخة)', none2: 'لا مشاريع بعد.', active: 'النشط',
-    nodeck: 'لا عرض بعد: اضبط الإعدادات أعلاه ثم أنشئ.', impErr: 'هذا الملف ليس مشروع استوديو.',
+    nodeck: 'لا عرض بعد: أنشئه في آخر بطاقة العصف الذهني.', impErr: 'هذا الملف ليس مشروع استوديو.',
+    genH: 'إنشاء العرض', setupSum: (o: string, a: string, dp: string, n: number, tp: string, c: boolean) => `${o} · ${a} · ${dp} · نحو ${n} شريحة · قالب «${tp}»${c ? ' · العناصر السرية مستبعدة' : ''}`, toSetup: 'غيّر الإعدادات في الاستوديو ←', toGen: '✦ أنشئ ↓', opened: 'تم: العرض مفتوح في الاستوديو.',
+    setupH: 'الإعدادات', tplH: 'القوالب', tplNote: 'اضغط قالبًا: تتغير كل الشرائح وكل التصديرات. ويمكنك أيضًا أن تطلب من الوكيل أدناه مظهرًا معينًا.', chatH: 'حسّن مع وكيل العروض', chatPh: 'مثلًا: اجعله 12 شريحة للإدارة العليا، استخدم القالب التنفيذي، أضف مقارنة بين الفولاذ وGRP…', chatSend: 'أرسل', chatBusy: 'الوكيل يراجع العرض…', chatNoAI: 'خارج Claude يستطيع هذا الحوار تبديل القالب بالاسم فقط. افتح الأكاديمية في Claude ليعيد الوكيل صياغة الشرائح.', changedN: (n: number) => `تغيّرت ${n} شريحة`, rebuild: '↻ أعد بناء العرض كله بهذه الإعدادات', goGen: 'اذهب إلى العصف الذهني لإنشائه →', saveFail: 'لم يُحفظ: ',
   },
 }
 type T = typeof TX.en
@@ -124,6 +129,43 @@ function MapsCard({ t }: { t: T }) {
   </section>
 }
 
+/* ---------- generating (used by the Brainstorm card, and to rebuild in AI Studio) ---------- */
+const keepV = (q: Project, label: string): Project => (q.deck ? { ...q, versions: [{ id: 'v' + uid(), at: Date.now(), label, deck: q.deck }, ...q.versions].slice(0, 12) } : q)
+function useGen(p: Project, t: T) {
+  const sample = useSample()
+  const [busy, setBusy] = useState(''); const [err, setErr] = useState('')
+  const ctl = useRef<AbortController | null>(null)
+  const gen = async (ai: boolean): Promise<boolean> => {
+    setErr('')
+    if (!ai) { const nd = buildLocal(p); nd.slides = check(nd.slides, usable(p), '', p.set.lang); update(p.id, q => ({ ...keepV(q, t.byLocal), deck: nd })); return true }
+    if (!sample) return false
+    ctl.current = new AbortController(); setBusy(t.genning)
+    let ok = false
+    try { const nd = await buildAI(sample, p, ctl.current.signal); update(p.id, q => ({ ...keepV(q, t.byAI), deck: nd })); ok = true } catch { setErr(t.genFail) }
+    setBusy(''); return ok
+  }
+  return { sample, busy, err, gen, stop: () => ctl.current?.abort() }
+}
+
+function GenPanel({ p, t, lang }: { p: Project; t: T; lang: L }) {
+  const { sample, busy, err, gen, stop } = useGen(p, t)
+  const s = p.set, nUse = usable(p).length, nHid = p.items.filter(i => i.inc && i.conf && s.hideConf).length
+  const run = async (ai: boolean) => { if (await gen(ai)) location.hash = 'studio/studio' }
+  return <div className="st-gen" id="st-gen">
+    <h3>✦ {t.genH}</h3>
+    <p className="note">{t.setupSum(t.outs[s.output], audName(s.audience, lang), t.depths[s.depth - 1], s.slides, themeOf(s).n[lang === 'ar' ? 1 : 0], s.hideConf)} · <a href="#studio/studio">{t.toSetup}</a></p>
+    <p className="note">{t.use(nUse, nHid)}</p>
+    {sample === null && <p className="note">{t.noAIgen}</p>}
+    <div className="vtools">
+      {sample && <button className="primary on" disabled={!!busy || !nUse} onClick={() => run(true)}>{t.gen}</button>}
+      <button className={sample ? '' : 'primary on'} disabled={!!busy || !nUse} onClick={() => run(false)}>{sample ? t.genL : t.gen}</button>
+      {busy && <button onClick={stop}>✕</button>}
+    </div>
+    {busy && <p className="wait">{busy}</p>}
+    {err && <p className="err">{err}</p>}
+  </div>
+}
+
 /* ---------- Brainstorm ---------- */
 function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
   const [edit, setEdit] = useState<string | null>(null)
@@ -147,6 +189,7 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
       <button onClick={() => set(xs => xs.map(i => ({ ...i, inc: true })))}>{t.incAll}</button>
       <button onClick={() => set(xs => xs.map(i => ({ ...i, inc: false })))}>{t.incNone}</button>
       <span className="note">{t.counts(p.items.length, nInc, nConf)}</span>
+      {p.items.length > 0 && <button className="on" onClick={() => document.getElementById('st-gen')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{t.toGen}</button>}
     </div>
     {!p.items.length && <p className="callout">{t.empty}</p>}
     <ol className="bs-list">{p.items.map((it, n) => hidden.has(it.id) ? null : <li key={it.id} className={'bsi k-' + it.kind + (it.inc ? '' : ' off') + (it.lvl ? ' lvl1' : '') + (drag === it.id ? ' drag' : '')}
@@ -181,6 +224,7 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
       </div>
     </li>)}</ol>
     <Discuss p={p} t={t} lang={lang} />
+    <GenPanel p={p} t={t} lang={lang} />
   </section>
 }
 
@@ -219,7 +263,7 @@ function Discuss({ p, t, lang }: { p: Project; t: T; lang: L }) {
 
 /* ---------- AI Presentation Studio ---------- */
 function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Card) => void }) {
-  const sample = useSample()
+  const G = useGen(p, t), sample = G.sample
   const s = p.set, d = p.deck
   const [busy, setBusy] = useState(''); const [err, setErr] = useState('')
   const [cur, setCur] = useState(0); const [pick, setPick] = useState<Set<string>>(new Set()); const [how, setHow] = useState('')
@@ -230,15 +274,21 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
   const setS = (x: Partial<Settings>) => update(p.id, q => ({ ...q, set: { ...q.set, ...x } }))
   const setDeck = (f: (d: Deck) => Deck) => update(p.id, q => (q.deck ? { ...q, deck: f(q.deck) } : q))
   const setSlide = (i: number, x: Partial<Slide>) => setDeck(dk => ({ ...dk, slides: dk.slides.map((sl, k) => (k === i ? { ...sl, ...x } : sl)) }))
-  const keep = (q: Project, label: string): Project => (q.deck ? { ...q, versions: [{ id: 'v' + uid(), at: Date.now(), label, deck: q.deck }, ...q.versions].slice(0, 12) } : q)
+  const keep = keepV
   const nUse = usable(p).length, nHid = p.items.filter(i => i.inc && i.conf && s.hideConf).length
-  const gen = async (ai: boolean) => {
-    setErr(''); setCur(0); setPick(new Set())
-    if (!ai) { const nd = buildLocal(p); nd.slides = check(nd.slides, usable(p), '', s.lang); update(p.id, q => ({ ...keep(q, t.byLocal), deck: nd })); return }
-    if (!sample) return
-    ctl.current = new AbortController(); setBusy(t.genning)
-    try { const nd = await buildAI(sample, p, ctl.current.signal); update(p.id, q => ({ ...keep(q, t.byAI), deck: nd })) } catch { setErr(t.genFail) }
-    setBusy('')
+  const [msg, setMsg] = useState(''); const [cbusy, setCbusy] = useState(false)
+  const chat = async () => {
+    const m = msg.trim(); if (!m || cbusy) return
+    const hist = p.dchat ?? []
+    const add = (x: { role: 'user' | 'agent'; text: string; changed?: number }[]) => update(p.id, q => ({ ...q, dchat: [...(q.dchat ?? []), ...x.map(y => ({ ...y, at: Date.now() }))].slice(-40) }))
+    setMsg('')
+    if (!sample || !d) { const r = localOptimise(m, lang); if (r.theme) setS({ theme: r.theme, color: THEMES.find(x => x.id === r.theme)!.acc }); add([{ role: 'user', text: m }, { role: 'agent', text: r.reply }]); return }
+    setCbusy(true); setErr(''); ctl.current = new AbortController()
+    try {
+      const r = await optimise(sample, p, d, m, hist, ctl.current.signal)
+      update(p.id, q => ({ ...keep(q, t.chatH), deck: r.deck, set: { ...q.set, ...(r.theme ? { theme: r.theme, color: r.color ?? THEMES.find(x => x.id === r.theme)!.acc } : r.color ? { color: r.color } : {}) }, dchat: [...(q.dchat ?? []), { role: 'user' as const, text: m, at: Date.now() }, { role: 'agent' as const, text: r.reply, at: Date.now(), changed: r.changed }].slice(-40) }))
+    } catch { add([{ role: 'user', text: m }, { role: 'agent', text: t.agentErr }]) }
+    setCbusy(false)
   }
   const improve = async (ids: string[], batch = false) => {
     if (!sample || !d) return
@@ -257,8 +307,9 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
     try {
       const name = fileName(d.title) + '.' + fmt
       const b = fmt === 'pptx' ? await toPptx(d, s, imgs) : fmt === 'pdf' ? await toPdf(d, s, imgs) : toHtml(d, s, imgs)
-      download(b, name)
-      update(p.id, q => ({ ...q, exports: [{ at: Date.now(), fmt, file: name }, ...q.exports].slice(0, 40) }))
+      const r = await download(b, name)
+      if (r.ok) update(p.id, q => ({ ...q, exports: [{ at: Date.now(), fmt, file: name }, ...q.exports].slice(0, 40) }))
+      else { const m = saveMsg(r.code, lang === 'ar'); if (m) setErr(t.saveFail + m) }
     } catch (e) { setErr(String((e as Error)?.message ?? e)) }
     setXb('')
   }
@@ -267,8 +318,8 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
   const ci = d ? Math.min(cur, d.slides.length - 1) : 0
   const ar = (lines: string) => lines.split('\n').map(x => x.trim()).filter(Boolean)
   return <section className="st-sec">
-    <div className="st-set">
-      <h3>{t.set}</h3>
+    <details className="st-set" open={!d}>
+      <summary><h3>1 · {t.setupH}</h3> <span className="note">{t.setupSum(t.outs[s.output], audName(s.audience, lang), t.depths[s.depth - 1], s.slides, themeOf(s).n[lang === 'ar' ? 1 : 0], s.hideConf)}</span></summary>
       <div className="st-grid">
         <label className="w2">{t.ptitle}<input value={s.title} placeholder={p.name} onChange={e => setS({ title: e.target.value })} /></label>
         <label className="w2">{t.obj}<input value={s.objective} placeholder={t.objPh} onChange={e => setS({ objective: e.target.value })} /></label>
@@ -278,23 +329,40 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
         <label>{t.lang}<select value={s.lang} onChange={e => setS({ lang: e.target.value as L })}><option value="en">English</option><option value="ar">العربية</option></select></label>
         <label>{t.nsl}<input type="number" min={3} max={60} value={s.slides} onChange={e => setS({ slides: Math.max(3, Math.min(60, +e.target.value || 10)) })} /></label>
         <label>{t.mins}<input type="number" min={5} max={180} value={s.minutes} onChange={e => setS({ minutes: Math.max(5, Math.min(180, +e.target.value || 20)) })} /></label>
-        <label>{t.style}<select value={s.style} onChange={e => setS({ style: e.target.value as Settings['style'] })}>{(['clean', 'bold', 'technical'] as const).map(x => <option key={x} value={x}>{t.styles[x]}</option>)}</select></label>
         <label>{t.brand}<input value={s.brand} onChange={e => setS({ brand: e.target.value })} /></label>
         <label>{t.color}<input type="color" value={s.color} onChange={e => setS({ color: e.target.value })} /></label>
       </div>
       <label className="chk st-conf"><input type="checkbox" checked={s.hideConf} onChange={e => setS({ hideConf: e.target.checked })} /> 🔒 {t.hideConf}</label>
       <p className="note">{t.use(nUse, nHid)}</p>
-      {sample === null && <p className="note">{t.noAIgen}</p>}
       <div className="vtools">
-        {sample && <button className="primary on" disabled={!!busy || !nUse} onClick={() => gen(true)}>{t.gen}</button>}
-        <button className={sample ? '' : 'primary on'} disabled={!!busy || !nUse} onClick={() => gen(false)}>{sample ? t.genL : t.gen}</button>
-        {busy && <button onClick={() => ctl.current?.abort()}>✕</button>}
+        {d && <button disabled={!!G.busy || !nUse} onClick={() => { setCur(0); setPick(new Set()); G.gen(!!sample) }}>{t.rebuild}</button>}
+        {G.busy && <button onClick={G.stop}>✕</button>}
         <button onClick={() => go('brainstorm')}>{t.back}</button>
       </div>
-      {busy && <p className="wait">{busy}</p>}
-      {err && <p className="err">{err}</p>}
-    </div>
-    {!d ? <p className="note">{t.nodeck}</p> : <div className="st-review">
+      {G.busy && <p className="wait">{G.busy}</p>}
+      {G.err && <p className="err">{G.err}</p>}
+    </details>
+    <section className="st-tpl">
+      <h3>2 · {t.tplH}</h3>
+      <p className="note">{t.tplNote}</p>
+      <div className="st-tpls" role="listbox" aria-label={t.tplH}>{THEMES.map(th => <button key={th.id} role="option" aria-selected={s.theme === th.id} className={'st-tp' + (s.theme === th.id ? ' on' : '')} onClick={() => setS({ theme: th.id, color: th.acc })}>
+        <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg(th.id, s, 'title', lang) }} />
+        <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg(th.id, s, 'content', lang) }} />
+        <b>{th.n[lang === 'ar' ? 1 : 0]}</b><small>{th.d[lang === 'ar' ? 1 : 0]}</small></button>)}</div>
+    </section>
+    {!d ? <div className="callout"><p>{t.nodeck}</p><button className="on" onClick={() => go('brainstorm')}>{t.goGen}</button></div> : <>
+    <section className="st-chatbox">
+      <h3>3 · {t.chatH}</h3>
+      {sample === null && <p className="note">{t.chatNoAI}</p>}
+      {!!p.dchat?.length && <ol className="st-chat">{p.dchat.map((c, i) => <li key={i} className={'dc-' + c.role}><p className={c.role === 'user' ? 'st-q' : 'st-a'}>{c.text}</p>{c.changed != null && <p className="note">{t.changedN(c.changed)}</p>}</li>)}</ol>}
+      <form className="st-ask st-ask2" onSubmit={e => { e.preventDefault(); chat() }}>
+        <textarea rows={2} value={msg} placeholder={t.chatPh} onChange={e => setMsg(e.target.value)} />
+        <button type="submit" className="on" disabled={cbusy || !msg.trim()}>{cbusy ? t.chatBusy : t.chatSend}</button>
+      </form>
+      {cbusy && <p className="wait">{t.chatBusy} <button onClick={() => ctl.current?.abort()}>✕</button></p>}
+    </section>
+    <div className="st-review">
+      <h3>4 · {t.slides}</h3>
       <p className="note"><b>{d.by === 'ai' ? '✦ ' + t.byAI : t.byLocal}</b> · {when(d.at, lang)} · {d.slides.length} {t.nslides}{d.slides.some(x => x.warn) ? ` · ⚠ ${d.slides.filter(x => x.warn).length} ${t.warn}` : ''}</p>
       {d.summary && <details><summary>{t.changes}</summary><p>{d.summary}</p></details>}
       {!!d.gaps?.length && <details open><summary>{t.gaps} ({d.gaps.length})</summary><ul>{d.gaps.map((g, i) => <li key={i}>{g}</li>)}</ul></details>}
@@ -316,6 +384,7 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
           <button onClick={() => setShow(ci)}>{t.present}</button>
         </div>
         {sample && <div className="st-imp"><input value={how} placeholder={t.howPh} onChange={e => setHow(e.target.value)} /><button disabled={!!busy} onClick={() => improve([sl.id])}>{t.improve}</button><button disabled={!!busy || !pick.size} onClick={() => improve([...pick], true)}>{t.regen(pick.size)}</button></div>}
+        {busy && <p className="wait">{busy}</p>}
         <div className="st-grid st-fields">
           <label>{t.layout}<select value={sl.layout} onChange={e => setSlide(ci, { layout: e.target.value as Layout })}>{(Object.keys(t.layouts) as Layout[]).map(k => <option key={k} value={k}>{t.layouts[k]}</option>)}</select></label>
           <label>{t.sst}<select value={sl.status} onChange={e => setSlide(ci, { status: e.target.value as Status })}>{(['verified', 'assumption', 'ai'] as Status[]).map(x => <option key={x} value={x}>{t.status[x]}</option>)}</select></label>
@@ -332,16 +401,17 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
         </div>
       </div>}
       <div className="st-exp">
-        <h3>{t.exp}</h3>
+        <h3>5 · {t.exp}</h3>
         <div className="vtools">
           <button className="on" disabled={!!xb} onClick={() => exp('pptx')}>{xb === 'pptx' ? t.exporting : '⤓ ' + t.pptx}</button>
           <button disabled={!!xb} onClick={() => exp('pdf')}>{xb === 'pdf' ? t.exporting : '⤓ ' + t.pdf}</button>
           <button disabled={!!xb} onClick={() => exp('html')}>{xb === 'html' ? t.exporting : '⤓ ' + t.html}</button>
           <button onClick={() => update(p.id, q => keep(q, t.vlabel + ' ' + (q.versions.length + 1)))}>{t.saveV}</button>
         </div>
+        {err && <p className="err">{err}</p>}
         <p className="note">{t.pdfNote} {t.copyNote}</p>
       </div>
-    </div>}
+    </div></>}
     {show != null && d && <Show d={d} s={s} i={show} set={setShow} imgs={imgs} t={t} />}
   </section>
 }

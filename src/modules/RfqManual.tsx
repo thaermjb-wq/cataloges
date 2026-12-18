@@ -2,6 +2,7 @@
 // catalog engine gives part numbers with reasons, and the whole inquiry gets a BOM, a drawing sheet per
 // item generated from the 3D model, and 3D assembly / disassembly to learn from.
 // Everything stays in this browser.
+import { saveFile } from '../lib/save'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FAC, FACILITIES, ITEMS, LOC_TX, type It } from '../content/facilities'
@@ -134,7 +135,7 @@ function withSize(it: Item, q: Quote | null, S: Sizes | null | undefined, lang: 
 }
 const prodOf = (it: Item, q: Quote | null) => (it.kind === 'tray' ? (q ? { key: 'ct', variant: q.variant } : null) : ['st', 'exd', 'db', 'sg'].includes(it.kind) ? { key: it.kind, variant: it.variant } : null)
 
-function download(blob: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000) }
+function download(blob: Blob, name: string) { saveFile(blob, name) }
 
 export default function RfqManual({ family, lang, winHost }: { family: Family; lang: 'en' | 'ar'; winHost?: HTMLElement | null }) {
   const t = TX[lang], T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])

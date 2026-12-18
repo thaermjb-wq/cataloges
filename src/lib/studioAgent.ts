@@ -8,6 +8,7 @@ import type { MapNode } from './maps'
 import type { SampleFn } from './teacher'
 import type { Deck, Item, Layout, Project, Settings, Slide, Status } from './studio'
 import { uid } from './studio'
+import { THEMES, themeOf } from './deck'
 
 const AUD: Record<Settings['audience'], [string, string]> = {
   customers: ['Customers', 'العملاء'], operators: ['Operators', 'المشغّلون'], epc: ['EPC contractors', 'مقاولو EPC'], consultants: ['Consultants', 'الاستشاريون'],
@@ -79,7 +80,11 @@ export function check(slides: Slide[], items: Item[], lib: string, lang: 'en' | 
 }
 
 /* ---------- with Claude ---------- */
-const brief = (i: Item) => ({ id: i.id, kind: i.kind, title: i.title, text: i.text.slice(0, i.kind === 'heading' ? 300 : 1600), status: i.status, source: i.srcLabel ?? '', pn: i.pn, sub: i.lvl === 1 || undefined, note: i.note, hasMap: !!i.map, hasPicture: !!i.img })
+// every item goes to the agent whole, up to a total budget shared between the items
+const briefs = (xs: Item[], budget = 90000) => {
+  const per = Math.max(1500, Math.min(12000, Math.floor(budget / Math.max(1, xs.length))))
+  return xs.map(i => ({ id: i.id, kind: i.kind, title: i.title, text: i.text.length > per ? i.text.slice(0, per) + ' […shortened]' : i.text, status: i.status, source: i.srcLabel ?? '', pn: i.pn, sub: i.lvl === 1 || undefined, note: i.note, hasMap: !!i.map, mapBranches: i.map ? (i.map.kids ?? []).map(k => k.t + ((k.kids ?? []).length ? ': ' + (k.kids ?? []).map(z => z.t).join(', ') : '')) : undefined, hasPicture: !!i.img }))
+}
 const SCHEMA = `{"id"?: keep if given, "layout": "title" | "section" | "bullets" | "two" | "table" | "flow" | "map" | "image" | "compare" | "closing", "title": "", "sub": "", "bullets": ["≤ 18 words each"], "right": ["second column, for two/compare"], "table": [["header", ...], [...]], "flow": ["step", ...], "callout": "one key message or ''", "mapFrom": "item id whose map to draw", "pictureFrom": "item id whose picture to show", "from": ["ids of the board items this slide uses"], "sources": ["academy titles or item sources used"], "status": "verified" (only if every statement is in the board or library text) | "assumption" | "ai", "notes": "speaker notes"}`
 const RULES = `Rules you must follow:
 - Use only facts in the board and the library text below. Never invent part numbers, catalogue numbers, specifications, dimensions, certifications, standards, references, prices, discounts, delivery times or commitments. If something needed is missing, say so in "gaps" and keep the slide general.
@@ -121,11 +126,11 @@ export async function buildAI(sample: SampleFn, p: Project, signal?: AbortSignal
   const s = p.set, items = usable(p), lib = ctxFor(items, s.lang)
   const prompt = `You are the presentation agent of an oil & gas electrical academy (hazardous-area Ex products and B-Line cable tray). Build ${OUT[s.output]} from the user's Brainstorm board.
 
-Settings: title "${s.title || p.name}"; objective "${s.objective || '(not given)'}"; audience: ${audName(s.audience, 'en')}; depth ${s.depth} of 3 (1 overview, 2 standard, 3 in-depth technical); about ${s.slides} slides or ${s.minutes} minutes; style ${s.style}.
+Settings: title "${s.title || p.name}"; objective "${s.objective || '(not given)'}"; audience: ${audName(s.audience, 'en')}; depth ${s.depth} of 3 (1 overview, 2 standard, 3 in-depth technical); about ${s.slides} slides or ${s.minutes} minutes; template "${themeOf(s).n[0]}" (${themeOf(s).d[0]}).
 ${RULES.replace('LANG', s.lang === 'ar' ? 'Arabic' : 'English')}
 
 The board, in the user's order (headings start sections; sub: true means a subsection):
-${JSON.stringify(items.map(brief))}
+${JSON.stringify(briefs(items))}
 
 The academy library text most related to this board (trusted, use it to check facts and fill gaps):
 ${lib || '(nothing found)'}
@@ -148,7 +153,7 @@ The user's instruction: ${how || 'make it clearer and more visual'}
 ${RULES.replace('LANG', s.lang === 'ar' ? 'Arabic' : 'English')}
 The slides before and after (titles): ${d.slides.slice(Math.max(0, i - 2), i + 3).map((x, k) => `${Math.max(0, i - 2) + k + 1}. ${x.title}`).join(' | ')}
 The slide now: ${JSON.stringify({ ...sl, map: sl.map ? '(a map)' : undefined, img: sl.img ? '(a picture)' : undefined })}
-Board items it may use: ${JSON.stringify(pool.slice(0, 30).map(brief))}
+Board items it may use: ${JSON.stringify(briefs(pool.slice(0, 40), 40000))}
 Library text: ${lib || '(nothing found)'}
 Reply as JSON: one slide ${SCHEMA}`
   const v = await sample.json(prompt, { signal, modelTier: 'default' })
@@ -165,4 +170,56 @@ export function localAnswer(q: string, lang: 'en' | 'ar'): Ans {
   const cs = ['facilities', 'exprod', 'trayprod'].flatMap(product => retrieve(q, { product, variant: 0, lang, budget: 2500 })).filter(c => !seen.has(c.id) && seen.add(c.id)).slice(0, 4)
   const cut = (x: string) => { if (x.length <= 520) return x; const y = x.slice(0, 520); const k = Math.max(y.lastIndexOf('. '), y.lastIndexOf('。'), y.lastIndexOf('؟ ')); return k > 200 ? y.slice(0, k + 1) : y.replace(/\s+\S*$/, '') + '…' }
   return { a: cs.map(c => `${c.title}: ${cut(c.text)}`).join('\n\n'), cites: cs.map(c => c.title) }
+}
+
+/** the AI chat in the Presentation Studio: the user asks for changes, the agent revises the deck and may pick a template */
+export type Opt = { reply: string; deck: Deck; theme?: string; color?: string; changed: number }
+export async function optimise(sample: SampleFn, p: Project, d: Deck, msg: string, hist: { role: 'user' | 'agent'; text: string }[], signal?: AbortSignal): Promise<Opt> {
+  const s = p.set, items = usable(p), lib = ctxFor(items, s.lang)
+  const deckJson = d.slides.map((x, i) => ({ n: i + 1, id: x.id, layout: x.layout, title: x.title, sub: x.sub, bullets: x.bullets, right: x.right?.length ? x.right : undefined, table: x.table?.length ? x.table : undefined, flow: x.flow?.length ? x.flow : undefined, callout: x.callout, status: x.status, from: x.from, sources: x.sources, notes: x.notes || undefined, hasMap: !!x.map || undefined, hasPicture: !!x.img || undefined }))
+  const prompt = `You are the presentation agent of an oil & gas electrical academy. The user is improving the presentation "${d.title}" with you.
+Audience: ${audName(s.audience, 'en')}; depth ${s.depth} of 3; about ${s.slides} slides; template now: "${themeOf(s).id}".
+Templates you can switch to (id: look): ${THEMES.map(t => `${t.id}: ${t.d[0]}`).join(' | ')}
+${RULES.replace('LANG', s.lang === 'ar' ? 'Arabic' : 'English')}
+- Change only what the user asks for (and what that needs); keep every other slide as it is.
+
+The conversation so far:
+${hist.slice(-8).map(h => `${h.role === 'user' ? 'User' : 'You'}: ${h.text.slice(0, 800)}`).join('\n') || '(new)'}
+The user now says: ${msg}
+
+The deck now: ${JSON.stringify(deckJson)}
+Board items you may use: ${JSON.stringify(briefs(items, 50000))}
+Library text: ${lib.slice(0, 8000) || '(nothing found)'}
+
+Reply as JSON: {"reply": "a short answer to the user: what you changed and why, or what you need from them", "theme": "a template id if the user wants a different look, else null", "color": "#rrggbb accent if the user asked for a colour, else null", "slides": the whole revised deck in order, where an unchanged slide is just {"id": "...", "same": true}, a changed slide is the full slide with its "id", a new slide is a full slide without "id", and a removed slide is left out. Each full slide: ${SCHEMA}}`
+  const v = (await sample.json(prompt, { signal, modelTier: 'default' })) as Record<string, unknown>
+  const byId = new Map(d.slides.map(x => [x.id, x]))
+  let changed = 0
+  const out: Slide[] = []
+  for (const raw of arr(v.slides)) {
+    const o = (raw ?? {}) as Record<string, unknown>
+    const id = str(o.id, 40), old = id ? byId.get(id) : undefined
+    if (old && o.same) { out.push(old); continue }
+    const n = cleanSlide(o, items, old?.id)
+    if (!n) { if (old) out.push(old); continue }
+    if (old && !n.map && old.map && n.layout === 'map') n.map = old.map
+    if (old && !n.img && old.img && (o.hasPicture || n.layout === 'image')) n.img = old.img
+    out.push(n); changed++
+  }
+  const theme = THEMES.some(t => t.id === str(v.theme, 20)) ? str(v.theme, 20) : undefined
+  const color = /^#[0-9a-f]{6}$/i.test(str(v.color, 7)) ? str(v.color, 7) : undefined
+  const removed = d.slides.filter(x => !out.some(y => y.id === x.id)).length
+  const slides = out.length >= 1 ? [...check(out.filter(x => !byId.has(x.id) || x !== byId.get(x.id)), items, lib, s.lang)] : []
+  // put checked slides back in order
+  const checked = new Map(slides.map(x => [x.id, x]))
+  const final = out.length ? out.map(x => checked.get(x.id) ?? x) : d.slides
+  return { reply: str(v.reply, 2000) || '—', deck: { ...d, slides: final, at: Date.now() }, theme, color, changed: changed + removed }
+}
+
+/** outside Claude the chat can still switch templates by name */
+export function localOptimise(msg: string, lang: 'en' | 'ar'): { reply: string; theme?: string } {
+  const m = msg.toLowerCase()
+  const t = THEMES.find(x => m.includes(x.id) || m.includes(x.n[0].toLowerCase()) || msg.includes(x.n[1]))
+  if (t) return { theme: t.id, reply: lang === 'ar' ? `طُبّق قالب «${t.n[1]}».` : `Applied the “${t.n[0]}” template.` }
+  return { reply: lang === 'ar' ? 'خارج Claude أستطيع فقط تبديل القالب بالاسم (مثل: تنفيذي، المحيط، منتصف الليل). افتح الأكاديمية في Claude ليعدّل الوكيل الشرائح.' : 'Outside Claude I can only switch the template by name (e.g. Executive, Ocean, Midnight). Open the academy in Claude for the agent to rework the slides.' }
 }

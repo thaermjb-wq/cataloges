@@ -1,6 +1,7 @@
 // My Maps: the academy's summarising tool. Master maps generated from the content, maps generated
 // from a question, and personal cheat sheets that keep their notes when the academy's version changes.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { saveFile } from '../lib/save'
 import { useLang } from '../i18n'
 import { MASTER_KEYS, MASTER_TITLE, masterMap, type MasterKey } from '../content/masterMap'
 import { retrieve } from '../content/knowledge'
@@ -129,7 +130,7 @@ export function MapSvg({ root, o, sel, onPick, onToggle, svgRef, lang }: { root:
 }
 
 /* ---------- exports ---------- */
-function download(blob: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000) }
+function download(blob: Blob, name: string) { saveFile(blob, name) }
 const fname = (t: string) => (t.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60) || 'map')
 function svgText(el: SVGSVGElement) { return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el) }
 function exportSvg(el: SVGSVGElement, title: string) { download(new Blob([svgText(el)], { type: 'image/svg+xml' }), fname(title) + '.svg') }

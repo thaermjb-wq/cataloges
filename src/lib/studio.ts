@@ -26,15 +26,16 @@ export const OUTPUTS = ['deck', 'solution', 'proposal', 'training', 'customer'] 
 export type Output = (typeof OUTPUTS)[number]
 export type Settings = {
   title: string; objective: string; audience: Audience; depth: 1 | 2 | 3; slides: number; minutes: number
-  brand: string; color: string; lang: 'en' | 'ar'; output: Output; style: 'clean' | 'bold' | 'technical'; hideConf: boolean
+  brand: string; color: string; lang: 'en' | 'ar'; output: Output; style: 'clean' | 'bold' | 'technical'; theme: string; hideConf: boolean
 }
 export type Version = { id: string; at: number; label: string; deck: Deck }
 export type ExportRec = { at: number; fmt: string; file: string }
 export type Chat = { q: string; a: string; cites: string[]; agent: string; at: number }
-export type Project = { id: string; name: string; at: number; upd: number; items: Item[]; set: Settings; deck?: Deck; versions: Version[]; exports: ExportRec[]; chat: Chat[] }
+export type DChat = { role: 'user' | 'agent'; text: string; at: number; changed?: number }
+export type Project = { id: string; name: string; at: number; upd: number; items: Item[]; set: Settings; deck?: Deck; versions: Version[]; exports: ExportRec[]; chat: Chat[]; dchat?: DChat[] }
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
-export const defaults = (lang: 'en' | 'ar', name = ''): Settings => ({ title: name, objective: '', audience: 'customers', depth: 2, slides: 10, minutes: 20, brand: 'Ex Academy', color: '#e8762c', lang, output: 'deck', style: 'clean', hideConf: true })
+export const defaults = (lang: 'en' | 'ar', name = ''): Settings => ({ title: name, objective: '', audience: 'customers', depth: 2, slides: 10, minutes: 20, brand: 'Ex Academy', color: '#e8762c', lang, output: 'deck', style: 'clean', theme: 'academy', hideConf: true })
 
 /* ---------- IndexedDB ---------- */
 const DBN = 'exa-studio'
@@ -152,8 +153,5 @@ export async function importFile(f: File): Promise<string> {
   emit({ projects: [p, ...st.projects] }); setActive(p.id); persist(p.id)
   return p.name
 }
-export function download(b: Blob, name: string) {
-  const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = name
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000)
-}
+export { saveFile as download } from './save'
 export const fileName = (s: string) => (s.replace(/[^\w\u0600-\u06ff -]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'presentation')
