@@ -75,8 +75,8 @@ function look(mats: THREE.MeshStandardMaterial[], l: Look) {
 type St = { drill: string | null; kid: string | null; focus: string[] }
 const kidBoxAt = (b: BKid, e: number) => b.box.clone().translate(new THREE.Vector3(...b.kid.ex).multiplyScalar(e))
 
-function Model({ built, st, hidden, sysEx, onPick, labels, notes, quoted, lang, rules, checks, onCheck }: {
-  built: BPart[]; st: St; hidden: Set<Grp>; sysEx: number; onPick: (part: string, kid: string | null) => void; labels: boolean
+function Model({ built, st, hidden, sysEx, partEx, onPick, labels, notes, quoted, lang, rules, checks, onCheck }: {
+  built: BPart[]; st: St; hidden: Set<Grp>; sysEx: number; partEx: number; onPick: (part: string, kid: string | null) => void; labels: boolean
   notes: Record<string, string>; quoted: Record<string, string>; lang: 'en' | 'ar'; rules: boolean; checks: ReturnType<typeof buildSystem>['checks']; onCheck: (p: string) => void
 }) {
   const drillE = useRef<Record<string, number>>({}), sysE = useRef(0)
@@ -99,7 +99,7 @@ function Model({ built, st, hidden, sysEx, onPick, labels, notes, quoted, lang, 
     const a = RM ? 1 : 1 - Math.exp(-dt * 4)
     sysE.current += (sysEx - sysE.current) * a
     for (const b of built) {
-      const id = b.part.id, goal = st.drill === id ? 1 : 0
+      const id = b.part.id, goal = st.drill === id ? partEx : 0
       const cur = (drillE.current[id] ?? 0) + (goal - (drillE.current[id] ?? 0)) * a
       drillE.current[id] = Math.abs(goal - cur) < 1e-3 ? goal : cur
       const se = b.part.sysEx ?? [0, 0, 0]
@@ -131,7 +131,7 @@ function Model({ built, st, hidden, sysEx, onPick, labels, notes, quoted, lang, 
       </Html>
     })}
     {drilled && drilled.kids.map(k => {
-      const bx = kidBoxAt(k, 1), c = bx.getCenter(new THREE.Vector3())
+      const bx = kidBoxAt(k, partEx), c = bx.getCenter(new THREE.Vector3())
       return <Html key={k.kid.id} position={[c.x, bx.max.y + 40, c.z]} center zIndexRange={[20, 0]}>
         <button className={'lb' + (st.kid === k.kid.id ? ' on' : '')} data-pri={st.kid === k.kid.id ? 0 : 5} onClick={() => onPick(drilled.part.id, k.kid.id)}>{L(k.kid.n)}</button>
       </Html>
@@ -172,23 +172,24 @@ function Pulse({ route }: { route: V3[] }) {
   return <>{[0, 1, 2, 3].map(j => <mesh key={j} ref={el => { refs.current[j] = el }}><sphereGeometry args={[45, 16, 12]} /><meshBasicMaterial color="#ffb020" transparent opacity={0.85} /></mesh>)}</>
 }
 
-function Cam({ built, st, fitKey }: { built: BPart[]; st: St; fitKey: number }) {
+function Cam({ built, st, fitKey, partEx }: { built: BPart[]; st: St; fitKey: number; partEx: number }) {
   const { camera, size } = useThree()
   const controls = useThree(s => s.controls) as unknown as OrbitImpl | null
   const goal = useRef<{ t: THREE.Vector3; p: THREE.Vector3; t0: number } | null>(null)
   const first = useRef(true)
-  const key = `${st.drill}|${st.kid}|${st.focus.join(',')}|${fitKey}`
+  const exq = st.drill ? Math.round(partEx * 4) : 0
+  const key = `${st.drill}|${st.kid}|${st.focus.join(',')}|${fitKey}|${exq}`
   useEffect(() => {
     if (!controls) return
     const box = new THREE.Box3()
     const d = st.drill ? built.find(b => b.part.id === st.drill) : null
-    if (d) { const only = d.kids.filter(k => k.kid.drillOnly); (st.kid ? d.kids.filter(k => k.kid.id === st.kid) : only.length ? only : d.kids).forEach(k => box.union(kidBoxAt(k, 1))) }
+    if (d) { const only = d.kids.filter(k => k.kid.drillOnly); (st.kid ? d.kids.filter(k => k.kid.id === st.kid) : only.length ? only : d.kids).forEach(k => box.union(kidBoxAt(k, exq / 4))) }
     else if (st.focus.length) built.filter(b => st.focus.includes(b.part.id)).forEach(b => box.union(b.box))
     if (box.isEmpty()) built.filter(b => b.part.grp !== 'struct' || b.part.id === 'rack').forEach(b => box.union(b.box))
     const c = box.getCenter(new THREE.Vector3()).multiplyScalar(MM)
     const r = Math.max(box.getSize(new THREE.Vector3()).length() * MM / 2, 0.35)
     const cam = camera as THREE.PerspectiveCamera
-    const dist = r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, size.width / size.height * 1.05) * (st.drill || st.focus.length ? 1.0 : 0.74)
+    const dist = r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, size.width / size.height * 1.05) * (st.drill || st.focus.length ? 1.18 : size.width < size.height * 1.1 ? 0.6 : 0.74)
     const dir = first.current || (!st.drill && !st.focus.length) ? new THREE.Vector3(0.95, 0.55, 1).normalize() : cam.position.clone().sub(controls.target).normalize()
     if (dir.y < 0.15) dir.y = 0.25
     dir.normalize()
@@ -228,7 +229,7 @@ function Env() {
 const TT = {
   en: {
     sys: 'Tray system', overview: 'B-Line ladder route on a pipe rack', overviewD: 'A complete route as it is built on a plant: from the trench up a riser, along the rack with every kind of joint, a tee to a motor branch, a bend on trapezes, an instrument tier above. Tap any part to open it; tap again inside it to go deeper.',
-    tapHint: 'Tap any part of the route to open it.', back: 'Back', explode: 'Lift layers', rules: 'Rule check', labels: 'Labels', layers: 'Show', reset: 'Reset view',
+    tapHint: 'Tap any part of the route to open it.', back: 'Back', explode: 'Lift layers', apart: 'Take apart', rules: 'Rule check', labels: 'Labels', layers: 'Show', reset: 'Reset view',
     width: 'Width', series: 'Series (rail)', rung: 'Rungs', finish: 'Finish', cover: 'Cover (power tier)', radius: 'Fitting radius', hdg: 'HDG after fabrication (G)', pre: 'Pre-galvanized (P)',
     none: 'None', solid: 'Solid', vent: 'Ventilated', facts: 'Facts', rulesH: 'Rules and why', kids: 'Inside this part: tap to go deeper', ask: 'Ask the teacher about this', askQ: (n: string) => `Explain the ${n} on this route: what it does, how it is specified and installed, and what goes wrong if it is missing.`,
     src: { cat: 'From the catalog', approx: 'Shape estimated from catalog drawings', confirm: 'Code to confirm with Eaton' }, pn: 'Part no.', also: 'The same part is used in other places on the route (shown lighter).',
@@ -237,7 +238,7 @@ const TT = {
   },
   ar: {
     sys: 'منظومة الحوامل', overview: 'مسار سلّم B-Line على حامل أنابيب', overviewD: 'مسار كامل كما يُبنى في المصنع: من الخندق صعوداً بالصاعد، على الحامل مع كل أنواع الوصلات، ووصلة T إلى فرع محرك، وانحناء على أراجيح، وطابق أجهزة في الأعلى. انقر أي جزء لفتحه، ثم انقر داخله للتعمق.',
-    tapHint: 'انقر أي جزء من المسار لفتحه.', back: 'رجوع', explode: 'رفع الطبقات', rules: 'فحص القواعد', labels: 'التسميات', layers: 'إظهار', reset: 'إعادة العرض',
+    tapHint: 'انقر أي جزء من المسار لفتحه.', back: 'رجوع', explode: 'رفع الطبقات', apart: 'فكّ القطعة', rules: 'فحص القواعد', labels: 'التسميات', layers: 'إظهار', reset: 'إعادة العرض',
     width: 'العرض', series: 'السلسلة (القضيب)', rung: 'الدرجات', finish: 'التشطيب', cover: 'الغطاء (طابق القوى)', radius: 'نصف قطر القطع', hdg: 'غمس ساخن بعد التصنيع (G)', pre: 'مجلفن مسبقاً (P)',
     none: 'بلا', solid: 'مصمت', vent: 'مهوّى', facts: 'معلومات', rulesH: 'القواعد وأسبابها', kids: 'داخل هذه القطعة: انقر للتعمق', ask: 'اسأل المعلم عن هذا', askQ: (n: string) => `اشرح ${n} في هذا المسار: ماذا يفعل، وكيف يُحدَّد ويُركَّب، وما الذي يحدث إن غاب.`,
     src: { cat: 'من الكتالوج', approx: 'الشكل تقديري من رسومات الكتالوج', confirm: 'رمز يجب تأكيده مع Eaton' }, pn: 'رقم القطعة', also: 'تُستخدم القطعة نفسها في مواضع أخرى من المسار (تظهر أفتح).',
@@ -258,8 +259,11 @@ export default function TrayExplorer() {
   const built = useMemo(() => buildAll(sys.parts), [sys])
   useEffect(() => () => built.forEach(b => b.g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } })), [built])
   const [st, setSt] = useState<St>({ drill: null, kid: null, focus: [] })
+  const stRef = useRef(st); stRef.current = st
   const [hidden, setHidden] = useState<Set<Grp>>(new Set())
   const [sysEx, setSysEx] = useState(0)
+  // one part opened: it shows assembled; the slider takes it apart
+  const [partEx, setPartEx] = useState(0)
   const [rules, setRules] = useState(false)
   const [labels, setLabels] = useState(() => innerWidth >= 700)
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -306,13 +310,15 @@ export default function TrayExplorer() {
       if (s.drill === part) return { drill: part, kid: kid && kid !== s.kid ? kid : null, focus: [] }
       return { drill: part, kid: null, focus: [] }
     })
+    if (stRef.current.drill !== part) setPartEx(0)
     explorePart('ctsys', part)
   }, [explorePart])
   const back = () => setSt(s => (s.kid ? { ...s, kid: null } : { drill: null, kid: null, focus: [] }))
   const applyView = useCallback((v: AnyView) => {
     const f = (v.focus ?? []).filter(x => byId[x.split('.')[0]])
     setNotes(v.notes ?? {})
-    if (v.explode != null) setSysEx(v.explode)
+    if (f.length === 1) { setPartEx(v.explode ?? 0)
+    } else if (v.explode != null) setSysEx(v.explode)
     if (f.length === 1) { const [p, k] = f[0].split('.'); setSt({ drill: p, kid: k && byId[p].kids.some(x => x.id === k) ? k : null, focus: [] }) }
     else setSt({ drill: null, kid: null, focus: f.map(x => x.split('.')[0]) })
   }, [byId])
@@ -357,11 +363,11 @@ export default function TrayExplorer() {
               <directionalLight position={[6, 12, 8]} intensity={1.35} />
               <directionalLight position={[-8, 4, -6]} intensity={0.45} color="#ffe2c4" />
               <Env />
-              <Model built={built} st={st} hidden={hidden} sysEx={sysEx} onPick={pick} labels={labels} notes={notes} quoted={qmap} lang={lang} rules={rules} checks={sys.checks} onCheck={p => setSt({ drill: null, kid: null, focus: [p] })} />
+              <Model built={built} st={st} hidden={hidden} sysEx={sysEx} partEx={partEx} onPick={pick} labels={labels} notes={notes} quoted={qmap} lang={lang} rules={rules} checks={sys.checks} onCheck={p => setSt({ drill: null, kid: null, focus: [p] })} />
               <ContactShadows position={[3, -0.005, 0.4]} scale={16} far={5} blur={2.2} opacity={theme === 'light' ? 0.32 : 0.5} resolution={1024} color={theme === 'light' ? '#1c2833' : '#000'} />
               <mesh rotation-x={-Math.PI / 2} position={[3, -0.01, 0.4]}><planeGeometry args={[160, 160]} /><meshStandardMaterial color={theme === 'light' ? '#e7e3da' : '#2a2e33'} roughness={1} /></mesh>
               <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI * 0.495} />
-              <Cam built={built} st={st} fitKey={fitKey} />
+              <Cam built={built} st={st} fitKey={fitKey} partEx={partEx} />
             </Canvas>
             <nav className="crumbs" aria-label="breadcrumb">
               <button onClick={() => setSt({ drill: null, kid: null, focus: [] })} className={!D ? 'on' : ''}>{t.sys}</button>
@@ -370,18 +376,19 @@ export default function TrayExplorer() {
             </nav>
             {subtitle ? <div className="subtitle">{subtitle}</div> : !D && <div className="tx-hint">{t.tapHint}</div>}
           </div>
+          <div className="tbar" ref={setBarHost} />
           <div className="vtools">
             <button onClick={back} disabled={!D} title={t.back}>{lang === 'ar' ? '→' : '←'} {t.back}</button>
-            <label className="vt-r"><span>{t.explode}</span><input type="range" min={0} max={100} value={Math.round(sysEx * 100)} onChange={e => setSysEx(+e.target.value / 100)} /></label>
+            {D ? <label className="vt-r"><span>{t.apart}</span><input type="range" min={0} max={100} value={Math.round(partEx * 100)} onChange={e => setPartEx(+e.target.value / 100)} /></label>
+              : <label className="vt-r"><span>{t.explode}</span><input type="range" min={0} max={100} value={Math.round(sysEx * 100)} onChange={e => setSysEx(+e.target.value / 100)} /></label>}
             <button className={rules ? 'on' : ''} aria-pressed={rules} onClick={() => { setRules(!rules); setSt({ drill: null, kid: null, focus: [] }) }}>{t.rules} <span className="cnt ok">✓{counts.ok}</span>{counts.bad > 0 && <span className="cnt bad">✕{counts.bad}</span>}</button>
             <button className={labels ? 'on' : ''} aria-pressed={labels} onClick={() => setLabels(!labels)}>{t.labels}</button>
-            <button onClick={() => { setSt({ drill: null, kid: null, focus: [] }); setSysEx(0); setFitKey(k => k + 1) }} title={t.reset} aria-label={t.reset}>⟲</button>
+            <button onClick={() => { setSt({ drill: null, kid: null, focus: [] }); setSysEx(0); setPartEx(0); setFitKey(k => k + 1) }} title={t.reset} aria-label={t.reset}>⟲</button>
           </div>
           <div className="vtools layers" role="group" aria-label={t.layers}>
             {GROUPS.map(g => <button key={g.id} className={hidden.has(g.id) ? '' : 'on'} aria-pressed={!hidden.has(g.id)} style={{ ['--gc' as string]: g.c }}
               onClick={() => setHidden(h => { const n = new Set(h); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n })}><i />{L(g.n)}</button>)}
           </div>
-          <div className="tbar" ref={setBarHost} />
         </div>
         <TrayOptions sys={bsys} onSys={x => { setBsys(x); setAlts({}) }} part={D?.id ?? null} name={D ? L(D.n).replace(PNTAIL, '') : ''} pnNow={D?.pn} spec={spec} lang={lang} chosen={D ? alts[D.id] : undefined}
           onChoose={c => { if (!D) return; const id = D.id; setAlts(a => { const n = { ...a }; if (c) n[id] = c; else delete n[id]; return n }) }}

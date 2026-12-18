@@ -1011,8 +1011,7 @@ img.cutout { background: radial-gradient(120% 90% at 50% 35%, #fbfcfd 0%, #e9edf
 }
 @media(max-width:700px){
   .stagewrap .v3d,.fx-v3d{height:min(44svh,380px)}
-  .stagewrap .tbar:not(:empty){position:fixed;left:6px;right:6px;bottom:max(6px,env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.25);border-radius:12px}
-  body{padding-bottom:64px}
+  /* the lecture bar sits under its window, in the page: it never covers content */
 }
 /* value chain flow */
 .vc{display:flex;flex-direction:column;gap:10px}
@@ -1580,3 +1579,6 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .tro-sysd{margin:6px 0 8px}.tro-sysd>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line,#3334);border-radius:8px}
 .tro-sysd[open]>summary{margin-bottom:8px}
 .tro-sysd>summary::before,.tro-comps>summary::before{content:'▸';font-size:12px}.tro-sysd[open]>summary::before,.tro-comps[open]>summary::before{content:'▾'}.tro-sysd>summary::-webkit-details-marker,.tro-comps>summary::-webkit-details-marker{display:none}.tro-sysd>summary,.tro-comps>summary{list-style:none}
+/* the route window's hint shows briefly, then gets out of the way of the model */
+@keyframes txhint{to{opacity:0;visibility:hidden}}
+.tx.trx .tx-hint{animation:txhint .6s 5s forwards;pointer-events:none}

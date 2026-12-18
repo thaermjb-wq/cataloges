@@ -40,6 +40,7 @@ export const TX = {
     history: 'Earlier questions',
     attach: 'Attach a file or picture', attachN: 'Attach', camera: 'Photo', rm: 'Remove',
     agentOn: (a: string) => `Answered by the ${a}. Attach files (PDF, Word, Excel) or pictures and it reads them with your question.`,
+    fbAg: (a: string) => `The ${a} did not answer this one, so the plain teacher answered it (without the agent's memory).`,
     agentOff: 'Files and pictures are read by the section agents, which work only when the academy is opened in Claude. Here the teacher answers from the academy\'s own resources.',
     by: (a: string) => `Answered by the ${a}`, props: (n: number) => `${n} thing(s) it learned are waiting for your approval in the Ask tab.`, reading: 'Reading the attachments…',
   },
@@ -64,6 +65,7 @@ export const TX = {
     history: 'أسئلة سابقة',
     attach: 'أرفق ملفًا أو صورة', attachN: 'إرفاق', camera: 'صورة', rm: 'إزالة',
     agentOn: (a: string) => `يجيب ${a}. أرفق ملفات (PDF أو Word أو Excel) أو صورًا وسيقرؤها مع سؤالك.`,
+    fbAg: (a: string) => `لم يجب ${a} عن هذا السؤال، فأجاب المعلم العادي (دون ذاكرة الوكيل).`,
     agentOff: 'الملفات والصور يقرؤها وكلاء الأقسام، وهم يعملون فقط عند فتح الأكاديمية في Claude. هنا يجيب المعلم من موارد الأكاديمية نفسها.',
     by: (a: string) => `أجاب ${a}`, props: (n: number) => `${n} من الأمور التي تعلّمها تنتظر موافقتك في تبويب اسأل.`, reading: 'جارٍ قراءة المرفقات…',
   },
@@ -82,7 +84,7 @@ export const SUGGEST: Record<string, { en: string[]; ar: string[] }> = {
     ar: ['ما المسافة بين الدعامات التي يحتاجها هذا المجرى؟', 'لماذا نختار مجاري GRP في المنشآت البحرية؟', 'كيف يُوصل المجرى بالأرض؟'] },
 }
 
-type Entry = { id: number; q: string; segs: Seg[]; tiers: Tier[]; sources: { url: string; title: string }[]; status: 'thinking' | 'web' | 'writing' | 'done' | 'error'; err?: string; next?: string[]; mem?: string; files?: string[]; agent?: string; props?: number }
+type Entry = { id: number; q: string; segs: Seg[]; tiers: Tier[]; sources: { url: string; title: string }[]; status: 'thinking' | 'web' | 'writing' | 'done' | 'error'; err?: string; next?: string[]; mem?: string; files?: string[]; agent?: string; props?: number; fb?: boolean }
 type Pres = { id: number; kind: 'lecture' | 'answer'; segs: Seg[] }
 
 export type TurnsFn = (q: string, step: 'local' | 'web', allowWebNext: boolean, history: Turn[], extra?: string) => { role: 'user' | 'assistant'; content: string }[]
@@ -128,6 +130,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
   const [chat, setChat] = useState<Entry[]>([])
   const [q, setQ] = useState('')
   const busy = useRef<AbortController | null>(null)
+  const fellBack = useRef(false)
   const history = useRef<Turn[]>([])
   const [files, setFiles] = useState<File[]>([])
   const fileIn = useRef<HTMLInputElement>(null)
@@ -216,15 +219,23 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
 
   const patch = (id: number, f: Partial<Entry>) => setChat(c => c.map(e => (e.id === id ? { ...e, ...f } : e)))
 
+  // In Claude every question goes to the section agent (with its approved knowledge and memory);
+  // the plain teacher only answers when the agent call fails, and the answer then says so.
   async function ask(question: string, extra?: string) {
     question = question.trim()
     if (busy.current) return
-    if (files.length && sample) { askAgent(question); return }
+    if (sample && aiState === 'on' && (question || files.length)) { askAgent(question, extra); return }
     if (!question) return
     if (!sample) { offline(question); return }
+    askTeacher(question, extra)
+  }
+  async function askTeacher(question: string, extra?: string) {
+    if (!sample) return
+    const smp = sample
     pause()
     const id = nextId++
-    setChat(c => [{ id, q: question, segs: [], tiers: [], sources: [], status: 'thinking' }, ...c])
+    const fb = fellBack.current; fellBack.current = false
+    setChat(c => [{ id, q: question, segs: [], tiers: [], sources: [], status: 'thinking', fb }, ...c])
     setPres({ id, kind: 'answer', segs: [] }); setIdx(0); setQ('')
     const web = webOK && useWeb
 
@@ -239,7 +250,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
         if (r.segs.length) { setPres({ id, kind: 'answer', segs: r.segs }); setIdx(r.segs.length - 1) }
       }
       try {
-        const res = await sample(input, { onText, signal: ctl.signal, cache: false, ...(step === 'web' ? { webSearch: true } : toolsOK && tools ? { tools: QUOTE_TOOLS } : {}) })
+        const res = await smp(input, { onText, signal: ctl.signal, cache: false, ...(step === 'web' ? { webSearch: true } : toolsOK && tools ? { tools: QUOTE_TOOLS } : {}) })
         const r = parseAnswer(res.text, true, clean)
         if (r.needWeb && step === 'local' && web) return 'web' as const
         const sources = (res.sources ?? []).filter(s => typeof s?.url === 'string' && /^https:\/\//.test(s.url)).map(s => ({ url: s.url, title: String(s.title || s.url) }))
@@ -264,7 +275,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
   }
 
   // With files or pictures: the section agent reads them with the question and the page it was asked on
-  async function askAgent(question: string) {
+  async function askAgent(question: string, extra?: string) {
     if (!sample) return
     pause()
     const fs = files, id = nextId++
@@ -274,11 +285,11 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
     const ctl = new AbortController(); busy.current = ctl
     try {
       const read = await Promise.all(fs.map(f => readRfqFile(f, 4).catch(() => null)))
-      const page = turns(question || 'What is in the attached files?', 'local', false, [], undefined).map(m => m.content).join('\n').slice(0, 9000)
+      const page = turns(question || 'What is in the attached files?', 'local', false, [], extra).map(m => m.content).join('\n').slice(0, 9000)
       const docs = [{ name: 'The academy page the question was asked on', text: page }, ...read.filter((r): r is NonNullable<typeof r> => !!r && r.kind !== 'image').map(r => ({ name: r.name, text: r.text }))]
       const imgs = [...fs.filter(f => f.type.startsWith('image/')), ...read.flatMap(r => (r && r.kind !== 'image' ? r.images : []))].slice(0, 6)
       const before = history.current.flatMap(h => [{ role: 'user' as const, text: h.q }, { role: 'agent' as const, text: h.a }])
-      const reply = await discuss(sample, { agent, lang, turns: before, q: question, files: docs, images: imgs, signal: ctl.signal })
+      const reply = await discuss(sample, { agent, lang, turns: before, q: question, files: docs, images: imgs, signal: ctl.signal, web: webOK && useWeb })
       await keep(agent, reply.proposals).catch(() => {})
       const segs: Seg[] = reply.answer.split(/\n{2,}/).map(x => x.trim()).filter(Boolean).map(text => ({ text }))
       if (!segs.length) segs.push({ text: t.errs.other })
@@ -289,8 +300,11 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
       setPres({ id, kind: 'answer', segs }); setIdx(0); setPlaying(true)
     } catch (e) {
       const err = e as { code?: string; name?: string }
-      if (err.code === 'cancelled' || err.name === 'AbortError') patch(id, { status: 'done' })
-      else patch(id, { status: 'error', err: t.errs[err.code ?? ''] ?? t.errs.other })
+      if (err.code === 'cancelled' || err.name === 'AbortError') { patch(id, { status: 'done' }); return }
+      if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(err.code ?? '')) { setAiState('off'); patch(id, { status: 'error', err: t.errs[err.code ?? ''] ?? t.errs.other }); return }
+      // the agent could not answer: without attachments the plain teacher answers instead, and says so
+      if (!fs.length && question) { setChat(c => c.filter(e => e.id !== id)); if (busy.current === ctl) busy.current = null; fellBack.current = true; askTeacher(question, extra); return }
+      patch(id, { status: 'error', err: t.errs[err.code ?? ''] ?? t.errs.other })
     } finally { if (busy.current === ctl) busy.current = null }
   }
   const addFiles = (l: FileList | null) => { const add = Array.from(l ?? []); if (add.length) setFiles(f => [...f, ...add].slice(0, 6)) }
@@ -360,6 +374,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
               <Marked text={s.text} tip={t.marks} /></button></li>))}
           {pres.kind === 'answer' && cur?.status === 'done' && cur.tiers.length > 0 && <li className="tiers">{t.from} {cur.tiers.map(x => <span key={x} className={'tier t-' + x}>{t.tiers[x]}</span>)}</li>}
           {pres.kind === 'answer' && cur?.status === 'done' && cur.agent && <li className="tiers">🤖 {t.by(cur.agent)}{cur.props ? ` · ${t.props(cur.props)}` : ''}</li>}
+          {pres.kind === 'answer' && cur?.status === 'done' && cur.fb && <li className="tiers">⚠ {t.fbAg(agentName)}</li>}
           {pres.kind === 'answer' && cur?.err && <li className="err">{cur.err}</li>}
           {pres.kind === 'answer' && cur?.mem && <li><Feedback id={cur.mem} t={t.fb} /></li>}
           {pres.kind === 'answer' && cur && cur.sources.length > 0 && <li className="srcs">{t.sources}: {cur.sources.map((s, i) => <a key={i} href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a>)}</li>}

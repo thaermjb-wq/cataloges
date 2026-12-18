@@ -49,13 +49,14 @@ const rejected = (agent: AgentId, n = 15) => memory().ag.filter(x => x.agent ===
 /* ---------- the discussion on the Ask page ---------- */
 export type Turn = { role: 'user' | 'agent'; text: string; files?: string[] }
 export type Reply = { answer: string; cites: string[]; proposals: Proposal[]; offer?: { title: string; date: string; lines: HistLine[] } }
-export async function discuss(sample: SampleFn, o: { agent: AgentId; lang: 'en' | 'ar'; turns: Turn[]; q: string; files: { name: string; text: string }[]; images: Blob[]; rfq?: string; signal?: AbortSignal }): Promise<Reply> {
+export async function discuss(sample: SampleFn, o: { agent: AgentId; lang: 'en' | 'ar'; turns: Turn[]; q: string; files: { name: string; text: string }[]; images: Blob[]; rfq?: string; signal?: AbortSignal; web?: boolean }): Promise<Reply> {
   const ctx = o.agent === 'ae' ? '' : retrieve(o.q + ' ' + o.files.map(f => f.name).join(' '), { product: o.agent === 'ex' ? 'exprod' : o.agent === 'tray' ? 'trayprod' : 'facilities', variant: 0, lang: o.lang, budget: 14000 })
     .map(c => `[${c.learned ? 'learned' : 'academy'}] ${c.title}\n${c.text}`).join('\n\n')
   const hist = o.agent === 'ae' ? historyFor(o.q + ' ' + (o.rfq ?? '') + ' ' + o.files.map(f => f.text.slice(0, 3000)).join(' '), 30)
     .map(l => `- (${l.rec}, ${l.src === 'offer' ? 'your past offer' : 'RFQ ' + l.outcome}${l.date ? ', ' + l.date : ''}) ${l.t} | ${l.fam} | ${l.pn} × ${l.qty}${l.price ? ` | ${l.price} ${l.cur ?? ''}` : ''}${l.note ? ' | ' + l.note : ''}`).join('\n') : ''
   const prompt = `You are ${ROLE[o.agent]}.
 ${RULES}
+- If the user asks who or what you are: you are the ${AGENT_NAME[o.agent][0]} of this academy, an AI agent that runs on Claude inside the app. You answer from the academy's material, the approved knowledge below and the files the user attaches; what you propose to remember is kept for a person to approve. You only work while the app is open in Claude; you do not run on your own in the background.
 
 Approved knowledge from earlier discussions (trusted):
 ${approved(o.agent)}
@@ -71,7 +72,7 @@ ${o.files.map(f => `\n===== ATTACHED FILE: ${f.name} =====\n${f.text.slice(0, 24
 ${o.images.length ? `\n${o.images.length} image(s) attached: look at them carefully; say what product or part they show only if you can see it.` : ''}
 
 Reply as JSON: {"answer": "your answer to the user, plain text with short paragraphs or lists; say what comes from where", "cites": ["the sources you used: 'approved', a history record id, a file name and page, or an academy title"], ${PROPOSE}${o.agent === 'ae' ? `, "offer": if an attached file is a quotation or offer the user made (not an RFQ), its item lines: {"title": "short, no customer name", "date": "as printed", "lines": [{"t": "item description", "fam": "product type", "eng": "st | exd | db | sg | tray | none", "inp": "the key choices: size, material, protection, options", "pn": "part number exactly as printed or ''", "qty": number, "price": unit price exactly as printed or 0, "cur": "currency as printed or ''", "note": ""}]}, else null` : ''}}`
-  const v = (await sample.json(prompt, { signal: o.signal, modelTier: 'default', ...(o.images.length ? { images: o.images } : {}) })) as Record<string, unknown>
+  const v = (await sample.json(prompt, { signal: o.signal, modelTier: 'default', ...(o.images.length ? { images: o.images } : {}), ...(o.web ? { webSearch: true } : {}) })) as Record<string, unknown>
   const of = v.offer as Record<string, unknown> | null | undefined
   const offer = of && list(of.lines).length ? {
     title: scrub(str(of.title, 160)) || 'Offer', date: str(of.date, 20),
