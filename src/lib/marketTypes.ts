@@ -1,0 +1,116 @@
+// Section 4, Market Intelligence: what RADAR finds and the Section Manager (HAZEL) keeps. These records are
+// filled only by RADAR's web hunts and by the user's own evidence; nothing here is seeded. Every field that
+// is not supported by a source says so ("not publicly disclosed", "undisclosed").
+export type Stream = 'up' | 'mid' | 'down' | 'marine' | 'power'
+export type Field = 'green' | 'brown'
+export const TYPES = ['greenfield', 'expansion', 'mro', 'turnaround', 'drilling', 'pipeline', 'integrity', 'led', 'awarded', 'tender', 'eoi', 'feed', 'feasibility', 'future', 'operating'] as const
+export type PType = (typeof TYPES)[number]
+export const STATUSES = ['feasibility', 'feed', 'eoi', 'prequal', 'tender', 'bid-eval', 'awarded', 'construction', 'commissioning', 'operating', 'planned', 'unconfirmed', 'completed', 'cancelled'] as const
+export type MStatus = (typeof STATUSES)[number]
+export type Tier = 1 | 2 | 3 | 4 | 0 // 0: the user's own field evidence
+export type MSource = { url: string; title: string; tier: Tier; kind: 'primary' | 'corroborative' | 'discovery' | 'user'; date?: string; note?: string }
+export type LiSignal = { page: string; date: string; signal: string; project: string; company: string; corroborated: boolean; meaning: string }
+export type MChange = { at: number; by: 'radar' | 'manager' | 'user'; what: string }
+export type MValue = { amt?: number; cur?: string; basis: 'total' | 'package' | 'undisclosed'; text: string }
+export type MProject = {
+  id: string; name: string; country: string; region?: string; loc: string; lat?: number; lon?: number; prec: 'site' | 'city' | 'region' | 'none'
+  to?: { lat: number; lon: number; loc: string } // the other end of a pipeline or line
+  stream: Stream; field: Field; types: PType[]; kind: 'project' | 'asset'; work: string
+  endUser: string; owner: string; epc: string; subs: string[]; oem: string
+  value: MValue; status: MStatus; latest: string; latestDate?: string; schedule: string; route: string
+  haz: string[]; products: string[]; competitor: string; contacts: string[]; action: string
+  timing: 'immediate' | 'medium' | 'watch'; influence: 'open' | 'limited' | 'closed'; lead: 'hot' | 'normal'; conf: 'high' | 'medium' | 'low'
+  basis: { fact: string[]; corrob: string[]; spec: string[] }
+  sources: MSource[]; audit: { primary: string; secondary: string; signal: string; verif: string }
+  li: LiSignal[]; links: string[]; drydock?: { vessel: string; yard: string; campaign: string }
+  internal: string[] // the user's field notes: kept here, never exported to maps, Brainstorm or presentations
+  user: string[] // fields the user set from their own evidence
+  verifiedAt: number; at: number; history: MChange[]; archived?: boolean; archivedWhy?: string; hunt?: string
+}
+export type EvalPoint = { k: number; ok: 'yes' | 'partial' | 'no'; note: string }
+export type Hunt = {
+  id: string; at: number; country: string; batch?: string; status: 'queued' | 'working' | 'done' | 'failed'
+  startAt?: number; doneAt?: number; tries?: number; note?: string
+  found: number; added: number; updated: number; archived: number; downgraded: number; rejected: string[]
+  checked: { url: string; title: string; tier: Tier; opened: boolean; useful: boolean }[]
+  sweep: Record<string, string>; eval: EvalPoint[]; report: string; li: LiSignal[]; drydock: string[]
+}
+export type LessonKind = 'epc' | 'contractor' | 'route' | 'delay' | 'package' | 'competitor' | 'partner' | 'source-good' | 'source-bad'
+export type Lesson = { id: string; at: number; kind: LessonKind; text: string; country: string; src?: string; hunt?: string }
+export type Brief = { id: string; at: number; country: string; geo: string; econ: string; sectors: string; risk: 'low' | 'medium' | 'high' | 'severe'; riskWhy: string; news: { t: string; date: string; url: string; effect: string }[]; sources: MSource[] }
+
+/* ---------- cleaning what comes back from the store or the model ---------- */
+const S = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v).slice(0, n) : '')
+const N = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : typeof v === 'string' && v.trim() && isFinite(+v) ? +v : 0)
+const arr = <T,>(v: unknown, f: (x: unknown) => T | null, n: number) => (Array.isArray(v) ? v.map(f).filter((x): x is T => x != null).slice(0, n) : [])
+const strs = (v: unknown, n: number, m: number) => arr(v, x => (typeof x === 'string' && x.trim() ? x.trim().slice(0, n) : null), m)
+const one = <T extends string>(v: unknown, ok: readonly T[], d: T): T => (ok.includes(String(v) as T) ? (String(v) as T) : d)
+const lat = (v: unknown) => { const x = N(v); return x >= -90 && x <= 90 && x !== 0 ? x : undefined }
+const lon = (v: unknown) => { const x = N(v); return x >= -180 && x <= 180 && x !== 0 ? x : undefined }
+export const httpsUrl = (v: unknown) => { const s = S(v, 500).trim(); return /^https?:\/\/[^\s]+\.[^\s]+/.test(s) ? s.replace(/^http:/, 'https:') : '' }
+
+export function cleanSource(x: unknown): MSource | null {
+  const o = (x ?? {}) as Record<string, unknown>
+  const kind = one(o.kind, ['primary', 'corroborative', 'discovery', 'user'] as const, 'discovery')
+  const url = httpsUrl(o.url)
+  if (!url && kind !== 'user') return null
+  const t = N(o.tier)
+  return { url, title: S(o.title, 200) || url, tier: (kind === 'user' ? 0 : t >= 1 && t <= 4 ? t : 4) as Tier, kind, date: S(o.date, 30) || undefined, note: S(o.note, 300) || undefined }
+}
+export function cleanLi(x: unknown): LiSignal | null {
+  const o = (x ?? {}) as Record<string, unknown>
+  if (!S(o.signal, 10)) return null
+  return { page: S(o.page, 200), date: S(o.date, 30), signal: S(o.signal, 500), project: S(o.project, 200), company: S(o.company, 120), corroborated: o.corroborated === true, meaning: S(o.meaning, 400) }
+}
+export function cleanProject(id: string, d: Record<string, unknown>): MProject {
+  const v = (d.value ?? {}) as Record<string, unknown>
+  const b = (d.basis ?? {}) as Record<string, unknown>
+  const a = (d.audit ?? {}) as Record<string, unknown>
+  const to = (d.to ?? null) as Record<string, unknown> | null
+  const dd = (d.drydock ?? null) as Record<string, unknown> | null
+  const tl = to ? lat(to.lat) : undefined, tn = to ? lon(to.lon) : undefined
+  return {
+    id, name: S(d.name, 240), country: S(d.country, 8).toUpperCase(), region: S(d.region, 60) || undefined, loc: S(d.loc, 240),
+    lat: lat(d.lat), lon: lon(d.lon), prec: one(d.prec, ['site', 'city', 'region', 'none'] as const, 'none'),
+    to: to && tl != null && tn != null ? { lat: tl, lon: tn, loc: S(to.loc, 200) } : undefined,
+    stream: one(d.stream, ['up', 'mid', 'down', 'marine', 'power'] as const, 'up'), field: one(d.field, ['green', 'brown'] as const, 'brown'),
+    types: arr(d.types, x => (TYPES.includes(String(x) as PType) ? String(x) as PType : null), 8), kind: d.kind === 'asset' ? 'asset' : 'project', work: S(d.work, 1200),
+    endUser: S(d.endUser, 200), owner: S(d.owner, 200), epc: S(d.epc, 240), subs: strs(d.subs, 160, 12), oem: S(d.oem, 240),
+    value: { amt: N(v.amt) || undefined, cur: S(v.cur, 8) || undefined, basis: one(v.basis, ['total', 'package', 'undisclosed'] as const, 'undisclosed'), text: S(v.text, 200) || 'undisclosed' },
+    status: one(d.status, STATUSES, 'unconfirmed'), latest: S(d.latest, 1200), latestDate: S(d.latestDate, 30) || undefined, schedule: S(d.schedule, 600), route: S(d.route, 600),
+    haz: strs(d.haz, 200, 20), products: strs(d.products, 240, 16), competitor: S(d.competitor, 400), contacts: strs(d.contacts, 200, 12), action: S(d.action, 1500),
+    timing: one(d.timing, ['immediate', 'medium', 'watch'] as const, 'watch'), influence: one(d.influence, ['open', 'limited', 'closed'] as const, 'open'),
+    lead: d.lead === 'hot' ? 'hot' : 'normal', conf: one(d.conf, ['high', 'medium', 'low'] as const, 'low'),
+    basis: { fact: strs(b.fact, 400, 12), corrob: strs(b.corrob, 400, 12), spec: strs(b.spec, 400, 12) },
+    sources: arr(d.sources, cleanSource, 16),
+    audit: { primary: S(a.primary, 400), secondary: S(a.secondary, 400), signal: S(a.signal, 400), verif: S(a.verif, 400) },
+    li: arr(d.li, cleanLi, 10), links: strs(d.links, 40, 12),
+    drydock: dd && (S(dd.vessel, 5) || S(dd.yard, 5)) ? { vessel: S(dd.vessel, 200), yard: S(dd.yard, 200), campaign: S(dd.campaign, 400) } : undefined,
+    internal: strs(d.internal, 1500, 20), user: strs(d.user, 30, 30),
+    verifiedAt: N(d.verifiedAt), at: N(d.at), history: arr(d.history, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.what === 'string' ? { at: N(o.at), by: one(o.by, ['radar', 'manager', 'user'] as const, 'manager'), what: S(o.what, 600) } : null }, 60),
+    archived: d.archived === true || undefined, archivedWhy: S(d.archivedWhy, 400) || undefined, hunt: S(d.hunt, 40) || undefined,
+  }
+}
+export function cleanHunt(id: string, d: Record<string, unknown>): Hunt {
+  const sw = (d.sweep ?? {}) as Record<string, unknown>
+  return {
+    id, at: N(d.at), country: S(d.country, 8), batch: S(d.batch, 40) || undefined, status: one(d.status, ['queued', 'working', 'done', 'failed'] as const, 'queued'),
+    startAt: N(d.startAt) || undefined, doneAt: N(d.doneAt) || undefined, tries: N(d.tries) || undefined, note: S(d.note, 600) || undefined,
+    found: N(d.found), added: N(d.added), updated: N(d.updated), archived: N(d.archived), downgraded: N(d.downgraded), rejected: strs(d.rejected, 300, 30),
+    checked: arr(d.checked, x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); const t = N(o.tier); return url ? { url, title: S(o.title, 200), tier: (t >= 1 && t <= 4 ? t : 4) as Tier, opened: o.opened === true, useful: o.useful === true } : null }, 80),
+    sweep: Object.fromEntries(Object.entries(sw).slice(0, 20).map(([k, v]) => [k.slice(0, 20), S(v, 300)])),
+    eval: arr(d.eval, x => { const o = (x ?? {}) as Record<string, unknown>; const k = N(o.k); return k >= 1 && k <= 17 ? { k, ok: one(o.ok, ['yes', 'partial', 'no'] as const, 'no'), note: S(o.note, 300) } : null }, 17),
+    report: S(d.report, 6000), li: arr(d.li, cleanLi, 20), drydock: strs(d.drydock, 400, 12),
+  }
+}
+export function cleanLesson(id: string, d: Record<string, unknown>): Lesson {
+  return { id, at: N(d.at), kind: one(d.kind, ['epc', 'contractor', 'route', 'delay', 'package', 'competitor', 'partner', 'source-good', 'source-bad'] as const, 'route'), text: S(d.text, 600), country: S(d.country, 8), src: S(d.src, 400) || undefined, hunt: S(d.hunt, 40) || undefined }
+}
+export function cleanBrief(id: string, d: Record<string, unknown>): Brief {
+  return {
+    id, at: N(d.at), country: S(d.country, 8) || id, geo: S(d.geo, 1500), econ: S(d.econ, 1200), sectors: S(d.sectors, 1500),
+    risk: one(d.risk, ['low', 'medium', 'high', 'severe'] as const, 'medium'), riskWhy: S(d.riskWhy, 600),
+    news: arr(d.news, x => { const o = (x ?? {}) as Record<string, unknown>; return S(o.t, 5) ? { t: S(o.t, 300), date: S(o.date, 30), url: httpsUrl(o.url), effect: S(o.effect, 400) } : null }, 8),
+    sources: arr(d.sources, cleanSource, 10),
+  }
+}

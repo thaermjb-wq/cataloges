@@ -4,7 +4,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { AgentId } from './memory'
 
-export type Sec = 'og' | 'ex' | 'tray'
+export type Sec = 'og' | 'ex' | 'tray' | 'mi'
 export type Focus = { key: string; title: string; sec: Sec; href: string; text?: string; kind?: string }
 
 const route = () => location.hash.replace(/^#/, '').split('?')[0]
@@ -16,11 +16,11 @@ export function setFocus(f: Focus | null) {
   cur = f ? { ...f, route: route() } : null
   emit()
 }
-const SEC_N: Record<Sec, [string, string]> = { og: ['Oil & Gas', 'النفط والغاز'], ex: ['Ex products', 'منتجات Ex'], tray: ['Cable tray', 'حوامل الكابلات'] }
+const SEC_N: Record<Sec, [string, string]> = { og: ['Oil & Gas', 'النفط والغاز'], ex: ['Ex products', 'منتجات Ex'], tray: ['Cable tray', 'حوامل الكابلات'], mi: ['Market Intelligence', 'استخبارات السوق'] }
 export const secName = (s: Sec, ar: boolean) => SEC_N[s][ar ? 1 : 0]
 export function secOfRoute(): Sec | null {
   const m = route().split('/')[0]
-  return m === 'og' ? 'og' : m === 'ex' || m === 'eto' ? 'ex' : m === 'tray' ? 'tray' : null
+  return m === 'og' ? 'og' : m === 'ex' || m === 'eto' ? 'ex' : m === 'tray' ? 'tray' : m === 'mi' ? 'mi' : null
 }
 // The focus for the page on screen: what a component reported on this route, else the section itself.
 export function currentFocus(lang: 'en' | 'ar'): Focus | null {
@@ -28,7 +28,7 @@ export function currentFocus(lang: 'en' | 'ar'): Focus | null {
   const s = secOfRoute()
   if (!s) return null
   const step = route().split('/')[1] ?? 'learn'
-  return { key: 'sec:' + s, title: secName(s, lang === 'ar') + (step === 'practice' ? (lang === 'ar' ? ' · الطلبات' : ' · RFQ') : ''), sec: s, href: '#' + s + '/learn', kind: 'section' }
+  return { key: 'sec:' + s, title: secName(s, lang === 'ar') + (step === 'practice' ? (s === 'mi' ? ' · RADAR' : lang === 'ar' ? ' · الطلبات' : ' · RFQ') : ''), sec: s, href: '#' + s + '/learn', kind: 'section' }
 }
 export function useFocus(lang: 'en' | 'ar') {
   useSyncExternalStore(f => { subs.add(f); addEventListener('hashchange', f); return () => { subs.delete(f); removeEventListener('hashchange', f) } }, () => (cur ? cur.key + cur.route : '') + location.hash)
@@ -57,4 +57,5 @@ export const ENGINEER: Record<AgentId, [string, string]> = {
   ex: ['Ex products knowledge agent', 'وكيل معرفة منتجات Ex'],
   tray: ['Cable tray knowledge agent', 'وكيل معرفة حوامل الكابلات'],
   ae: ['Application engineer (RFQ and offers)', 'مهندس التطبيقات (الطلبات والعروض)'],
+  mi: ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'],
 }

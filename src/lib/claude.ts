@@ -11,7 +11,7 @@ import { index, search, type Entry } from './search'
 import { checkPns, findPns, type PnCheck } from './pncheck'
 import { addExperience, addUpdate, cleanSec, liveUpdate, memory, setExperience, blockText, type AgentId, type Experience, type UBlock, type Update, type USection } from './memory'
 import { saveMap, type MapNode } from './maps'
-import { ENGINEER, type Focus } from './focus'
+import { ENGINEER, secName, type Focus } from './focus'
 
 type L = 'en' | 'ar'
 const TIER = 'complex' // the most capable model the runtime offers
@@ -26,6 +26,8 @@ const RULES = `Rules you never break:
 - Never repeat customer names, people's names, e-mail addresses or phone numbers.
 - Call glass-reinforced plastic tray "GRP", never "FRP" (catalogue family names stay as printed). Cable tray part numbers come from the B-Line catalogue only.`
 
+// Section 4: questions on the market map are market-intelligence discussions, not lessons
+const MARKET_NOTE = `This is Section 4, Market Intelligence: a live register of oil and gas projects and leads (UAE, Oman, Iraq including the Kurdistan Region, the rest of the Middle East, Africa) kept by RADAR (the web hunter) and the Section Manager (HAZEL). Answer as a senior market analyst for a techno-commercial sales engineer selling Eaton Crouse-Hinds hazardous-area equipment and Eaton B-Line cable tray. Separate clearly: what the register says (with its sources and verification date), what you found on the web now (with the page), and your own judgement. Never invent project names, values, award status, EPC or subcontractor names, dates or contacts; say "not publicly disclosed" or "undisclosed". Name organisations and roles, never people. If the user brings evidence (a meeting, a customer interview, who handles a project, a correction), restate exactly what would change in the register and suggest pressing "Update the Manager" so the Section Manager amends it.`
 let entries: Promise<Entry[]> | null = null
 const allEntries = () => (entries ??= index().catch(() => []))
 const linkList = (es: Entry[], q: string, lang: L, n = 24) => search(es, q, n).map(r => `${r.e.id}: ${r.e.t[lang === 'ar' ? 1 : 0]} — ${r.e.s[lang === 'ar' ? 1 : 0]}`).join('\n')
@@ -57,7 +59,8 @@ export async function askClaude(sample: SampleFn, o: { lang: L; focus: Focus | n
   const prompt = `You are Claude, the central intelligence of Ex Academy: an engineering academy on oil and gas facilities, explosion-protected (Ex) electrical equipment, ETO products (control stations, distribution boards, junction boxes) and cable tray. The user is an engineer who sells and applies this equipment. Give the most accurate, complete and technically advanced answer you can: explain the engineering principle, the practical application, the selection logic, the standards and the common mistakes, with examples and comparisons where they help. Use your own engineering knowledge and reasoning, the academy's material below, the user's files and, when it adds value, current information from the web. Say clearly which parts come from the academy, from the web (with the page) and from your own knowledge.
 ${RULES}
 
-The user is studying now: ${f ? `"${f.title}" (${f.kind ?? 'page'} in the ${f.sec === 'og' ? 'Oil & Gas' : f.sec === 'ex' ? 'Ex products' : 'Cable tray'} section)` : 'the academy in general'}.
+The user is studying now: ${f ? `"${f.title}" (${f.kind ?? 'page'} in the ${secName(f.sec, false)} section)` : 'the academy in general'}.
+${f?.sec === 'mi' ? MARKET_NOTE : ''}
 ${page ? `What this page says now:\n${page}\n` : ''}
 The academy's knowledge most relevant here (reference library, approved knowledge, approved conversations, added resources):
 ${kb.slice(0, 26000) || '(none found)'}
@@ -107,6 +110,7 @@ const FIELD: Record<AgentId, string> = {
   ex: 'explosion-protected products (Ex d, Ex e, Ex i, Ex p, Ex t), glands, enclosures, lighting, control stations and distribution boards: markings, construction, selection, installation, inspection and order codes',
   tray: 'cable tray and ladder systems (B-Line): types, materials and finishes, loads and spans, fill, fittings, supports, covers, earthing and part numbering',
   ae: '',
+  mi: 'oil and gas market intelligence: projects, owners, EPCs, procurement routes and hazardous-area opportunities',
 }
 // statements that must wait for a person's approval before they count as academy knowledge
 const SAFETY = /certif|IECEx|ATEX|\bUKEX\b|\bshall\b|must not|not permitted|is permitted|prohibited|\bmandatory\b/i
@@ -200,11 +204,12 @@ Use 6 to 14 blocks.`
 // The agent works inside the open app. If the app is closed mid-way (a phone suspends background pages), the job
 // stays "working": after 3 minutes without progress it is taken up again on the next open. Presses of the button
 // for the same page while a job waits become one job (the longest conversation wins).
-export type Progress = { id: string; title: string; agent: AgentId; href: string; start: number; phase: 'read' | 'write' | 'check' | 'save'; done?: { ok: boolean; note: string; at: number } }
+export type Progress = { id: string; title: string; agent: AgentId; href: string; start: number; phase: 'read' | 'write' | 'check' | 'save' | 'hunt' | 'review'; who?: [string, string]; step?: string; done?: { ok: boolean; note: string; at: number } }
 let prog: Progress | null = null
 const psubs = new Set<() => void>()
 const pset = (p: Progress | null) => { prog = p; psubs.forEach(f => f()) }
 export const progress = () => prog
+export const showProgress = (p: Progress | null) => pset(p)
 export const onProgress = (f: () => void) => { psubs.add(f); return () => { psubs.delete(f) } }
 const STALE = 3 * 60000, LIMIT = 6 * 60000
 let running = false
@@ -227,7 +232,9 @@ export async function runQueue(sample: SampleFn, web: boolean): Promise<number> 
       pset(p)
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMIT)
       try {
-        const u = await integrate(sample, x, web, ctl.signal, ph => pset({ ...p, phase: ph }))
+        // Section 4: an approved market conversation goes to the Section Manager, which amends the register
+        const u = x.agent === 'mi' ? await (await import('./market')).managerFromTalk(sample, x, web, ctl.signal, ph => pset({ ...p, phase: ph }))
+          : await integrate(sample, x, web, ctl.signal, ph => pset({ ...p, phase: ph }))
         await setExperience(x.id, { status: 'done', upd: u.id, doneAt: Date.now(), note: u.summary })
         for (const o of same) if (o.id !== x.id) await setExperience(o.id, { upd: u.id })
         pset({ ...p, phase: 'save', done: { ok: true, note: u.summary, at: Date.now() } })

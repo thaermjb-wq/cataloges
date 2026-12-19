@@ -7,10 +7,11 @@ import { retrieve } from '../content/knowledge'
 import type { SampleFn } from './teacher'
 import { addNotes, historyFor, lastRun, logRun, memory, type AgentId, type AgentNote, type HistLine, type NoteKind } from './memory'
 
-export type SecId = Exclude<AgentId, 'ae'>
+export type SecId = Exclude<AgentId, 'ae' | 'mi'>
 export const AGENT_NAME: Record<AgentId, [string, string]> = {
   og: ['Oil & Gas agent', 'وكيل النفط والغاز'], ex: ['Ex products agent', 'وكيل منتجات Ex'], tray: ['Cable tray agent', 'وكيل حوامل الكابلات'],
   ae: ['Application engineer (RFQ and offers)', 'مهندس التطبيقات (الطلبات والعروض)'],
+  mi: ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'],
 }
 // which section a teacher context belongs to
 export function secOf(product: string): SecId {
@@ -23,6 +24,7 @@ const ROLE: Record<AgentId, string> = {
   ex: 'the Ex products agent: explosion-protected products (Ex d, Ex e, Ex i, Ex p, Ex t), their markings, construction, sizes, accessories and selection',
   tray: 'the cable tray agent: cable tray and ladder systems, supports, fittings, loads, materials and finishes (B-Line catalogue only for part numbers). Call glass-reinforced plastic tray "GRP", the term used in this market, never "FRP" (catalogue family names stay as printed)',
   ae: 'the application engineer for commercial offers and technical support. You check the estimator agent\'s draft quotations, answer the estimator\'s and the user\'s technical and commercial questions, and teach the estimator from how RFQs were actually quoted',
+  mi: 'the Market Intelligence Section Manager: you keep the market register of oil and gas projects and leads'
 }
 const RULES = `Rules you never break:
 - Never invent manufacturer part numbers, technical specifications, dimensions, certification claims, standards clauses, source references, prices, discounts, delivery times or commercial commitments. Use only what is in the material given here (knowledge, history, the user's files and words). If it is not there, say it must be confirmed.

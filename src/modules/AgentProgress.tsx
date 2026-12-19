@@ -7,7 +7,7 @@ import { ENGINEER } from '../lib/focus'
 import { setExperience, useMemory } from '../lib/memory'
 import { getCapability, type SampleFn } from '../lib/teacher'
 
-const PH = { read: ['reading the conversation and the page', 'يقرأ المحادثة والصفحة'], write: ['verifying it and writing the page section', 'يتحقق منها ويكتب قسم الصفحة'], check: ['checking part numbers, figures and links', 'يتحقق من أرقام القطع والرسوم والروابط'], save: ['saving the new version', 'يحفظ النسخة الجديدة'] } as const
+const PH = { read: ['reading the conversation and the page', 'يقرأ المحادثة والصفحة'], write: ['verifying it and writing the page section', 'يتحقق منها ويكتب قسم الصفحة'], check: ['checking part numbers, figures and links', 'يتحقق من أرقام القطع والرسوم والروابط'], save: ['saving the new version', 'يحفظ النسخة الجديدة'], hunt: ['hunting on the web', 'يبحث في الويب عن'], review: ['reviewing the leads of', 'يراجع فرص'] } as const
 const mmss = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 export default function AgentProgress() {
@@ -20,10 +20,10 @@ export default function AgentProgress() {
   // the result stays 15 seconds, then the bar closes by itself
   useEffect(() => { if (!p?.done) return; const i = setTimeout(() => setHidden(p.id + 'd'), 15000); return () => clearTimeout(i) }, [p])
   if (!p || hidden === p.id + (p.done ? 'd' : '')) return null
-  const who = ENGINEER[p.agent][ar ? 1 : 0]
+  const who = (p.who ?? ENGINEER[p.agent])[ar ? 1 : 0]
   return <div className={'agp' + (p.done ? (p.done.ok ? ' ok' : ' no') : '')} role="status">
-    {!p.done ? <span>⚙ <b>{who}</b> · {PH[p.phase][ar ? 1 : 0]} «{p.title}» · {mmss(Date.now() - p.start)}<small>{ar ? 'أبقِ التطبيق مفتوحًا حتى ينتهي (عادةً 1–3 دقائق).' : 'Keep the app open until it finishes (usually 1–3 minutes).'}</small></span>
-      : p.done.ok ? <span>✓ {ar ? 'حُدّثت الصفحة' : 'Page updated'}: <b>{p.title}</b> <a href={p.href} onClick={() => setHidden(p.id + 'd')}>{ar ? 'افتحها' : 'Open it'}</a></span>
+    {!p.done ? <span>⚙ <b>{who}</b> · {PH[p.phase][ar ? 1 : 0]} «{p.title}» · {mmss(Date.now() - p.start)}{p.step && <> · {p.step}</>}<small>{p.agent === 'mi' && p.who ? (ar ? 'أبقِ التطبيق مفتوحًا: بحث الدولة الواحدة يستغرق عادةً 3–8 دقائق.' : 'Keep the app open: one country hunt usually takes 3–8 minutes.') : ar ? 'أبقِ التطبيق مفتوحًا حتى ينتهي (عادةً 1–3 دقائق).' : 'Keep the app open until it finishes (usually 1–3 minutes).'}</small></span>
+      : p.done.ok ? <span>✓ {p.agent === 'mi' ? (ar ? 'حُدّث السجل' : 'Register updated') : ar ? 'حُدّثت الصفحة' : 'Page updated'}: <b>{p.title}</b>{p.agent === 'mi' && p.done.note ? ` · ${p.done.note}` : ''} <a href={p.href} onClick={() => setHidden(p.id + 'd')}>{ar ? 'افتحها' : 'Open it'}</a></span>
         : <span>✕ {ar ? 'لم يكتمل' : 'Could not finish'} «{p.title}»: {p.done.note}</span>}
     <button className="agp-x" aria-label={ar ? 'إغلاق' : 'Close'} onClick={() => setHidden(p.id + (p.done ? 'd' : ''))}>✕</button>
   </div>

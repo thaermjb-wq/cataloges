@@ -9,11 +9,11 @@ import { openChat } from './lib/focus'
 import { useLang } from './i18n'
 import { useProgress, type Progress } from './lib/progress'
 import { unseenSections, type Section } from './content/updates'
-import { ExAsk, ExLearn, ExPractice, OgAsk, OgLearn, OgPractice, TrayAsk, TrayLearn, TrayPractice } from './modules/Steps'
+import { ExAsk, ExLearn, ExPractice, MiAsk, MiMap, MiRadar, OgAsk, OgLearn, OgPractice, TrayAsk, TrayLearn, TrayPractice } from './modules/Steps'
 
 type L = [string, string]
 type Sub = { id: 'learn' | 'ask' | 'practice'; C: ComponentType; done: (p: Progress) => number }
-type Mod = { id: string; t: Key; subs: Sub[]; done: (p: Progress) => number; lead: Record<Sub['id'], L> }
+type Mod = { id: string; t: Key; subs: Sub[]; done: (p: Progress) => number; lead: Record<Sub['id'], L>; names?: Record<Sub['id'], [L, L, L]> }
 type Key = keyof ReturnType<typeof useLang>['t']['mods']
 const visited = (id: string) => (p: Progress) => (p.visited[id] ? 1 : 0)
 const steps = (m: string, C: [ComponentType, ComponentType, ComponentType]): Sub[] =>
@@ -29,7 +29,7 @@ const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height
 const MOON = 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z'
 const SUN = 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'
 const Ring = ({ v }: { v: number }) => <svg className="ring" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><circle cx="18" cy="18" r="15" /><circle className="rv" cx="18" cy="18" r="15" style={{ strokeDasharray: `${(v / 100) * 94.25} 94.25` }} /></svg>
-const mk = (id: string, t: Key, C: [ComponentType, ComponentType, ComponentType], lead: Mod['lead']): Mod => { const subs = steps(id, C); return { id, t, subs, done: avg(subs), lead } }
+const mk = (id: string, t: Key, C: [ComponentType, ComponentType, ComponentType], lead: Mod['lead'], names?: Mod['names']): Mod => { const subs = steps(id, C); return { id, t, subs, done: avg(subs), lead, names } }
 const MODS: Mod[] = [
   mk('og', 'oghub', [OgLearn, OgAsk, OgPractice], {
     learn: ['The lecture: the value chain in 3D from the well to the refinery. Tap a facility, then a skid, and start the lecture. The chapters below go deeper.', 'المحاضرة: سلسلة القيمة ثلاثية الأبعاد من البئر إلى المصفاة. انقر منشأة ثم وحدة وابدأ المحاضرة. والفصول أدناه تتعمق أكثر.'],
@@ -43,7 +43,15 @@ const MODS: Mod[] = [
     learn: ['The route in 3D first: tap any part to open it and see its B-Line options.', 'المسار بالمجسم أولًا: انقر أي قطعة لفتحها ورؤية خيارات B-Line لها.'],
     ask: ['Ask about cable tray: each answer is drawn as a map. Then check yourself.', 'اسأل عن حوامل الكابلات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
     practice: ['One RFQ for a project or a single item: the live 3D window is first, the systems list below it.', 'طلب واحد لمشروع أو لبند واحد: نافذة المجسم المباشرة أولًا، وقائمة المنظومات تحتها.'] }),
+  // Section 4 is not a lesson: a live market register, mapped in three layers, hunted by RADAR and kept by the Section Manager
+  mk('mi', 'mihub', [MiMap, MiAsk, MiRadar], {
+    learn: ['The market in three layers: the region (tap a country), the country by upstream, midstream and downstream, then each sector\'s projects with an overview and an in-depth record. Red drops are Hot leads, blue drops Normal leads.', 'السوق في ثلاث طبقات: المنطقة (انقر دولة)، ثم الدولة حسب المنبع والنقل والمصب، ثم مشاريع كل قطاع بنظرة عامة وسجل تفصيلي. القطرات الحمراء فرص ساخنة والزرقاء فرص عادية.'],
+    ask: ['Discuss the market with Claude and bring your evidence: what is wrong, what a customer told you, who handles a project. "Update the Manager" amends the register and the maps.', 'ناقش السوق مع Claude وقدّم أدلتك: ما الخطأ، وما قاله العميل، ومن ينفّذ المشروع. «حدّث المدير» يعدّل السجل والخرائط.'],
+    practice: ['Activate RADAR: it hunts country by country on the web; the Section Manager reviews every lead against the 17-point test and updates every layer.', 'فعّل RADAR: يبحث دولةً بعد دولة في الويب؛ ويراجع مدير القسم كل فرصة باختبار النقاط السبع عشرة ويحدّث كل الطبقات.'] },
+    { learn: [['1 · Map', '١ · الخريطة'], ['Map', 'الخريطة'], ['Region, country, sector', 'المنطقة والدولة والقطاع']], ask: [['2 · Ask', '٢ · اسأل'], ['Ask', 'اسأل'], ['Evidence and Update the Manager', 'الأدلة وتحديث المدير']], practice: [['3 · RADAR', '٣ · RADAR'], ['RADAR', 'RADAR'], ['Hunt, evaluation, register, sources', 'البحث والتقييم والسجل والمصادر']] }),
 ]
+// a section may name its steps differently (Section 4: Map, Ask, RADAR)
+const stepL = (m: Mod, id: Sub['id'], k: 0 | 1 | 2): L => m.names?.[id][k] ?? [STEP, STEPN, STEPD][k][id]
 // Old links still land in the right place
 const OLD: Record<string, string> = {
   'og/facilities': 'og/learn', 'og/value': 'og/learn', 'og/deep': 'og/learn', 'og/haz': 'og/learn', 'og/equip': 'og/practice', 'og/opp': 'og/learn', 'og/me': 'og/learn',
@@ -91,9 +99,9 @@ export default function App() {
   const back = lang === 'ar' ? '→' : '←', fwd = lang === 'ar' ? '←' : '→'
   // next in the path: the next step of this section, then the next section's first step
   const nextHref = si < 2 ? `#${m.id}/${m.subs[si + 1].id}` : idx < MODS.length - 1 ? `#${MODS[idx + 1].id}/learn` : ''
-  const nextLabel = si < 2 ? T(STEP[m.subs[si + 1].id]) : idx < MODS.length - 1 ? title(MODS[idx + 1]) : ''
+  const nextLabel = si < 2 ? T(stepL(m, m.subs[si + 1].id, 0)) : idx < MODS.length - 1 ? title(MODS[idx + 1]) : ''
   const prevHref = si > 0 ? `#${m.id}/${m.subs[si - 1].id}` : idx > 0 ? `#${MODS[idx - 1].id}/practice` : ''
-  const prevLabel = si > 0 ? T(STEP[m.subs[si - 1].id]) : idx > 0 ? title(MODS[idx - 1]) : ''
+  const prevLabel = si > 0 ? T(stepL(m, m.subs[si - 1].id, 0)) : idx > 0 ? title(MODS[idx - 1]) : ''
 
   const sec = (lang === 'ar' ? ['القسم', 'من'] : ['Section', 'of'])
   return (
@@ -117,7 +125,7 @@ export default function App() {
           const d = Math.min(1, x.done(p))
           return <div key={x.id} className={'navs' + (x.id === id ? ' cur' : '')}><a href={`#${x.id}/learn`} className={x.id === id ? 'on' : ''}>
             <span className={'dot' + (d >= 1 ? ' full' : d > 0 ? ' part' : '')}>{d >= 1 ? '✓' : i + 1}</span><span className="navt">{title(x)}<small>{Math.round(d * 3)}/3 {lang === 'ar' ? 'خطوات' : 'steps'}</small></span>{(fresh.has(x.id as Section) || (x.id === 'ex' && fresh.has('eto'))) && <span className="newdot" title={lang === 'ar' ? 'جديد في آخر تحديث' : 'New in the latest update'}>{lang === 'ar' ? 'جديد' : 'New'}</span>}</a>
-            {x.id === id && <div className="navsub">{x.subs.map(y => <a key={y.id} href={`#${x.id}/${y.id}`} className={(y.id === sub ? 'on' : '') + (Math.min(1, y.done(p)) >= 1 ? ' done' : '')} aria-current={y.id === sub ? 'page' : undefined}><i />{T(STEPN[y.id])}<small>{T(STEPD[y.id])}</small></a>)}</div>}
+            {x.id === id && <div className="navsub">{x.subs.map(y => <a key={y.id} href={`#${x.id}/${y.id}`} className={(y.id === sub ? 'on' : '') + (Math.min(1, y.done(p)) >= 1 ? ' done' : '')} aria-current={y.id === sub ? 'page' : undefined}><i />{T(stepL(x, y.id, 1))}<small>{T(stepL(x, y.id, 2))}</small></a>)}</div>}
           </div>
         })}</div>
         <p className="navh">{lang === 'ar' ? 'المخرجات' : 'Output'}</p>
@@ -147,7 +155,7 @@ export default function App() {
             <ol className="stepper" role="tablist" aria-label={title(m)}>{m.subs.map((y, k) => {
               const dn = Math.min(1, y.done(p)) >= 1
               return <li key={y.id} className={(y.id === sub ? 'on' : '') + (dn ? ' done' : '')}><a role="tab" aria-selected={y.id === sub} href={`#${m.id}/${y.id}`}>
-                <span className="sn">{dn && y.id !== sub ? '✓' : k + 1}</span><span className="st"><b>{T(STEPN[y.id])}</b><small>{T(STEPD[y.id])}</small></span></a></li>
+                <span className="sn">{dn && y.id !== sub ? '✓' : k + 1}</span><span className="st"><b>{T(stepL(m, y.id, 1))}</b><small>{T(stepL(m, y.id, 2))}</small></span></a></li>
             })}</ol>
             <p className="lead">{T(m.lead[S.id])}</p>
             {lang === 'ar' && <p className="note review">{t.review}</p>}

@@ -66,6 +66,7 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
   useEffect(() => { setTh(load(focus.key)); setNote('') }, [focus.key])
   const put = (x: Thread) => { setTh(x); save(focus.key, x) }
   const agentN = ENGINEER[focus.sec][ar ? 1 : 0]
+  const mk = focus.sec === 'mi' // Section 4: the button updates the Section Manager's register
 
   async function send(text = q) {
     if (busy || (!text.trim() && !files.length)) return
@@ -141,11 +142,11 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
       {!!files.length && <div className="chips">{files.map((f, i) => <span className="chip" key={i}>{f.name} <button type="button" className="agd-x" aria-label="×" onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button></span>)}</div>}
     </form>
     <div className="cc-xp">
-      <button className="primary cc-add" disabled={!answered.length || !sample || saving} onClick={addXp}>{saving ? '…' : t.add}</button>
+      <button className="primary cc-add" disabled={!answered.length || !sample || saving} onClick={addXp}>{saving ? '…' : mk ? (ar ? '✓ حدّث المدير' : '✓ Update the Manager') : t.add}</button>
       <button className="ghost" disabled={!th.msgs.length || busy} onClick={() => { put({ msgs: [], sent: 0 }); setNote('') }}>{t.newc}</button>
-      <p className="note">{note || t.addWhat(fresh.length, agentN)}</p>
+      <p className="note">{note || (mk ? (ar ? `يسلّم هذه الرسائل (${fresh.length}) إلى ${agentN}: يصحّح السجل أو يوضحه أو يضيف إليه من أدلتك. تفاصيل الاجتماعات تبقى ملاحظات داخلية لا تُصدَّر.` : `Hands these ${fresh.length} messages to the ${agentN}: it amends, corrects, clarifies or adds to the register from your evidence. Meeting details stay internal notes and are never exported.`) : t.addWhat(fresh.length, agentN))}</p>
       {mine.length > 0 && <ul className="cc-xps">{mine.map(x => <li key={x.id} className={'st-' + x.status}>
-        <span>{fmt(x.at, ar)} · {ENGINEER[x.agent][ar ? 1 : 0]}: <b>{t.status[x.status]}</b></span>
+        <span>{fmt(x.at, ar)} · {ENGINEER[x.agent][ar ? 1 : 0]}: <b>{mk && x.status === 'done' ? (ar ? 'حُدّث السجل' : 'register updated') : mk && x.status === 'working' ? (ar ? 'المدير يراجع أدلتك…' : 'the Manager is reviewing your evidence…') : t.status[x.status]}</b></span>
         {x.status === 'done' && x.note && <small>{x.note}</small>}
         {x.status === 'failed' && <><small>{x.note}</small> <button className="ghost agd-small" onClick={() => { setExperience(x.id, { status: 'queued', note: undefined, doneAt: undefined, tries: 0 }).then(() => sample && runQueue(sample, webOK)) }}>{t.retry}</button></>}
         {x.status === 'done' && <a className="agd-small" href={x.href} onClick={() => window.dispatchEvent(new Event('exa-claude-close'))}>{t.open}</a>}

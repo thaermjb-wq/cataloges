@@ -29,6 +29,7 @@ const DeepLib = lazy(() => import('./DeepLib'))
 const AgentDesk = lazy(() => import('./AgentDesk'))
 const Chat = lazy(() => import('./ClaudeChat').then(m => ({ default: m.Chat })))
 const PageAI = lazy(() => import('./PageAI'))
+const Market = { Map: lazy(() => import('./Market').then(m => ({ default: m.MarketMap }))), Ask: lazy(() => import('./Market').then(m => ({ default: m.MarketAsk }))), Radar: lazy(() => import('./Market').then(m => ({ default: m.MarketRadar }))) }
 const AskMaps = lazy(() => import('./MyMaps').then(m => ({ default: m.AskMaps })))
 const ETO_KEYS = PRODUCTS.filter(x => x.key !== 'ct').map(x => x.key)
 
@@ -147,3 +148,9 @@ export function ExPractice() {
     <RfqReview family="eto" hint={<PracticeHint en="One RFQ for everything: a whole project or a single MRO item, ETO and standard Ex products together. The window at the top shows the item you are editing in 3D with its part numbers; change a size, an operator, a circuit or an option and both update at once. Or upload the RFQ files." ar="طلب واحد لكل شيء: مشروع كامل أو بند صيانة واحد، منتجات ETO والقياسية معًا. تعرض النافذة في الأعلى البند الذي تعدّله ثلاثيًا مع أرقام قطعه؛ غيّر مقاسًا أو مشغّلًا أو دائرة أو خيارًا فيتحدثان معًا. أو ارفع ملفات الطلب." />} />
   </>
 }
+
+// ---- Market Intelligence (Section 4): a live register, not a lesson
+const Lz = ({ C }: { C: React.ComponentType }) => <Suspense fallback={<div className="skel"><i /><i /></div>}><C /></Suspense>
+export const MiMap = () => <Lz C={Market.Map} />
+export const MiAsk = () => <Lz C={Market.Ask} />
+export const MiRadar = () => <Lz C={Market.Radar} />
