@@ -199,6 +199,5 @@ export default function ClaudeHub() {
       <header className="cc-head"><b>✦ {t.claude}</b><button className="ib" aria-label={t.close} onClick={() => setOpen(false)}>✕</button></header>
       <Chat key={f.key} focus={f} first={first} onFirst={() => setFirst(undefined)} />
     </div>
-    <AgentProgress />
   </div>
 }

@@ -17,6 +17,8 @@ export default function AgentProgress() {
   const [, tick] = useState(0)
   const [hidden, setHidden] = useState('')
   useEffect(() => { if (!p || p.done) return; const i = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(i) }, [p])
+  // the result stays 15 seconds, then the bar closes by itself
+  useEffect(() => { if (!p?.done) return; const i = setTimeout(() => setHidden(p.id + 'd'), 15000); return () => clearTimeout(i) }, [p])
   if (!p || hidden === p.id + (p.done ? 'd' : '')) return null
   const who = ENGINEER[p.agent][ar ? 1 : 0]
   return <div className={'agp' + (p.done ? (p.done.ok ? ' ok' : ' no') : '')} role="status">
