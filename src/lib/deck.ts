@@ -73,7 +73,18 @@ const statusOn = (s: Status, bg: string) => (lum(bg) < 0.45 ? ({ verified: '#5fd
 /* ---------- text measuring and wrapping ---------- */
 let cv: CanvasRenderingContext2D | null = null
 const ctx = () => (cv ??= document.createElement('canvas').getContext('2d')!)
-const mw = (t: string, s: number, f: string, b?: boolean) => { const c = ctx(); c.font = `${b ? 700 : 400} ${s}px ${f}`; return c.measureText(t).width }
+// SL: extra width allowed when measuring for PowerPoint, whose viewers (PowerPoint, Keynote, the iPhone's Quick Look) set text a little wider
+let SL = 1
+const mw = (t: string, s: number, f: string, b?: boolean) => { const c = ctx(); c.font = `${b ? 700 : 400} ${s}px ${f}`; return c.measureText(t).width * SL }
+/** a font every PowerPoint viewer has (Windows, Mac, iPhone): a deck that names a font the viewer lacks is set in another
+ *  font, wider or narrower than the one it was laid out with, and titles and bullets run over their boxes */
+export function officeFont(f: string): string {
+  const a = (f.split(',')[0] ?? '').replace(/["']/g, '').trim().toLowerCase()
+  if (/trebuchet/.test(a)) return '"Trebuchet MS", Arial, sans-serif'
+  if (/verdana|tahoma/.test(a)) return 'Verdana, Arial, sans-serif'
+  if (!/sans/.test(a) && /georgia|palatino|times|cambria|garamond|book|baskerville|serif/.test(a)) return 'Georgia, "Times New Roman", serif'
+  return 'Arial, Helvetica, sans-serif'
+}
 function wrap(t: string, s: number, w: number, f: string, b?: boolean): string[] {
   const out: string[] = []
   for (const para of t.split('\n')) {
@@ -104,8 +115,12 @@ function fit(e: Txt, min = 11): Txt {
 }
 
 /* ---------- laying out one slide ---------- */
-export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: number): El[] {
-  const { W, H, doc } = fmtOf(set), th = themeOf(set)
+export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: number, office = false): El[] {
+  SL = office ? 1.05 : 1
+  try { return layoutIn(sl, d, set, n, total, office) } finally { SL = 1 }
+}
+function layoutIn(sl: Slide, d: Deck, set: Settings, n: number, total: number, office: boolean): El[] {
+  const { W, H, doc } = fmtOf(set), th0 = themeOf(set), th = office ? { ...th0, hf: officeFont(th0.hf), bf: officeFont(th0.bf) } : th0
   const rtl = d.lang === 'ar', acc = set.color || th.acc, ink = th.ink, mut = th.mut
   const M = doc ? 56 : 64, top = doc ? 60 : 50
   const E: El[] = [{ k: 'rect', x: 0, y: 0, w: W, h: H, fill: th.bg }]
@@ -127,7 +142,13 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
     if (th.foot !== 'none') E.push({ k: 'line', x1: M, y1: H - 44, x2: W - M, y2: H - 44, c: th.line, w: 1 })
     T(rtl ? W / 2 : M, H - 38, W / 2 - M, 22, [set.brand + (sl.conf ? (rtl ? '  ·  داخلي: يحتوي معلومات سرية' : '  ·  INTERNAL: contains confidential information') : '')], 12, { c: sl.conf ? '#e5484d' : mut, b: !!sl.conf })
     T(rtl ? M : W / 2, H - 38, W / 2 - M, 22, [`${statusLabel(sl.status, d.lang)}   ${n}/${total}`], 12, { c: statusOn(sl.status, th.bg), al: rtl ? 'l' : 'r' })
-    if (sl.sources.length) T(M, H - 64, W - 2 * M, 18, [(rtl ? 'المصادر: ' : 'Sources: ') + sl.sources.slice(0, 4).join(' · ')], 10.5, { c: mut })
+    if (sl.sources.length) {
+      const lab = rtl ? 'المصادر: ' : 'Sources: ', fits = (t: string) => wrap(t, 10.5, W - 2 * M, th.bf).length <= 1
+      let src = sl.sources.slice(0, 4), t = lab + src.join(' · ')
+      while (!fits(t) && src.length > 1) { src = src.slice(0, -1); t = lab + src.join(' · ') + (rtl ? ' …' : ' …') }
+      while (!fits(t) && t.length > 20) t = t.replace(/\s*\S+\s*…?$/, '') + ' …'
+      T(M, H - 64, W - 2 * M, 18, [t], 10.5, { c: mut })
+    }
     if (th.stripe) stripe(H - 10, 10)
   }
   if (sl.layout === 'title') {
@@ -195,6 +216,10 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
     if (th.head === 'bar') E.push({ k: 'rect', x: rtl ? W - M - 70 : M, y: hy, w: 70, h: 6, fill: acc })
     if (th.head === 'side') E.push({ k: 'rect', x: rtl ? W - 14 : 0, y: 0, w: 14, h: H, fill: acc })
     H1(M, hy + 14, W - 2 * M, doc ? 96 : 84, sl.title, doc ? 30 : 36)
+    // the subtitle and the body start below the title as it is set, not where a one-line title would end
+    const tt = E[E.length - 1] as Txt, used = (tt.lines?.length ?? 1) * tt.s * 1.28
+    const dy = Math.max(0, Math.ceil(14 + used + 6 - (doc ? 104 : 96)))
+    hy += dy
     if (sl.sub) T(M, hy + (doc ? 104 : 96), W - 2 * M, 30, [sl.sub], 17, { c: mut })
     if (th.head === 'rule') E.push({ k: 'line', x1: M, y1: hy + (sl.sub ? (doc ? 136 : 128) : (doc ? 108 : 100)), x2: W - M, y2: hy + (sl.sub ? (doc ? 136 : 128) : (doc ? 108 : 100)), c: acc, w: 1.5 })
   }
@@ -249,10 +274,12 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
       const need = Math.max(...cs.map(c => { const e = fit({ k: 'text', x: 0, y: 0, w: cw - 36, h: 9999, s: doc ? 17 : 19, c: ink, f: th.bf, hd: c.h, hs: doc ? 21 : 24, hf: th.hf, paras: [c.t] }); const l = e.lines ?? []; return (l[l.length - 1]?.y ?? 40) + 44 }))
       const ch = Math.min(room, Math.max(need, Math.min(room, 150)))
       const top0 = by + intro + (intro ? 0 : Math.max(0, (bh - rowsN * ch - g * (rowsN - 1)) / 2))
+      // one type size for every card on the slide: the size the fullest card needs
+      const s0 = doc ? 17 : 19, cs0 = Math.min(...cs.map(c => fit({ k: 'text', x: 0, y: 0, w: cw - 36, h: ch - 36, s: s0, c: ink, f: th.bf, hd: c.h, hs: doc ? 21 : 24, hf: th.hf, paras: [c.t] }).s)), k0 = cs0 / s0
       cs.forEach((c, i) => {
         const r = Math.floor(i / cols), k = i % cols, kk = rtl ? cols - 1 - k : k
         const x = bx + kk * (cw + g), y = top0 + r * (ch + g)
-        box(x, y, cw, ch, th.card, th.line, 18, { hd: c.h, hs: doc ? 21 : 24, hc: ink, hf: th.hf, paras: [c.t], s: doc ? 17 : 19, c: ink })
+        box(x, y, cw, ch, th.card, th.line, 18, { hd: c.h, hs: (doc ? 21 : 24) * k0, hc: ink, hf: th.hf, paras: [c.t], s: cs0, c: ink })
         E.push({ k: 'rect', x, y, w: cw, h: 6, fill: acc })
       })
       break
@@ -266,6 +293,17 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
         box(bx + k * (sw + g), y, sw, sh, i === 0 ? acc : th.card, i === 0 ? acc : th.line, 16, { hd: x.v, hs: n > 3 ? 44 : 54, hc: i === 0 ? th.onAcc : Math.abs(lum(acc) - lum(th.card)) > 0.38 ? acc : ink, hf: th.hf, paras: [x.l], s: 17, c: i === 0 ? th.onAcc : ink, al: 'c', vc: true })
       })
       if (sl.bullets.length) bul(bx, y + sh + 26, bw, by + bh - (y + sh + 26), sl.bullets)
+      break
+    }
+    case 'closing': {
+      // decisions or next steps: a numbered row each; "… Owner: …" is set as the decision with its owner below
+      const ps = sl.bullets.slice(0, 6).map(b => b.replace(/^\s*\d+[.)]\s*/, '')), n = Math.max(1, ps.length), g = 16
+      const rh = Math.min(118, (bh - g * (n - 1)) / n), nw = Math.min(rh, 92)
+      ps.forEach((p, i) => {
+        const y = by + i * (rh + g), m = /^(.*?[.;])\s*((?:Owner|المسؤول)\s*:.*)$/.exec(p)
+        box(rtl ? bx + bw - nw : bx, y, nw, rh, acc, acc, 6, { paras: [String(i + 1)], s: Math.min(44, nw * 0.5), b: true, c: th.onAcc, al: 'c', vc: true, f: th.hf })
+        box(rtl ? bx : bx + nw + 16, y, bw - nw - 16, rh, th.card, th.line, 18, m ? { hd: m[1], hs: 20, hc: ink, hf: th.bf, paras: [m[2]], s: 16, c: mut, vc: true } : { paras: [p], s: 20, c: ink, vc: true })
+      })
       break
     }
     case 'map': {
@@ -468,7 +506,7 @@ export async function toPptx(d: Deck, set: Settings, imgs: Record<string, string
   const tOpts = (e: Txt) => ({ align: (e.al === 'c' ? 'center' : e.al === 'r' ? 'right' : 'left') as 'center' | 'right' | 'left', valign: (e.al === 'c' || e.vc ? 'middle' : 'top') as 'middle' | 'top', rtlMode: rtl, lineSpacingMultiple: 1.05 })
   for (const [n, sl] of d.slides.entries()) {
     const s = pp.addSlide()
-    const E = layout(sl, d, set, n + 1, d.slides.length)
+    const E = layout(sl, d, set, n + 1, d.slides.length, true)
     // full-slide rectangles become the slide background, not shapes
     const full = (e: El) => e.k === 'rect' && !e.t && e.x === 0 && e.y === 0 && e.w === f.W && e.h === f.H
     const bg = [...E].reverse().find(full)

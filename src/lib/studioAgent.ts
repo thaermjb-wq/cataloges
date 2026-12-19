@@ -168,7 +168,10 @@ function ctxFor(items: Item[], lang: 'en' | 'ar') {
   const seen = new Set<string>()
   return prods.flatMap(product => retrieve(q, { product, variant: 0, lang, budget: 4000 })).filter(c => !seen.has(c.id) && seen.add(c.id)).map(c => `[${c.title}] ${c.text}`).join('\n\n').slice(0, 12000)
 }
-const str = (v: unknown, n = 400) => (typeof v === 'string' ? v.slice(0, n) : '')
+// a text cut to n characters ends at a word, with "…", never in the middle of a word
+const str = (v: unknown, n = 400) => { if (typeof v !== 'string') return ''; if (v.length <= n) return v; const y = v.slice(0, n - 1); const k = y.lastIndexOf(' '); return (k > n * 0.6 ? y.slice(0, k) : y).replace(/[\s,;:–-]+$/, '') + '…' }
+// sources are named by topic: the app's own workings (learned answers, approved conversations) are not shown to the audience
+const srcName = (t: string) => t.replace(/^Learned answer:\s*/i, 'Academy note: ').replace(/^Conversation approved by the user about\s*/i, 'Academy page: ').replace(/^3D model:\s*/i, 'Product model: ')
 const arr = (v: unknown) => (Array.isArray(v) ? v : [])
 const LAYOUTS: Layout[] = ['title', 'section', 'bullets', 'two', 'table', 'flow', 'map', 'image', 'compare', 'cards', 'stats', 'chart', 'closing']
 function cleanSlide(v: unknown, items: Item[], keepId?: string): Slide | null {
@@ -192,10 +195,10 @@ function cleanSlide(v: unknown, items: Item[], keepId?: string): Slide | null {
   const st = (['verified', 'assumption', 'ai'].includes(str(o.status)) ? o.status : 'ai') as Status
   return {
     id: keepId ?? (str(o.id, 30) || 's' + uid()), layout, title, sub: str(o.sub, 200) || undefined,
-    bullets: arr(o.bullets).map(b => str(b, 300)).filter(Boolean).slice(0, 9), right: arr(o.right).map(b => str(b, 300)).filter(Boolean).slice(0, 9),
-    table: arr(o.table).map(r => arr(r).map(c => str(c, 120))).filter(r => r.length).slice(0, 14), flow: arr(o.flow).map(b => str(b, 60)).filter(Boolean).slice(0, 10), flowD: arr(o.flowD).map(b => str(b, 220)).slice(0, 10), cards: cards.length ? cards : undefined, stats: stats.length ? stats : undefined, chart, fig,
+    bullets: arr(o.bullets).map(b => str(b, 300)).filter(Boolean).slice(0, 7), right: arr(o.right).map(b => str(b, 300)).filter(Boolean).slice(0, 7),
+    table: arr(o.table).map(r => arr(r).map(c => str(c, 170))).filter(r => r.length).slice(0, 14), flow: arr(o.flow).map(b => str(b, 60)).filter(Boolean).slice(0, 10), flowD: arr(o.flowD).map(b => str(b, 260)).slice(0, 10), cards: cards.length ? cards : undefined, stats: stats.length ? stats : undefined, chart, fig,
     callout: str(o.callout, 220) || undefined, map: mapIt?.map ? trimMap(mapIt.map) : undefined, img: picIt?.img,
-    from: arr(o.from).map(x => str(x, 40)).filter(id => items.some(i => i.id === id)), sources: arr(o.sources).map(x => str(x, 140)).filter(Boolean).slice(0, 6),
+    from: arr(o.from).map(x => str(x, 40)).filter(id => items.some(i => i.id === id)), sources: arr(o.sources).map(x => srcName(str(x, 140))).filter(Boolean).slice(0, 6),
     status: st, notes: str(o.notes, 3000),
   }
 }
@@ -207,7 +210,12 @@ const WRITE = `How to write each slide:
 - Vary the layouts: no more than two "bullets" slides in a row.
 - The callout is the so-what for this audience, specific to the slide; leave it empty rather than repeating the headline.
 - Speaker notes: 80 to 150 words a presenter can say, adding the explanation and the examples from the source text.
-- Figures (counts, lengths, temperatures) only as they are in the sources, said as typical or teaching figures when the source says so.`
+- Figures (counts, lengths, temperatures) only as they are in the sources, said as typical or teaching figures when the source says so. A teaching figure never appears in a headline as what a plant "needs" or as "typical".
+- Room on the slide: at most 6 bullets (6 per column on "two" and "compare"), each under 170 characters; table cells under 110 characters; flowD under 200 characters; card text under 220 characters. Split a topic over two slides rather than crowd one.
+- Units: metric first (kg/m, m, mm, °C), the catalogue's imperial value in brackets only where it is the catalogue's own figure. Do not switch between lb/ft and kg/m from slide to slide.
+- Products and part numbers: only Eaton (B-Line, Crouse-Hinds) products and part numbers from the sources. Do not name other manufacturers or their products, on the slide or in the sources.
+- When a slide decodes a part number, every row explains that same part number; do not mix in figures for another series.
+- Write for the audience, not about this app: never mention "the model", "the upload", "the tool", "learned answers", how many models or families the academy holds, or conversations with the user. Name sources by their topic.`
 
 /** the brief: the user's own instructions on the board and in the settings */
 const briefOf = (p: Project, items: Item[]) => {
