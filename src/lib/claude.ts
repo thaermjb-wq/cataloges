@@ -9,7 +9,7 @@ import type { SampleFn } from './teacher'
 import { illusById, illusCatalog } from './illus'
 import { index, search, type Entry } from './search'
 import { checkPns, findPns, type PnCheck } from './pncheck'
-import { addUpdate, cleanSec, liveUpdate, memory, setExperience, blockText, type AgentId, type Experience, type UBlock, type Update, type USection } from './memory'
+import { addExperience, addUpdate, cleanSec, liveUpdate, memory, setExperience, blockText, type AgentId, type Experience, type UBlock, type Update, type USection } from './memory'
 import { saveMap, type MapNode } from './maps'
 import { ENGINEER, type Focus } from './focus'
 
@@ -111,7 +111,7 @@ const FIELD: Record<AgentId, string> = {
 // statements that must wait for a person's approval before they count as academy knowledge
 const SAFETY = /certif|IECEx|ATEX|\bUKEX\b|\bshall\b|must not|not permitted|is permitted|prohibited|\bmandatory\b/i
 
-export async function integrate(sample: SampleFn, x: Experience, web: boolean, signal?: AbortSignal): Promise<Update> {
+export async function integrate(sample: SampleFn, x: Experience, web: boolean, signal?: AbortSignal, phase?: (p: Progress['phase']) => void): Promise<Update> {
   const lang = x.lang
   const prev = liveUpdate(x.target)
   const talk = x.turns.map(t => `${t.r === 'u' ? 'User' : 'Claude'}: ${t.t}`).join('\n\n').slice(0, 40000)
@@ -164,7 +164,9 @@ Write in ${lang === 'ar' ? 'Arabic' : 'English'}. Reply as JSON:
    "map": {"t": "topic", "kids": [{"t": "branch", "kids": [{"t": "leaf"}]}]},
    "refs": ["all sources used"]}}
 Use 6 to 14 blocks.`
+  phase?.('write')
   const v = await ask(sample, prompt, { signal, web })
+  phase?.('check')
   const raw = (v.section ?? {}) as Record<string, unknown>
   const sec: USection = cleanSec(raw)
   if (!sec.blocks.length) throw new Error(lang === 'ar' ? 'لم يكتب الوكيل محتوى صالحًا' : 'the agent wrote no usable content')
@@ -179,6 +181,7 @@ Use 6 to 14 blocks.`
   const ids = new Set(es.map(e => e.id)); sec.links = sec.links.filter(id => ids.has(id))
   sec.blocks = sec.blocks.map((b, i) => ({ ...b, id: 'b' + (i + 1), h: scrub(b.h), text: b.text && scrub(b.text), items: b.items?.map(scrub) }))
   const held = sec.blocks.filter((b: UBlock) => b.safety || SAFETY.test(blockText(b) + ' ' + b.h)).map(b => b.id)
+  phase?.('save')
   const u = await addUpdate({
     target: x.target, agent: x.agent, title: x.title, href: x.href, lang, exp: x.id, sec,
     summary: scrub(str(v.summary, 1200)), changes: list(v.changes).map(c => scrub(str(c, 400))).filter(Boolean).slice(0, 20),
@@ -194,6 +197,16 @@ Use 6 to 14 blocks.`
 }
 
 /* ---------- the queue: approved conversations wait here until their agent has written them in ---------- */
+// The agent works inside the open app. If the app is closed mid-way (a phone suspends background pages), the job
+// stays "working": after 3 minutes without progress it is taken up again on the next open. Presses of the button
+// for the same page while a job waits become one job (the longest conversation wins).
+export type Progress = { id: string; title: string; agent: AgentId; href: string; start: number; phase: 'read' | 'write' | 'check' | 'save'; done?: { ok: boolean; note: string; at: number } }
+let prog: Progress | null = null
+const psubs = new Set<() => void>()
+const pset = (p: Progress | null) => { prog = p; psubs.forEach(f => f()) }
+export const progress = () => prog
+export const onProgress = (f: () => void) => { psubs.add(f); return () => { psubs.delete(f) } }
+const STALE = 3 * 60000, LIMIT = 6 * 60000
 let running = false
 export async function runQueue(sample: SampleFn, web: boolean): Promise<number> {
   if (running) return 0
@@ -201,19 +214,43 @@ export async function runQueue(sample: SampleFn, web: boolean): Promise<number> 
   let n = 0
   try {
     for (;;) {
-      const stale = Date.now() - 15 * 60000
-      const x = memory().xp.filter(e => e.status === 'queued' || (e.status === 'working' && e.at < stale && !e.doneAt)).sort((a, b) => a.at - b.at)[0]
-      if (!x) break
-      await setExperience(x.id, { status: 'working', note: undefined })
+      const now = Date.now()
+      const due = memory().xp.filter(e => e.status === 'queued' || (e.status === 'working' && (e.startAt ?? e.at) < now - STALE))
+      if (!due.length) break
+      const first = due.sort((a, b) => a.at - b.at)[0]
+      const same = due.filter(e => e.target === first.target)
+      const x = same.sort((a, b) => b.turns.length - a.turns.length || b.at - a.at)[0]
+      for (const o of same) if (o.id !== x.id) await setExperience(o.id, { status: 'done', doneAt: now, note: 'merged into the later, longer conversation about this page' })
+      if ((x.tries ?? 0) >= 3) { await setExperience(x.id, { status: 'failed', doneAt: now, note: 'stopped after 3 attempts' }); continue }
+      await setExperience(x.id, { status: 'working', note: undefined, startAt: now, tries: (x.tries ?? 0) + 1 })
+      const p: Progress = { id: x.id, title: x.title, agent: x.agent, href: x.href, start: now, phase: 'read' }
+      pset(p)
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMIT)
       try {
-        const u = await integrate(sample, x, web)
+        const u = await integrate(sample, x, web, ctl.signal, ph => pset({ ...p, phase: ph }))
         await setExperience(x.id, { status: 'done', upd: u.id, doneAt: Date.now(), note: u.summary })
+        for (const o of same) if (o.id !== x.id) await setExperience(o.id, { upd: u.id })
+        pset({ ...p, phase: 'save', done: { ok: true, note: u.summary, at: Date.now() } })
         n++
       } catch (e) {
-        await setExperience(x.id, { status: 'failed', doneAt: Date.now(), note: String((e as Error)?.message ?? (e as { code?: string })?.code ?? e).slice(0, 300) })
-      }
+        const msg = ctl.signal.aborted ? 'the model took longer than 6 minutes; press Try again' : String((e as Error)?.message ?? (e as { code?: string })?.code ?? e).slice(0, 300)
+        await setExperience(x.id, { status: 'failed', doneAt: Date.now(), note: msg })
+        pset({ ...p, done: { ok: false, note: msg, at: Date.now() } })
+      } finally { clearTimeout(timer) }
     }
   } finally { running = false }
   return n
 }
 export const isRunning = () => running
+// one job per page while it waits: a second press adds to the waiting job instead of making a new one
+export function waitingFor(target: string) { return memory().xp.find(e => e.target === target && (e.status === 'queued' || e.status === 'working')) }
+
+// "Add to Agent Experience": queue the conversation (or grow the one already waiting for this page) and start the agent
+export async function submitExperience(sample: SampleFn | null | undefined, web: boolean, x: Omit<Experience, 'id' | 'at' | 'status'>): Promise<'new' | 'merged'> {
+  const w = waitingFor(x.target)
+  let how: 'new' | 'merged' = 'new'
+  if (w && w.status === 'queued') { if (x.turns.length >= w.turns.length) await setExperience(w.id, { turns: x.turns, page: x.page ?? w.page }); how = 'merged' }
+  else await addExperience(x)
+  if (sample) runQueue(sample, web).catch(() => {})
+  return how
+}

@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import AddBS from './AddBS'
 import Marked from './Marked'
-import { addExperience, askedBefore, correct, learnQA, myVote, useMemory, vote } from '../lib/memory'
+import { askedBefore, correct, learnQA, myVote, useMemory, vote } from '../lib/memory'
 import { QUOTE_TOOLS } from '../lib/quoteTools'
 import { secOf } from '../lib/agents'
-import { askClaude, runQueue, scrub } from '../lib/claude'
+import { askClaude, scrub, submitExperience } from '../lib/claude'
+import { XpStatus } from './AgentProgress'
 import { currentFocus, ENGINEER, openChat } from '../lib/focus'
 import { readRfqFile } from '../lib/rfqRead'
 import { HANDOFF_EVENT, takeHandoff, type Handoff } from '../lib/handoff'
@@ -353,15 +354,19 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
 
   useMemory()
   const done = chat.filter(e => e.status === 'done' && e.segs.length && e.q).slice().reverse()
+  const [saving, setSaving] = useState(false)
+  const xf = currentFocus(lang)
   async function addXp() {
     const f = currentFocus(lang)
-    const fresh = done.slice(sentN.current)
-    if (!f || !fresh.length) { setXpMsg(lang === 'ar' ? 'أُضيفت بالفعل. اسأل المزيد ثم أضف مجددًا.' : 'Already added. Ask more, then add again.'); return }
-    const turns = done.flatMap(e => [{ r: 'u' as const, t: scrub(e.q) }, { r: 'c' as const, t: scrub(e.segs.map(x => plain(x.text)).join('\n\n')) }])
-    await addExperience({ agent: f.sec, target: f.key, title: f.title, href: f.href, lang, turns, page: f.text?.slice(0, 12000) })
-    sentN.current = done.length
-    setXpMsg(t.xpDone(ENGINEER[f.sec][lang === 'ar' ? 1 : 0]))
-    if (sample) runQueue(sample, webOK).catch(() => {})
+    if (saving || !f) return
+    if (!done.slice(sentN.current).length) { setXpMsg(lang === 'ar' ? 'أُضيفت بالفعل. اسأل المزيد ثم أضف مجددًا.' : 'Already added. Ask more, then add again.'); return }
+    setSaving(true); setXpMsg(lang === 'ar' ? 'جارٍ الإرسال…' : 'Sending…')
+    try {
+      const turns = done.flatMap(e => [{ r: 'u' as const, t: scrub(e.q) }, { r: 'c' as const, t: scrub(e.segs.map(x => plain(x.text)).join('\n\n')) }])
+      sentN.current = done.length
+      await submitExperience(sample, webOK, { agent: f.sec, target: f.key, title: f.title, href: f.href, lang, turns, page: f.text?.slice(0, 12000) })
+      setXpMsg(t.xpDone(ENGINEER[f.sec][lang === 'ar' ? 1 : 0]))
+    } catch (e) { sentN.current = 0; setXpMsg((lang === 'ar' ? 'تعذر الإرسال: ' : 'Could not send: ') + String((e as Error)?.message ?? e).slice(0, 160)) } finally { setSaving(false) }
   }
   const asked = askedBefore(ctxKey).filter(x => !chat.some(e => e.q === x))
   const cur = chat.find(e => e.id === pres?.id)
@@ -424,9 +429,10 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
         {aiState === 'on' && asked.length > 0 && <div className="sugg"><span>{t.askedHere}</span>{asked.map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
         <p className="note">{t.legend}</p>
         {aiState === 'on' && done.length > 0 && <div className="cc-xp tch-xp">
-          <button type="button" className="primary cc-add" onClick={addXp}>{t.xp}</button>
+          <button type="button" className="primary cc-add" disabled={saving} onClick={addXp}>{saving ? '…' : t.xp}</button>
           <button type="button" className="ghost" onClick={() => openChat(currentFocus(lang))}>{t.chat}</button>
           <p className="note">{xpMsg || t.xpWhat(done.length, engName)}</p>
+          {xf && <XpStatus target={xf.key} />}
         </div>}
       </div>
 

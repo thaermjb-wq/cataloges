@@ -1823,3 +1823,8 @@ details.st-set[open]>summary{margin-bottom:10px}
 .cc-panel .cc-add{flex:1}
 .cc-panel .cc-xps{max-height:120px;overflow:auto}
 @media (max-width:520px){.top .prog span{display:none}.top .topr{gap:6px}.top .ib{width:40px;height:40px}.ib.cc-btn{width:auto;padding:0 12px}}
+.agp{position:fixed;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:220;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#1f2328;color:#fff;box-shadow:0 8px 30px #0006;font-size:14px;max-width:640px;margin-inline:auto}
+.agp span{flex:1}.agp small{display:block;opacity:.75;margin-top:2px}.agp a{color:#ffb36b;font-weight:800;margin-inline-start:6px}
+.agp.ok{background:#1f6b40}.agp.no{background:#8a2b20}
+.agp-x{background:none;border:0;color:#fff;font-size:16px;padding:0 4px;min-height:0}
+.xps{flex-basis:100%;margin:0;font-size:13.5px;font-weight:600}.xps.st-done{color:#1f8a4c}.xps.st-failed{color:#c0392b}.xps.st-working,.xps.st-queued{color:#b07d10}

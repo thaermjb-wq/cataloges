@@ -185,7 +185,7 @@ function AgentWork({ agent, sample, pending, ok, edit, setEdit, busy, onReview }
       {x.note && <><br /><small>{x.note}</small></>}
       <div className="agd-btns">
         {x.status === 'done' && <a className="btn ghost agd-small" href={x.href}>{T('Open the page', 'افتح الصفحة')}</a>}
-        {x.status === 'failed' && sample && <button className="ghost agd-small" onClick={() => setExperience(x.id, { status: 'queued', note: undefined, doneAt: undefined, at: Date.now() }).then(() => runQueue(sample, true))}>{T('Try again', 'أعد المحاولة')}</button>}
+        {x.status === 'failed' && sample && <button className="ghost agd-small" onClick={() => setExperience(x.id, { status: 'queued', note: undefined, doneAt: undefined, tries: 0 }).then(() => runQueue(sample, true))}>{T('Try again', 'أعد المحاولة')}</button>}
         {x.status !== 'working' && <button className="ghost agd-small" onClick={() => forgetExperience(x.id)}>{T('Delete the conversation', 'احذف المحادثة')}</button>}
       </div>
     </li>)}</ul>

@@ -5,8 +5,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import { getCapability, type SampleFn } from '../lib/teacher'
-import { addExperience, setExperience, useMemory, type Experience } from '../lib/memory'
-import { askClaude, ENGINEER, runQueue, scrub, type CAnswer, type CTurn } from '../lib/claude'
+import { setExperience, useMemory, type Experience } from '../lib/memory'
+import { askClaude, ENGINEER, runQueue, scrub, submitExperience, type CAnswer, type CTurn } from '../lib/claude'
+import AgentProgress from './AgentProgress'
 import { CHAT_EVENT, currentFocus, secName, takeOpen, useFocus, type Focus } from '../lib/focus'
 import { illusById, illusUrl } from '../lib/illus'
 import { readRfqFile } from '../lib/rfqRead'
@@ -99,13 +100,17 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
   const answered = th.msgs.filter(m => m.r === 'c' && !m.err)
   const fresh = th.msgs.slice(th.sent).filter(m => !m.err)
   const canAdd = fresh.some(m => m.r === 'c') && sample
+  const [saving, setSaving] = useState(false)
   async function addXp() {
+    if (saving) return
     if (!canAdd) { setNote(t.nothingNew); return }
+    setSaving(true)
     const turns = th.msgs.filter(m => !m.err).map(m => ({ r: m.r, t: scrub(m.t) + (m.files?.length ? `\n[attached: ${m.files.join(', ')}]` : '') }))
-    await addExperience({ agent: focus.sec, target: focus.key, title: focus.title, href: focus.href, lang, turns, page: focus.text?.slice(0, 12000) })
-    put({ ...th, sent: th.msgs.length })
-    setNote(t.added(agentN))
-    if (sample) runQueue(sample, webOK).catch(() => {})
+    try {
+      put({ ...th, sent: th.msgs.length })
+      await submitExperience(sample, webOK, { agent: focus.sec, target: focus.key, title: focus.title, href: focus.href, lang, turns, page: focus.text?.slice(0, 12000) })
+      setNote(t.added(agentN))
+    } catch (e) { put({ ...th, sent: 0 }); setNote(String((e as Error)?.message ?? e).slice(0, 160)) } finally { setSaving(false) }
   }
   const mine = useMemo(() => mem.xp.filter(x => x.target === focus.key).sort((a, b) => b.at - a.at).slice(0, 5), [mem.xp, focus.key])
 
@@ -136,13 +141,13 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
       {!!files.length && <div className="chips">{files.map((f, i) => <span className="chip" key={i}>{f.name} <button type="button" className="agd-x" aria-label="×" onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button></span>)}</div>}
     </form>
     <div className="cc-xp">
-      <button className="primary cc-add" disabled={!answered.length || !sample} onClick={addXp}>{t.add}</button>
+      <button className="primary cc-add" disabled={!answered.length || !sample || saving} onClick={addXp}>{saving ? '…' : t.add}</button>
       <button className="ghost" disabled={!th.msgs.length || busy} onClick={() => { put({ msgs: [], sent: 0 }); setNote('') }}>{t.newc}</button>
       <p className="note">{note || t.addWhat(fresh.length, agentN)}</p>
       {mine.length > 0 && <ul className="cc-xps">{mine.map(x => <li key={x.id} className={'st-' + x.status}>
         <span>{fmt(x.at, ar)} · {ENGINEER[x.agent][ar ? 1 : 0]}: <b>{t.status[x.status]}</b></span>
         {x.status === 'done' && x.note && <small>{x.note}</small>}
-        {x.status === 'failed' && <><small>{x.note}</small> <button className="ghost agd-small" onClick={() => { setExperience(x.id, { status: 'queued', note: undefined, doneAt: undefined, at: Date.now() }).then(() => sample && runQueue(sample, webOK)) }}>{t.retry}</button></>}
+        {x.status === 'failed' && <><small>{x.note}</small> <button className="ghost agd-small" onClick={() => { setExperience(x.id, { status: 'queued', note: undefined, doneAt: undefined, tries: 0 }).then(() => sample && runQueue(sample, webOK)) }}>{t.retry}</button></>}
         {x.status === 'done' && <a className="agd-small" href={x.href} onClick={() => window.dispatchEvent(new Event('exa-claude-close'))}>{t.open}</a>}
       </li>)}</ul>}
     </div>
@@ -178,18 +183,22 @@ export default function ClaudeHub() {
     return () => { removeEventListener(CHAT_EVENT, on); removeEventListener('exa-claude-close', off) }
   }, [])
   // queued conversations: the agent writes them in while the app is open
-  const waiting = mem.mode !== 'loading' && mem.xp.some(x => x.status === 'queued')
+  const [tick, setTick] = useState(0)
+  useEffect(() => { const i = setInterval(() => setTick(x => x + 1), 60000); return () => clearInterval(i) }, [])
+  // jobs waiting, and jobs left "working" by an app that was closed mid-way (taken up again after 3 minutes)
+  const waiting = mem.mode !== 'loading' && mem.xp.some(x => x.status === 'queued' || (x.status === 'working' && (x.startAt ?? x.at) < Date.now() - 3 * 60000)) ? 1 + (tick % 1000) : 0
   useEffect(() => {
     if (!waiting) return
     getSample().then(s => { if (s) s.limits().then(l => runQueue(s, !!l?.webSearch), () => runQueue(s, false)).catch(() => {}) })
   }, [waiting])
   useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [open])
-  if (!open) return null
+  if (!open) return <AgentProgress />
   const f = focus ?? currentFocus(lang) ?? { key: 'sec:ex', title: lang === 'ar' ? 'الأكاديمية' : 'The academy', sec: 'ex' as const, href: location.hash || '#ex/learn', kind: 'section' }
   return <div className="cc-back" onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}>
     <div className="cc-panel" role="dialog" aria-modal="true" aria-label={t.claude}>
       <header className="cc-head"><b>✦ {t.claude}</b><button className="ib" aria-label={t.close} onClick={() => setOpen(false)}>✕</button></header>
       <Chat key={f.key} focus={f} first={first} onFirst={() => setFirst(undefined)} />
     </div>
+    <AgentProgress />
   </div>
 }

@@ -1,0 +1,47 @@
+// What the knowledge agent is doing right now, visible on every page: a small bar at the bottom while it
+// writes an approved conversation into a page, then "Page updated" with a link (or why it stopped).
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useLang } from '../i18n'
+import { onProgress, progress, runQueue } from '../lib/claude'
+import { ENGINEER } from '../lib/focus'
+import { setExperience, useMemory } from '../lib/memory'
+import { getCapability, type SampleFn } from '../lib/teacher'
+
+const PH = { read: ['reading the conversation and the page', 'يقرأ المحادثة والصفحة'], write: ['verifying it and writing the page section', 'يتحقق منها ويكتب قسم الصفحة'], check: ['checking part numbers, figures and links', 'يتحقق من أرقام القطع والرسوم والروابط'], save: ['saving the new version', 'يحفظ النسخة الجديدة'] } as const
+const mmss = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+
+export default function AgentProgress() {
+  const { lang } = useLang()
+  const ar = lang === 'ar'
+  const p = useSyncExternalStore(onProgress, progress)
+  const [, tick] = useState(0)
+  const [hidden, setHidden] = useState('')
+  useEffect(() => { if (!p || p.done) return; const i = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(i) }, [p])
+  if (!p || hidden === p.id + (p.done ? 'd' : '')) return null
+  const who = ENGINEER[p.agent][ar ? 1 : 0]
+  return <div className={'agp' + (p.done ? (p.done.ok ? ' ok' : ' no') : '')} role="status">
+    {!p.done ? <span>⚙ <b>{who}</b> · {PH[p.phase][ar ? 1 : 0]} «{p.title}» · {mmss(Date.now() - p.start)}<small>{ar ? 'أبقِ التطبيق مفتوحًا حتى ينتهي (عادةً 1–3 دقائق).' : 'Keep the app open until it finishes (usually 1–3 minutes).'}</small></span>
+      : p.done.ok ? <span>✓ {ar ? 'حُدّثت الصفحة' : 'Page updated'}: <b>{p.title}</b> <a href={p.href} onClick={() => setHidden(p.id + 'd')}>{ar ? 'افتحها' : 'Open it'}</a></span>
+        : <span>✕ {ar ? 'لم يكتمل' : 'Could not finish'} «{p.title}»: {p.done.note}</span>}
+    <button className="agp-x" aria-label={ar ? 'إغلاق' : 'Close'} onClick={() => setHidden(p.id + (p.done ? 'd' : ''))}>✕</button>
+  </div>
+}
+
+// The status of this page's latest approved conversation, next to the button that sent it.
+export function XpStatus({ target }: { target: string }) {
+  const { lang } = useLang()
+  const ar = lang === 'ar'
+  const mem = useMemory()
+  useSyncExternalStore(onProgress, progress)
+  const x = mem.xp.filter(e => e.target === target).sort((a, b) => (b.startAt ?? b.at) - (a.startAt ?? a.at))[0]
+  if (!x) return null
+  const T = (en: string, a: string) => (ar ? a : en)
+  const p = progress()
+  const live = p && p.id === x.id && !p.done
+  return <p className={'xps st-' + x.status} role="status">
+    {x.status === 'queued' && <>⏳ {T('Waiting for the agent…', 'بانتظار الوكيل…')}</>}
+    {x.status === 'working' && (live ? <>⚙ {T('The agent is', 'الوكيل')} {PH[p.phase][ar ? 1 : 0]} · {mmss(Date.now() - p.start)}</> : <>⚙ {T('Started earlier and was interrupted (the app was closed). It starts again by itself within 3 minutes while the app is open.', 'بدأ سابقًا وتوقف (أُغلق التطبيق). يبدأ من جديد تلقائيًا خلال 3 دقائق والتطبيق مفتوح.')}</>)}
+    {x.status === 'done' && <>✓ {T('Written into the page.', 'كُتبت في الصفحة.')} <a href={x.href}>{T('Open the updated page', 'افتح الصفحة المحدّثة')}</a></>}
+    {x.status === 'failed' && <>✕ {x.note} <button className="ghost agd-small" onClick={async () => { await setExperience(x.id, { status: 'queued', note: undefined, doneAt: undefined, tries: 0 }); const s = await getCapability<SampleFn>('sample'); if (s) runQueue(s, true).catch(() => {}) }}>{T('Try again', 'أعد المحاولة')}</button></>}
+  </p>
+}
