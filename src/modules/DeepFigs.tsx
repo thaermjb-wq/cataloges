@@ -17,7 +17,7 @@ function B({ x, y, w, h, c, f = CARD, s = INK, r = 6, tc }: { x: number; y: numb
 const Ar = ({ x1, y1, x2, y2, c = INK, d }: { x1: number; y1: number; x2: number; y2: number; c?: string; d?: boolean }) =>
   <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeWidth={2} markerEnd="url(#dfa)" strokeDasharray={d ? '5 4' : undefined} />
 
-function draw(f: Fig, L: L): ReactNode {
+export function draw(f: Fig, L: L): ReactNode {
   switch (f) {
     case 'tree': return <g>
       <rect x={60} y={226} width={400} height={8} fill={MUT} opacity={.4} />

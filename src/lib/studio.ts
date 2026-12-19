@@ -13,10 +13,11 @@ export type Item = {
   pn?: string; map?: MapNode; img?: string // img: key of a picture in this browser's picture store
   at: number
 }
-export type Layout = 'title' | 'section' | 'bullets' | 'two' | 'table' | 'flow' | 'map' | 'image' | 'compare' | 'cards' | 'stats' | 'closing'
+export type Layout = 'title' | 'section' | 'bullets' | 'two' | 'table' | 'flow' | 'map' | 'image' | 'compare' | 'cards' | 'stats' | 'chart' | 'closing'
+export type Chart = { type: 'bar' | 'hbar' | 'doughnut' | 'line'; title?: string; unit?: string; labels: string[]; series: { name: string; values: number[] }[] }
 export type Slide = {
   id: string; layout: Layout; title: string; sub?: string; bullets: string[]; right?: string[]
-  table?: string[][]; flow?: string[]; flowD?: string[]; cards?: { h: string; t: string }[]; stats?: { v: string; l: string }[]; map?: MapNode; img?: string; callout?: string
+  table?: string[][]; flow?: string[]; flowD?: string[]; cards?: { h: string; t: string }[]; stats?: { v: string; l: string }[]; chart?: Chart; fig?: string; map?: MapNode; img?: string; callout?: string
   notes: string; sources: string[]; status: Status; warn?: string[]; from?: string[]; conf?: boolean
 }
 export type Deck = { title: string; sub: string; slides: Slide[]; at: number; by: 'ai' | 'local'; lang: 'en' | 'ar'; summary?: string; gaps?: string[] }
@@ -27,12 +28,15 @@ export type Output = (typeof OUTPUTS)[number]
 export type Settings = {
   title: string; objective: string; audience: Audience; depth: 1 | 2 | 3; slides: number; minutes: number
   brand: string; color: string; lang: 'en' | 'ar'; output: Output; style: 'clean' | 'bold' | 'technical'; theme: string; hideConf: boolean
+  /** The user's own style, designed in the style chat: theme fields over a base theme. */
+  custom?: { base: string; name?: string } & Record<string, string | number | boolean>
 }
 export type Version = { id: string; at: number; label: string; deck: Deck }
 export type ExportRec = { at: number; fmt: string; file: string }
 export type Chat = { q: string; a: string; cites: string[]; agent: string; at: number }
 export type DChat = { role: 'user' | 'agent'; text: string; at: number; changed?: number }
-export type Project = { id: string; name: string; at: number; upd: number; items: Item[]; set: Settings; deck?: Deck; versions: Version[]; exports: ExportRec[]; chat: Chat[]; dchat?: DChat[] }
+export type Comment = { id: string; text: string; item?: string; at: number; done?: boolean }
+export type Project = { id: string; name: string; at: number; upd: number; items: Item[]; comments?: Comment[]; set: Settings; deck?: Deck; versions: Version[]; exports: ExportRec[]; chat: Chat[]; dchat?: DChat[]; tchat?: DChat[] }
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 export const defaults = (lang: 'en' | 'ar', name = ''): Settings => ({ title: name, objective: '', audience: 'customers', depth: 2, slides: 10, minutes: 20, brand: 'Ex Academy', color: '#e8762c', lang, output: 'deck', style: 'clean', theme: 'academy', hideConf: true })

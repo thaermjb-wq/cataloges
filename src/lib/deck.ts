@@ -2,7 +2,8 @@
 // as SVG (preview, interactive HTML, PDF pages) or as native PowerPoint shapes and text (editable PPTX).
 // A template (theme) decides colours, fonts, the cover, the heading style and the bullets.
 import type { MapNode } from './maps'
-import type { Deck, Settings, Slide, Status } from './studio'
+import type { Chart, Deck, Settings, Slide, Status } from './studio'
+import { illusSvg } from './illus'
 
 export type Fmt = { W: number; H: number; doc: boolean }
 export const fmtOf = (s: Settings): Fmt => (['proposal', 'training', 'customer'].includes(s.output) ? { W: 794, H: 1123, doc: true } : { W: 1280, H: 720, doc: false })
@@ -14,9 +15,10 @@ type Txt = { k: 'text'; x: number; y: number; w: number; h: number; s: number; c
 // a box may carry its own text (one shape with text in PowerPoint)
 type Rect = { k: 'rect'; x: number; y: number; w: number; h: number; fill: string; stroke?: string; r?: number; t?: Txt }
 type Line = { k: 'line'; x1: number; y1: number; x2: number; y2: number; c: string; w: number; arrow?: boolean }
-type Img = { k: 'img'; x: number; y: number; w: number; h: number; src: string }
+type Img = { k: 'img'; x: number; y: number; w: number; h: number; src: string; doc?: string } // doc: an academy illustration (SVG document)
+type Ch = { k: 'chart'; x: number; y: number; w: number; h: number; ch: Chart; cols: string[]; ink: string; mut: string; line: string; f: string }
 type Tab = { k: 'table'; x: number; y: number; w: number; rows: string[][]; s: number; cw: number[]; rh: number[]; c: string; head: string; headInk: string; rowA: string; rowB: string; line: string; f: string }
-export type El = Txt | Rect | Line | Img | Tab
+export type El = Txt | Rect | Line | Img | Tab | Ch
 
 /* ---------- templates ---------- */
 const SANS = 'Barlow, "Segoe UI", Tahoma, Arial, sans-serif'
@@ -46,7 +48,14 @@ export const THEMES: Theme[] = [
   { id: 'safety', n: ['Hazard safety', 'السلامة'], d: ['Ex safety yellow and black with a hazard stripe, for site and safety talks.', 'أصفر وأسود السلامة مع شريط التحذير، لعروض الموقع والسلامة.'], bg: '#ffffff', ink: '#111111', mut: '#555555', acc: '#f5c400', onAcc: '#111111', line: '#e6e6e6', card: '#f5f5f5', card2: '#fff6cc', cover: 'panel', coverBg: '#111111', coverInk: '#ffffff', coverMut: '#cfcfcf', secBg: '#111111', secInk: '#ffffff', secMut: '#cfcfcf', head: 'bar', hf: SANS, bf: SANS, bul: 'square', r: 4, th: '#111111', thInk: '#f5c400', rowB: '#f6f6f6', stripe: true },
   { id: 'arctic', n: ['Arctic', 'القطب'], d: ['Ice grey with teal, white cards and soft corners: light and airy.', 'رمادي جليدي مع أزرق مخضر وبطاقات بيضاء: خفيف ومريح.'], bg: '#f3f6f8', ink: '#1d2a33', mut: '#5f6f7a', acc: '#14b8a6', onAcc: '#042f2a', line: '#dbe3e8', card: '#ffffff', card2: '#e6f7f5', cover: 'band', coverBg: '#14b8a6', coverInk: '#042f2a', coverMut: '#0d5c54', secBg: '#1d2a33', secInk: '#ffffff', secMut: '#b8c6cf', head: 'bar', hf: SANS, bf: SANS, bul: 'dot', r: 14, th: '#14b8a6', thInk: '#042f2a', rowB: '#eef3f6' },
 ]
-export const themeOf = (s: Settings): Theme => THEMES.find(t => t.id === s.theme) ?? THEMES[0]
+export const themeOf = (s: Settings): Theme => {
+  if (s.theme === 'custom' && s.custom) {
+    const base = THEMES.find(t => t.id === s.custom!.base) ?? THEMES[0], c = s.custom
+    const nm = c.name ? String(c.name) : ''
+    return { ...base, ...(c as Partial<Theme>), id: 'custom', n: [nm || 'Your style', nm || 'نمطك'], d: ['Designed in the style chat.', 'صُمّم في محادثة النمط.'] }
+  }
+  return THEMES.find(t => t.id === s.theme) ?? THEMES[0]
+}
 
 const STATUS: Record<Status, { en: string; ar: string; c: string }> = {
   verified: { en: 'Verified from academy sources', ar: 'موثّق من مصادر الأكاديمية', c: '#1f8a4c' },
@@ -171,6 +180,14 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
   }
   const bx = M, by = hy + (sl.sub ? (doc ? 150 : 142) : (doc ? 124 : 116)), bw = W - 2 * M, bh = H - by - (sl.callout ? 160 : 84)
   const bul = (x: number, y: number, w: number, h: number, ps: string[]) => T(x, y, w, h, ps, doc ? 19 : 24, { bul: th.bul, bc: acc })
+  // a picture: the user's own (from the board) or an academy illustration, centred in its box
+  const figDoc = sl.fig ? illusSvg(sl.fig, d.lang, acc) : ''
+  const pic = (x: number, y: number, w: number, h: number) => {
+    if (figDoc) { const m = /viewBox="([\d.\s-]+)"/.exec(figDoc)?.[1].split(/\s+/).map(Number) ?? [0, 0, 16, 9]; const r = m[2] / m[3]; const ww = Math.min(w, h * r), hh = ww / r; E.push({ k: 'img', x: x + (w - ww) / 2, y: y + (h - hh) / 2, w: ww, h: hh, src: 'fig:' + sl.fig, doc: figDoc }) }
+    else if (sl.img) E.push({ k: 'img', x, y, w, h, src: sl.img })
+  }
+  const hasPic = !!(figDoc || sl.img)
+  const palette = [acc, th.ink, th.mut, '#2b7bd8', '#1e8e4a', '#d23b2f', '#8e44ad', '#c9a227']
   switch (sl.layout) {
     case 'two': case 'compare': {
       const cw = (bw - 40) / 2, L = rtl ? bx + cw + 40 : bx, R = rtl ? bx : bx + cw + 40
@@ -237,12 +254,18 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
     }
     case 'image': {
       const iw = sl.bullets.length ? bw * 0.6 : bw
-      if (sl.img) E.push({ k: 'img', x: rtl ? bx + bw - iw : bx, y: by, w: iw, h: bh, src: sl.img })
+      pic(rtl ? bx + bw - iw : bx, by, iw, bh)
       if (sl.bullets.length) bul(rtl ? bx : bx + iw + 30, by, bw - iw - 30, bh, sl.bullets)
       break
     }
+    case 'chart': {
+      const cw = sl.bullets.length ? bw * 0.62 : bw
+      if (sl.chart) E.push({ k: 'chart', x: rtl ? bx + bw - cw : bx, y: by, w: cw, h: bh, ch: sl.chart, cols: palette, ink: th.ink, mut: th.mut, line: th.line, f: th.bf })
+      if (sl.bullets.length) bul(rtl ? bx : bx + cw + 30, by + 10, bw - cw - 30, bh - 10, sl.bullets)
+      break
+    }
     default: {
-      if (sl.img) { const iw = bw * 0.42; E.push({ k: 'img', x: rtl ? bx : bx + bw - iw, y: by, w: iw, h: bh, src: sl.img }); bul(rtl ? bx + iw + 30 : bx, by, bw - iw - 30, bh, sl.bullets) }
+      if (hasPic) { const iw = bw * 0.46; pic(rtl ? bx : bx + bw - iw, by, iw, bh); bul(rtl ? bx + iw + 30 : bx, by, bw - iw - 30, bh, sl.bullets) }
       else bul(bx, by, bw, bh, sl.bullets)
     }
   }
@@ -280,6 +303,63 @@ function mapEls(m: MapNode, x: number, y: number, w: number, h: number, rtl: boo
   return E
 }
 
+/* ---------- charts (drawn for previews and PDF; native, editable charts in PowerPoint) ---------- */
+const nfmt = (v: number) => (Math.abs(v) >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : String(+v.toFixed(2)))
+function chartSvg(e: Ch, rtl: boolean): string {
+  const { ch, x, y, w, h } = e, o: string[] = [], F = fam(e.f)
+  const tx = (X: number, Y: number, t: string, sz: number, c: string, a = 'middle', b = false) => o.push(`<text x="${X}" y="${Y}" font-family="${F}" font-size="${sz}" font-weight="${b ? 700 : 400}" fill="${c}" text-anchor="${a}"${rtl ? ' direction="rtl"' : ''}>${esc(t)}</text>`)
+  let top = y
+  if (ch.title) { tx(x + w / 2, y + 20, ch.title + (ch.unit ? ` (${ch.unit})` : ''), 18, e.ink, 'middle', true); top += 36 }
+  const S = ch.series.filter(z => z.values.length), n = ch.labels.length
+  const legend = S.length > 1 || ch.type === 'doughnut'
+  const max = Math.max(1e-9, ...S.flatMap(z => z.values.map(v => Math.abs(v))))
+  const col = (i: number) => e.cols[i % e.cols.length]
+  if (ch.type === 'doughnut') {
+    const vals = S[0]?.values ?? [], tot = vals.reduce((a, b) => a + Math.max(0, b), 0) || 1
+    const r = Math.min(w * 0.28, (y + h - top) / 2 - 10), cx = x + r + 20, cy = top + (y + h - top) / 2
+    let a0 = -Math.PI / 2
+    vals.forEach((v, i) => {
+      const a1 = a0 + (Math.max(0, v) / tot) * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0
+      const p = (a: number, rr: number) => `${cx + rr * Math.cos(a)} ${cy + rr * Math.sin(a)}`
+      o.push(`<path d="M${p(a0, r)}A${r} ${r} 0 ${big} 1 ${p(a1, r)}L${p(a1, r * 0.58)}A${r * 0.58} ${r * 0.58} 0 ${big} 0 ${p(a0, r * 0.58)}z" fill="${col(i)}" stroke="#fff" stroke-width="2"/>`)
+      a0 = a1
+    })
+    tx(cx, cy + 8, nfmt(tot), 26, e.ink, 'middle', true)
+    const lx = cx + r + 40, lh = Math.min(34, (y + h - top) / Math.max(1, n))
+    ch.labels.forEach((l, i) => { const yy = top + 10 + i * lh; o.push(`<rect x="${lx}" y="${yy}" width="16" height="16" rx="3" fill="${col(i)}"/>`); tx(lx + 26, yy + 13, `${l}: ${nfmt(vals[i] ?? 0)} (${Math.round(((vals[i] ?? 0) / tot) * 100)}%)`, 16, e.ink, 'start') })
+    return o.join('')
+  }
+  const bottom = y + h - (legend ? 34 : 6)
+  if (legend) S.forEach((z, i) => { const lx = x + 10 + i * 190; o.push(`<rect x="${lx}" y="${y + h - 22}" width="14" height="14" rx="3" fill="${col(i)}"/>`); tx(lx + 22, y + h - 10, z.name, 14, e.ink, 'start') })
+  if (ch.type === 'hbar') {
+    const lw = Math.min(w * 0.36, 260), px = x + lw + 10, pw = w - lw - 70, rowH = (bottom - top) / Math.max(1, n), bh = Math.min(30, rowH * 0.7 / S.length)
+    ch.labels.forEach((l, i) => {
+      const cy = top + i * rowH + rowH / 2
+      tx(px - 10, cy + 5, l.length > 34 ? l.slice(0, 33) + '…' : l, 15, e.ink, 'end')
+      S.forEach((z, k) => { const v = z.values[i] ?? 0, bw = (Math.abs(v) / max) * pw, yy = cy - (S.length * bh) / 2 + k * bh; o.push(`<rect x="${px}" y="${yy}" width="${bw}" height="${bh - 3}" rx="3" fill="${col(k)}"/>`); tx(px + bw + 8, yy + bh / 2 + 3, nfmt(v), 14, e.ink, 'start', true) })
+    })
+    o.push(`<line x1="${px}" y1="${top}" x2="${px}" y2="${bottom}" stroke="${e.line}" stroke-width="1.5"/>`)
+    return o.join('')
+  }
+  // vertical bars or a line
+  const lab = 40, px = x + 50, pw = w - 60, py = top + 10, ph = bottom - lab - py
+  for (let g = 0; g <= 4; g++) { const yy = py + ph - (g / 4) * ph; o.push(`<line x1="${px}" y1="${yy}" x2="${px + pw}" y2="${yy}" stroke="${e.line}" stroke-width="1"/>`); tx(px - 8, yy + 5, nfmt((max * g) / 4), 13, e.mut, 'end') }
+  const cw = pw / Math.max(1, n)
+  ch.labels.forEach((l, i) => { const words = l.length > 16 ? [l.slice(0, l.lastIndexOf(' ', 16) > 0 ? l.lastIndexOf(' ', 16) : 16), l.slice(l.lastIndexOf(' ', 16) > 0 ? l.lastIndexOf(' ', 16) + 1 : 16)] : [l]; words.slice(0, 2).forEach((t, k) => tx(px + cw * i + cw / 2, py + ph + 20 + k * 16, t.length > 18 ? t.slice(0, 17) + '…' : t, 14, e.ink)) })
+  if (ch.type === 'line') {
+    S.forEach((z, k) => {
+      const pts = z.values.map((v, i) => `${px + cw * i + cw / 2},${py + ph - (v / max) * ph}`)
+      o.push(`<polyline points="${pts.join(' ')}" fill="none" stroke="${col(k)}" stroke-width="3.5"/>`)
+      z.values.forEach((v, i) => { const X = px + cw * i + cw / 2, Y = py + ph - (v / max) * ph; o.push(`<circle cx="${X}" cy="${Y}" r="5" fill="${col(k)}"/>`); tx(X, Y - 12, nfmt(v), 13, e.ink, 'middle', true) })
+    })
+  } else {
+    const bw = Math.min(70, (cw * 0.7) / S.length)
+    S.forEach((z, k) => z.values.forEach((v, i) => { const bh = (Math.abs(v) / max) * ph, X = px + cw * i + cw / 2 - (S.length * bw) / 2 + k * bw; o.push(`<rect x="${X}" y="${py + ph - bh}" width="${bw - 4}" height="${bh}" rx="3" fill="${col(k)}"/>`); tx(X + (bw - 4) / 2, py + ph - bh - 7, nfmt(v), 14, e.ink, 'middle', true) }))
+  }
+  o.push(`<line x1="${px}" y1="${py + ph}" x2="${px + pw}" y2="${py + ph}" stroke="${e.mut}" stroke-width="1.5"/>`)
+  return o.join('')
+}
+
 /* ---------- SVG ---------- */
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const fam = (f: string) => f.replace(/"/g, "'")
@@ -305,6 +385,8 @@ export function toSvg(E: El[], f: Fmt, imgs: Record<string, string>, rtl: boolea
   for (const e of E) {
     if (e.k === 'rect') { o.push(`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" rx="${e.r ?? 0}" fill="${e.fill}"${e.stroke ? ` stroke="${e.stroke}" stroke-width="1.5"` : ''}/>`); if (e.t) txt(e.t) }
     else if (e.k === 'line') o.push(`<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${e.c}" stroke-width="${e.w}"${e.arrow ? ' marker-end="url(#ar)"' : ''}/>`)
+    else if (e.k === 'chart') o.push(chartSvg(e, rtl))
+    else if (e.k === 'img' && e.doc) o.push(`<image href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(e.doc)}" x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" preserveAspectRatio="xMidYMid meet"/>`)
     else if (e.k === 'img') { const u = imgs[e.src]; o.push(u ? `<image href="${u}" x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" preserveAspectRatio="xMidYMid meet"/>` : `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="#f1f3f5"/>`) }
     else if (e.k === 'text') txt(e)
     else if (e.k === 'table') {
@@ -329,7 +411,8 @@ export const slideSvg = (d: Deck, set: Settings, i: number, imgs: Record<string,
 
 /** a sample cover and content slide in a template, for the template gallery */
 export function sampleSvg(theme: string, set: Settings, which: 'title' | 'content', lang: 'en' | 'ar'): string {
-  const s = { ...set, theme, color: (THEMES.find(t => t.id === theme) ?? THEMES[0]).acc }
+  const s = { ...set, theme }
+  s.color = themeOf(s).acc
   const ar = lang === 'ar'
   const sl: Slide = which === 'title'
     ? { id: 'x', layout: 'title', title: set.title || (ar ? 'عنوان العرض' : 'Presentation title'), sub: ar ? 'العنوان الفرعي' : 'Subtitle and objective', bullets: [], notes: '', sources: [], status: 'verified' }
@@ -363,7 +446,7 @@ export async function toPptx(d: Deck, set: Settings, imgs: Record<string, string
     ...e.paras.map(p => ({ text: p, options: { bold: !!e.b, fontSize: pt(e.s), color: col(e.c), fontFace: face(e.f), bullet: e.bul ? { indent: 18, code: BUL[e.bul] } : false, breakLine: true, paraSpaceAfter: e.bul ? pt(e.s * 0.45) : pt(e.s * 0.2) } })),
   ]
   const tOpts = (e: Txt) => ({ align: (e.al === 'c' ? 'center' : e.al === 'r' ? 'right' : 'left') as 'center' | 'right' | 'left', valign: (e.al === 'c' || e.vc ? 'middle' : 'top') as 'middle' | 'top', rtlMode: rtl, lineSpacingMultiple: 1.05 })
-  d.slides.forEach((sl, n) => {
+  for (const [n, sl] of d.slides.entries()) {
     const s = pp.addSlide()
     const E = layout(sl, d, set, n + 1, d.slides.length)
     // full-slide rectangles become the slide background, not shapes
@@ -377,6 +460,12 @@ export async function toPptx(d: Deck, set: Settings, imgs: Record<string, string
         if (e.t) { const t = e.t; s.addText(runs(t), { shape: e.r ? 'roundRect' : 'rect', ...geo, ...tOpts(t), margin: [pt(t.x - e.x), pt(e.x + e.w - t.x - t.w), pt(e.y + e.h - t.y - t.h), pt(t.y - e.y)] } as never) }
         else s.addShape(e.r ? 'roundRect' : 'rect', geo)
       } else if (e.k === 'line') s.addShape('line', { x: i(Math.min(e.x1, e.x2)), y: i(Math.min(e.y1, e.y2)), w: i(Math.abs(e.x2 - e.x1)) || 0.001, h: i(Math.abs(e.y2 - e.y1)) || 0.001, flipH: (e.x2 < e.x1) !== (e.y2 < e.y1), line: { color: col(e.c), width: e.w * 0.75, ...(e.arrow ? { endArrowType: 'triangle' } : {}) } })
+      else if (e.k === 'img' && e.doc) { const m = /viewBox="([\d.\s-]+)"/.exec(e.doc)?.[1].split(/\s+/).map(Number) ?? [0, 0, e.w, e.h]; try { s.addImage({ data: await raster(e.doc, m[2], m[3], Math.max(1.5, (e.w * 2) / m[2]), 'image/png'), x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h) }) } catch { /* the slide keeps its text */ } }
+      else if (e.k === 'chart') {
+        const c = e.ch, data = c.series.map(z => ({ name: z.name, labels: c.labels, values: z.values }))
+        const type = c.type === 'doughnut' ? pp.ChartType.doughnut : c.type === 'line' ? pp.ChartType.line : pp.ChartType.bar
+        s.addChart(type, data, { x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), barDir: c.type === 'hbar' ? 'bar' : 'col', chartColors: (c.type !== 'doughnut' && c.series.length === 1 ? e.cols.slice(0, 1) : e.cols).map(col), showValue: true, dataLabelFontSize: 11, dataLabelColor: col(e.ink), catAxisLabelColor: col(e.ink), valAxisLabelColor: col(e.mut), catAxisLabelFontFace: face(e.f), catAxisLabelFontSize: 11, valAxisLabelFontSize: 10, valGridLine: { color: col(e.line), size: 0.5 }, showLegend: c.series.length > 1 || c.type === 'doughnut', legendPos: 'b', legendColor: col(e.ink), showTitle: !!c.title, title: c.title ? c.title + (c.unit ? ` (${c.unit})` : '') : undefined, titleColor: col(e.ink), titleFontSize: 14, holeSize: 55, catAxisOrientation: c.type === 'hbar' ? 'maxMin' : 'minMax', showPercent: c.type === 'doughnut', lineSize: 3 } as never)
+      }
       else if (e.k === 'img') { const u = imgs[e.src]; if (u) s.addImage({ data: u, x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), sizing: { type: 'contain', w: i(e.w), h: i(e.h) } }) }
       else if (e.k === 'text') s.addText(runs(e), { x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), margin: 0, ...tOpts(e) })
       else if (e.k === 'table') {
@@ -386,7 +475,7 @@ export async function toPptx(d: Deck, set: Settings, imgs: Record<string, string
     }
     const notes = [sl.notes, sl.warn?.length ? (rtl ? 'للتحقق: ' : 'To check: ') + sl.warn.join('; ') : '', sl.sources.length ? (rtl ? 'المصادر: ' : 'Sources: ') + sl.sources.join('; ') : '', statusLabel(sl.status, d.lang)].filter(Boolean).join('\n\n')
     s.addNotes(notes)
-  })
+  }
   const blob = (await pp.write({ outputType: 'blob' })) as Blob
   // every shape gets an id and a name that no other slide uses: some viewers (the iPhone's) mix up
   // shapes of different slides that share them

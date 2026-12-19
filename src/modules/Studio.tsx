@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import { getCapability, type SampleFn } from '../lib/teacher'
 import { discuss } from '../lib/agents'
-import { AUDIENCES, OUTPUTS, activeProject, download, duplicate, fileName, getImage, importFile, newProject, projectFile, remove, setActive, startStudio, uid, update, useStudio, type Deck, type Item, type Kind, type Layout, type Project, type Settings, type Slide, type Status } from '../lib/studio'
-import { audName, buildAI, buildLocal, check, improveSlide, localAnswer, localOptimise, optimise, usable } from '../lib/studioAgent'
+import { AUDIENCES, OUTPUTS, activeProject, download, duplicate, fileName, getImage, importFile, newProject, projectFile, remove, setActive, startStudio, uid, update, useStudio, type Deck, type Item, type Kind, type Layout, type Project, type Settings, type Slide, type Status, type Comment } from '../lib/studio'
+import { audName, buildAI, buildLocal, check, designTheme, improveSlide, localAnswer, localDesign, localOptimise, optimise, usable } from '../lib/studioAgent'
+import { ILLUS } from '../lib/illus'
 import { THEMES, fmtOf, sampleSvg, slideSvg, statusColor, statusLabel, themeOf, toHtml, toPdf, toPptx } from '../lib/deck'
 import { saveMsg } from '../lib/save'
 import { AskMaps, CheatSheets, MasterMaps } from './MyMaps'
@@ -31,7 +32,7 @@ const TX = {
     hideConf: 'Leave out confidential items (customer data, prices, RFQ details)', use: (a: number, b: number) => `${a} board items will be used${b ? ` · ${b} confidential left out` : ''}`,
     gen: '✦ Generate presentation', genL: 'Build from the board as it stands', genning: 'The presentation agent is reading the board and checking it against the library…', genFail: 'The agent could not finish. You can build from the board as it stands instead.', noAIgen: 'Outside Claude the deck is built from your board as it stands (your order and words, no rewriting). Open the academy in Claude to use the presentation agent.',
     byAI: 'Built by the presentation agent', byLocal: 'Built from the board as it stands', changes: 'What the agent changed', gaps: 'Gaps to fill',
-    slides: 'Slides', layout: 'Layout', layouts: { title: 'Title', section: 'Section', bullets: 'Bullets', two: 'Two columns', table: 'Table', flow: 'Process flow', map: 'Mind map', image: 'Picture', compare: 'Comparison', cards: 'Cards', stats: 'Key figures', closing: 'Closing' } as Record<Layout, string>,
+    slides: 'Slides', layout: 'Layout', layouts: { title: 'Title', section: 'Section', bullets: 'Bullets', two: 'Two columns', table: 'Table', flow: 'Process flow', map: 'Mind map', image: 'Picture', compare: 'Comparison', cards: 'Cards', stats: 'Key figures', chart: 'Chart', closing: 'Closing' } as Record<Layout, string>,
     stitle: 'Title', ssub: 'Subtitle', sb: 'Points (one per line)', sr: 'Second column (one per line)', st: 'Table (one row per line, cells separated by |)', sf: 'Steps (separated by →)', sc: 'Key message', sn: 'Speaker notes', sst: 'Status', visual: 'Picture or map', none: 'None',
     addS: '＋ Slide after', improve: '✦ Improve this slide', howPh: 'How? e.g. simpler, add a comparison table, for operators', regen: (n: number) => `✦ Regenerate selected (${n})`, selRe: 'Select to regenerate', improving: 'Improving…',
     warn: 'To check', present: '▶ Present', exit: 'Exit', prev: 'Previous', next: 'Next', back: '← Back to Brainstorm',
@@ -58,7 +59,7 @@ const TX = {
     hideConf: 'استبعد العناصر السرية (بيانات العملاء والأسعار وتفاصيل طلبات العروض)', use: (a: number, b: number) => `سيُستخدم ${a} من عناصر اللوحة${b ? ` · استُبعد ${b} سري` : ''}`,
     gen: '✦ أنشئ العرض', genL: 'ابنِ من اللوحة كما هي', genning: 'وكيل العروض يقرأ اللوحة ويتحقق منها مقابل المكتبة…', genFail: 'لم يكمل الوكيل. يمكنك البناء من اللوحة كما هي بدلًا من ذلك.', noAIgen: 'خارج Claude يُبنى العرض من لوحتك كما هي (ترتيبك وكلماتك دون إعادة صياغة). افتح الأكاديمية في Claude لاستخدام وكيل العروض.',
     byAI: 'بناه وكيل العروض', byLocal: 'بُني من اللوحة كما هي', changes: 'ما غيّره الوكيل', gaps: 'فجوات يجب ملؤها',
-    slides: 'الشرائح', layout: 'التخطيط', layouts: { title: 'عنوان', section: 'قسم', bullets: 'نقاط', two: 'عمودان', table: 'جدول', flow: 'تسلسل عملية', map: 'خريطة ذهنية', image: 'صورة', compare: 'مقارنة', cards: 'بطاقات', stats: 'أرقام رئيسية', closing: 'خاتمة' } as Record<Layout, string>,
+    slides: 'الشرائح', layout: 'التخطيط', layouts: { title: 'عنوان', section: 'قسم', bullets: 'نقاط', two: 'عمودان', table: 'جدول', flow: 'تسلسل عملية', map: 'خريطة ذهنية', image: 'صورة', compare: 'مقارنة', cards: 'بطاقات', stats: 'أرقام رئيسية', chart: 'مخطط', closing: 'خاتمة' } as Record<Layout, string>,
     stitle: 'العنوان', ssub: 'عنوان فرعي', sb: 'النقاط (سطر لكل نقطة)', sr: 'العمود الثاني (سطر لكل نقطة)', st: 'الجدول (صف لكل سطر، والخلايا مفصولة بـ |)', sf: 'الخطوات (مفصولة بـ →)', sc: 'الرسالة الرئيسية', sn: 'ملاحظات المتحدث', sst: 'الحالة', visual: 'صورة أو خريطة', none: 'لا شيء',
     addS: '＋ شريحة بعدها', improve: '✦ حسّن هذه الشريحة', howPh: 'كيف؟ مثلًا: أبسط، أضف جدول مقارنة، للمشغّلين', regen: (n: number) => `✦ أعد إنشاء المحدد (${n})`, selRe: 'حدّد لإعادة الإنشاء', improving: 'جارٍ التحسين…',
     warn: 'للتحقق', present: '▶ اعرض', exit: 'خروج', prev: 'السابق', next: 'التالي', back: 'العودة إلى العصف الذهني →',
@@ -71,6 +72,24 @@ const TX = {
   },
 }
 type T = typeof TX.en
+const NX = {
+  en: {
+    ready: 'Your presentation is ready', readyN: (n: number, by: string) => `${n} slides · ${by}`, improveIn: 'Improve it in AI Studio →', regenAll: '↻ Generate again',
+    cmH: '💬 Your comments', cmNote: 'Write what you want changed or added. They go to the agent when you generate, or press “Apply comments” to revise the presentation you already have.',
+    cmPh: 'e.g. add a slide comparing Ex d and Ex e, explain the T-class with an example gas, end with an installation checklist…', cmOn: 'About', cmAll: 'The whole presentation', cmAdd: 'Add comment',
+    cmApply: (n: number) => `✦ Apply ${n} comment${n === 1 ? '' : 's'} to the presentation`, cmGen: (n: number) => `${n} comment${n === 1 ? '' : 's'} will go to the agent`, cmDone: 'applied', cmOpen: 'open', cmReopen: 'Reopen', cmBusy: 'The agent is applying your comments…', cmNoAI: 'Outside Claude comments cannot be applied automatically: edit the slides in AI Studio, or open the academy in Claude.', cmBtn: 'Comment',
+    stH: 'Design your own style', stNote: 'Describe the look you want (colours, mood, fonts, corners, headings) and the agent designs a template. It appears as “Your style” above.', stPh: 'e.g. dark navy with a teal accent, elegant serif titles, round cards, heading band…', stSend: 'Design', stBusy: 'Designing…', yours: 'Your style', stReset: 'Remove my style',
+    fig: 'Illustration', figNone: 'No illustration', chartEd: 'Chart: first line labels | …, then one line per series: name | values…', chartT: 'Chart type',
+  },
+  ar: {
+    ready: 'العرض جاهز', readyN: (n: number, by: string) => `${n} شريحة · ${by}`, improveIn: 'حسّنه في الاستوديو ←', regenAll: '↻ أنشئه من جديد',
+    cmH: '💬 تعليقاتك', cmNote: 'اكتب ما تريد تغييره أو إضافته. تذهب إلى الوكيل عند الإنشاء، أو اضغط «طبّق التعليقات» لتعديل العرض الموجود.',
+    cmPh: 'مثلًا: أضف شريحة تقارن Ex d وEx e، اشرح فئة الحرارة بمثال غاز، اختم بقائمة فحص للتركيب…', cmOn: 'عن', cmAll: 'العرض كله', cmAdd: 'أضف تعليقًا',
+    cmApply: (n: number) => `✦ طبّق ${n} تعليق على العرض`, cmGen: (n: number) => `${n} تعليق سيذهب إلى الوكيل`, cmDone: 'طُبّق', cmOpen: 'مفتوح', cmReopen: 'أعد فتحه', cmBusy: 'الوكيل يطبّق تعليقاتك…', cmNoAI: 'خارج Claude لا تُطبّق التعليقات تلقائيًا: عدّل الشرائح في الاستوديو، أو افتح الأكاديمية في Claude.', cmBtn: 'تعليق',
+    stH: 'صمّم نمطك الخاص', stNote: 'صِف المظهر الذي تريده (الألوان، الطابع، الخطوط، الزوايا، العناوين) ويصمّم الوكيل قالبًا. يظهر باسم «نمطك» أعلاه.', stPh: 'مثلًا: كحلي داكن مع أزرق مخضر، عناوين مذيّلة أنيقة، بطاقات دائرية، شريط عنوان…', stSend: 'صمّم', stBusy: 'جارٍ التصميم…', yours: 'نمطك', stReset: 'احذف نمطي',
+    fig: 'رسم توضيحي', figNone: 'بلا رسم', chartEd: 'المخطط: السطر الأول التسميات | …، ثم سطر لكل سلسلة: الاسم | القيم…', chartT: 'نوع المخطط',
+  },
+}
 const when = (t: number, l: L) => new Date(t).toLocaleString(l === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
 function useSample() {
@@ -87,6 +106,33 @@ function useImgs(keys: string[]) {
     return () => { on = false }
   }, [k])
   return m
+}
+
+function useExport(p: Project, lang: L) {
+  const d = p.deck
+  const keys = useMemo(() => [...p.items.map(i => i.img ?? ''), ...(d?.slides.map(x => x.img ?? '') ?? [])], [p.items, d])
+  const imgs = useImgs(keys)
+  const [xb, setXb] = useState(''); const [xerr, setXerr] = useState('')
+  const exp = async (fmt: 'pptx' | 'pdf' | 'html') => {
+    if (!d) return
+    setXb(fmt); setXerr('')
+    try {
+      const name = fileName(d.title) + '.' + fmt, s = p.set
+      const b = fmt === 'pptx' ? await toPptx(d, s, imgs) : fmt === 'pdf' ? await toPdf(d, s, imgs) : toHtml(d, s, imgs)
+      const r = await download(b, name)
+      if (r.ok) update(p.id, q => ({ ...q, exports: [{ at: Date.now(), fmt, file: name }, ...q.exports].slice(0, 40) }))
+      else { const m = saveMsg(r.code, lang === 'ar'); if (m) setXerr(TX[lang].saveFail + m) }
+    } catch (e) { setXerr(String((e as Error)?.message ?? e)) }
+    setXb('')
+  }
+  return { imgs, xb, xerr, exp }
+}
+function ExportButtons({ t, X }: { t: T; X: ReturnType<typeof useExport> }) {
+  return <><div className="vtools">
+    <button className="on" disabled={!!X.xb} onClick={() => X.exp('pptx')}>{X.xb === 'pptx' ? t.exporting : '⤓ ' + t.pptx}</button>
+    <button disabled={!!X.xb} onClick={() => X.exp('pdf')}>{X.xb === 'pdf' ? t.exporting : '⤓ ' + t.pdf}</button>
+    <button disabled={!!X.xb} onClick={() => X.exp('html')}>{X.xb === 'html' ? t.exporting : '⤓ ' + t.html}</button>
+  </div>{X.xerr && <p className="err">{X.xerr}</p>}</>
 }
 
 export default function Studio({ card }: { card: Card }) {
@@ -148,21 +194,73 @@ function useGen(p: Project, t: T) {
 }
 
 function GenPanel({ p, t, lang }: { p: Project; t: T; lang: L }) {
-  const { sample, busy, err, gen, stop } = useGen(p, t)
+  const { sample, busy, err, gen, stop } = useGen(p, t), n = NX[lang]
+  const X = useExport(p, lang)
   const s = p.set, nUse = usable(p).length, nHid = p.items.filter(i => i.inc && i.conf && s.hideConf).length
-  const run = async (ai: boolean) => { if (await gen(ai)) location.hash = 'studio/studio' }
+  const open = (p.comments ?? []).filter(c => !c.done), d = p.deck
+  const [cb, setCb] = useState(''); const [cerr, setCerr] = useState('')
+  const ctl = useRef<AbortController | null>(null)
+  const markDone = (ids: string[]) => update(p.id, q => ({ ...q, comments: (q.comments ?? []).map(c => (ids.includes(c.id) ? { ...c, done: true } : c)) }))
+  const run = async (ai: boolean) => {
+    const ids = open.map(c => c.id)
+    if (await gen(ai)) { if (ai) markDone(ids); setTimeout(() => document.getElementById('st-ready')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
+  }
+  const apply = async () => {
+    if (!sample || !d || !open.length) return
+    setCb(n.cmBusy); setCerr(''); ctl.current = new AbortController()
+    const msg = (lang === 'ar' ? 'طبّق تعليقات المستخدم هذه على العرض:\n' : 'Apply these comments from the user to the presentation:\n') + open.map((c, i) => `${i + 1}. ${c.item ? `(${lang === 'ar' ? 'عن' : 'about'} "${p.items.find(x => x.id === c.item)?.title ?? ''}") ` : ''}${c.text}`).join('\n')
+    try {
+      const r = await optimise(sample, p, d, msg, [], ctl.current.signal)
+      const ids = open.map(c => c.id)
+      update(p.id, q => ({ ...keepV(q, n.cmH), deck: r.deck, comments: (q.comments ?? []).map(c => (ids.includes(c.id) ? { ...c, done: true } : c)), dchat: [...(q.dchat ?? []), { role: 'user' as const, text: msg, at: Date.now() }, { role: 'agent' as const, text: r.reply, at: Date.now(), changed: r.changed }].slice(-40) }))
+    } catch { setCerr(t.agentErr) }
+    setCb('')
+  }
   return <div className="st-gen" id="st-gen">
     <h3>✦ {t.genH}</h3>
     <p className="note">{t.setupSum(t.outs[s.output], audName(s.audience, lang), t.depths[s.depth - 1], s.slides, themeOf(s).n[lang === 'ar' ? 1 : 0], s.hideConf)} · <a href="#studio/studio">{t.toSetup}</a></p>
-    <p className="note">{t.use(nUse, nHid)}</p>
+    <p className="note">{t.use(nUse, nHid)}{open.length ? ' · 💬 ' + n.cmGen(open.length) : ''}</p>
     {sample === null && <p className="note">{t.noAIgen}</p>}
     <div className="vtools">
-      {sample && <button className="primary on" disabled={!!busy || !nUse} onClick={() => run(true)}>{t.gen}</button>}
-      <button className={sample ? '' : 'primary on'} disabled={!!busy || !nUse} onClick={() => run(false)}>{sample ? t.genL : t.gen}</button>
-      {busy && <button onClick={stop}>✕</button>}
+      {sample && <button className={'primary' + (d ? '' : ' on')} disabled={!!busy || !!cb || !nUse} onClick={() => run(true)}>{d ? n.regenAll : t.gen}</button>}
+      <button className={sample ? '' : 'primary on'} disabled={!!busy || !!cb || !nUse} onClick={() => run(false)}>{sample ? t.genL : t.gen}</button>
+      {sample && d && open.length > 0 && <button className="primary on st-apply" disabled={!!busy || !!cb} onClick={apply}>{n.cmApply(open.length)}</button>}
+      {(busy || cb) && <button onClick={() => { stop(); ctl.current?.abort() }}>✕</button>}
     </div>
-    {busy && <p className="wait">{busy}</p>}
-    {err && <p className="err">{err}</p>}
+    {sample === null && open.length > 0 && d && <p className="note">{n.cmNoAI}</p>}
+    {(busy || cb) && <p className="wait">{busy || cb}</p>}
+    {(err || cerr) && <p className="err">{err || cerr}</p>}
+    {d && !busy && <div className="st-ready" id="st-ready">
+      <h3>✓ {n.ready}: {d.title}</h3>
+      <p className="note">{n.readyN(d.slides.length, d.by === 'ai' ? '✦ ' + t.byAI : t.byLocal)} · {when(d.at, lang)}{d.slides.some(x => x.warn) ? ` · ⚠ ${d.slides.filter(x => x.warn).length} ${t.warn}` : ''}</p>
+      <div className="st-rthumbs">{d.slides.map((x, i) => <a key={x.id} href="#studio/studio" className="st-rth" title={`${i + 1}. ${x.title}`} dangerouslySetInnerHTML={{ __html: slideSvg(d, s, i, X.imgs) }} />)}</div>
+      <ExportButtons t={t} X={X} />
+      <div className="vtools"><a className="btn on" href="#studio/studio">{n.improveIn}</a></div>
+    </div>}
+  </div>
+}
+
+function Comments({ p, lang, target, setTarget }: { p: Project; lang: L; target: string; setTarget: (s: string) => void }) {
+  const n = NX[lang]
+  const [txt, setTxt] = useState('')
+  const cs = p.comments ?? []
+  const set = (f: (c: Comment[]) => Comment[]) => update(p.id, q => ({ ...q, comments: f(q.comments ?? []) }))
+  const add = () => { const v = txt.trim(); if (!v) return; set(c => [...c, { id: 'c' + uid(), text: v, item: target || undefined, at: Date.now() }]); setTxt('') }
+  const opts = p.items.filter(i => i.kind !== 'note')
+  return <div className="st-cm" id="st-cm">
+    <h3>{n.cmH}</h3>
+    <p className="note">{n.cmNote}</p>
+    <label className="st-cmon">{n.cmOn} <select value={target} onChange={e => setTarget(e.target.value)}><option value="">{n.cmAll}</option>{opts.map(i => <option key={i.id} value={i.id}>{i.title.slice(0, 70)}</option>)}</select></label>
+    <form className="st-ask st-ask2" onSubmit={e => { e.preventDefault(); add() }}>
+      <textarea id="st-cm-t" rows={3} value={txt} placeholder={n.cmPh} onChange={e => setTxt(e.target.value)} />
+      <button type="submit" className="on" disabled={!txt.trim()}>{n.cmAdd}</button>
+    </form>
+    {cs.length > 0 && <ol className="st-cml">{cs.map(c => <li key={c.id} className={c.done ? 'done' : ''}>
+      <p>{c.item && <b>{p.items.find(i => i.id === c.item)?.title ?? '—'}: </b>}{c.text}</p>
+      <span className="note">{c.done ? '✓ ' + n.cmDone : '● ' + n.cmOpen} · {when(c.at, lang)}</span>
+      {c.done && <button className="bsi-b" onClick={() => set(x => x.map(y => (y.id === c.id ? { ...y, done: false } : y)))}>{n.cmReopen}</button>}
+      <button className="bsi-b" onClick={() => set(x => x.filter(y => y.id !== c.id))} aria-label="✕">✕</button>
+    </li>)}</ol>}
   </div>
 }
 
@@ -172,7 +270,9 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
   const [shut, setShut] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [drag, setDrag] = useState<string | null>(null)
+  const [cmT, setCmT] = useState('')
   const imgs = useImgs(p.items.map(i => i.img ?? ''))
+  const cmOn = (id: string) => { setCmT(id); setTimeout(() => { document.getElementById('st-cm')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('st-cm-t')?.focus() }, 30) }
   const set = (f: (xs: Item[]) => Item[]) => update(p.id, q => ({ ...q, items: f(q.items) }))
   const patch = (id: string, x: Partial<Item>) => set(xs => xs.map(i => (i.id === id ? { ...i, ...x } : i)))
   const move = (id: string, d: number) => set(xs => { const i = xs.findIndex(x => x.id === id), j = i + d; if (i < 0 || j < 0 || j >= xs.length) return xs; const a = [...xs];[a[i], a[j]] = [a[j], a[i]]; return a })
@@ -211,6 +311,7 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
         {it.kind === 'heading' ? <h3>{it.title}</h3> : <b className="bsi-t">{it.pn ? <code>{it.pn}</code> : null} {it.title}</b>}
         {it.text && <><p className={'bsi-x' + (open.has(it.id) ? ' all' : '')}>{it.text}</p>{it.text.length > 400 && <button className="bsi-b bsi-more" onClick={() => setOpen(s => { const x = new Set(s); if (x.has(it.id)) x.delete(it.id); else x.add(it.id); return x })}>{open.has(it.id) ? (lang === 'ar' ? 'إخفاء' : 'Show less') : (lang === 'ar' ? `عرض الكل (${it.text.split(/\s+/).length} كلمة)` : `Show all (${it.text.split(/\s+/).length} words)`)}</button>}</>}
         {it.note && <p className="note">✎ {it.note}</p>}
+        {(p.comments ?? []).filter(c => c.item === it.id).map(c => <p key={c.id} className={'bsi-cm' + (c.done ? ' done' : '')}>💬 {c.text}</p>)}
         {it.img && imgs[it.img] && <img className="bsi-img" src={imgs[it.img]} alt="" />}
         {it.map && <p className="note">🗺 {it.map.kids?.length ?? 0} {lang === 'ar' ? 'فروع' : 'branches'}: {(it.map.kids ?? []).slice(0, 6).map(k => k.t).join(' · ')}</p>}
       </div>}
@@ -219,12 +320,14 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
         <button onClick={() => move(it.id, 1)} disabled={n === p.items.length - 1} aria-label={t.down}>↓</button>
         {it.kind !== 'note' && <button className={it.lvl ? 'on' : ''} aria-pressed={!!it.lvl} onClick={() => patch(it.id, { lvl: it.lvl ? 0 : 1 })}>⇥ {t.sub}</button>}
         <button onClick={() => setEdit(edit === it.id ? null : it.id)}>{edit === it.id ? t.done : t.edit}</button>
+        <button onClick={() => cmOn(it.id)}>💬 {NX[lang].cmBtn}</button>
         <button onClick={() => set(xs => { const i = xs.findIndex(x => x.id === it.id); const a = [...xs]; a.splice(i + 1, 0, { ...it, id: 'i' + uid(), at: Date.now() }); return a })}>{t.dup}</button>
         <button onClick={() => set(xs => xs.filter(x => x.id !== it.id))}>{t.del}</button>
         {it.src && <a className="bsi-src" href={it.src}>{t.src}{it.srcLabel ? ': ' + it.srcLabel : ''}</a>}
       </div>
     </li>)}</ol>
     <Discuss p={p} t={t} lang={lang} />
+    <Comments p={p} lang={lang} target={cmT} setTarget={setCmT} />
     <GenPanel p={p} t={t} lang={lang} />
   </section>
 }
@@ -270,8 +373,7 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
   const [cur, setCur] = useState(0); const [pick, setPick] = useState<Set<string>>(new Set()); const [how, setHow] = useState('')
   const [show, setShow] = useState<number | null>(null)
   const ctl = useRef<AbortController | null>(null)
-  const keys = useMemo(() => [...p.items.map(i => i.img ?? ''), ...(d?.slides.map(x => x.img ?? '') ?? [])], [p.items, d])
-  const imgs = useImgs(keys)
+  const X = useExport(p, lang), imgs = X.imgs
   const setS = (x: Partial<Settings>) => update(p.id, q => ({ ...q, set: { ...q.set, ...x } }))
   const setDeck = (f: (d: Deck) => Deck) => update(p.id, q => (q.deck ? { ...q, deck: f(q.deck) } : q))
   const setSlide = (i: number, x: Partial<Slide>) => setDeck(dk => ({ ...dk, slides: dk.slides.map((sl, k) => (k === i ? { ...sl, ...x } : sl)) }))
@@ -300,19 +402,6 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
       update(p.id, q => ({ ...keep(q, t.improve), deck: dk })); if (batch) setPick(new Set())
     } catch { setErr(t.agentErr) }
     setBusy('')
-  }
-  const [xb, setXb] = useState('')
-  const exp = async (fmt: 'pptx' | 'pdf' | 'html') => {
-    if (!d) return
-    setXb(fmt)
-    try {
-      const name = fileName(d.title) + '.' + fmt
-      const b = fmt === 'pptx' ? await toPptx(d, s, imgs) : fmt === 'pdf' ? await toPdf(d, s, imgs) : toHtml(d, s, imgs)
-      const r = await download(b, name)
-      if (r.ok) update(p.id, q => ({ ...q, exports: [{ at: Date.now(), fmt, file: name }, ...q.exports].slice(0, 40) }))
-      else { const m = saveMsg(r.code, lang === 'ar'); if (m) setErr(t.saveFail + m) }
-    } catch (e) { setErr(String((e as Error)?.message ?? e)) }
-    setXb('')
   }
   const visuals = p.items.filter(i => i.img || i.map)
   const sl = d?.slides[Math.min(cur, (d?.slides.length ?? 1) - 1)]
@@ -346,10 +435,14 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
     <section className="st-tpl">
       <h3>2 · {t.tplH}</h3>
       <p className="note">{t.tplNote}</p>
-      <div className="st-tpls" role="listbox" aria-label={t.tplH}>{THEMES.map(th => <button key={th.id} role="option" aria-selected={s.theme === th.id} className={'st-tp' + (s.theme === th.id ? ' on' : '')} onClick={() => setS({ theme: th.id, color: th.acc })}>
+      <div className="st-tpls" role="listbox" aria-label={t.tplH}>{s.custom && <button role="option" aria-selected={s.theme === 'custom'} className={'st-tp' + (s.theme === 'custom' ? ' on' : '')} onClick={() => { const c = { ...s, theme: 'custom' }; setS({ theme: 'custom', color: themeOf(c).acc }) }}>
+        <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg('custom', s, 'title', lang) }} />
+        <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg('custom', s, 'content', lang) }} />
+        <b>★ {s.custom.name ? String(s.custom.name) : NX[lang].yours}</b><small>{NX[lang].stNote.split('.')[0]}.</small></button>}{THEMES.map(th => <button key={th.id} role="option" aria-selected={s.theme === th.id} className={'st-tp' + (s.theme === th.id ? ' on' : '')} onClick={() => setS({ theme: th.id, color: th.acc })}>
         <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg(th.id, s, 'title', lang) }} />
         <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg(th.id, s, 'content', lang) }} />
         <b>{th.n[lang === 'ar' ? 1 : 0]}</b><small>{th.d[lang === 'ar' ? 1 : 0]}</small></button>)}</div>
+      <StyleChat p={p} lang={lang} />
     </section>
     {!d ? <div className="callout"><p>{t.nodeck}</p><button className="on" onClick={() => go('brainstorm')}>{t.goGen}</button></div> : <>
     <section className="st-chatbox">
@@ -397,6 +490,10 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
           {sl.layout === 'flow' && <label className="w2">{t.sf} <small>({lang === 'ar' ? 'سطر لكل خطوة: الخطوة | التفصيل' : 'one step per line: step | detail'})</small><textarea rows={5} value={(sl.flow ?? []).map((x, k) => x + (sl.flowD?.[k] ? ' | ' + sl.flowD[k] : '')).join('\n')} onChange={e => { const r = ar(e.target.value).map(l => l.split('|')); setSlide(ci, { flow: r.map(x => x[0].trim()), flowD: r.map(x => (x[1] ?? '').trim()) }) }} /></label>}
           {sl.layout === 'cards' && <label className="w2">{lang === 'ar' ? 'البطاقات: سطر لكل بطاقة: العنوان | النص' : 'Cards: one per line: heading | text'}<textarea rows={6} value={(sl.cards ?? []).map(c => `${c.h} | ${c.t}`).join('\n')} onChange={e => setSlide(ci, { cards: ar(e.target.value).map(l => { const [h, ...x] = l.split('|'); return { h: h.trim(), t: x.join('|').trim() } }) })} /></label>}
           {sl.layout === 'stats' && <label className="w2">{lang === 'ar' ? 'الأرقام: سطر لكل رقم: القيمة | الوصف' : 'Figures: one per line: value | what it is'}<textarea rows={4} value={(sl.stats ?? []).map(c => `${c.v} | ${c.l}`).join('\n')} onChange={e => setSlide(ci, { stats: ar(e.target.value).map(l => { const [v, ...x] = l.split('|'); return { v: v.trim(), l: x.join('|').trim() } }) })} /></label>}
+          <label className="w2">{NX[lang].fig}<select value={sl.fig ?? ''} onChange={e => setSlide(ci, { fig: e.target.value || undefined, layout: e.target.value && ['title', 'section', 'closing', 'map', 'table', 'chart'].includes(sl.layout) ? 'image' : sl.layout })}>
+            <option value="">{NX[lang].figNone}</option>{ILLUS.map(x => <option key={x.id} value={x.id}>{x.t[lang === 'ar' ? 1 : 0]}</option>)}</select></label>
+          {sl.layout === 'chart' && <><label>{NX[lang].chartT}<select value={sl.chart?.type ?? 'bar'} onChange={e => setSlide(ci, { chart: { labels: [], series: [], ...sl.chart, type: e.target.value as 'bar' } })}>{['bar', 'hbar', 'doughnut', 'line'].map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+            <label className="w2">{NX[lang].chartEd}<textarea rows={4} defaultValue={sl.chart ? [sl.chart.labels.join(' | '), ...sl.chart.series.map(x => [x.name, ...x.values].join(' | '))].join('\n') : ''} onBlur={e => { const [h, ...rs] = ar(e.target.value).map(l => l.split('|').map(c => c.trim())); if (!h) return; const series = rs.map(r => ({ name: r[0], values: r.slice(1, h.length + 1).map(v => +v.replace(/,/g, '')).map(v => (isFinite(v) ? v : 0)) })).filter(x => x.values.length === h.length); setSlide(ci, { chart: { type: sl.chart?.type ?? 'bar', title: sl.chart?.title, unit: sl.chart?.unit, labels: h, series } }) }} /></label></>}
           <label className="w2">{t.sc}<input value={sl.callout ?? ''} onChange={e => setSlide(ci, { callout: e.target.value || undefined })} /></label>
           <label className="w2">{t.visual}<select value={visuals.find(v => (v.img && v.img === sl.img) || (v.map && sl.map && v.map.id === sl.map.id))?.id ?? ''} onChange={e => { const v = visuals.find(x => x.id === e.target.value); setSlide(ci, v ? (v.map && !v.img ? { map: v.map, img: undefined, layout: 'map' } : { img: v.img, map: undefined, layout: sl.layout === 'map' ? 'image' : sl.layout }) : { img: undefined, map: undefined }) }}>
             <option value="">{t.none}</option>{visuals.map(v => <option key={v.id} value={v.id}>{v.map && !v.img ? '🗺 ' : '🖼 '}{v.title}</option>)}</select></label>
@@ -405,18 +502,39 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
       </div>}
       <div className="st-exp">
         <h3>5 · {t.exp}</h3>
-        <div className="vtools">
-          <button className="on" disabled={!!xb} onClick={() => exp('pptx')}>{xb === 'pptx' ? t.exporting : '⤓ ' + t.pptx}</button>
-          <button disabled={!!xb} onClick={() => exp('pdf')}>{xb === 'pdf' ? t.exporting : '⤓ ' + t.pdf}</button>
-          <button disabled={!!xb} onClick={() => exp('html')}>{xb === 'html' ? t.exporting : '⤓ ' + t.html}</button>
-          <button onClick={() => update(p.id, q => keep(q, t.vlabel + ' ' + (q.versions.length + 1)))}>{t.saveV}</button>
-        </div>
+        <ExportButtons t={t} X={X} />
+        <div className="vtools"><button onClick={() => update(p.id, q => keep(q, t.vlabel + ' ' + (q.versions.length + 1)))}>{t.saveV}</button></div>
         {err && <p className="err">{err}</p>}
         <p className="note">{t.pdfNote} {t.copyNote}</p>
       </div>
     </div></>}
     {show != null && d && <Show d={d} s={s} i={show} set={setShow} imgs={imgs} t={t} />}
   </section>
+}
+
+function StyleChat({ p, lang }: { p: Project; lang: L }) {
+  const sample = useSample(), n = NX[lang], s = p.set
+  const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const ctl = useRef<AbortController | null>(null)
+  const send = async () => {
+    const m = msg.trim(); if (!m || busy) return
+    setMsg(''); setBusy(true)
+    const hist = p.tchat ?? []
+    let r: { reply: string; custom: NonNullable<Settings['custom']> }
+    try { r = sample ? await designTheme(sample, s, m, hist, (ctl.current = new AbortController()).signal) : localDesign(s, m) } catch { r = { ...localDesign(s, m) } }
+    update(p.id, q => { const set = { ...q.set, theme: 'custom', custom: r.custom }; return { ...q, set: { ...set, color: themeOf(set).acc }, tchat: [...(q.tchat ?? []), { role: 'user' as const, text: m, at: Date.now() }, { role: 'agent' as const, text: r.reply, at: Date.now() }].slice(-30) } })
+    setBusy(false)
+  }
+  return <div className="st-style">
+    <h3>✎ {n.stH}</h3>
+    <p className="note">{n.stNote}</p>
+    {!!p.tchat?.length && <ol className="st-chat">{p.tchat.slice(-6).map((c, i) => <li key={i} className={'dc-' + c.role}><p className={c.role === 'user' ? 'st-q' : 'st-a'}>{c.text}</p></li>)}</ol>}
+    <form className="st-ask st-ask2" onSubmit={e => { e.preventDefault(); send() }}>
+      <textarea rows={2} value={msg} placeholder={n.stPh} onChange={e => setMsg(e.target.value)} />
+      <button type="submit" className="on" disabled={busy || !msg.trim()}>{busy ? n.stBusy : n.stSend}</button>
+    </form>
+    {s.custom && <button className="bsi-b" onClick={() => update(p.id, q => ({ ...q, set: { ...q.set, custom: undefined, theme: q.set.theme === 'custom' ? 'academy' : q.set.theme, color: q.set.theme === 'custom' ? THEMES[0].acc : q.set.color }, tchat: [] }))}>{n.stReset}</button>}
+  </div>
 }
 
 function Show({ d, s, i, set, imgs, t }: { d: Deck; s: Settings; i: number; set: (n: number | null) => void; imgs: Record<string, string>; t: T }) {
