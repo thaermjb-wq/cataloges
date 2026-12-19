@@ -24,6 +24,7 @@ import { GROUP_TX, STAGE_TX, stageOfRfq } from '../content/products/stages'
 import type { DeepChapter, Tx } from '../content/deep'
 import type { AnyView } from '../lib/teacher'
 import Teacher from './Teacher'
+import PageAI from './PageAI'
 import { ldPick, loadLd, partsFor, type ExSel, type LDims } from './ExConfig'
 import { lookParts } from '../content/look3d'
 import { useOKeys, type OKey } from '../lib/okeys'
@@ -492,6 +493,7 @@ export default function ProductExplorer() {
         {layer === 2 && stage && <>
           <h3>{T(stage.n)}</h3>{rangeBadge(stage.g.flatMap(g => g.refs))}
           <p>{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p><p>{T(STAGE_TX[stage.id]?.role ?? ['', ''])}</p>
+          <PageAI focus={{ key: 'st:' + stage.id, title: T(stage.n), sec: 'ex', href: `#ex/learn?st=${encodeURIComponent(stage.id)}`, kind: 'product stage', text: [T(STAGE_TX[stage.id]?.d ?? ['', '']), T(STAGE_TX[stage.id]?.role ?? ['', '']), ...(STAGE_TX[stage.id]?.check ?? []).map(c => T(c))].join('\n') }} />
           <h4>{ar ? 'ما الذي تتحقق منه' : 'What to check'}</h4><ul className="rules">{STAGE_TX[stage.id]?.check.map((c, i) => <li key={i}>{T(c)}</li>)}</ul>
           <h4>{ar ? 'المجموعات' : 'Groups'}</h4><div className="kids">{stage.g.map(g => <button key={g.id} onClick={() => document.getElementById('pxg-' + stage.id + '-' + g.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(g.n)} {g.refs.length ? `· ${g.refs.length}` : ''}</button>)}</div>
           <p className="note">{T(STAGE_TX[stage.id]?.next ?? ['', ''])}</p>
@@ -499,6 +501,7 @@ export default function ProductExplorer() {
         {layer === 3 && P && <>
           <h3>{P.name}</h3><ZoneBadge m={P.m} ar={ar} />{fit(P.m)}
           {famText?.sum && <p>{famText.sum}</p>}{famText?.where && <p><b>{ar ? 'الاستخدام' : 'Used'}:</b> {famText.where}</p>}
+          <PageAI focus={{ key: 'p:' + P.ref, title: P.name, sec: 'ex', href: `#ex/learn?p=${encodeURIComponent(P.ref)}`, kind: 'product', text: [famText?.sum, famText?.where, famText?.cert, oKey ? 'Order code example: ' + oKey.ex : ''].filter(Boolean).join('\n') }} />
           {eType && <EngOverview ty={eType} ar={ar} />}
           {oKey && <p className="eng-code"><b>{ar ? 'رقم القطعة' : 'Part number'}:</b> <code dir="ltr">{oKey.ex.split('(')[0].trim()}</code> <button className="linkish" onClick={() => { setJump(j => ({ id: 'code', n: (j?.n ?? 0) + 1 })); document.querySelector('.fx-deep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{ar ? 'فكّه مقطعًا مقطعًا ←' : 'Decode it segment by segment →'}</button></p>}
           <table className="facts"><tbody>

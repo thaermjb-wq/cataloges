@@ -5,6 +5,7 @@ import { BrainstormLayer } from './modules/AddBS'
 import type { Card } from './modules/Studio'
 const Studio = lazy(() => import('./modules/Studio'))
 const CARDS: Card[] = ['maps', 'brainstorm', 'studio', 'library']
+import { openChat } from './lib/focus'
 import { useLang } from './i18n'
 import { useProgress, type Progress } from './lib/progress'
 import { unseenSections, type Section } from './content/updates'
@@ -64,6 +65,7 @@ const fromHash = (): [string, string] => {
 }
 
 const Search = lazy(() => import('./modules/Search'))
+const ClaudeHub = lazy(() => import('./modules/ClaudeChat'))
 export default function App() {
   const { p, visit, reset } = useProgress()
   const { lang, setLang, t } = useLang()
@@ -102,6 +104,7 @@ export default function App() {
         <a className="brand" href="#og/learn" aria-label={t.brand}><Logo tag={t.logoTag} /></a>
         <div className="topr">
           <div className="prog" title={t.progressTitle}><Ring v={total} /><span><b>{total}%</b><small>{lang === 'ar' ? 'من الدورة' : 'of the course'}</small></span></div>
+          <button className="ib cc-btn" aria-label={lang === 'ar' ? 'اسأل Claude' : 'Ask Claude'} title={lang === 'ar' ? 'اسأل Claude عن هذه الصفحة' : 'Ask Claude about this page'} onClick={() => openChat()}>✦<span>{lang === 'ar' ? 'اسأل' : 'Ask'}</span></button>
           <button className="ib srch-btn" aria-label={lang === 'ar' ? 'البحث في الأكاديمية' : 'Search the academy'} onClick={() => setFind(true)}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg></button>
           <button className="ib lang" lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.langSwitchLabel} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'EN' : 'ع'}</button>
           <button className="ib" aria-label={lang === 'ar' ? (theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح') : (theme === 'light' ? 'Dark mode' : 'Light mode')} title={lang === 'ar' ? 'المظهر' : 'Theme'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}><Ico d={theme === 'light' ? MOON : SUN} /></button>
@@ -159,6 +162,7 @@ export default function App() {
         </div>
       </main>
       <BrainstormLayer />
+      <Suspense fallback={null}><ClaudeHub /></Suspense>
     </div>
   )
 }

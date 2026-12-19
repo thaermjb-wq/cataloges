@@ -2,6 +2,7 @@
 // alarm and detection devices. Lecture and teacher built from the facility knowledge; the 3D is the facility
 // model with the product highlighted where it is installed.
 import { useCallback, useMemo, useState } from 'react'
+import PageAI from './PageAI'
 import { FACILITIES, ITEMS, ZONE_TX, facTotals, type It } from '../content/facilities'
 import { useLang } from '../i18n'
 import { cleanFac, facTurns, fromFocus, toFocus } from '../lib/facPrompt'
@@ -62,6 +63,7 @@ export default function OtherEx() {
         <PhotoFig k={itemPhoto(sel)} lang={lang} />
         <p>{T(ITEMS[sel].d)}</p>
         <p><b>{t.marking}:</b> {ITEMS[sel].ex}</p>
+        <PageAI focus={{ key: 'i:' + sel, title: T(ITEMS[sel].n), sec: 'ex', href: `#ex/learn?i=${sel}`, kind: 'standard Ex product', text: `${T(ITEMS[sel].d)}\nMarking: ${ITEMS[sel].ex}` }} />
         <h4>{t.where}</h4>
         <ul className="fx-items">{where.map(({ f, n }) => <li key={f.id}><a className="fx-row" href={`#og/facilities?f=${f.id}&i=${sel}`}><Icon k={f.skids[0]?.shape} size={22} /><b>{n}</b><span>{T(f.n)}<small>{f.gas !== '—' ? `${f.gas} ${f.t}` : T(ZONE_TX.safe)}</small></span></a></li>)}</ul>
         <p className="note">{t.total}: {where.reduce((a, x) => a + x.n, 0)} · {t.perFac}</p>

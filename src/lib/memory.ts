@@ -32,15 +32,24 @@ export type AgentNote = { id: string; agent: AgentId; kind: NoteKind; text: stri
 export type HistLine = { t: string; fam: string; eng: string; inp: string; pn: string; qty: number; price?: number; cur?: string; note?: string }
 export type RfqRec = { id: string; at: number; src: 'rfq' | 'offer'; title: string; outcome: 'quoted' | 'won' | 'lost' | 'offer'; lines: HistLine[]; acc?: { fields: number; user: number; ae: number }; date?: string }
 export type AgentRun = { id: string; agent: AgentId; at: number; seen: number; made: number; note: string }
+// A conversation the user approved with "Add to Agent Experience": the section agent turns it into an update.
+export type XTurn = { r: 'u' | 'c'; t: string }
+export type Experience = { id: string; agent: AgentId; target: string; title: string; href: string; lang: 'en' | 'ar'; turns: XTurn[]; page?: string; at: number; status: 'queued' | 'working' | 'done' | 'failed'; note?: string; upd?: string; doneAt?: number }
+// An agent-written update of one academy page (target), versioned: one live version per target at most.
+export type UBlock = { id: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; safety?: boolean; refs?: string[] }
+export type UPn = { pn: string; what: string; st: 'ok' | 'family'; where?: string; href?: string }
+export type UMap = { t: string; kids?: UMap[] }
+export type USection = { title: string; lead: string; blocks: UBlock[]; pns: UPn[]; confirm: string[]; figs: string[]; links: string[]; map?: UMap; refs: string[] }
+export type Update = { id: string; target: string; agent: AgentId; title: string; href: string; lang: 'en' | 'ar'; at: number; v: number; live: boolean; exp: string; sec: USection; summary: string; changes: string[]; checks: { claim: string; res: 'confirmed' | 'corrected' | 'unverified'; src: string }[]; held: string[]; okd: string[]; why?: string }
 
-export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; err?: string; stale?: boolean }
+export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; xp: Experience[]; up: Update[]; err?: string; stale?: boolean }
 
-const COL = { qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq', ag: 'agent_notes', rh: 'rfq_history', ar: 'agent_runs' } as const
+const COL = { qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq', ag: 'agent_notes', rh: 'rfq_history', ar: 'agent_runs', xp: 'agent_experience', up: 'academy_updates' } as const
 type Kind = keyof typeof COL
 const LS = 'exmem:'
 const LEARN_KEY = 'exmem-learn', VOTED_KEY = 'exmem-voted'
 
-let st: MemState = { mode: 'loading', qa: [], ql: [], res: [], inq: [], ag: [], rh: [], ar: [] }
+let st: MemState = { mode: 'loading', qa: [], ql: [], res: [], inq: [], ag: [], rh: [], ar: [], xp: [], up: [] }
 const subs = new Set<() => void>()
 const emit = (p: Partial<MemState>) => { st = { ...st, ...p }; subs.forEach(f => f()) }
 export const useMemory = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => st)
@@ -69,7 +78,34 @@ const clean: { [K in Kind]: (id: string, d: Record<string, unknown>) => MemState
   rh: (id, d) => ({ id, at: N(d.at), src: d.src === 'offer' ? 'offer' : 'rfq', title: S(d.title, 160), outcome: (['quoted', 'won', 'lost', 'offer'].includes(String(d.outcome)) ? d.outcome : 'quoted') as RfqRec['outcome'], date: S(d.date, 20) || undefined,
     lines: arr(d.lines, x => { const o = x as Record<string, unknown>; return o && typeof o.t === 'string' ? { t: S(o.t, 200), fam: S(o.fam, 60), eng: S(o.eng, 12), inp: S(o.inp, 400), pn: S(o.pn, 80), qty: N(o.qty) || 1, price: N(o.price) || undefined, cur: S(o.cur, 6) || undefined, note: S(o.note, 300) || undefined } : null }, 200),
     acc: d.acc && typeof d.acc === 'object' ? { fields: N((d.acc as Record<string, unknown>).fields), user: N((d.acc as Record<string, unknown>).user), ae: N((d.acc as Record<string, unknown>).ae) } : undefined }),
-  ar: (id, d) => ({ id, agent: (['og', 'ex', 'tray', 'ae'].includes(String(d.agent)) ? d.agent : 'ex') as AgentId, at: N(d.at), seen: N(d.seen), made: N(d.made), note: S(d.note, 300) }),
+  ar: (id, d) => ({ id, agent: AG(d.agent), at: N(d.at), seen: N(d.seen), made: N(d.made), note: S(d.note, 300) }),
+  xp: (id, d) => ({ id, agent: AG(d.agent), target: S(d.target, 160), title: S(d.title, 200), href: S(d.href, 300), lang: L(d.lang), at: N(d.at),
+    turns: arr(d.turns, x => { const o = x as XTurn; return o && typeof o.t === 'string' ? { r: o.r === 'u' ? 'u' : 'c', t: o.t.slice(0, 12000) } as XTurn : null }, 60),
+    page: S(d.page, 12000) || undefined, status: (['queued', 'working', 'done', 'failed'].includes(String(d.status)) ? d.status : 'queued') as Experience['status'], note: S(d.note, 600) || undefined, upd: S(d.upd, 40) || undefined, doneAt: N(d.doneAt) || undefined }),
+  up: (id, d) => ({ id, target: S(d.target, 160), agent: AG(d.agent), title: S(d.title, 200), href: S(d.href, 300), lang: L(d.lang), at: N(d.at), v: N(d.v) || 1, live: d.live === true, exp: S(d.exp, 40),
+    sec: cleanSec(d.sec), summary: S(d.summary, 1200), changes: arr(d.changes, x => (typeof x === 'string' ? x.slice(0, 400) : null), 20),
+    checks: arr(d.checks, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.claim === 'string' ? { claim: S(o.claim, 400), res: (['confirmed', 'corrected', 'unverified'].includes(String(o.res)) ? o.res : 'unverified') as 'confirmed', src: S(o.src, 300) } : null }, 30),
+    held: arr(d.held, x => (typeof x === 'string' ? x.slice(0, 20) : null), 60), okd: arr(d.okd, x => (typeof x === 'string' ? x.slice(0, 20) : null), 60), why: S(d.why, 300) || undefined }),
+}
+
+function AG(v: unknown): AgentId { return (['og', 'ex', 'tray', 'ae'].includes(String(v)) ? v : 'ex') as AgentId }
+export function cleanSec(v: unknown): USection {
+  const o = (v ?? {}) as Record<string, unknown>
+  const strs = (x: unknown, n: number, m: number) => arr(x, y => (typeof y === 'string' && y.trim() ? y.slice(0, n) : null), m)
+  const map = (x: unknown, depth: number): UMap | undefined => { const m = (x ?? {}) as Record<string, unknown>; if (typeof m.t !== 'string' || !m.t.trim()) return undefined; const kids = depth < 3 ? arr(m.kids, k => map(k, depth + 1) ?? null, 10) : []; return { t: m.t.slice(0, 120), ...(kids.length ? { kids } : {}) } }
+  return {
+    title: S(o.title, 200), lead: S(o.lead, 1200),
+    blocks: arr(o.blocks, x => {
+      const b = (x ?? {}) as Record<string, unknown>
+      const kind = (['text', 'list', 'steps', 'table', 'callout'].includes(String(b.kind)) ? b.kind : 'text') as UBlock['kind']
+      const rows = arr(b.rows, r => (Array.isArray(r) && r.length >= 2 ? [String(r[0]).slice(0, 300), String(r[1]).slice(0, 600)] as [string, string] : null), 30)
+      const head = Array.isArray(b.head) && b.head.length >= 2 ? [String(b.head[0]).slice(0, 80), String(b.head[1]).slice(0, 80)] as [string, string] : undefined
+      const blk: UBlock = { id: S(b.id, 20) || 'b' + Math.random().toString(36).slice(2, 7), h: S(b.h, 200), kind, text: S(b.text, 4000) || undefined, items: strs(b.items, 800, 20), head, rows, safety: b.safety === true || undefined, refs: strs(b.refs, 200, 6) }
+      return blk.text || blk.items?.length || blk.rows?.length ? blk : null
+    }, 24),
+    pns: arr(o.pns, x => { const p = (x ?? {}) as Record<string, unknown>; return typeof p.pn === 'string' && p.pn ? { pn: p.pn.slice(0, 60), what: S(p.what, 200), st: p.st === 'family' ? 'family' : 'ok', where: S(p.where, 200) || undefined, href: S(p.href, 300) || undefined } as UPn : null }, 40),
+    confirm: strs(o.confirm, 200, 30), figs: strs(o.figs, 40, 6), links: strs(o.links, 80, 12), map: map(o.map, 0), refs: strs(o.refs, 300, 20),
+  }
 }
 
 /* ---------- start: the shared database if Claude grants it, else this browser ---------- */
@@ -96,10 +132,10 @@ function subscribe() {
     if (!s.metadata.fromCache) { clearTimeout(stale); if (st.stale) emit({ stale: false }) }
     const rows = s.docs.filter(x => x.exists).map(x => clean[k](x.id, x.data() ?? {}))
     emit({ [k]: rows } as Partial<MemState>)
-    if (k === 'res') loadPages(rows as Resource[]).then(rebuild); else if (k === 'qa' || k === 'ag') rebuild()
+    if (k === 'res') loadPages(rows as Resource[]).then(rebuild); else if (k === 'qa' || k === 'ag' || k === 'up' || k === 'xp') rebuild()
   }, e => { clearTimeout(stale); emit({ err: e.code }) })
   const c = (k: Kind) => db!.collection(COL[k]).orderBy('at', 'desc')
-  watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200)); watch('ag', c('ag').limit(800)); watch('rh', c('rh').limit(400)); watch('ar', c('ar').limit(200))
+  watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200)); watch('ag', c('ag').limit(800)); watch('rh', c('rh').limit(400)); watch('ar', c('ar').limit(200)); watch('xp', c('xp').limit(300)); watch('up', c('up').limit(600))
 }
 
 async function loadPages(rs: Resource[]) {
@@ -121,7 +157,7 @@ async function loadPages(rs: Resource[]) {
 function loadLocal() {
   const get = (k: Kind) => { try { return (JSON.parse(localStorage.getItem(LS + k) ?? '[]') as Record<string, unknown>[]).map(d => clean[k](String(d.id), d)) } catch { return [] } }
   const res = get('res') as Resource[]
-  emit({ qa: get('qa') as QA[], ql: get('ql') as QuoteLesson[], res, inq: get('inq') as Inquiry[], ag: get('ag') as AgentNote[], rh: get('rh') as RfqRec[], ar: get('ar') as AgentRun[] })
+  emit({ qa: get('qa') as QA[], ql: get('ql') as QuoteLesson[], res, inq: get('inq') as Inquiry[], ag: get('ag') as AgentNote[], rh: get('rh') as RfqRec[], ar: get('ar') as AgentRun[], xp: get('xp') as Experience[], up: get('up') as Update[] })
   loadPages(res).then(rebuild)
 }
 
@@ -134,7 +170,7 @@ async function put<K extends Kind>(k: K, row: MemState[K][number]) {
     if (db) await db.doc(`${COL[k]}/${row.id}`).set(JSON.parse(JSON.stringify(row)))
     else localStorage.setItem(LS + k, JSON.stringify(st[k]))
   } catch (e) { emit({ err: (e as { code?: string }).code ?? 'storage' }) }
-  if (k === 'qa' || k === 'ag') rebuild()
+  if (k === 'qa' || k === 'ag' || k === 'up' || k === 'xp') rebuild()
 }
 async function drop(k: Kind, id: string) {
   await ready
@@ -267,7 +303,45 @@ function rebuild() {
   }
   for (const n of st.ag) if (n.status === 'ok' && n.agent !== 'ae' && n.kind !== 'image')
     cs.push({ id: `ag-${n.id}`, title: `Approved by the team (${n.agent} agent, ${n.kind}): ${n.target}`, text: n.text, product: undefined, lang: 'en', learned: 'fix' })
+  // the live agent updates of academy pages (without safety statements still waiting for approval)
+  for (const u of st.up) if (u.live) {
+    const open = (b: UBlock) => !u.held.includes(b.id) || u.okd.includes(b.id)
+    cs.push({ id: `up-${u.id}-0`, title: `Academy page "${u.title}" — updated by the ${u.agent} agent (v${u.v}, approved conversation)`, text: [u.sec.lead, ...u.sec.pns.map(p => `Part number ${p.pn}: ${p.what}${p.where ? ' (' + p.where + ')' : ''}`)].filter(Boolean).join('\n'), lang: u.lang, learned: 'fix' })
+    u.sec.blocks.filter(open).forEach((b, i) => cs.push({ id: `up-${u.id}-${i + 1}`, title: `Academy page "${u.title}" (agent update v${u.v}) — ${b.h}`, text: blockText(b), lang: u.lang, learned: 'fix' }))
+  }
+  // conversations the user approved for the academy
+  for (const x of st.xp) cs.push({ id: `xp-${x.id}`, title: `Conversation approved by the user about "${x.title}"`, text: x.turns.map(t => (t.r === 'u' ? 'Q: ' : 'A: ') + t.t).join('\n').slice(0, 6000), lang: x.lang, learned: 'res' })
   setLearned(cs)
+}
+
+export const blockText = (b: UBlock) => [b.text, ...(b.items ?? []).map(x => '- ' + x), ...(b.head ? [b.head.join(' | ')] : []), ...(b.rows ?? []).map(r => r.join(' | '))].filter(Boolean).join('\n')
+
+/* ---------- experience and page updates ---------- */
+export async function addExperience(x: Omit<Experience, 'id' | 'at' | 'status'>): Promise<string> {
+  const id = 'x' + uid()
+  await put('xp', { ...x, id, at: Date.now(), status: 'queued' })
+  return id
+}
+export async function setExperience(id: string, p: Partial<Experience>) { const x = st.xp.find(e => e.id === id); if (x) await put('xp', { ...x, ...p }) }
+export const forgetExperience = (id: string) => drop('xp', id)
+export const liveUpdate = (target: string) => st.up.find(u => u.target === target && u.live)
+export const versions = (target: string) => st.up.filter(u => u.target === target).sort((a, b) => b.v - a.v)
+export async function addUpdate(u: Omit<Update, 'id' | 'at' | 'v' | 'live'>): Promise<Update> {
+  await ready
+  const old = versions(u.target)
+  for (const o of old) if (o.live) await put('up', { ...o, live: false })
+  const row: Update = { ...u, id: 'u' + uid(), at: Date.now(), v: (old[0]?.v ?? 0) + 1, live: true }
+  await put('up', row)
+  return row
+}
+// make one version the live one (restore), or none (the original page only)
+export async function setLive(target: string, id: string | null) {
+  for (const o of versions(target)) { const live = o.id === id; if (o.live !== live) await put('up', { ...o, live }) }
+}
+export async function approveBlock(id: string, block: string, ok: boolean) {
+  const u = st.up.find(x => x.id === id); if (!u) return
+  if (ok) await put('up', { ...u, okd: [...new Set([...u.okd, block])] })
+  else await put('up', { ...u, sec: { ...u.sec, blocks: u.sec.blocks.filter(b => b.id !== block) }, held: u.held.filter(h => h !== block) })
 }
 
 /* ---------- the agents' notebook ---------- */

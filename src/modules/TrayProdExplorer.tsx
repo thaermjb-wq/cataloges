@@ -20,6 +20,7 @@ import type { DeepChapter, Tx } from '../content/deep'
 import type { AnyView } from '../lib/teacher'
 import type { Piece } from '../lib/trayKit'
 import Teacher from './Teacher'
+import PageAI from './PageAI'
 
 import type { OKey } from '../lib/okeys'
 import { ETYPES } from '../content/eng'
@@ -429,12 +430,14 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
         {layer === 2 && S && <>
           <h3>{S.title}</h3>{sysBadge(S)}
           <p>{T(CAT_TX[S.cat].d)}</p>
+          <PageAI focus={{ key: 'ts:' + S.id, title: S.title, sec: 'tray', href: `#tray/learn?sy=${encodeURIComponent(S.id)}`, kind: 'B-Line product line', text: T(CAT_TX[S.cat].d) + '\nFamilies: ' + S.fams.map(f => f.n).join('; ') }} />
           <p>{S.fams.length} {t.fams} · {S.fams.reduce((a, f) => a + f.v.length, 0)} {t.nos}</p>
           <div className="kids">{kindsOf(S).map(k => <button key={k} onClick={() => document.getElementById('tpxk-' + k)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(KIND_CODE[k])} · {S.fams.filter(f => f.k === k).length}</button>)}</div>
         </>}
         {layer === 3 && F && <>
           <h3>{F.n}</h3>{badge(F)}{fit(F)}
           {KIND_TX[F.k] && <p>{T(KIND_TX[F.k].d)}</p>}
+          <PageAI focus={{ key: 'tf:' + F.x, title: F.n, sec: 'tray', href: `#tray/learn?f=${encodeURIComponent(F.x)}`, kind: 'B-Line product family', text: [KIND_TX[F.k] ? T(KIND_TX[F.k].d) : '', `Catalogue page ${F.p}`, 'Catalogue numbers: ' + F.v.slice(0, 60).map(v => v.filter(Boolean).join(' ')).join('; ')].join('\n') }} />
           <EngOverview ty={ETYPES.tray} ar={ar} tray />
           <table className="facts"><tbody>
             <tr><th>{t.kind}</th><td>{T(KIND_CODE[F.k] ?? ['', ''])}</td></tr>

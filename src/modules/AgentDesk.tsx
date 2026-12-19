@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import AddBS from './AddBS'
 import { getCapability, type SampleFn } from '../lib/teacher'
-import { decide, forgetNote, saveRfq, useMemory, type AgentId, type AgentNote, type HistLine } from '../lib/memory'
+import { approveBlock, decide, forgetExperience, forgetNote, saveRfq, setExperience, useMemory, type AgentId, type AgentNote, type HistLine } from '../lib/memory'
+import { ENGINEER, isRunning, runQueue } from '../lib/claude'
 import { AGENT_NAME, accuracy, discuss, draftText, due, keep, review, DRAFT_EVENT, type Reply, type SecId, type Turn } from '../lib/agents'
 import { readRfqFile } from '../lib/rfqRead'
 
@@ -80,10 +81,12 @@ export default function AgentDesk({ agents }: { agents: AgentId[] }) {
       : agent === 'ex' ? [T('Check this nameplate: what does the marking mean?', 'افحص لوحة البيانات هذه: ماذا يعني الترميز؟'), T('Which answers about Ex products were rated down, and what is the right answer?', 'ما الإجابات عن منتجات Ex التي قُيّمت سلبًا وما الصحيح؟')]
         : [T('What did people ask most about facilities, and were the answers right?', 'ما أكثر ما سُئل عن المنشآت وهل كانت الإجابات صحيحة؟'), T('Here is a document about a facility: what should the academy learn from it?', 'هذه وثيقة عن منشأة: ماذا يجب أن تتعلم الأكاديمية منها؟')]
 
+  const who = agents.length > 1 && <div className="agd-who" role="group" aria-label={T('Agent', 'الوكيل')}>
+    {agents.map(a => <button key={a} className={a === agent ? 'on' : ''} aria-pressed={a === agent} onClick={() => setAgent(a)}>{a === 'ae' ? AGENT_NAME[a][ar ? 1 : 0] : ENGINEER[a][ar ? 1 : 0]}</button>)}
+  </div>
+  if (sec) return <div className="agd">{who}<AgentWork agent={sec} sample={sample} pending={pending} ok={ok} edit={edit} setEdit={setEdit} busy={busy} onReview={() => { setBusy('review'); review(sample!, sec).catch(() => {}).finally(() => setBusy('')) }} /></div>
   return <div className="agd">
-    {agents.length > 1 && <div className="agd-who" role="group" aria-label={T('Agent', 'الوكيل')}>
-      {agents.map(a => <button key={a} className={a === agent ? 'on' : ''} aria-pressed={a === agent} onClick={() => setAgent(a)}>{AGENT_NAME[a][ar ? 1 : 0]}</button>)}
-    </div>}
+    {who}
     <p className="note agd-exp">
       {T('Experience', 'الخبرة')}: <b>{ok.length}</b> {T('approved lessons', 'دروس معتمدة')} · <b>{pending.length}</b> {T('waiting for you', 'بانتظارك')}
       {agent === 'ae' ? <> · <b>{mem.rh.length}</b> {T('RFQs and offers in history', 'طلبات وعروض في السجل')}</> : <> · {T('last review', 'آخر مراجعة')}: {runs[0] ? fmt(runs[0].at, ar) : T('not yet', 'لم تتم بعد')}{d ? ` · ${d.fresh} ${T('new questions or documents since', 'أسئلة أو وثائق جديدة منذ ذلك')}` : ''}</>}
@@ -139,6 +142,59 @@ export default function AgentDesk({ agents }: { agents: AgentId[] }) {
       <ul>{ok.map(n => <li key={n.id}><small className="pill">{KIND[n.kind]?.[ar ? 1 : 0]}</small> <b>{n.target}</b>: {n.text} <button className="ghost agd-small" onClick={() => forgetNote(n.id)}>{T('Forget', 'انسَ')}</button></li>)}</ul>
     </details>}
   </div>
+}
+
+const STATUS: Record<string, [string, string]> = { queued: ['waiting', 'بالانتظار'], working: ['working on it now', 'يعمل عليها الآن'], done: ['written into the page', 'كُتبت في الصفحة'], failed: ['could not finish', 'لم يكتمل'] }
+// A section agent is a knowledge engineer, not a chatbot: this shows what it received, what it is doing,
+// which pages it improved, and what waits for the user's approval.
+function AgentWork({ agent, sample, pending, ok, edit, setEdit, busy, onReview }: { agent: SecId; sample: SampleFn | null | undefined; pending: AgentNote[]; ok: AgentNote[]; edit: Record<string, string>; setEdit: (f: (e: Record<string, string>) => Record<string, string>) => void; busy: string; onReview: () => void }) {
+  const { lang } = useLang()
+  const ar = lang === 'ar'
+  const T = (en: string, a: string) => (ar ? a : en)
+  const mem = useMemory()
+  const xs = mem.xp.filter(x => x.agent === agent).sort((a, b) => b.at - a.at)
+  const ups = mem.up.filter(u => u.agent === agent && u.live).sort((a, b) => b.at - a.at)
+  const held = ups.flatMap(u => u.sec.blocks.filter(b => u.held.includes(b.id) && !u.okd.includes(b.id)).map(b => ({ u, b })))
+  const now = xs.find(x => x.status === 'working')
+  const queued = xs.filter(x => x.status === 'queued').length
+  const name = ENGINEER[agent][ar ? 1 : 0]
+  return <>
+    <p className="agd-role">{T(`The ${name} does not chat. Ask Claude anywhere in the academy; when a discussion is worth keeping, press "✓ Add to Agent Experience". The agent then analyses the conversation, verifies it against the academy's references and the web, and writes it into that page as a new version: restructured, with checked part numbers, illustrations, links and a mind map. Safety and certification statements wait for your approval, and every version can be restored.`,
+      `${name} لا يدردش. اسأل Claude في أي مكان في الأكاديمية؛ وعندما يستحق النقاش الحفظ اضغط «✓ أضف إلى خبرة الوكيل». عندها يحلل الوكيل المحادثة ويتحقق منها مقابل مراجع الأكاديمية والويب، ويكتبها في تلك الصفحة كنسخة جديدة: مُعاد هيكلتها مع أرقام قطع متحقق منها ورسوم وروابط وخريطة ذهنية. تنتظر بيانات السلامة والشهادات موافقتك، ويمكن استعادة أي نسخة.`)}</p>
+    <p className="agd-now" role="status">{now ? <>⚙ {T('Working now', 'يعمل الآن')}: <b>{now.title}</b> — {T('verifying and writing it into the page…', 'يتحقق ويكتبها في الصفحة…')}</> : queued ? <>⏳ {queued} {T('conversation(s) waiting', 'محادثة بالانتظار')} {sample && !isRunning() && <button className="ghost agd-small" onClick={() => runQueue(sample, true).catch(() => {})}>{T('Start now', 'ابدأ الآن')}</button>}</> : <>✓ {T('Idle: nothing waiting.', 'متفرغ: لا شيء بالانتظار.')}</>}
+      {' · '}<b>{xs.length}</b> {T('conversations received', 'محادثات مستلمة')} · <b>{ups.length}</b> {T('pages improved', 'صفحات حُسّنت')}</p>
+
+    <h3 className="agd-h">{T('Waiting for your approval', 'بانتظار موافقتك')} ({held.length + pending.length})</h3>
+    {!held.length && !pending.length && <p className="note">{T('Nothing waiting.', 'لا شيء بالانتظار.')}</p>}
+    {held.map(({ u, b }) => <div className="agd-note" key={u.id + b.id}>
+      <p><small className="pill">{T('safety / certification', 'سلامة / شهادة')}</small> <a href={u.href}><b>{u.title}</b></a> · {b.h}</p>
+      <p>{b.text ?? [...(b.items ?? []), ...(b.rows ?? []).map(r => r.join(': '))].join(' · ')}</p>
+      {!!b.refs?.length && <p className="note">{T('Sources', 'المصادر')}: {b.refs.join(' · ')}</p>}
+      <div className="agd-btns"><button className="primary" onClick={() => approveBlock(u.id, b.id, true)}>{T('Approve', 'اعتمد')}</button><button onClick={() => approveBlock(u.id, b.id, false)}>{T('Remove', 'احذف')}</button></div>
+    </div>)}
+    {pending.slice(0, 20).map(n => <Note key={n.id} n={n} ar={ar} edit={edit[n.id]} setEdit={v => setEdit(e => ({ ...e, [n.id]: v }))} onOk={() => decide(n.id, 'ok', edit[n.id])} onNo={() => decide(n.id, 'no')} />)}
+
+    <h3 className="agd-h">{T('Pages this agent improved', 'صفحات حسّنها هذا الوكيل')} ({ups.length})</h3>
+    {!ups.length && <p className="note">{T('None yet. They appear here after the first approved conversation.', 'لا شيء بعد. تظهر هنا بعد أول محادثة معتمدة.')}</p>}
+    <ul className="agd-list">{ups.map(u => <li key={u.id}><a href={u.href}><b>{u.title}</b></a> <small>· v{u.v} · {fmt(u.at, ar)}</small><br /><small>{u.summary}</small></li>)}</ul>
+
+    <h3 className="agd-h">{T('Conversations received', 'المحادثات المستلمة')} ({xs.length})</h3>
+    {!xs.length && <p className="note">{T('No approved conversation yet.', 'لا محادثة معتمدة بعد.')}</p>}
+    <ul className="agd-list">{xs.slice(0, 30).map(x => <li key={x.id} className={'st-' + x.status}>
+      <b>{x.title}</b> <small>· {fmt(x.at, ar)} · {x.turns.length} {T('messages', 'رسائل')} · {STATUS[x.status][ar ? 1 : 0]}</small>
+      {x.note && <><br /><small>{x.note}</small></>}
+      <div className="agd-btns">
+        {x.status === 'done' && <a className="btn ghost agd-small" href={x.href}>{T('Open the page', 'افتح الصفحة')}</a>}
+        {x.status === 'failed' && sample && <button className="ghost agd-small" onClick={() => setExperience(x.id, { status: 'queued', note: undefined, doneAt: undefined, at: Date.now() }).then(() => runQueue(sample, true))}>{T('Try again', 'أعد المحاولة')}</button>}
+        {x.status !== 'working' && <button className="ghost agd-small" onClick={() => forgetExperience(x.id)}>{T('Delete the conversation', 'احذف المحادثة')}</button>}
+      </div>
+    </li>)}</ul>
+
+    <p className="note">{T('Also: the agent can look over questions that were rated down or corrected, and propose fixes.', 'وأيضًا: يمكن للوكيل مراجعة الأسئلة التي قُيّمت سلبًا أو صُحّحت واقتراح تصويبات.')} <button className="ghost agd-small" disabled={!!busy || !sample} onClick={onReview}>{busy === 'review' ? T('Reviewing…', 'يراجع…') : T('Review questions now', 'راجع الأسئلة الآن')}</button></p>
+    {ok.length > 0 && <details className="agd-learned"><summary>{T('Approved notes', 'ملاحظات معتمدة')} ({ok.length})</summary>
+      <ul>{ok.map(n => <li key={n.id}><small className="pill">{KIND[n.kind]?.[ar ? 1 : 0]}</small> <b>{n.target}</b>: {n.text} <button className="ghost agd-small" onClick={() => forgetNote(n.id)}>{T('Forget', 'انسَ')}</button></li>)}</ul>
+    </details>}
+  </>
 }
 
 function Note({ n, ar, edit, setEdit, onOk, onNo }: { n: AgentNote; ar: boolean; edit?: string; setEdit: (v: string) => void; onOk: () => void; onNo: () => void }) {

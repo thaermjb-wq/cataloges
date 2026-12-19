@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import AddBS from './AddBS'
 import Marked from './Marked'
-import { askedBefore, correct, learnQA, myVote, useMemory, vote } from '../lib/memory'
+import { addExperience, askedBefore, correct, learnQA, myVote, useMemory, vote } from '../lib/memory'
 import { QUOTE_TOOLS } from '../lib/quoteTools'
-import { AGENT_NAME, discuss, keep, secOf } from '../lib/agents'
+import { secOf } from '../lib/agents'
+import { askClaude, runQueue, scrub } from '../lib/claude'
+import { currentFocus, ENGINEER, openChat } from '../lib/focus'
 import { readRfqFile } from '../lib/rfqRead'
 import { HANDOFF_EVENT, takeHandoff, type Handoff } from '../lib/handoff'
 import { useLang } from '../i18n'
@@ -40,10 +42,11 @@ export const TX = {
     legend: 'Markers: [R] course resources, [W] web, [G] general knowledge.',
     history: 'Earlier questions',
     attach: 'Attach a file or picture', attachN: 'Attach', camera: 'Photo', rm: 'Remove',
-    agentOn: (a: string) => `Answered by the ${a}. Attach files (PDF, Word, Excel) or pictures and it reads them with your question.`,
+    agentOn: () => 'Claude answers here with the most capable model and the whole academy, and moves the 3D view as it explains. Attach files (PDF, Word, Excel) or pictures and Claude reads them with your question.',
     fbAg: (a: string) => `The ${a} did not answer this one, so the plain teacher answered it (without the agent's memory).`,
-    agentOff: 'Files and pictures are read by the section agents, which work only when the academy is opened in Claude. Here the teacher answers from the academy\'s own resources.',
-    by: (a: string) => `Answered by the ${a}`, props: (n: number) => `${n} thing(s) it learned are waiting for your approval in the Ask tab.`, reading: 'Reading the attachments…',
+    agentOff: 'Claude answers, and reads files and pictures, only when the academy is opened in Claude. Here the teacher answers from the academy\'s own resources.',
+    xp: '✓ Add to Agent Experience', xpWhat: (n: number, a: string) => `Hands the ${n} question(s) and answers to the ${a}, which verifies them and writes them into this page as a new version.`, xpDone: (a: string) => `Sent to the ${a}. Follow it in the Ask tab.`, chat: '✦ Continue in the Claude chat',
+    by: (a: string) => `Answered by ${a}`, props: (n: number) => `${n} thing(s) it learned are waiting for your approval in the Ask tab.`, reading: 'Reading the attachments…',
   },
   ar: {
     title: 'المعلم الذكي', lecture: 'ابدأ المحاضرة', resume: 'تشغيل', pause: 'إيقاف مؤقت', prev: 'السابق', next: 'التالي', voice: 'الصوت',
@@ -65,9 +68,10 @@ export const TX = {
     legend: 'العلامات: [R] مصادر الدورة، [W] الويب، [G] المعرفة العامة.',
     history: 'أسئلة سابقة',
     attach: 'أرفق ملفًا أو صورة', attachN: 'إرفاق', camera: 'صورة', rm: 'إزالة',
-    agentOn: (a: string) => `يجيب ${a}. أرفق ملفات (PDF أو Word أو Excel) أو صورًا وسيقرؤها مع سؤالك.`,
+    agentOn: () => 'يجيب Claude هنا بأقوى نموذج وبكل ما في الأكاديمية، ويحرّك العرض ثلاثي الأبعاد أثناء الشرح. أرفق ملفات (PDF أو Word أو Excel) أو صورًا وسيقرؤها Claude مع سؤالك.',
     fbAg: (a: string) => `لم يجب ${a} عن هذا السؤال، فأجاب المعلم العادي (دون ذاكرة الوكيل).`,
-    agentOff: 'الملفات والصور يقرؤها وكلاء الأقسام، وهم يعملون فقط عند فتح الأكاديمية في Claude. هنا يجيب المعلم من موارد الأكاديمية نفسها.',
+    agentOff: 'يجيب Claude ويقرأ الملفات والصور فقط عند فتح الأكاديمية داخل Claude. هنا يجيب المعلم من موارد الأكاديمية نفسها.',
+    xp: '✓ أضف إلى خبرة الوكيل', xpWhat: (n: number, a: string) => `يسلّم الأسئلة والأجوبة (${n}) إلى ${a} ليتحقق منها ويكتبها في هذه الصفحة كنسخة جديدة.`, xpDone: (a: string) => `أُرسلت إلى ${a}. تابعها في تبويب اسأل.`, chat: '✦ تابع في محادثة Claude',
     by: (a: string) => `أجاب ${a}`, props: (n: number) => `${n} من الأمور التي تعلّمها تنتظر موافقتك في تبويب اسأل.`, reading: 'جارٍ قراءة المرفقات…',
   },
 }
@@ -137,7 +141,10 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
   const fileIn = useRef<HTMLInputElement>(null)
   const camIn = useRef<HTMLInputElement>(null)
   const agent = secOf(ctxKey)
-  const agentName = AGENT_NAME[agent][lang === 'ar' ? 1 : 0]
+  const agentName = 'Claude'
+  const engName = ENGINEER[agent][lang === 'ar' ? 1 : 0]
+  const [xpMsg, setXpMsg] = useState('')
+  const sentN = useRef(0)
   const onViewRef = useRef(onView); onViewRef.current = onView
 
   // Capabilities from the Claude artifact runtime (absent when the page runs elsewhere)
@@ -225,7 +232,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
   async function ask(question: string, extra?: string) {
     question = question.trim()
     if (busy.current) return
-    if (sample && aiState === 'on' && (question || files.length)) { askAgent(question, extra); return }
+    if (sample && aiState === 'on' && files.length) { askAgent(question, extra); return }
     if (!question) return
     if (!sample) { offline(question); return }
     askTeacher(question, extra)
@@ -251,7 +258,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
         if (r.segs.length) { setPres({ id, kind: 'answer', segs: r.segs }); setIdx(r.segs.length - 1) }
       }
       try {
-        const res = await smp(input, { onText, signal: ctl.signal, cache: false, ...(step === 'web' ? { webSearch: true } : toolsOK && tools ? { tools: QUOTE_TOOLS } : {}) })
+        const res = await smp(input, { onText, signal: ctl.signal, cache: false, modelTier: 'complex', ...(step === 'web' ? { webSearch: true } : toolsOK && tools ? { tools: QUOTE_TOOLS } : {}) })
         const r = parseAnswer(res.text, true, clean)
         if (r.needWeb && step === 'local' && web) return 'web' as const
         const sources = (res.sources ?? []).filter(s => typeof s?.url === 'string' && /^https:\/\//.test(s.url)).map(s => ({ url: s.url, title: String(s.title || s.url) }))
@@ -289,13 +296,12 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
       const page = turns(question || 'What is in the attached files?', 'local', false, [], extra).map(m => m.content).join('\n').slice(0, 9000)
       const docs = [{ name: 'The academy page the question was asked on', text: page }, ...read.filter((r): r is NonNullable<typeof r> => !!r && r.kind !== 'image').map(r => ({ name: r.name, text: r.text }))]
       const imgs = [...fs.filter(f => f.type.startsWith('image/')), ...read.flatMap(r => (r && r.kind !== 'image' ? r.images : []))].slice(0, 6)
-      const before = history.current.flatMap(h => [{ role: 'user' as const, text: h.q }, { role: 'agent' as const, text: h.a }])
-      const reply = await discuss(sample, { agent, lang, turns: before, q: question, files: docs, images: imgs, signal: ctl.signal, web: webOK && useWeb })
-      await keep(agent, reply.proposals).catch(() => {})
+      const before = history.current.flatMap(h => [{ r: 'u' as const, t: h.q }, { r: 'c' as const, t: h.a }])
+      const reply = await askClaude(sample, { lang, focus: currentFocus(lang), turns: before, q: question, files: docs, images: imgs, signal: ctl.signal, web: webOK && useWeb })
       const segs: Seg[] = reply.answer.split(/\n{2,}/).map(x => x.trim()).filter(Boolean).map(text => ({ text }))
       if (!segs.length) segs.push({ text: t.errs.other })
       const tiers: Tier[] = ['resources']
-      patch(id, { status: 'done', segs, tiers, agent: agentName, props: reply.proposals.length })
+      patch(id, { status: 'done', segs, tiers, agent: agentName, sources: reply.web })
       learnQA({ q: label + (fs.length ? ` [${fs.map(f => f.name).join(', ')}]` : ''), a: segs.map(s => plain(s.text)).join('\n\n'), product: ctxKey, lang, tiers, sources: [] }).then(mem => { if (mem) patch(id, { mem }) }).catch(() => {})
       history.current = [...history.current, { q: label, a: reply.answer }].slice(-6)
       setPres({ id, kind: 'answer', segs }); setIdx(0); setPlaying(true)
@@ -346,6 +352,17 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
   }
 
   useMemory()
+  const done = chat.filter(e => e.status === 'done' && e.segs.length && e.q).slice().reverse()
+  async function addXp() {
+    const f = currentFocus(lang)
+    const fresh = done.slice(sentN.current)
+    if (!f || !fresh.length) { setXpMsg(lang === 'ar' ? 'أُضيفت بالفعل. اسأل المزيد ثم أضف مجددًا.' : 'Already added. Ask more, then add again.'); return }
+    const turns = done.flatMap(e => [{ r: 'u' as const, t: scrub(e.q) }, { r: 'c' as const, t: scrub(e.segs.map(x => plain(x.text)).join('\n\n')) }])
+    await addExperience({ agent: f.sec, target: f.key, title: f.title, href: f.href, lang, turns, page: f.text?.slice(0, 12000) })
+    sentN.current = done.length
+    setXpMsg(t.xpDone(ENGINEER[f.sec][lang === 'ar' ? 1 : 0]))
+    if (sample) runQueue(sample, webOK).catch(() => {})
+  }
   const asked = askedBefore(ctxKey).filter(x => !chat.some(e => e.q === x))
   const cur = chat.find(e => e.id === pres?.id)
   const thinking = chat.some(e => e.status === 'thinking' || e.status === 'web' || e.status === 'writing')
@@ -374,7 +391,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
             <li key={i}><button className={'seg' + (i === idx ? ' cur' : '')} onClick={() => { go(i); if (i === idx && s.view) showView(s.view) }} aria-current={i === idx}>
               <Marked text={s.text} tip={t.marks} /></button></li>))}
           {pres.kind === 'answer' && cur?.status === 'done' && cur.tiers.length > 0 && <li className="tiers">{t.from} {cur.tiers.map(x => <span key={x} className={'tier t-' + x}>{t.tiers[x]}</span>)}</li>}
-          {pres.kind === 'answer' && cur?.status === 'done' && cur.agent && <li className="tiers">🤖 {t.by(cur.agent)}{cur.props ? ` · ${t.props(cur.props)}` : ''}</li>}
+          {pres.kind === 'answer' && cur?.status === 'done' && cur.agent && <li className="tiers">✦ {t.by(cur.agent)}{cur.props ? ` · ${t.props(cur.props)}` : ''}</li>}
           {pres.kind === 'answer' && cur?.status === 'done' && cur.fb && <li className="tiers">⚠ {t.fbAg(agentName)}</li>}
           {pres.kind === 'answer' && cur?.err && <li className="err">{cur.err}</li>}
           {pres.kind === 'answer' && cur?.mem && <li><Feedback id={cur.mem} t={t.fb} /></li>}
@@ -387,7 +404,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
       <div className="askbox">
         <label htmlFor="askq">{t.ask}</label>
         {aiState === 'none' && <p className="note">{t.noAI} {t.agentOff}</p>}
-        {aiState === 'on' && <p className="note ask-agent">🤖 {t.agentOn(agentName)}</p>}
+        {aiState === 'on' && <p className="note ask-agent">✦ {t.agentOn()}</p>}
         {aiState === 'off' && <p className="note">{t.off}</p>}
         <form onSubmit={e => { e.preventDefault(); ask(q) }}>
           <textarea id="askq" rows={2} value={partial ? (q ? q + ' ' : '') + partial : q} placeholder={askPh ?? t.askPh} disabled={aiState === 'loading'}
@@ -406,6 +423,11 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
         {aiState !== 'loading' && <div className="sugg"><span>{t.suggest}</span>{(chat[0]?.next?.length ? chat[0].next : suggest).map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
         {aiState === 'on' && asked.length > 0 && <div className="sugg"><span>{t.askedHere}</span>{asked.map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
         <p className="note">{t.legend}</p>
+        {aiState === 'on' && done.length > 0 && <div className="cc-xp tch-xp">
+          <button type="button" className="primary cc-add" onClick={addXp}>{t.xp}</button>
+          <button type="button" className="ghost" onClick={() => openChat(currentFocus(lang))}>{t.chat}</button>
+          <p className="note">{xpMsg || t.xpWhat(done.length, engName)}</p>
+        </div>}
       </div>
 
       {chat.length > 1 && <details className="hist"><summary>{t.history} ({chat.length - 1})</summary>

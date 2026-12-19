@@ -2,6 +2,7 @@
 // family. Photos, drawings and catalogue pages with captions and order codes; part-number decoders read
 // off ordering pages and certificates; 3D assemblies sized from catalogue dimensions.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import PageAI from './PageAI'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { useLang } from '../i18n'
@@ -114,6 +115,7 @@ function Family({ lib, f, t, lang, onBack, onOpen }: { lib: Lib; f: Fam; t: T; l
         {tx.sum && <p>{tx.sum}</p>}
         <p className="eat-docs">{docs.map(d => <span key={d.id} className={'eat-doc k-' + d.kind}>{d.file.replace(/\.pdf$/, '')}</span>)}</p></div>
     </header>
+    <PageAI focus={{ key: 'lib:' + f.id, title: f.name, sec: 'ex', href: `#ex/learn?lib=${encodeURIComponent(f.id)}`, kind: 'product family', text: [tx.sum, tx.where, tx.cert, tx.note, tx.key ? `Order code ${tx.key.ex}: ` + tx.key.segs.map(g => `${g.c} = ${g.t} (${g.o.map(o => o.join(' ')).join('; ')})`).join(' | ') : '', ...(tx.data ?? []).map(d => d.join(' · ')), ...(tx.comps ?? []).map(c => c.join(': '))].filter(Boolean).join('\n') }} />
     <div className="tabs eat-tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
     {tab === 'ov' && <Overview lib={lib} f={f} tx={tx} t={t} openSrc={openSrc} onTab={setTab} />}
     {tab === 'key' && <KeyView lib={lib} tx={tx} t={t} openSrc={openSrc} onOpen={onOpen} />}

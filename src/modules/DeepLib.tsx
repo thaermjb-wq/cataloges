@@ -8,6 +8,7 @@ import { useLang } from '../i18n'
 import DeepFig from './DeepFigs'
 import { hashQuery } from '../lib/nav'
 import AddBS from './AddBS'
+import PageAI from './PageAI'
 
 const NAME: Record<Track, [string, string]> = {
   og: ['Oil and gas in depth', 'النفط والغاز بعمق'],
@@ -51,6 +52,7 @@ export default function DeepLib({ track }: { track: Track }) {
       <article className="deep-ch" id="deep-read">
         <p className="kick">{lang === 'ar' ? `الفصل ${i + 1} من ${all.length}` : `Chapter ${i + 1} of ${all.length}`}</p>
         <h3>{T(c.t)}</h3>
+        <PageAI focus={{ key: 'ch:' + c.id, title: T(c.t), sec: track, href: `#${track}/learn?ch=${encodeURIComponent(c.id)}`, kind: 'chapter', text: [T(c.lead), ...c.p.map(x => T(x)), ...(c.facts ? c.facts.rows.map(r => T(r[0]) + ': ' + T(r[1])) : []), T(c.ex)].join('\n') }} />
         <div className="bsx"><AddBS label={lang === 'ar' ? '＋ الفصل إلى العصف الذهني' : '＋ Chapter to Brainstorm'} item={() => ({ kind: 'deep', title: T(c.t), text: [T(c.lead), ...c.p.map(x => T(x)), ...(c.facts ? ['', T(c.facts.h[0]) + ' | ' + T(c.facts.h[1]), ...c.facts.rows.map(r => T(r[0]) + ' | ' + T(r[1]))] : [])].join('\n'), status: c.confirm ? 'assumption' : 'verified' })} /></div>
         <p className="deep-lead">{T(c.lead)}</p>
         {c.confirm && <p className="deep-cf">{lang === 'ar'

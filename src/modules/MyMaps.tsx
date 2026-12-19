@@ -315,7 +315,7 @@ ACADEMY RESOURCES:
 ${ch.map(c => `## ${c.title}\n${c.text}`).join('\n\n')}
 
 QUESTION: ${qq}`
-        const v = cleanMapJson(await sample.json(prompt, { modelTier: 'default' }))
+        const v = cleanMapJson(await sample.json(prompt, { modelTier: 'complex' }))
         if (v) { setMap({ root: ids({ ...v, id: 'r' }), ai: true }); return }
       }
       const l = structMap(qq, lang) ?? deepMap(qq, lang) ?? localMap(qq, lang)
