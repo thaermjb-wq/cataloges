@@ -5,8 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import { getCapability, type SampleFn } from '../lib/teacher'
 import { discuss } from '../lib/agents'
-import { AUDIENCES, OUTPUTS, activeProject, download, duplicate, fileName, getImage, importFile, newProject, projectFile, remove, setActive, startStudio, uid, update, useStudio, type Deck, type Item, type Kind, type Layout, type Project, type Settings, type Slide, type Status, type Comment } from '../lib/studio'
-import { audName, buildAI, buildLocal, check, designTheme, improveSlide, localAnswer, localDesign, localOptimise, optimise, usable } from '../lib/studioAgent'
+import { AUDIENCES, OUTPUTS, activeProject, defaults, download, duplicate, fileName, fork, getImage, importFile, newProject, projectFile, remove, setActive, startStudio, uid, update, useStudio, type Deck, type Item, type Kind, type Layout, type Project, type Settings, type Slide, type Status } from '../lib/studio'
+import { addToDeck, audName, buildAI, buildLocal, check, designTheme, improveSlide, localAnswer, localDesign, localOptimise, optimise, usable } from '../lib/studioAgent'
 import { ILLUS } from '../lib/illus'
 import { THEMES, fmtOf, sampleSvg, slideSvg, statusColor, statusLabel, themeOf, toHtml, toPdf, toPptx } from '../lib/deck'
 import { saveMsg } from '../lib/save'
@@ -79,6 +79,12 @@ const NX = {
     cmPh: 'e.g. add a slide comparing Ex d and Ex e, explain the T-class with an example gas, end with an installation checklist…', cmOn: 'About', cmAll: 'The whole presentation', cmAdd: 'Add comment',
     cmApply: (n: number) => `✦ Apply ${n} comment${n === 1 ? '' : 's'} to the presentation`, cmGen: (n: number) => `${n} comment${n === 1 ? '' : 's'} will go to the agent`, cmDone: 'applied', cmOpen: 'open', cmReopen: 'Reopen', cmBusy: 'The agent is applying your comments…', cmNoAI: 'Outside Claude comments cannot be applied automatically: edit the slides in AI Studio, or open the academy in Claude.', cmBtn: 'Comment',
     stH: 'Design your own style', stNote: 'Describe the look you want (colours, mood, fonts, corners, headings) and the agent designs a template. It appears as “Your style” above.', stPh: 'e.g. dark navy with a teal accent, elegant serif titles, round cards, heading band…', stSend: 'Design', stBusy: 'Designing…', yours: 'Your style', stReset: 'Remove my style',
+    clear: '🧹 Clear and start fresh', clearSure: 'Tap again: the board, the comments and the presentation are cleared and the settings go back to default (a saved copy is kept in the Library)', cleared: 'Cleared before starting fresh',
+    cmItem: (t: string) => `Comment on: ${t}`, cmPh2: 'Write your comment or added information here…',
+    addNew: (n: number) => `✦ Add ${n} new item${n === 1 ? '' : 's'} to the presentation`, adding: 'The agent is writing slides for the new items…', added: (n: number) => `✓ ${n} slide${n === 1 ? '' : 's'} added`,
+    save: '💾 Save presentation', savedOk: '✓ Saved in the Presentation Library', savedL: 'Saved',
+    fork: 'Open as a new version', forkNote: 'Opens the board, settings and slides as they were saved, in a new project: the saved one is kept unchanged.', cont: 'Continue this one', fromV: (n: string) => `New version of “${n}”: the original is kept unchanged.`,
+    propose: 'Proposed style', keep: '✓ Save this style', discard: 'Discard', again: 'Describe what to change and press Design again.', mine: 'My saved styles', delStyle: 'Delete this style',
     fig: 'Illustration', figNone: 'No illustration', chartEd: 'Chart: first line labels | …, then one line per series: name | values…', chartT: 'Chart type',
   },
   ar: {
@@ -87,6 +93,12 @@ const NX = {
     cmPh: 'مثلًا: أضف شريحة تقارن Ex d وEx e، اشرح فئة الحرارة بمثال غاز، اختم بقائمة فحص للتركيب…', cmOn: 'عن', cmAll: 'العرض كله', cmAdd: 'أضف تعليقًا',
     cmApply: (n: number) => `✦ طبّق ${n} تعليق على العرض`, cmGen: (n: number) => `${n} تعليق سيذهب إلى الوكيل`, cmDone: 'طُبّق', cmOpen: 'مفتوح', cmReopen: 'أعد فتحه', cmBusy: 'الوكيل يطبّق تعليقاتك…', cmNoAI: 'خارج Claude لا تُطبّق التعليقات تلقائيًا: عدّل الشرائح في الاستوديو، أو افتح الأكاديمية في Claude.', cmBtn: 'تعليق',
     stH: 'صمّم نمطك الخاص', stNote: 'صِف المظهر الذي تريده (الألوان، الطابع، الخطوط، الزوايا، العناوين) ويصمّم الوكيل قالبًا. يظهر باسم «نمطك» أعلاه.', stPh: 'مثلًا: كحلي داكن مع أزرق مخضر، عناوين مذيّلة أنيقة، بطاقات دائرية، شريط عنوان…', stSend: 'صمّم', stBusy: 'جارٍ التصميم…', yours: 'نمطك', stReset: 'احذف نمطي',
+    clear: '🧹 امسح وابدأ من جديد', clearSure: 'اضغط مرة أخرى: تُمسح اللوحة والتعليقات والعرض وتعود الإعدادات إلى الافتراضي (تُحفظ نسخة في المكتبة)', cleared: 'قبل المسح والبدء من جديد',
+    cmItem: (t: string) => `تعليق على: ${t}`, cmPh2: 'اكتب تعليقك أو المعلومة المضافة هنا…',
+    addNew: (n: number) => `✦ أضف ${n} عنصرًا جديدًا إلى العرض`, adding: 'الوكيل يكتب شرائح للعناصر الجديدة…', added: (n: number) => `✓ أُضيفت ${n} شريحة`,
+    save: '💾 احفظ العرض', savedOk: '✓ حُفظ في مكتبة العروض', savedL: 'محفوظ',
+    fork: 'افتحه كنسخة جديدة', forkNote: 'يفتح اللوحة والإعدادات والشرائح كما حُفظت في مشروع جديد: يبقى المحفوظ كما هو.', cont: 'تابع هذا المشروع', fromV: (n: string) => `نسخة جديدة من «${n}»: يبقى الأصل كما هو.`,
+    propose: 'النمط المقترح', keep: '✓ احفظ هذا النمط', discard: 'تجاهل', again: 'صِف ما تريد تغييره واضغط «صمّم» مرة أخرى.', mine: 'أنماطي المحفوظة', delStyle: 'احذف هذا النمط',
     fig: 'رسم توضيحي', figNone: 'بلا رسم', chartEd: 'المخطط: السطر الأول التسميات | …، ثم سطر لكل سلسلة: الاسم | القيم…', chartT: 'نوع المخطط',
   },
 }
@@ -185,6 +197,7 @@ function MapsCard({ t }: { t: T }) {
 }
 
 /* ---------- generating (used by the Brainstorm card, and to rebuild in AI Studio) ---------- */
+const snap = (q: Project, label: string): Project => (q.deck ? { ...q, versions: [{ id: 'v' + uid(), at: Date.now(), label, deck: q.deck, items: q.items, set: q.set, saved: true }, ...q.versions].slice(0, 20) } : q)
 const keepV = (q: Project, label: string): Project => (q.deck ? { ...q, versions: [{ id: 'v' + uid(), at: Date.now(), label, deck: q.deck }, ...q.versions].slice(0, 12) } : q)
 function useGen(p: Project, t: T) {
   const sample = useSample()
@@ -206,37 +219,29 @@ function GenPanel({ p, t, lang }: { p: Project; t: T; lang: L }) {
   const { sample, busy, err, gen, stop } = useGen(p, t), n = NX[lang]
   const X = useExport(p, lang)
   const s = p.set, nUse = usable(p).length, nHid = p.items.filter(i => i.inc && i.conf && s.hideConf).length
-  const open = (p.comments ?? []).filter(c => !c.done), d = p.deck
-  const [cb, setCb] = useState(''); const [cerr, setCerr] = useState('')
+  const d = p.deck
+  const fresh = d ? usable(p).filter(i => i.kind !== 'note' && i.at > d.at) : []
+  const [cb, setCb] = useState(''); const [cerr, setCerr] = useState(''); const [ok, setOk] = useState('')
   const ctl = useRef<AbortController | null>(null)
-  const markDone = (ids: string[]) => update(p.id, q => ({ ...q, comments: (q.comments ?? []).map(c => (ids.includes(c.id) ? { ...c, done: true } : c)) }))
-  const run = async (ai: boolean) => {
-    const ids = open.map(c => c.id)
-    if (await gen(ai)) { if (ai) markDone(ids); setTimeout(() => document.getElementById('st-ready')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
-  }
-  const apply = async () => {
-    if (!sample || !d || !open.length) return
-    setCb(n.cmBusy); setCerr(''); ctl.current = new AbortController()
-    const msg = (lang === 'ar' ? 'طبّق تعليقات المستخدم هذه على العرض:\n' : 'Apply these comments from the user to the presentation:\n') + open.map((c, i) => `${i + 1}. ${c.item ? `(${lang === 'ar' ? 'عن' : 'about'} "${p.items.find(x => x.id === c.item)?.title ?? ''}") ` : ''}${c.text}`).join('\n')
-    try {
-      const r = await optimise(sample, p, d, msg, [], ctl.current.signal)
-      const ids = open.map(c => c.id)
-      update(p.id, q => ({ ...keepV(q, n.cmH), deck: r.deck, comments: (q.comments ?? []).map(c => (ids.includes(c.id) ? { ...c, done: true } : c)), dchat: [...(q.dchat ?? []), { role: 'user' as const, text: msg, at: Date.now() }, { role: 'agent' as const, text: r.reply, at: Date.now(), changed: r.changed }].slice(-40) }))
-    } catch (e) { setCerr(t.agentErr + errWhy(e, lang)) }
+  const run = async (ai: boolean) => { setOk(''); if (await gen(ai)) setTimeout(() => document.getElementById('st-ready')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
+  const addNew = async () => {
+    if (!sample || !d || !fresh.length) return
+    setCb(n.adding); setCerr(''); setOk(''); ctl.current = new AbortController()
+    try { const r = await addToDeck(sample, p, d, fresh, ctl.current.signal); update(p.id, q => ({ ...keepV(q, n.addNew(fresh.length)), deck: r.deck })); setOk(n.added(r.n) + (r.reply ? ': ' + r.reply : '')) } catch (e) { setCerr(t.agentErr + errWhy(e, lang)) }
     setCb('')
   }
   return <div className="st-gen" id="st-gen">
     <h3>✦ {t.genH}</h3>
     <p className="note">{t.setupSum(t.outs[s.output], audName(s.audience, lang), t.depths[s.depth - 1], s.slides, themeOf(s).n[lang === 'ar' ? 1 : 0], s.hideConf)} · <a href="#studio/studio">{t.toSetup}</a></p>
-    <p className="note">{t.use(nUse, nHid)}{open.length ? ' · 💬 ' + n.cmGen(open.length) : ''}</p>
+    <p className="note">{t.use(nUse, nHid)}</p>
     {sample === null && <p className="note">{t.noAIgen}</p>}
     <div className="vtools">
       {sample && <button className={'primary' + (d ? '' : ' on')} disabled={!!busy || !!cb || !nUse} onClick={() => run(true)}>{d ? n.regenAll : t.gen}</button>}
       <button className={sample ? '' : 'primary on'} disabled={!!busy || !!cb || !nUse} onClick={() => run(false)}>{sample ? t.genL : t.gen}</button>
-      {sample && d && open.length > 0 && <button className="primary on st-apply" disabled={!!busy || !!cb} onClick={apply}>{n.cmApply(open.length)}</button>}
+      {sample && d && fresh.length > 0 && <button className="primary on st-apply" disabled={!!busy || !!cb} onClick={addNew}>{n.addNew(fresh.length)}</button>}
       {(busy || cb) && <button onClick={() => { stop(); ctl.current?.abort() }}>✕</button>}
     </div>
-    {sample === null && open.length > 0 && d && <p className="note">{n.cmNoAI}</p>}
+    {ok && <p className="note">{ok}</p>}
     {(busy || cb) && <p className="wait">{busy || cb}</p>}
     {(err || cerr) && <p className="err">{err || cerr}</p>}
     {d && !busy && <div className="st-ready" id="st-ready">
@@ -244,33 +249,15 @@ function GenPanel({ p, t, lang }: { p: Project; t: T; lang: L }) {
       <p className="note">{n.readyN(d.slides.length, d.by === 'ai' ? '✦ ' + t.byAI : t.byLocal)} · {when(d.at, lang)}{d.slides.some(x => x.warn) ? ` · ⚠ ${d.slides.filter(x => x.warn).length} ${t.warn}` : ''}</p>
       <div className="st-rthumbs">{d.slides.map((x, i) => <a key={x.id} href="#studio/studio" className="st-rth" title={`${i + 1}. ${x.title}`} dangerouslySetInnerHTML={{ __html: slideSvg(d, s, i, X.imgs) }} />)}</div>
       <ExportButtons t={t} X={X} />
+      <SaveBtn p={p} lang={lang} />
       <div className="vtools"><a className="btn on" href="#studio/studio">{n.improveIn}</a></div>
     </div>}
   </div>
 }
 
-function Comments({ p, lang, target, setTarget }: { p: Project; lang: L; target: string; setTarget: (s: string) => void }) {
-  const n = NX[lang]
-  const [txt, setTxt] = useState('')
-  const cs = p.comments ?? []
-  const set = (f: (c: Comment[]) => Comment[]) => update(p.id, q => ({ ...q, comments: f(q.comments ?? []) }))
-  const add = () => { const v = txt.trim(); if (!v) return; set(c => [...c, { id: 'c' + uid(), text: v, item: target || undefined, at: Date.now() }]); setTxt('') }
-  const opts = p.items.filter(i => i.kind !== 'note')
-  return <div className="st-cm" id="st-cm">
-    <h3>{n.cmH}</h3>
-    <p className="note">{n.cmNote}</p>
-    <label className="st-cmon">{n.cmOn} <select value={target} onChange={e => setTarget(e.target.value)}><option value="">{n.cmAll}</option>{opts.map(i => <option key={i.id} value={i.id}>{i.title.slice(0, 70)}</option>)}</select></label>
-    <form className="st-ask st-ask2" onSubmit={e => { e.preventDefault(); add() }}>
-      <textarea id="st-cm-t" rows={3} value={txt} placeholder={n.cmPh} onChange={e => setTxt(e.target.value)} />
-      <button type="submit" className="on" disabled={!txt.trim()}>{n.cmAdd}</button>
-    </form>
-    {cs.length > 0 && <ol className="st-cml">{cs.map(c => <li key={c.id} className={c.done ? 'done' : ''}>
-      <p>{c.item && <b>{p.items.find(i => i.id === c.item)?.title ?? '—'}: </b>}{c.text}</p>
-      <span className="note">{c.done ? '✓ ' + n.cmDone : '● ' + n.cmOpen} · {when(c.at, lang)}</span>
-      {c.done && <button className="bsi-b" onClick={() => set(x => x.map(y => (y.id === c.id ? { ...y, done: false } : y)))}>{n.cmReopen}</button>}
-      <button className="bsi-b" onClick={() => set(x => x.filter(y => y.id !== c.id))} aria-label="✕">✕</button>
-    </li>)}</ol>}
-  </div>
+function SaveBtn({ p, lang }: { p: Project; lang: L }) {
+  const n = NX[lang], [ok, setOk] = useState(false)
+  return <div className="vtools"><button onClick={() => { update(p.id, q => snap(q, `${n.savedL} · ${new Date().toLocaleString(lang === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`)); setOk(true); setTimeout(() => setOk(false), 4000) }}>{n.save}</button>{ok && <span className="note">{n.savedOk}</span>}</div>
 }
 
 /* ---------- Brainstorm ---------- */
@@ -279,9 +266,13 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
   const [shut, setShut] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [drag, setDrag] = useState<string | null>(null)
-  const [cmT, setCmT] = useState('')
+  const [sure, setSure] = useState(false)
   const imgs = useImgs(p.items.map(i => i.img ?? ''))
-  const cmOn = (id: string) => { setCmT(id); setTimeout(() => { document.getElementById('st-cm')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('st-cm-t')?.focus() }, 30) }
+  // a comment is information on the board, right under the item it is about, with the same tools as every item
+  const cmOn = (it: Item) => { const id = 'i' + uid(); set(xs => { const k = xs.findIndex(x => x.id === it.id); const a = [...xs]; a.splice(k + 1, 0, { id, kind: 'text', title: NX[lang].cmItem(it.title.slice(0, 60)), text: '', status: 'verified', conf: false, inc: true, at: Date.now(), lvl: 1 }); return a }); setEdit(id) }
+  // comments made before they became board items move onto the board once
+  useEffect(() => { if (!p.comments?.length) return; update(p.id, q => { const a = [...q.items]; for (const c of q.comments ?? []) { const k = c.item ? a.findIndex(x => x.id === c.item) : -1; const it: Item = { id: 'i' + uid(), kind: 'text', title: c.item && k >= 0 ? NX[lang].cmItem(a[k].title.slice(0, 60)) : (lang === 'ar' ? 'تعليق' : 'Comment'), text: c.text, status: 'verified', conf: false, inc: true, at: c.at, lvl: k >= 0 ? 1 : 0 }; a.splice(k >= 0 ? k + 1 : a.length, 0, it) } return { ...q, items: a, comments: [] } }) }, [p.comments, p.id, lang])
+  const clearAll = () => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 4000); return } setSure(false); update(p.id, q => ({ ...snap(q, NX[lang].cleared), items: [], comments: [], deck: undefined, dchat: [], tchat: [], set: defaults(q.set.lang, q.name) })) }
   const set = (f: (xs: Item[]) => Item[]) => update(p.id, q => ({ ...q, items: f(q.items) }))
   const patch = (id: string, x: Partial<Item>) => set(xs => xs.map(i => (i.id === id ? { ...i, ...x } : i)))
   const move = (id: string, d: number) => set(xs => { const i = xs.findIndex(x => x.id === id), j = i + d; if (i < 0 || j < 0 || j >= xs.length) return xs; const a = [...xs];[a[i], a[j]] = [a[j], a[i]]; return a })
@@ -298,8 +289,10 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
       <button onClick={() => set(xs => xs.map(i => ({ ...i, inc: true })))}>{t.incAll}</button>
       <button onClick={() => set(xs => xs.map(i => ({ ...i, inc: false })))}>{t.incNone}</button>
       <span className="note">{t.counts(p.items.length, nInc, nConf)}</span>
+      {(p.items.length > 0 || p.deck) && <button className={sure ? 'danger' : ''} onClick={clearAll}>{sure ? NX[lang].clearSure : NX[lang].clear}</button>}
       {p.items.length > 0 && <button className="on" onClick={() => document.getElementById('st-gen')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{t.toGen}</button>}
     </div>
+    {p.from && <p className="note">↺ {NX[lang].fromV(p.from)}</p>}
     {!p.items.length && <p className="callout">{t.empty}</p>}
     <ol className="bs-list">{p.items.map((it, n) => hidden.has(it.id) ? null : <li key={it.id} className={'bsi k-' + it.kind + (it.inc ? '' : ' off') + (it.lvl ? ' lvl1' : '') + (drag === it.id ? ' drag' : '')}
       draggable={edit !== it.id} onDragStart={e => { setDrag(it.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.id) }} onDragEnd={() => setDrag(null)} onDragOver={e => { if (drag) e.preventDefault() }} onDrop={e => { e.preventDefault(); dropOn(it.id) }}>
@@ -313,13 +306,12 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
       </div>
       {edit === it.id ? <div className="bsi-ed">
         <label>{t.title}<input value={it.title} onChange={e => patch(it.id, { title: e.target.value })} /></label>
-        <label>{t.text}<textarea rows={it.kind === 'text' ? 10 : 5} autoFocus={it.kind === 'text' && !it.text} placeholder={it.kind === 'text' ? (lang === 'ar' ? 'اكتب أو الصق أي نص تريده في العرض: أفكار، فقرات، أرقام، جداول (أعمدة مفصولة بـ |)…' : 'Write or paste anything you want in the presentation: ideas, paragraphs, figures, tables (columns separated by |)…') : undefined} value={it.text} onChange={e => patch(it.id, { text: e.target.value })} /></label>
+        <label>{t.text}<textarea rows={it.kind === 'text' ? 10 : 5} autoFocus={it.kind === 'text' && !it.text} placeholder={it.kind === 'text' && it.lvl ? NX[lang].cmPh2 : it.kind === 'text' ? (lang === 'ar' ? 'اكتب أو الصق أي نص تريده في العرض: أفكار، فقرات، أرقام، جداول (أعمدة مفصولة بـ |)…' : 'Write or paste anything you want in the presentation: ideas, paragraphs, figures, tables (columns separated by |)…') : undefined} value={it.text} onChange={e => patch(it.id, { text: e.target.value })} /></label>
         {it.kind !== 'note' && <label>{t.note}<input value={it.note ?? ''} placeholder={t.notePh} onChange={e => patch(it.id, { note: e.target.value })} /></label>}
       </div> : <div className="bsi-b0" onDoubleClick={() => setEdit(it.id)}>
         {it.kind === 'heading' ? <h3>{it.title}</h3> : <b className="bsi-t">{it.pn ? <code>{it.pn}</code> : null} {it.title}</b>}
         {it.text && <><p className={'bsi-x' + (open.has(it.id) ? ' all' : '')}>{it.text}</p>{it.text.length > 400 && <button className="bsi-b bsi-more" onClick={() => setOpen(s => { const x = new Set(s); if (x.has(it.id)) x.delete(it.id); else x.add(it.id); return x })}>{open.has(it.id) ? (lang === 'ar' ? 'إخفاء' : 'Show less') : (lang === 'ar' ? `عرض الكل (${it.text.split(/\s+/).length} كلمة)` : `Show all (${it.text.split(/\s+/).length} words)`)}</button>}</>}
         {it.note && <p className="note">✎ {it.note}</p>}
-        {(p.comments ?? []).filter(c => c.item === it.id).map(c => <p key={c.id} className={'bsi-cm' + (c.done ? ' done' : '')}>💬 {c.text}</p>)}
         {it.img && imgs[it.img] && <img className="bsi-img" src={imgs[it.img]} alt="" />}
         {it.map && <p className="note">🗺 {it.map.kids?.length ?? 0} {lang === 'ar' ? 'فروع' : 'branches'}: {(it.map.kids ?? []).slice(0, 6).map(k => k.t).join(' · ')}</p>}
       </div>}
@@ -328,14 +320,13 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
         <button onClick={() => move(it.id, 1)} disabled={n === p.items.length - 1} aria-label={t.down}>↓</button>
         {it.kind !== 'note' && <button className={it.lvl ? 'on' : ''} aria-pressed={!!it.lvl} onClick={() => patch(it.id, { lvl: it.lvl ? 0 : 1 })}>⇥ {t.sub}</button>}
         <button onClick={() => setEdit(edit === it.id ? null : it.id)}>{edit === it.id ? t.done : t.edit}</button>
-        <button onClick={() => cmOn(it.id)}>💬 {NX[lang].cmBtn}</button>
+        <button onClick={() => cmOn(it)}>💬 {NX[lang].cmBtn}</button>
         <button onClick={() => set(xs => { const i = xs.findIndex(x => x.id === it.id); const a = [...xs]; a.splice(i + 1, 0, { ...it, id: 'i' + uid(), at: Date.now() }); return a })}>{t.dup}</button>
         <button onClick={() => set(xs => xs.filter(x => x.id !== it.id))}>{t.del}</button>
         {it.src && <a className="bsi-src" href={it.src}>{t.src}{it.srcLabel ? ': ' + it.srcLabel : ''}</a>}
       </div>
     </li>)}</ol>
     <Discuss p={p} t={t} lang={lang} />
-    <Comments p={p} lang={lang} target={cmT} setTarget={setCmT} />
     <GenPanel p={p} t={t} lang={lang} />
   </section>
 }
@@ -382,6 +373,8 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
   const [show, setShow] = useState<number | null>(null)
   const ctl = useRef<AbortController | null>(null)
   const X = useExport(p, lang), imgs = X.imgs
+  const [myStyles, setMyStyles] = useStyles()
+  useEffect(() => { const c = p.set.custom; if (c && !readStyles().some(y => JSON.stringify(y.c) === JSON.stringify(c))) setMyStyles(x => [{ id: 'y' + uid(), name: (c.name ? String(c.name) : NX[lang].yours).slice(0, 30), c, at: Date.now() }, ...x]) }, [p.set.custom]) // eslint-disable-line react-hooks/exhaustive-deps
   const setS = (x: Partial<Settings>) => update(p.id, q => ({ ...q, set: { ...q.set, ...x } }))
   const setDeck = (f: (d: Deck) => Deck) => update(p.id, q => (q.deck ? { ...q, deck: f(q.deck) } : q))
   const setSlide = (i: number, x: Partial<Slide>) => setDeck(dk => ({ ...dk, slides: dk.slides.map((sl, k) => (k === i ? { ...sl, ...x } : sl)) }))
@@ -443,10 +436,11 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
     <section className="st-tpl">
       <h3>2 · {t.tplH}</h3>
       <p className="note">{t.tplNote}</p>
-      <div className="st-tpls" role="listbox" aria-label={t.tplH}>{s.custom && <button role="option" aria-selected={s.theme === 'custom'} className={'st-tp' + (s.theme === 'custom' ? ' on' : '')} onClick={() => { const c = { ...s, theme: 'custom' }; setS({ theme: 'custom', color: themeOf(c).acc }) }}>
-        <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg('custom', s, 'title', lang) }} />
-        <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg('custom', s, 'content', lang) }} />
-        <b>★ {s.custom.name ? String(s.custom.name) : NX[lang].yours}</b><small>{NX[lang].stNote.split('.')[0]}.</small></button>}{THEMES.map(th => <button key={th.id} role="option" aria-selected={s.theme === th.id} className={'st-tp' + (s.theme === th.id ? ' on' : '')} onClick={() => setS({ theme: th.id, color: th.acc })}>
+      <div className="st-tpls" role="listbox" aria-label={t.tplH}>{myStyles.map(y => { const ys: Settings = { ...s, theme: 'custom', custom: y.c }, on = s.theme === 'custom' && JSON.stringify(s.custom) === JSON.stringify(y.c); return <div key={y.id} className={'st-tp st-my' + (on ? ' on' : '')} role="option" aria-selected={on} tabIndex={0} onClick={() => setS({ theme: 'custom', custom: y.c, color: themeOf(ys).acc })} onKeyDown={e => { if (e.key === 'Enter') setS({ theme: 'custom', custom: y.c, color: themeOf(ys).acc }) }}>
+        <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg('custom', ys, 'title', lang) }} />
+        <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg('custom', ys, 'content', lang) }} />
+        <b>★ {y.name}</b><small>{NX[lang].mine}</small>
+        <button className="st-del" aria-label={NX[lang].delStyle} title={NX[lang].delStyle} onClick={e => { e.stopPropagation(); setMyStyles(x => x.filter(z => z.id !== y.id)) }}>✕</button></div> })}{THEMES.map(th => <button key={th.id} role="option" aria-selected={s.theme === th.id} className={'st-tp' + (s.theme === th.id ? ' on' : '')} onClick={() => setS({ theme: th.id, color: th.acc })}>
         <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg(th.id, s, 'title', lang) }} />
         <span className="st-tpi" dangerouslySetInnerHTML={{ __html: sampleSvg(th.id, s, 'content', lang) }} />
         <b>{th.n[lang === 'ar' ? 1 : 0]}</b><small>{th.d[lang === 'ar' ? 1 : 0]}</small></button>)}</div>
@@ -511,7 +505,7 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
       <div className="st-exp">
         <h3>5 · {t.exp}</h3>
         <ExportButtons t={t} X={X} />
-        <div className="vtools"><button onClick={() => update(p.id, q => keep(q, t.vlabel + ' ' + (q.versions.length + 1)))}>{t.saveV}</button></div>
+        <SaveBtn p={p} lang={lang} />
         {err && <p className="err">{err}</p>}
         <p className="note">{t.pdfNote} {t.copyNote}</p>
       </div>
@@ -520,29 +514,57 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
   </section>
 }
 
+/* ---------- the user's saved styles: kept in this browser, offered in every project ---------- */
+type Custom = NonNullable<Settings['custom']>
+type MyStyle = { id: string; name: string; c: Custom; at: number }
+const SKEY = 'exa-styles'
+const readStyles = (): MyStyle[] => { try { return JSON.parse(localStorage.getItem(SKEY) ?? '[]') as MyStyle[] } catch { return [] } }
+function useStyles(): [MyStyle[], (f: (x: MyStyle[]) => MyStyle[]) => void] {
+  const [v, setV] = useState(readStyles)
+  useEffect(() => { const on = () => setV(readStyles()); addEventListener('exa-styles', on); return () => removeEventListener('exa-styles', on) }, [])
+  return [v, f => { const n = f(readStyles()); try { localStorage.setItem(SKEY, JSON.stringify(n)) } catch { /* private mode */ } setV(n); dispatchEvent(new Event('exa-styles')) }]
+}
+
+// the style designer: describe a look, Claude proposes a style shown on your own slides; save it only if you like it
 function StyleChat({ p, lang }: { p: Project; lang: L }) {
   const sample = useSample(), n = NX[lang], s = p.set
+  const [, setStyles] = useStyles()
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const [prop, setProp] = useState<Custom | null>(null); const [reply, setReply] = useState('')
+  const hist = useRef<{ role: 'user' | 'agent'; text: string }[]>([])
   const ctl = useRef<AbortController | null>(null)
   const send = async () => {
     const m = msg.trim(); if (!m || busy) return
-    setMsg(''); setBusy(true)
-    const hist = p.tchat ?? []
-    let r: { reply: string; custom: NonNullable<Settings['custom']> }
-    try { r = sample ? await designTheme(sample, s, m, hist, (ctl.current = new AbortController()).signal) : localDesign(s, m) } catch (e) { const l = localDesign(s, m); r = { ...l, reply: (lang === 'ar' ? 'لم يُجب Claude' : 'Claude did not answer') + errWhy(e, lang) + '. ' + l.reply } }
-    update(p.id, q => { const set = { ...q.set, theme: 'custom', custom: r.custom }; return { ...q, set: { ...set, color: themeOf(set).acc }, tchat: [...(q.tchat ?? []), { role: 'user' as const, text: m, at: Date.now() }, { role: 'agent' as const, text: r.reply, at: Date.now() }].slice(-30) } })
-    setBusy(false)
+    setBusy(true)
+    const base: Settings = prop ? { ...s, theme: 'custom', custom: prop } : s
+    let r: { reply: string; custom: Custom }
+    try { r = sample ? await designTheme(sample, base, m, hist.current, (ctl.current = new AbortController()).signal) : localDesign(base, m) } catch (e) { const l = localDesign(base, m); r = { ...l, reply: (lang === 'ar' ? 'لم يُجب Claude' : 'Claude did not answer') + errWhy(e, lang) + '. ' + l.reply } }
+    hist.current = [...hist.current, { role: 'user' as const, text: m }, { role: 'agent' as const, text: r.reply }].slice(-8)
+    setProp(r.custom); setReply(r.reply); setMsg(''); setBusy(false)
+  }
+  const pv: Settings | null = prop ? { ...s, theme: 'custom', custom: prop } : null
+  const save = () => {
+    if (!prop || !pv) return
+    const name = (prop.name ? String(prop.name) : n.yours).slice(0, 30)
+    setStyles(x => [{ id: 'y' + uid(), name, c: prop, at: Date.now() }, ...x].slice(0, 24))
+    update(p.id, q => ({ ...q, set: { ...q.set, theme: 'custom', custom: prop, color: themeOf(pv).acc } }))
+    setProp(null); setReply(''); hist.current = []
   }
   return <div className="st-style">
     <h3>✎ {n.stH}</h3>
     <p className="note">{n.stNote}</p>
-    {!!p.tchat?.length && <ol className="st-chat">{p.tchat.slice(-6).map((c, i) => <li key={i} className={'dc-' + c.role}><p className={c.role === 'user' ? 'st-q' : 'st-a'}>{c.text}</p></li>)}</ol>}
     <form className="st-ask st-ask2" onSubmit={e => { e.preventDefault(); send() }}>
-      <textarea rows={2} value={msg} placeholder={n.stPh} onChange={e => setMsg(e.target.value)} />
+      <textarea rows={2} value={msg} placeholder={prop ? n.again : n.stPh} onChange={e => setMsg(e.target.value)} />
       <button type="submit" className="on" disabled={busy || !msg.trim()}>{busy ? n.stBusy : n.stSend}</button>
     </form>
-    {s.theme === 'custom' && s.custom && <div className="st-sprev" aria-label={n.yours}>{p.deck ? p.deck.slides.slice(0, 4).map((_, i) => <span key={i} dangerouslySetInnerHTML={{ __html: slideSvg(p.deck!, s, i, {}) }} />) : <><span dangerouslySetInnerHTML={{ __html: sampleSvg('custom', s, 'title', lang) }} /><span dangerouslySetInnerHTML={{ __html: sampleSvg('custom', s, 'content', lang) }} /></>}</div>}
-    {s.custom && <button className="bsi-b" onClick={() => update(p.id, q => ({ ...q, set: { ...q.set, custom: undefined, theme: q.set.theme === 'custom' ? 'academy' : q.set.theme, color: q.set.theme === 'custom' ? THEMES[0].acc : q.set.color }, tchat: [] }))}>{n.stReset}</button>}
+    {busy && <p className="wait">{n.stBusy} <button onClick={() => ctl.current?.abort()}>✕</button></p>}
+    {pv && <div className="st-prop">
+      <h4>{n.propose}{prop?.name ? `: ${String(prop.name)}` : ''}</h4>
+      {reply && <p className="note">{reply}</p>}
+      <div className="st-sprev">{p.deck ? p.deck.slides.slice(0, 4).map((_, i) => <span key={i} dangerouslySetInnerHTML={{ __html: slideSvg(p.deck!, pv, i, {}) }} />) : <><span dangerouslySetInnerHTML={{ __html: sampleSvg('custom', pv, 'title', lang) }} /><span dangerouslySetInnerHTML={{ __html: sampleSvg('custom', pv, 'content', lang) }} /></>}</div>
+      <div className="vtools"><button className="primary on" onClick={save}>{n.keep}</button><button onClick={() => { setProp(null); setReply(''); hist.current = [] }}>{n.discard}</button></div>
+      <p className="note">{n.again}</p>
+    </div>}
   </div>
 }
 
@@ -559,6 +581,8 @@ function Show({ d, s, i, set, imgs, t }: { d: Deck; s: Settings; i: number; set:
 }
 
 /* ---------- Library ---------- */
+// "Name" → "Name · v2", "Name · v2" → "Name · v3"
+const nextName = (n: string) => { const m = /^(.*) · v(\d+)$/.exec(n); return m ? `${m[1]} · v${+m[2] + 1}` : `${n} · v2` }
 function Library({ t, lang, go }: { t: T; lang: L; go: (c: Card) => void }) {
   const S = useStudio(); const [sure, setSure] = useState(''); const [msg, setMsg] = useState('')
   const fin = useRef<HTMLInputElement>(null)
@@ -574,11 +598,14 @@ function Library({ t, lang, go }: { t: T; lang: L; go: (c: Card) => void }) {
       <p className="note">{t.created} {when(p.at, lang)} · {t.updated} {when(p.upd, lang)} · {audName(p.set.audience, lang)} · {t.outs[p.set.output]}</p>
       <p className="note">{p.items.length} {t.items} · {p.deck?.slides.length ?? 0} {t.nslides} · {p.versions.length} {t.versions} · {p.exports.length} {t.exports}</p>
       <div className="vtools">
-        <button className="on" onClick={() => { setActive(p.id); go(p.deck ? 'studio' : 'brainstorm') }}>{t.open}</button>
+        <button className="on" onClick={() => { fork(p.id, null, nextName(p.name)); go('brainstorm') }}>{NX[lang].fork}</button>
+        <button onClick={() => { setActive(p.id); go('brainstorm') }}>{NX[lang].cont}</button>
         <button onClick={() => duplicate(p.id, t.copy)}>{t.dupl}</button>
         <button onClick={async () => download(await projectFile(p), fileName(p.name) + '.studio.json')}>{t.file}</button>
         <button className={sure === p.id ? 'danger' : ''} onClick={() => { if (sure === p.id) { remove(p.id); setSure('') } else { setSure(p.id); setTimeout(() => setSure(''), 3000) } }}>{sure === p.id ? t.sure : t.delete}</button>
       </div>
+      {p.versions.some(v => v.saved) && <div className="st-saved"><p className="note">💾 {NX[lang].forkNote}</p><ul>{p.versions.filter(v => v.saved).map(v => <li key={v.id}>
+        <button className="st-sv" onClick={() => { fork(p.id, v, nextName(p.name)); go('brainstorm') }}><span className="st-svt" dangerouslySetInnerHTML={{ __html: slideSvg(v.deck, v.set ?? p.set, 0, {}) }} /><span><b>{v.deck.title}</b><small>{v.label} · {v.deck.slides.length} {t.nslides}{v.items ? ` · ${v.items.length} ${t.items}` : ''}</small><em>{NX[lang].fork} →</em></span></button></li>)}</ul></div>}
       {p.id === S.active && (p.versions.length > 0 || p.exports.length > 0) && <details><summary>{t.versions} · {t.exports}</summary>
         <ul>{p.versions.map(v => <li key={v.id}>{v.label} · {when(v.at, lang)} · {v.deck.slides.length} {t.nslides} <button onClick={() => update(p.id, q => ({ ...q, versions: q.deck ? [{ id: 'v' + uid(), at: Date.now(), label: t.vlabel, deck: q.deck }, ...q.versions.filter(x => x.id !== v.id)] : q.versions.filter(x => x.id !== v.id), deck: v.deck }))}>{t.restore}</button></li>)}</ul>
         <ul>{p.exports.map((x, i) => <li key={i}>⤓ {x.file} · {when(x.at, lang)}</li>)}</ul>

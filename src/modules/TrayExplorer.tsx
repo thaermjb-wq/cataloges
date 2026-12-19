@@ -47,8 +47,9 @@ function meshes(prims: Prim[], tag: Record<string, string>) {
     g.add(mesh)
     // an orange rim (the piece's own shape pushed out a few mm, drawn from behind), shown only while it is selected
     const hull = merged.clone(), pos = hull.getAttribute('position'), nor = hull.getAttribute('normal')
-    for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * 16, pos.getY(i) + nor.getY(i) * 16, pos.getZ(i) + nor.getZ(i) * 16)
-    const edge = new THREE.Mesh(hull, new THREE.MeshBasicMaterial({ color: 0xe8922f, side: THREE.BackSide }))
+    for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * 38, pos.getY(i) + nor.getY(i) * 38, pos.getZ(i) + nor.getZ(i) * 38)
+    const edge = new THREE.Mesh(hull, new THREE.MeshBasicMaterial({ color: 0xff5a00, side: THREE.BackSide }))
+    edge.userData.rim = true
     edge.visible = false; edge.raycast = () => {}
     mat.userData.edge = edge
     g.add(edge)
@@ -75,13 +76,13 @@ const TIER: Record<string, Tx> = {}
 type Look = 'norm' | 'hi' | 'dim' | 'ghost' | 'soft'
 function look(mats: THREE.MeshStandardMaterial[], l: Look) {
   for (const m of mats) {
-    // a highlighted piece keeps its own material colour (so steel, aluminium, stainless and GRP stay told apart)
-    // and glows warm, while the rest of the part fades back
+    // a highlighted piece turns solid orange with a pulsing rim, so it is seen at once; the rest fades back
     if (!m.userData.c0) m.userData.c0 = m.color.getHex()
-    m.color.setHex(m.userData.c0 as number)
-    m.emissive.setHex(l === 'hi' ? 0x2a1300 : 0)
+    m.color.setHex(l === 'hi' ? 0xff6a00 : m.userData.c0 as number)
+    // the selected piece must be seen at once: a strong orange glow and a thick bright rim
+    m.emissive.setHex(l === 'hi' ? 0x8a3000 : 0); m.emissiveIntensity = 1
     if (m.userData.edge) (m.userData.edge as THREE.Mesh).visible = l === 'hi'
-    const op = l === 'ghost' ? 0.07 : l === 'dim' ? 0.14 : l === 'soft' ? 0.28 : 1
+    const op = l === 'ghost' ? 0.06 : l === 'dim' ? 0.1 : l === 'soft' ? 0.16 : 1
     m.opacity = op; m.transparent = op < 1; m.depthWrite = op >= 1; m.needsUpdate = true
   }
 }
@@ -110,8 +111,12 @@ function Model({ built, st, hidden, sysEx, partEx, onPick, labels, notes, quoted
       for (const k of b.kids) k.g.visible = !k.kid.drillOnly || isD
     }
   }, [built, st, hidden])
+  const pulseA = useMemo(() => new THREE.Color(0xff5a00), []), pulseB = useMemo(() => new THREE.Color(0xffd000), [])
   useFrame((_, dt) => {
     const a = RM ? 1 : 1 - Math.exp(-dt * 4)
+    // the rim of the selected piece pulses orange-yellow so it is found at a glance
+    const k = RM ? 0 : 0.5 + 0.5 * Math.sin(performance.now() / 180)
+    for (const b of built) for (const kk of b.kids) for (const m of kk.mats) { const e = m.userData.edge as THREE.Mesh | undefined; if (e?.visible) (e.material as THREE.MeshBasicMaterial).color.copy(pulseA).lerp(pulseB, k) }
     sysE.current += (sysEx - sysE.current) * a
     for (const b of built) {
       const id = b.part.id, goal = st.drill === id ? partEx : 0

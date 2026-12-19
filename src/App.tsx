@@ -63,11 +63,13 @@ const fromHash = (): [string, string] => {
   return [mod.id, mod.subs.some(x => x.id === s) ? s : 'learn']
 }
 
+const Search = lazy(() => import('./modules/Search'))
 export default function App() {
   const { p, visit, reset } = useProgress()
   const { lang, setLang, t } = useLang()
   const [[id, sub], setRoute] = useState(fromHash)
   const [confirm, setConfirm] = useState(false)
+  const [find, setFind] = useState(false)
   const [query, setQuery] = useState(() => location.hash.split('?')[1] ?? '')
   useEffect(() => { const on = () => { setRoute(fromHash()); setQuery(location.hash.split('?')[1] ?? '') }; addEventListener('hashchange', on); return () => removeEventListener('hashchange', on) }, [])
   const here = sub ? `${id}/${sub}` : id
@@ -95,10 +97,12 @@ export default function App() {
   return (
     <div className="app">
       <a className="skip" href="#main">{lang === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to content'}</a>
+      {find && <Suspense fallback={null}><Search onClose={() => setFind(false)} /></Suspense>}
       <header className="top">
         <a className="brand" href="#og/learn" aria-label={t.brand}><Logo tag={t.logoTag} /></a>
         <div className="topr">
           <div className="prog" title={t.progressTitle}><Ring v={total} /><span><b>{total}%</b><small>{lang === 'ar' ? 'من الدورة' : 'of the course'}</small></span></div>
+          <button className="ib srch-btn" aria-label={lang === 'ar' ? 'البحث في الأكاديمية' : 'Search the academy'} onClick={() => setFind(true)}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg></button>
           <button className="ib lang" lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t.langSwitchLabel} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'EN' : 'ع'}</button>
           <button className="ib" aria-label={lang === 'ar' ? (theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح') : (theme === 'light' ? 'Dark mode' : 'Light mode')} title={lang === 'ar' ? 'المظهر' : 'Theme'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}><Ico d={theme === 'light' ? MOON : SUN} /></button>
         </div>

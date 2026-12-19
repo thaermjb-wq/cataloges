@@ -143,7 +143,7 @@ function Parts({ def, ex, sel, onSel, labels, lang }: { def: ItemDef; ex: number
   const pcs = useMemo(() => def.pieces.filter(p => p.geo.getAttribute('position')?.count), [def])
   const mats = useMemo(() => pcs.map(p => new THREE.MeshStandardMaterial({ color: KMATS[p.mat].c, metalness: KMATS[p.mat].m, roughness: KMATS[p.mat].r, side: THREE.DoubleSide })), [pcs])
   useEffect(() => () => mats.forEach(m => m.dispose()), [mats])
-  useEffect(() => { pcs.forEach((p, i) => mats[i].emissive.setHex(sel && (p.id === sel || (p.ident !== 'item' && pcs.find(x => x.id === sel)?.ident === p.ident)) ? 0x7a3d00 : 0)) }, [sel, pcs, mats])
+  useEffect(() => { pcs.forEach((p, i) => mats[i].emissive.setHex(sel && (p.id === sel || (p.ident !== 'item' && pcs.find(x => x.id === sel)?.ident === p.ident)) ? 0xc25400 : 0)) }, [sel, pcs, mats])
   useFrame((_, dt) => {
     cur.current += (ex - cur.current) * (RM ? 1 : 1 - Math.exp(-dt * 3))
     g.current?.children.forEach((c, i) => { const e = pcs[i]?.ex; if (e) c.position.set(e[0] * cur.current * 2.2, e[1] * cur.current * 2.2, e[2] * cur.current * 2.2) })

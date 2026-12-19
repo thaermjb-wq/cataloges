@@ -6,6 +6,7 @@ const deepIds = (ids: string[]) => ids.map(id => DEEP.find(c => c.id === id)).fi
 import { saveMap } from '../lib/maps'
 import { useLang } from '../i18n'
 import DeepFig from './DeepFigs'
+import { hashQuery } from '../lib/nav'
 import AddBS from './AddBS'
 
 const NAME: Record<Track, [string, string]> = {
@@ -25,7 +26,7 @@ export default function DeepLib({ track }: { track: Track }) {
     const s = q.trim().toLowerCase()
     return s ? all.filter(c => [c.t, c.lead, ...c.p].some(x => T(x).toLowerCase().includes(s))) : all
   }, [all, q, lang]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [open, setOpen] = useState(all[0].id)
+  const [open, setOpen] = useState(() => { const c = hashQuery().get('ch'); return c && all.some(x => x.id === c) ? c : all[0].id })
   const [saved, setSaved] = useState(false)
   const c = all.find(x => x.id === open) ?? all[0]
   const i = all.indexOf(c)

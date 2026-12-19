@@ -511,3 +511,40 @@ export function localDesign(s: Settings, msg: string): { reply: string; custom: 
     : (ar ? 'خارج Claude أفهم الألوان (مثل: أزرق أو #1d4ed8) وكلمات مثل داكن، أنيق، دائري، شريط، شبكة.' : 'Outside Claude I understand colours (e.g. blue or #1d4ed8) and words like dark, elegant, round, band, grid, hazard.')
   return { reply, custom }
 }
+
+/** new board items since the deck was made: the agent writes slides for them only and places them in the storyline */
+export async function addToDeck(sample: SampleFn, p: Project, d: Deck, fresh: Item[], signal?: AbortSignal): Promise<{ deck: Deck; reply: string; n: number }> {
+  const s = p.set, items = usable(p), lang = s.lang === 'ar' ? 'Arabic' : 'English'
+  const lib = libFor(fresh.map(i => `${i.title} ${i.text.slice(0, 300)}`), s.lang, 18000)
+  const prompt = `You are the presentation agent of an oil & gas electrical academy. The user added new material to the Brainstorm board after the presentation "${d.title}" was made. Write the slides this new material needs (usually one or two per item, more for a long item; none for an item the deck already covers fully) and say where each goes.
+
+THE BRIEF:
+${briefOf(p, items)}
+
+The deck now (n | id | layout | title):
+${d.slides.map((x, i) => `${i + 1} | ${x.id} | ${x.layout} | ${x.title}`).join('\n')}
+
+The new board items (full text):
+${JSON.stringify(briefs(fresh, 50000))}
+
+${RULES.replace('LANG', lang)}
+${WRITE}
+
+The academy library text for this material: ${lib || '(nothing found)'}
+Illustrations ("figure"): ${illusCatalog(s.lang)}
+Data you can chart: ${dataBlock()}
+
+Reply as JSON: {"reply": "one or two sentences: what you added and where", "slides": [{"after": "id of the slide it follows", ...one slide ${SCHEMA}}]}`
+  const v = await ask(sample, prompt, signal)
+  const slides = [...d.slides]
+  let n = 0
+  for (const raw of arr(v.slides)) {
+    const o = (raw ?? {}) as Record<string, unknown>
+    const sl = cleanSlide(o, items); if (!sl) continue
+    const c = scrub(check([sl], items, lib + '\n' + dataBlock(), s.lang)[0])
+    const k = slides.findIndex(x => x.id === str(o.after, 40))
+    const at = k < 0 ? Math.max(1, slides.length - 1) : k + 1
+    slides.splice(at, 0, c); n++
+  }
+  return { deck: { ...d, slides, at: Date.now() }, reply: str(v.reply, 600), n }
+}

@@ -2,7 +2,8 @@
 // Ask (questions about that lecture, answered as an illustrated map, then a self-check quiz on the same
 // knowledge) and Practice (the real work: the inquiry for that section's parts, with the part numbers,
 // the technical offer and the live design that changes as sizes and items change).
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { hashQuery } from '../lib/nav'
 import { useLang } from '../i18n'
 import type { Topic } from '../content/quizBank'
 import type { AgentId } from '../lib/memory'
@@ -30,11 +31,15 @@ const ETO_KEYS = PRODUCTS.filter(x => x.key !== 'ct').map(x => x.key)
 
 type L = [string, string]
 // A folded block mounts its content only once it is opened, so the page stays short and fast.
-function Fold({ title, sub, open: o = false, children }: { title: L; sub?: L; open?: boolean; children: ReactNode }) {
+// when: link parameters that open this fold and bring it into view (from the portal search)
+function Fold({ title, sub, open: o = false, when, children }: { title: L; sub?: L; open?: boolean; when?: string[]; children: ReactNode }) {
   const { lang } = useLang()
-  const [open, setOpen] = useState(o)
+  const hit = useMemo(() => { const q = hashQuery(); return !!when?.some(k => q.has(k)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [open, setOpen] = useState(o || hit)
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => { if (hit) setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400) }, [hit])
   const T = (x: L) => (lang === 'ar' ? x[1] : x[0])
-  return <section className={'fold' + (open ? ' on' : '')}>
+  return <section ref={ref} className={'fold' + (open ? ' on' : '')}>
     <button className="foldh" aria-expanded={open} onClick={() => setOpen(!open)}><span className="foldi">{open ? '−' : '+'}</span><b>{T(title)}</b>{sub && <small>{T(sub)}</small>}</button>
     {open && <div className="foldb"><Suspense fallback={<p className="note">…</p>}>{children}</Suspense></div>}
   </section>
@@ -94,7 +99,7 @@ export function EtoPractice() {
 export function TrayLearn() {
   return <>
     <Suspense fallback={<p className="note">…</p>}><TrayProdExplorer win1={<TrayExplorer />} /></Suspense>
-    <Fold title={['In depth: ten chapters on tray types, loads, fill, fittings, earthing', 'بعمق: عشرة فصول عن الأنواع والأحمال والامتلاء والملحقات والتأريض']}><DeepLib track="tray" /></Fold>
+    <Fold when={['ch']} title={['In depth: ten chapters on tray types, loads, fill, fittings, earthing', 'بعمق: عشرة فصول عن الأنواع والأحمال والامتلاء والملحقات والتأريض']}><DeepLib track="tray" /></Fold>
     <Fold title={['Every component in 3D: assemble and take apart', 'كل مكوّن ثلاثي الأبعاد: ركّب وفكّك']}><Lab3D only={['ct']} /></Fold>
     <Fold title={['Sizing the system: width, load class, span', 'تصميم المنظومة: العرض وفئة الحمل والبحر']}><TrayDesign /></Fold>
   </>
@@ -117,9 +122,9 @@ export function ExLearn() {
   return <>
     <Suspense fallback={<p className="note">…</p>}><ProductExplorer /></Suspense>
     <Fold title={['ETO engineering lab: local control stations, control stations, DBs, JBs, switchgear in 3D', 'مختبر هندسة ETO: محطات التحكم المحلية ومحطات التحكم ولوحات التوزيع وصناديق التوصيل والمفاتيح ثلاثيًا']}><EtoLearn /></Fold>
-    <Fold title={STD_H}><OtherEx /></Fold>
-    <Fold title={['In depth: twelve chapters on protection types, marking, installation, inspection', 'بعمق: اثنا عشر فصلًا عن أنواع الحماية والعلامات والتركيب والفحص']}><DeepLib track="ex" /></Fold>
-    <Fold title={['Product library: families, sizes and order codes', 'مكتبة المنتجات: العائلات والمقاسات ورموز الطلب']}><EatonLibrary /></Fold>
+    <Fold when={['i']} title={STD_H}><OtherEx /></Fold>
+    <Fold when={['ch']} title={['In depth: twelve chapters on protection types, marking, installation, inspection', 'بعمق: اثنا عشر فصلًا عن أنواع الحماية والعلامات والتركيب والفحص']}><DeepLib track="ex" /></Fold>
+    <Fold when={['lib', 'lq']} title={['Product library: families, sizes and order codes', 'مكتبة المنتجات: العائلات والمقاسات ورموز الطلب']}><EatonLibrary /></Fold>
   </>
 }
 export const ExAsk = () => <Ask agents={['ex', 'ae']} topics={['prod', 'std', 'haz']} suggest={{

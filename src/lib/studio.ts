@@ -31,12 +31,13 @@ export type Settings = {
   /** The user's own style, designed in the style chat: theme fields over a base theme. */
   custom?: { base: string; name?: string } & Record<string, string | number | boolean>
 }
-export type Version = { id: string; at: number; label: string; deck: Deck }
+// a version is the deck; a saved presentation also keeps the board and the settings, so it can be reopened as it was
+export type Version = { id: string; at: number; label: string; deck: Deck; items?: Item[]; set?: Settings; saved?: boolean }
 export type ExportRec = { at: number; fmt: string; file: string }
 export type Chat = { q: string; a: string; cites: string[]; agent: string; at: number }
 export type DChat = { role: 'user' | 'agent'; text: string; at: number; changed?: number }
 export type Comment = { id: string; text: string; item?: string; at: number; done?: boolean }
-export type Project = { id: string; name: string; at: number; upd: number; items: Item[]; comments?: Comment[]; set: Settings; deck?: Deck; versions: Version[]; exports: ExportRec[]; chat: Chat[]; dchat?: DChat[]; tchat?: DChat[] }
+export type Project = { id: string; name: string; at: number; upd: number; from?: string; items: Item[]; comments?: Comment[]; set: Settings; deck?: Deck; versions: Version[]; exports: ExportRec[]; chat: Chat[]; dchat?: DChat[]; tchat?: DChat[] }
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 export const defaults = (lang: 'en' | 'ar', name = ''): Settings => ({ title: name, objective: '', audience: 'customers', depth: 2, slides: 10, minutes: 20, brand: 'Ex Academy', color: '#e8762c', lang, output: 'deck', style: 'clean', theme: 'academy', hideConf: true })
@@ -111,6 +112,14 @@ export function duplicate(id: string, suffix: string) {
   const o = st.projects.find(p => p.id === id); if (!o) return
   const p: Project = { ...JSON.parse(JSON.stringify(o)), id: 'p' + uid(), name: o.name + suffix, at: Date.now(), upd: Date.now() }
   emit({ projects: [p, ...st.projects] }); setActive(p.id); persist(p.id)
+}
+/** a saved presentation (or the project as it is now) opened as a new project: the original is never changed */
+export function fork(id: string, v: Version | null, name: string): string {
+  const o = st.projects.find(p => p.id === id); if (!o) return ''
+  const src = JSON.parse(JSON.stringify(v ? { items: v.items ?? o.items, set: v.set ?? o.set, deck: v.deck } : { items: o.items, set: o.set, deck: o.deck })) as Pick<Project, 'items' | 'set' | 'deck'>
+  const p: Project = { id: 'p' + uid(), name, at: Date.now(), upd: Date.now(), items: src.items, set: { ...src.set, title: src.set.title }, deck: src.deck, versions: [], exports: [], chat: [], from: o.name }
+  emit({ projects: [p, ...st.projects] }); setActive(p.id); persist(p.id)
+  return p.id
 }
 export function remove(id: string) {
   emit({ projects: st.projects.filter(p => p.id !== id), active: st.active === id ? st.projects.find(p => p.id !== id)?.id ?? '' : st.active })
