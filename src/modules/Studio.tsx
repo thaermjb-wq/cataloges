@@ -24,7 +24,7 @@ const TX = {
     kinds: { map: 'Map', lecture: 'Lecture', deep: 'In-depth', ai: 'AI answer', product: 'Product', pn: 'Part number', calc: 'Calculation', rfq: 'RFQ', drawing: 'Drawing', model: '3D model', ref: 'Reference', text: 'Text', heading: 'Heading', note: 'Instruction' } as Record<Kind, string>,
     status: { verified: 'Verified', assumption: 'Assumption', ai: 'AI-generated' } as Record<Status, string>,
     empty: 'The board is empty. Add from My Maps, select any text in a lecture or answer and tap “Add selection to Brainstorm”, or use the ＋ Brainstorm buttons on product, tray and RFQ pages.',
-    addH: '＋ Heading', addN: '＋ Instruction', addT: '＋ Text', incAll: 'Include all', incNone: 'Exclude all', counts: (a: number, b: number, c: number) => `${a} items · ${b} included · ${c} confidential`,
+    addH: '＋ Heading', addN: '＋ Instruction', addT: '＋ My text', incAll: 'Include all', incNone: 'Exclude all', counts: (a: number, b: number, c: number) => `${a} items · ${b} included · ${c} confidential`,
     edit: 'Edit', done: 'Done', dup: 'Duplicate', del: 'Remove', up: 'Move up', down: 'Move down', sub: 'Subsection', src: '↩ Source', inc: 'Include', conf: 'Confidential', note: 'Note to the agent', notePh: 'e.g. keep this short, compare with the steel option…', collapse: 'Collapse', expand: 'Expand', title: 'Title', text: 'Text', drag: 'Drag to reorder',
     discuss: 'Discuss with an AI agent', agents: { og: 'Oil & gas agent', ex: 'Ex products agent', tray: 'Cable tray agent' }, askPh: 'Ask anything about this topic…', send: 'Ask', thinking: 'The agent is thinking…', noAI: 'Outside Claude the answers are quotes from the academy\'s own text. Open the academy in Claude for the agents.', fromLib: 'From the academy text (outside Claude)', addAns: '＋ Add answer', agentErr: 'The agent could not answer. Try again.',
     set: 'Settings', ptitle: 'Title', obj: 'Objective', objPh: 'What should the audience understand or decide?', aud: 'Audience', depth: 'Depth', depths: ['Overview', 'Standard', 'In-depth technical'], nsl: 'Slides', mins: 'Minutes', brand: 'Branding (name on every slide)', color: 'Accent colour', lang: 'Language', out: 'Output', style: 'Style', styles: { clean: 'Clean', bold: 'Bold', technical: 'Technical' },
@@ -51,7 +51,7 @@ const TX = {
     kinds: { map: 'خريطة', lecture: 'محاضرة', deep: 'تعمّق', ai: 'جواب ذكاء اصطناعي', product: 'منتج', pn: 'رقم قطعة', calc: 'حساب', rfq: 'طلب عرض', drawing: 'رسم', model: 'مجسم', ref: 'مرجع', text: 'نص', heading: 'عنوان', note: 'تعليمات' } as Record<Kind, string>,
     status: { verified: 'موثّق', assumption: 'افتراض', ai: 'مولَّد بالذكاء الاصطناعي' } as Record<Status, string>,
     empty: 'اللوحة فارغة. أضف من خرائطي، أو حدّد أي نص في محاضرة أو جواب واضغط «أضف التحديد إلى العصف الذهني»، أو استخدم أزرار ＋ العصف الذهني في صفحات المنتجات والحوامل وطلبات العروض.',
-    addH: '＋ عنوان', addN: '＋ تعليمات', addT: '＋ نص', incAll: 'تضمين الكل', incNone: 'استبعاد الكل', counts: (a: number, b: number, c: number) => `${a} عناصر · ${b} مضمّنة · ${c} سرية`,
+    addH: '＋ عنوان', addN: '＋ تعليمات', addT: '＋ نصّي', incAll: 'تضمين الكل', incNone: 'استبعاد الكل', counts: (a: number, b: number, c: number) => `${a} عناصر · ${b} مضمّنة · ${c} سرية`,
     edit: 'تعديل', done: 'تم', dup: 'تكرار', del: 'حذف', up: 'إلى الأعلى', down: 'إلى الأسفل', sub: 'قسم فرعي', src: '↩ المصدر', inc: 'تضمين', conf: 'سري', note: 'ملاحظة للوكيل', notePh: 'مثلًا: اجعلها قصيرة، قارن مع خيار الفولاذ…', collapse: 'طي', expand: 'فتح', title: 'العنوان', text: 'النص', drag: 'اسحب لإعادة الترتيب',
     discuss: 'ناقش مع وكيل ذكاء اصطناعي', agents: { og: 'وكيل النفط والغاز', ex: 'وكيل منتجات Ex', tray: 'وكيل حوامل الكابلات' }, askPh: 'اسأل أي شيء عن هذا الموضوع…', send: 'اسأل', thinking: 'الوكيل يفكر…', noAI: 'خارج Claude تكون الأجوبة اقتباسات من نص الأكاديمية. افتح الأكاديمية في Claude لاستخدام الوكلاء.', fromLib: 'من نص الأكاديمية (خارج Claude)', addAns: '＋ أضف الجواب', agentErr: 'تعذّر على الوكيل الإجابة. حاول مرة أخرى.',
     set: 'الإعدادات', ptitle: 'العنوان', obj: 'الهدف', objPh: 'ماذا يجب أن يفهم الجمهور أو يقرر؟', aud: 'الجمهور', depth: 'العمق', depths: ['نظرة عامة', 'قياسي', 'تقني متعمق'], nsl: 'الشرائح', mins: 'الدقائق', brand: 'العلامة (الاسم على كل شريحة)', color: 'لون التمييز', lang: 'اللغة', out: 'المخرج', style: 'النمط', styles: { clean: 'بسيط', bold: 'جريء', technical: 'تقني' },
@@ -89,6 +89,15 @@ const NX = {
     stH: 'صمّم نمطك الخاص', stNote: 'صِف المظهر الذي تريده (الألوان، الطابع، الخطوط، الزوايا، العناوين) ويصمّم الوكيل قالبًا. يظهر باسم «نمطك» أعلاه.', stPh: 'مثلًا: كحلي داكن مع أزرق مخضر، عناوين مذيّلة أنيقة، بطاقات دائرية، شريط عنوان…', stSend: 'صمّم', stBusy: 'جارٍ التصميم…', yours: 'نمطك', stReset: 'احذف نمطي',
     fig: 'رسم توضيحي', figNone: 'بلا رسم', chartEd: 'المخطط: السطر الأول التسميات | …، ثم سطر لكل سلسلة: الاسم | القيم…', chartT: 'نوع المخطط',
   },
+}
+/** what went wrong, in words, so a failed call is never a mystery */
+const errWhy = (e: unknown, l: L) => {
+  const c = (e as { code?: string })?.code, ar = l === 'ar'
+  if ((e as Error)?.name === 'AbortError') return ar ? ' (أُوقف)' : ' (stopped)'
+  if (c === 'rate_limited') return ar ? ' (تجاوزت حد الاستخدام مؤقتًا: انتظر دقيقة ثم أعد المحاولة)' : ' (usage limit reached for now: wait a minute and try again)'
+  if (c === 'not_granted') return ar ? ' (لم يُسمح للأكاديمية باستخدام Claude)' : ' (the academy was not allowed to use Claude)'
+  const m = String((e as Error)?.message ?? '').slice(0, 140)
+  return m ? ` (${m})` : ''
 }
 const when = (t: number, l: L) => new Date(t).toLocaleString(l === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -187,7 +196,7 @@ function useGen(p: Project, t: T) {
     if (!sample) return false
     ctl.current = new AbortController(); setBusy(t.genning)
     let ok = false
-    try { const nd = await buildAI(sample, p, ctl.current.signal, m => setBusy(m)); update(p.id, q => ({ ...keepV(q, t.byAI), deck: nd })); ok = true } catch { setErr(t.genFail) }
+    try { const nd = await buildAI(sample, p, ctl.current.signal, m => setBusy(m)); update(p.id, q => ({ ...keepV(q, t.byAI), deck: nd })); ok = true } catch (e) { setErr(t.genFail + errWhy(e, p.set.lang)) }
     setBusy(''); return ok
   }
   return { sample, busy, err, gen, stop: () => ctl.current?.abort() }
@@ -213,7 +222,7 @@ function GenPanel({ p, t, lang }: { p: Project; t: T; lang: L }) {
       const r = await optimise(sample, p, d, msg, [], ctl.current.signal)
       const ids = open.map(c => c.id)
       update(p.id, q => ({ ...keepV(q, n.cmH), deck: r.deck, comments: (q.comments ?? []).map(c => (ids.includes(c.id) ? { ...c, done: true } : c)), dchat: [...(q.dchat ?? []), { role: 'user' as const, text: msg, at: Date.now() }, { role: 'agent' as const, text: r.reply, at: Date.now(), changed: r.changed }].slice(-40) }))
-    } catch { setCerr(t.agentErr) }
+    } catch (e) { setCerr(t.agentErr + errWhy(e, lang)) }
     setCb('')
   }
   return <div className="st-gen" id="st-gen">
@@ -285,8 +294,7 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
   return <section className="st-sec">
     <div className="vtools st-tools">
       <button onClick={() => add('heading', lang === 'ar' ? 'عنوان جديد' : 'New heading')}>{t.addH}</button>
-      <button onClick={() => add('note', lang === 'ar' ? 'تعليمات للوكيل' : 'Instruction for the agent')}>{t.addN}</button>
-      <button onClick={() => add('text', lang === 'ar' ? 'نقطة جديدة' : 'New point')}>{t.addT}</button>
+      <button className="on" onClick={() => add('text', lang === 'ar' ? 'نصّي' : 'My text')}>{t.addT}</button>
       <button onClick={() => set(xs => xs.map(i => ({ ...i, inc: true })))}>{t.incAll}</button>
       <button onClick={() => set(xs => xs.map(i => ({ ...i, inc: false })))}>{t.incNone}</button>
       <span className="note">{t.counts(p.items.length, nInc, nConf)}</span>
@@ -305,7 +313,7 @@ function Board({ p, t, lang }: { p: Project; t: T; lang: L }) {
       </div>
       {edit === it.id ? <div className="bsi-ed">
         <label>{t.title}<input value={it.title} onChange={e => patch(it.id, { title: e.target.value })} /></label>
-        <label>{t.text}<textarea rows={5} value={it.text} onChange={e => patch(it.id, { text: e.target.value })} /></label>
+        <label>{t.text}<textarea rows={it.kind === 'text' ? 10 : 5} autoFocus={it.kind === 'text' && !it.text} placeholder={it.kind === 'text' ? (lang === 'ar' ? 'اكتب أو الصق أي نص تريده في العرض: أفكار، فقرات، أرقام، جداول (أعمدة مفصولة بـ |)…' : 'Write or paste anything you want in the presentation: ideas, paragraphs, figures, tables (columns separated by |)…') : undefined} value={it.text} onChange={e => patch(it.id, { text: e.target.value })} /></label>
         {it.kind !== 'note' && <label>{t.note}<input value={it.note ?? ''} placeholder={t.notePh} onChange={e => patch(it.id, { note: e.target.value })} /></label>}
       </div> : <div className="bsi-b0" onDoubleClick={() => setEdit(it.id)}>
         {it.kind === 'heading' ? <h3>{it.title}</h3> : <b className="bsi-t">{it.pn ? <code>{it.pn}</code> : null} {it.title}</b>}
@@ -347,7 +355,7 @@ function Discuss({ p, t, lang }: { p: Project; t: T; lang: L }) {
         a = r.answer; cites = r.cites; who = t.agents[agent]
       } else { const r = localAnswer(qq, lang); a = r.a || '—'; cites = r.cites; who = t.fromLib }
       update(p.id, x => ({ ...x, chat: [...x.chat, { q: qq, a, cites, agent: who, at: Date.now() }].slice(-30) })); setQ('')
-    } catch { setErr(t.agentErr) }
+    } catch (e) { setErr(t.agentErr + errWhy(e, lang)) }
     setBusy(false)
   }
   return <div className="st-disc">
@@ -389,8 +397,8 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
     setCbusy(true); setErr(''); ctl.current = new AbortController()
     try {
       const r = await optimise(sample, p, d, m, hist, ctl.current.signal)
-      update(p.id, q => ({ ...keep(q, t.chatH), deck: r.deck, set: { ...q.set, ...(r.theme ? { theme: r.theme, color: r.color ?? THEMES.find(x => x.id === r.theme)!.acc } : r.color ? { color: r.color } : {}) }, dchat: [...(q.dchat ?? []), { role: 'user' as const, text: m, at: Date.now() }, { role: 'agent' as const, text: r.reply, at: Date.now(), changed: r.changed }].slice(-40) }))
-    } catch { add([{ role: 'user', text: m }, { role: 'agent', text: t.agentErr }]) }
+      update(p.id, q => ({ ...keep(q, t.chatH), deck: r.deck, set: (() => { const base = { ...q.set, ...(r.theme ? { theme: r.theme, color: r.color ?? THEMES.find(x => x.id === r.theme)!.acc } : r.color ? { color: r.color } : {}) }; if (!r.custom) return base; const c = { ...base, theme: 'custom', custom: r.custom }; return { ...c, color: r.color ?? themeOf(c).acc } })(), dchat: [...(q.dchat ?? []), { role: 'user' as const, text: m, at: Date.now() }, { role: 'agent' as const, text: r.reply, at: Date.now(), changed: r.changed }].slice(-40) }))
+    } catch (e) { add([{ role: 'user', text: m }, { role: 'agent', text: t.agentErr + errWhy(e, lang) }]) }
     setCbusy(false)
   }
   const improve = async (ids: string[], batch = false) => {
@@ -400,7 +408,7 @@ function StudioCard({ p, t, lang, go }: { p: Project; t: T; lang: L; go: (c: Car
       let dk = d
       for (const id of ids) { const i = dk.slides.findIndex(x => x.id === id); if (i < 0) continue; const n = await improveSlide(sample, p, dk, i, how); dk = { ...dk, slides: dk.slides.map((x, k) => (k === i ? n : x)) } }
       update(p.id, q => ({ ...keep(q, t.improve), deck: dk })); if (batch) setPick(new Set())
-    } catch { setErr(t.agentErr) }
+    } catch (e) { setErr(t.agentErr + errWhy(e, lang)) }
     setBusy('')
   }
   const visuals = p.items.filter(i => i.img || i.map)
@@ -521,7 +529,7 @@ function StyleChat({ p, lang }: { p: Project; lang: L }) {
     setMsg(''); setBusy(true)
     const hist = p.tchat ?? []
     let r: { reply: string; custom: NonNullable<Settings['custom']> }
-    try { r = sample ? await designTheme(sample, s, m, hist, (ctl.current = new AbortController()).signal) : localDesign(s, m) } catch { r = { ...localDesign(s, m) } }
+    try { r = sample ? await designTheme(sample, s, m, hist, (ctl.current = new AbortController()).signal) : localDesign(s, m) } catch (e) { const l = localDesign(s, m); r = { ...l, reply: (lang === 'ar' ? 'لم يُجب Claude' : 'Claude did not answer') + errWhy(e, lang) + '. ' + l.reply } }
     update(p.id, q => { const set = { ...q.set, theme: 'custom', custom: r.custom }; return { ...q, set: { ...set, color: themeOf(set).acc }, tchat: [...(q.tchat ?? []), { role: 'user' as const, text: m, at: Date.now() }, { role: 'agent' as const, text: r.reply, at: Date.now() }].slice(-30) } })
     setBusy(false)
   }
@@ -533,6 +541,7 @@ function StyleChat({ p, lang }: { p: Project; lang: L }) {
       <textarea rows={2} value={msg} placeholder={n.stPh} onChange={e => setMsg(e.target.value)} />
       <button type="submit" className="on" disabled={busy || !msg.trim()}>{busy ? n.stBusy : n.stSend}</button>
     </form>
+    {s.theme === 'custom' && s.custom && <div className="st-sprev" aria-label={n.yours}>{p.deck ? p.deck.slides.slice(0, 4).map((_, i) => <span key={i} dangerouslySetInnerHTML={{ __html: slideSvg(p.deck!, s, i, {}) }} />) : <><span dangerouslySetInnerHTML={{ __html: sampleSvg('custom', s, 'title', lang) }} /><span dangerouslySetInnerHTML={{ __html: sampleSvg('custom', s, 'content', lang) }} /></>}</div>}
     {s.custom && <button className="bsi-b" onClick={() => update(p.id, q => ({ ...q, set: { ...q.set, custom: undefined, theme: q.set.theme === 'custom' ? 'academy' : q.set.theme, color: q.set.theme === 'custom' ? THEMES[0].acc : q.set.color }, tchat: [] }))}>{n.stReset}</button>}
   </div>
 }

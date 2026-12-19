@@ -33,6 +33,9 @@ export type Theme = {
   secBg: string; secInk: string; secMut: string
   head: 'bar' | 'rule' | 'band' | 'side'; headBg?: string; headInk?: string
   hf: string; bf: string; bul: Bul; r: number; th: string; thInk: string; rowB: string; stripe?: boolean; grid?: string
+  /** richer styles (the style designer): title and body size scale, a small label above each title, big section numbers,
+   *  an academy drawing on the cover, the footer, a border on cards */
+  ts?: number; bs?: number; kicker?: boolean; secNum?: boolean; coverArt?: string; foot?: 'line' | 'none'; cardLine?: string; hu?: boolean
 }
 export const THEMES: Theme[] = [
   { id: 'academy', n: ['Ex Academy', 'إكس أكاديمي'], d: ['The academy look: charcoal and orange, clean and technical.', 'مظهر الأكاديمية: فحمي وبرتقالي، نظيف وتقني.'], bg: '#ffffff', ink: '#16191c', mut: '#59636d', acc: '#e8762c', onAcc: '#1b0d03', line: '#e3e6e9', card: '#f4f5f6', card2: '#fff4ec', cover: 'panel', coverBg: '#1d2125', coverInk: '#ffffff', coverMut: '#c9d0d6', secBg: '#1d2125', secInk: '#ffffff', secMut: '#c9d0d6', head: 'bar', hf: SANS, bf: SANS, bul: 'dot', r: 10, th: '#e8762c', thInk: '#1b0d03', rowB: '#f6f7f8' },
@@ -107,18 +110,21 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
   const M = doc ? 56 : 64, top = doc ? 60 : 50
   const E: El[] = [{ k: 'rect', x: 0, y: 0, w: W, h: H, fill: th.bg }]
   const T = (x: number, y: number, w: number, h: number, paras: string[], s: number, o: Partial<Txt> = {}) => { E.push(fit({ k: 'text', x, y, w, h, s, c: ink, f: th.bf, paras: paras.filter(p => p.trim()), al: rtl ? 'r' : 'l', ...o })) }
-  const H1 = (x: number, y: number, w: number, h: number, t: string, s: number, o: Partial<Txt> = {}) => T(x, y, w, h, [t], s, { b: true, f: th.hf, ...o })
+  const H1 = (x: number, y: number, w: number, h: number, t: string, s: number, o: Partial<Txt> = {}) => T(x, y, w, h, [th.hu && !rtl ? t.toUpperCase() : t], s * (th.ts ?? 1), { b: true, f: th.hf, ...o })
+  // the section a slide belongs to (for the label above the title and the section number)
+  const secIdx = d.slides.slice(0, n - 1).filter(x => x.layout === 'section').length
+  const secName = [...d.slides.slice(0, n)].reverse().find(x => x.layout === 'section')?.title ?? ''
   // a box with its own text inside
   const box = (x: number, y: number, w: number, h: number, fill: string, stroke: string | undefined, pad: number, o?: Partial<Txt>) => {
-    const R: Rect = { k: 'rect', x, y, w, h, fill, stroke, r: th.r }
-    if (o && (o.paras?.some(p => p.trim()) || o.hd)) R.t = fit({ k: 'text', x: x + pad, y: y + pad, w: w - 2 * pad, h: h - 2 * pad, s: 17, c: ink, f: th.bf, al: rtl ? 'r' : 'l', ...o, paras: (o.paras ?? []).filter(p => p.trim()) })
+    const R: Rect = { k: 'rect', x, y, w, h, fill, stroke: stroke ?? (fill === th.card ? th.cardLine : undefined), r: th.r }
+    if (o && (o.paras?.some(p => p.trim()) || o.hd)) R.t = fit({ k: 'text', x: x + pad, y: y + pad, w: w - 2 * pad, h: h - 2 * pad, s: 17 * (th.bs ?? 1), c: ink, f: th.bf, al: rtl ? 'r' : 'l', ...o, paras: (o.paras ?? []).filter(p => p.trim()) })
     E.push(R)
   }
   const grid = () => { if (!th.grid) return; for (let x = 40; x < W; x += 40) E.push({ k: 'line', x1: x, y1: 0, x2: x, y2: H, c: th.grid, w: 0.6 }); for (let y = 40; y < H; y += 40) E.push({ k: 'line', x1: 0, y1: y, x2: W, y2: y, c: th.grid, w: 0.6 }) }
   const stripe = (y: number, h: number) => { const s = 28; for (let x = 0, k = 0; x < W; x += s, k++) E.push({ k: 'rect', x, y, w: s, h, fill: k % 2 ? '#111111' : th.acc }) }
   grid()
   const foot = () => {
-    E.push({ k: 'line', x1: M, y1: H - 44, x2: W - M, y2: H - 44, c: th.line, w: 1 })
+    if (th.foot !== 'none') E.push({ k: 'line', x1: M, y1: H - 44, x2: W - M, y2: H - 44, c: th.line, w: 1 })
     T(rtl ? W / 2 : M, H - 38, W / 2 - M, 22, [set.brand + (sl.conf ? (rtl ? '  ·  داخلي: يحتوي معلومات سرية' : '  ·  INTERNAL: contains confidential information') : '')], 12, { c: sl.conf ? '#e5484d' : mut, b: !!sl.conf })
     T(rtl ? M : W / 2, H - 38, W / 2 - M, 22, [`${statusLabel(sl.status, d.lang)}   ${n}/${total}`], 12, { c: statusOn(sl.status, th.bg), al: rtl ? 'l' : 'r' })
     if (sl.sources.length) T(M, H - 64, W - 2 * M, 18, [(rtl ? 'المصادر: ' : 'Sources: ') + sl.sources.slice(0, 4).join(' · ')], 10.5, { c: mut })
@@ -135,14 +141,16 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
     } else if (th.cover === 'full') {
       E.push({ k: 'rect', x: 0, y: 0, w: W, h: H, fill: th.coverBg }); grid()
       E.push({ k: 'rect', x: rtl ? W - M - 110 : M, y: H * 0.3, w: 110, h: 8, fill: acc })
-      H1(M, H * 0.3 + 30, W - 2 * M, doc ? 260 : 200, sl.title, doc ? 44 : 56, { c: th.coverInk })
-      T(M, H * 0.3 + (doc ? 300 : 240), W - 2 * M, 140, sub, 22, { c: th.coverMut })
+      const art = th.coverArt && !doc, tx = art && rtl ? W * 0.46 : M, tw = art ? W * 0.54 - M - 24 : W - 2 * M
+      H1(tx, H * 0.3 + 30, tw, doc ? 260 : 200, sl.title, doc ? 44 : art ? 46 : 56, { c: th.coverInk })
+      T(tx, H * 0.3 + (doc ? 300 : 240), tw, 140, sub, 22, { c: th.coverMut })
       T(M, H - 80, W - 2 * M, 40, [set.brand], 20, { c: th.coverInk, b: true, f: th.hf })
     } else if (th.cover === 'band') {
       const bh = H * (doc ? 0.42 : 0.58)
       E.push({ k: 'rect', x: 0, y: 0, w: W, h: bh, fill: th.coverBg }, { k: 'rect', x: 0, y: bh, w: W, h: 8, fill: acc })
       T(M, 40, W - 2 * M, 40, [set.brand], 20, { c: th.coverInk, b: true, f: th.hf })
-      H1(M, bh - (doc ? 230 : 190), W - 2 * M, doc ? 200 : 170, sl.title, doc ? 42 : 52, { c: th.coverInk })
+      const art = th.coverArt && !doc
+      H1(art && rtl ? W * 0.46 : M, bh - (doc ? 230 : 190), art ? W * 0.54 - M - 24 : W - 2 * M, doc ? 200 : 170, sl.title, doc ? 42 : art ? 44 : 52, { c: th.coverInk })
       T(M, bh + 40, W - 2 * M, H - bh - 80, sub, 22, { c: mut })
     } else {
       E.push({ k: 'rect', x: 30, y: 30, w: W - 60, h: H - 60, fill: th.coverBg, stroke: acc, r: th.r })
@@ -151,11 +159,22 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
       T(M + 40, H * 0.3 + (doc ? 300 : 240), W - 2 * M - 80, 120, sub, 21, { c: th.coverMut, al: 'c' })
       T(M + 40, H - 110, W - 2 * M - 80, 40, [set.brand], 18, { c: th.coverInk, b: true, f: th.hf, al: 'c' })
     }
+    if (th.coverArt && !doc && (th.cover === 'full' || th.cover === 'band')) {
+      const art = illusSvg(th.coverArt, d.lang, acc)
+      if (art) {
+        const m = /viewBox="([\d.\s-]+)"/.exec(art)?.[1].split(/\s+/).map(Number) ?? [0, 0, 16, 9], r0 = m[2] / m[3]
+        const bw0 = W * 0.4, bx0 = rtl ? M : W - M - bw0, by0 = th.cover === 'band' ? 40 : H * 0.18, bh0 = th.cover === 'band' ? H * 0.58 - 80 : H * 0.56
+        const ww = Math.min(bw0 - 32, (bh0 - 32) * r0), hh = ww / r0
+        E.push({ k: 'rect', x: bx0, y: by0, w: bw0, h: bh0, fill: '#ffffff', r: th.r })
+        E.push({ k: 'img', x: bx0 + (bw0 - ww) / 2, y: by0 + (bh0 - hh) / 2, w: ww, h: hh, src: 'fig:' + th.coverArt, doc: art })
+      }
+    }
     if (th.stripe) stripe(H - 16, 16)
     return E
   }
   if (sl.layout === 'section') {
     E.push({ k: 'rect', x: 0, y: 0, w: W, h: H, fill: th.secBg }); grid()
+    if (th.secNum) T(rtl ? M : W - M - 360, H / 2 - 200, 360, 260, [String(secIdx + 1).padStart(2, '0')], doc ? 150 : 200, { b: true, f: th.hf, c: acc, al: rtl ? 'l' : 'r' })
     E.push({ k: 'rect', x: rtl ? W - M - 90 : M, y: H / 2 - 70, w: 90, h: 8, fill: acc })
     H1(M, H / 2 - 40, W - 2 * M, 130, sl.title, doc ? 38 : 48, { c: th.secInk })
     T(M, H / 2 + 100, W - 2 * M, 120, [sl.sub ?? '', ...sl.bullets.slice(0, 3)], 20, { c: th.secMut })
@@ -172,6 +191,7 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
     if (sl.sub) T(M, bh - 40, W - 2 * M, 30, [sl.sub], 16, { c: th.headInk ?? '#fff' })
     hy = bh - (doc ? 92 : 80)
   } else {
+    if (th.kicker && secName) { T(M, hy - 30, W - 2 * M, 22, [rtl ? secName : secName.toUpperCase()], 13, { c: acc, b: true }); if (th.head !== 'bar') hy += 6 }
     if (th.head === 'bar') E.push({ k: 'rect', x: rtl ? W - M - 70 : M, y: hy, w: 70, h: 6, fill: acc })
     if (th.head === 'side') E.push({ k: 'rect', x: rtl ? W - 14 : 0, y: 0, w: 14, h: H, fill: acc })
     H1(M, hy + 14, W - 2 * M, doc ? 96 : 84, sl.title, doc ? 30 : 36)
@@ -179,7 +199,7 @@ export function layout(sl: Slide, d: Deck, set: Settings, n: number, total: numb
     if (th.head === 'rule') E.push({ k: 'line', x1: M, y1: hy + (sl.sub ? (doc ? 136 : 128) : (doc ? 108 : 100)), x2: W - M, y2: hy + (sl.sub ? (doc ? 136 : 128) : (doc ? 108 : 100)), c: acc, w: 1.5 })
   }
   const bx = M, by = hy + (sl.sub ? (doc ? 150 : 142) : (doc ? 124 : 116)), bw = W - 2 * M, bh = H - by - (sl.callout ? 160 : 84)
-  const bul = (x: number, y: number, w: number, h: number, ps: string[]) => T(x, y, w, h, ps, doc ? 19 : 24, { bul: th.bul, bc: acc })
+  const bul = (x: number, y: number, w: number, h: number, ps: string[]) => T(x, y, w, h, ps, (doc ? 19 : 24) * (th.bs ?? 1), { bul: th.bul, bc: acc })
   // a picture: the user's own (from the board) or an academy illustration, centred in its box
   const figDoc = sl.fig ? illusSvg(sl.fig, d.lang, acc) : ''
   const pic = (x: number, y: number, w: number, h: number) => {

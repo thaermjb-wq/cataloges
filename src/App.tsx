@@ -115,7 +115,7 @@ export default function App() {
         })}</div>
         <p className="navh">{lang === 'ar' ? 'المخرجات' : 'Output'}</p>
         <div className="navgrp"><div className={'navs' + (isStudio ? ' cur' : '')}><a href="#studio/brainstorm" className={isStudio ? 'on' : ''}>
-          <span className="dot">✦</span><span className="navt">{lang === 'ar' ? 'استوديو المخرجات والعروض' : 'Output & Presentation Studio'}<small>{lang === 'ar' ? 'خرائط · عصف ذهني · عروض · مكتبة' : 'Maps · Brainstorm · Presentations · Library'}</small></span></a>
+          <span className="dot sticon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4.5h8l4.2 4.4c.5.6.1 1.4-.6 1.4H4.4c-.7 0-1.1-.8-.6-1.4z" /><path d="M4.6 14h14.8" /><path d="M5.6 18.2h12.8" /></svg></span><span className="navt">{lang === 'ar' ? 'استوديو المخرجات والعروض' : 'Output & Presentation Studio'}<small>{lang === 'ar' ? 'خرائط · عصف ذهني · عروض · مكتبة' : 'Maps · Brainstorm · Presentations · Library'}</small></span></a>
           {isStudio && <div className="navsub">{CARDS.map(c => <a key={c} href={`#studio/${c}`} className={c === sub ? 'on' : ''} aria-current={c === sub ? 'page' : undefined}><i />{T(STUDIO_N[c])}</a>)}</div>}
         </div></div>
         <div className="navfoot">

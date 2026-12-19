@@ -12,6 +12,17 @@ import { THEMES, themeOf } from './deck'
 import { illusById, illusCatalog } from './illus'
 import { FACILITIES, facTotals } from '../content/facilities'
 
+/** every Studio call uses Claude's strongest model tier */
+const TIER = 'complex'
+/** asks Claude for JSON; one more try when a reply is cut off or unreadable (never after a stop, a refusal or a rate limit) */
+async function ask(sample: SampleFn, q: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  try { return ((await sample.json(q, { signal, modelTier: TIER })) ?? {}) as Record<string, unknown> } catch (e) {
+    const code = (e as { code?: string })?.code
+    if (signal?.aborted || code === 'not_granted' || code === 'rate_limited' || (e as Error)?.name === 'AbortError') throw e
+    return ((await sample.json(q + '\n\nReply with valid JSON only, complete, nothing else.', { signal, modelTier: TIER })) ?? {}) as Record<string, unknown>
+  }
+}
+
 /* ---------- what the agent can show: academy figures, data for charts, library text per slide ---------- */
 /** typical quantities per facility, the academy's teaching figures: data the agent may chart */
 export const dataBlock = () => 'Typical quantities per facility (academy teaching figures for the example facility of each kind; the project documents decide):\n' + FACILITIES.map(f => { const t = facTotals(f), q = (...k: (keyof typeof t)[]) => k.reduce((a, x) => a + (t[x] ?? 0), 0); return `${f.n[0]}: LCS ${q('lcs')}, ESD stations ${q('esd')}, control stations ${q('cs')}, junction boxes ${q('jb', 'ijb')}, distribution boards ${q('db', 'ldb')}, sockets ${q('sock')}, light fittings ${q('light', 'flood', 'emlt')}, cable tray ${q('tray')} m` }).join('\n')
@@ -201,6 +212,7 @@ const WRITE = `How to write each slide:
 /** the brief: the user's own instructions on the board and in the settings */
 const briefOf = (p: Project, items: Item[]) => {
   const s = p.set, notes = items.filter(i => i.kind === 'note').map(i => [i.title, i.text].filter(Boolean).join(': '))
+  if (s.theme === 'custom' && s.custom?.brief) notes.push('The user\'s style guide for the writing: ' + String(s.custom.brief))
   for (const c of p.comments ?? []) notes.push((c.item ? `On "${p.items.find(i => i.id === c.item)?.title ?? 'an item'}": ` : '') + c.text)
   return `Title "${s.title || p.name}". Objective: ${s.objective || '(not given)'}. Audience: ${audName(s.audience, 'en')}. Output: ${OUT[s.output]}. Depth ${s.depth} of 3 (1 overview, 2 standard, 3 in-depth technical). Length: ${s.slides} slides (about ${s.minutes} minutes).${notes.length ? `\nThe user's instructions and comments, to follow exactly:\n- ${notes.join('\n- ')}` : ''}`
 }
@@ -244,15 +256,31 @@ Plan it like a senior presenter:
 - Do not repeat a point on two slides.
 
 Reply as JSON: {"title": "", "sub": "", "storyline": "the logic of the deck in 2 to 4 sentences", "summary": "how you ordered it, what you merged and what you left out and why", "gaps": ["information missing for this brief that the user should add"], "sections": [{"title": "", "sub": "", "slides": [{"title": "", "purpose": "", "layout": "", "from": ["item ids"], "use": "", "visual": ""}]}], "closing": {"title": "", "bullets": ["3 to 5 takeaways and next steps"]}}. Write in ${lang}.`
-  const pv = (await sample.json(planPrompt, { signal, modelTier: 'default' })) as Partial<Plan>
+  const pv = (await ask(sample, planPrompt, signal)) as Partial<Plan>
   const plan: Plan = { title: str(pv.title, 160) || s.title || p.name, sub: str(pv.sub, 200), storyline: str(pv.storyline, 800), summary: str(pv.summary, 1500), gaps: arr(pv.gaps).map(g => str(g, 300)).filter(Boolean).slice(0, 10),
     sections: arr(pv.sections).map(x => { const o = (x ?? {}) as Record<string, unknown>; return { title: str(o.title, 160), sub: str(o.sub, 200), slides: arr(o.slides).map(y => { const q = (y ?? {}) as Record<string, unknown>; return { title: str(q.title, 200), purpose: str(q.purpose, 400), layout: str(q.layout, 20), from: arr(q.from).map(z => str(z, 40)), use: str(q.use, 400), visual: str(q.visual, 60) || undefined } }).filter(y => y.title) } }).filter(x => x.title && x.slides.length),
     closing: { title: str((pv.closing as Record<string, unknown> | undefined)?.title, 160), bullets: arr((pv.closing as Record<string, unknown> | undefined)?.bullets).map(b => str(b, 300)).filter(Boolean).slice(0, 6) } }
   if (!plan.sections.length) throw new Error('empty')
+  // the user asked for a length: when the plan is well short of it, the agent extends it once
+  const planned = () => plan.sections.reduce((a, x) => a + x.slides.length, 0)
+  if (planned() < content * 0.8) {
+    onStep?.(s.lang === 'ar' ? 'يوسّع الوكيل الخطة إلى العدد المطلوب…' : 'The agent is extending the plan to the length you asked for…')
+    try {
+      const ev = await ask(sample, `${planPrompt}\n\nYour plan so far has ${planned()} content slides but the user asked for ${content}. Here it is: ${JSON.stringify(plan.sections.map(x => ({ title: x.title, slides: x.slides.map(y => y.title) })))}\nAdd ${content - planned()} more content slides that go deeper (more detail, examples, comparisons, figures from the library), keeping the storyline. Reply as JSON: {"add": [{"section": section number from 1, "after": slide title it follows, "slide": {"title": "", "purpose": "", "layout": "", "from": [], "use": "", "visual": ""}}]}`, signal)
+      for (const a of arr(ev.add)) {
+        const o = (a ?? {}) as Record<string, unknown>, q = (o.slide ?? {}) as Record<string, unknown>
+        const sec = plan.sections[Math.max(0, Math.min(plan.sections.length - 1, (Number(o.section) || 1) - 1))]
+        const ps: PlanSlide = { title: str(q.title, 200), purpose: str(q.purpose, 400), layout: str(q.layout, 20), from: arr(q.from).map(z => str(z, 40)), use: str(q.use, 400), visual: str(q.visual, 60) || undefined }
+        if (!ps.title) continue
+        const k = sec.slides.findIndex(y => y.title === str(o.after, 200))
+        sec.slides.splice(k < 0 ? sec.slides.length : k + 1, 0, ps)
+      }
+    } catch (e) { if (signal?.aborted) throw e }
+  }
   const outline = plan.sections.map((x, k) => `${k + 1}. ${x.title}: ${x.slides.map(y => y.title).join(' | ')}`).join('\n')
   // 2. the slides, a section (or part of one) at a time, from the full text of the items it uses
   const jobs: { sec: number; slides: PlanSlide[] }[] = []
-  plan.sections.forEach((x, k) => { for (let i = 0; i < x.slides.length; i += 7) jobs.push({ sec: k, slides: x.slides.slice(i, i + 7) }) })
+  plan.sections.forEach((x, k) => { for (let i = 0; i < x.slides.length; i += 6) jobs.push({ sec: k, slides: x.slides.slice(i, i + 6) }) })
   const out: Slide[][] = new Array(jobs.length)
   let done = 0
   const libs: string[] = []
@@ -289,12 +317,17 @@ Data you can chart (use the numbers exactly):
 ${dataBlock()}
 
 Reply as JSON: {"slides": [${SCHEMA}]}, one slide for each planned slide, in order.`
-    const v = (await sample.json(prompt, { signal, modelTier: 'default' })) as Record<string, unknown>
+    const v = (await ask(sample, prompt, signal))
     out[j] = arr(v.slides).map(x => cleanSlide(x, items)).filter((x): x is Slide => !!x).map(scrub)
     done++; onStep?.(s.lang === 'ar' ? `كُتب ${done} من ${jobs.length} أجزاء…` : `Written ${done} of ${jobs.length} parts…`)
   }
   onStep?.(s.lang === 'ar' ? `يكتب الوكيل ${jobs.length} أجزاء…` : `The agent is writing ${jobs.length} parts…`)
-  for (let k = 0; k < jobs.length; k += 3) await Promise.all(jobs.slice(k, k + 3).map((_, i) => write(k + i)))
+  { // four writers at a time; a part that still fails after ask()'s retry is left out, not the whole deck
+    let next = 0, failed = 0
+    const worker = async () => { while (next < jobs.length) { const j = next++; try { await write(j) } catch (e) { if (signal?.aborted) throw e; failed++; out[j] = [] } } }
+    await Promise.all([0, 1, 2, 3].map(worker))
+    if (failed === jobs.length) throw new Error('empty')
+  }
   const mk = (x: Partial<Slide> & { layout: Layout; title: string }): Slide => ({ id: 's' + uid(), bullets: [], notes: '', sources: [], status: 'verified', ...x })
   const slides: Slide[] = [mk({ layout: 'title', title: plan.title, sub: plan.sub || s.objective || undefined, bullets: [(s.lang === 'ar' ? 'لـ: ' : 'For: ') + audName(s.audience, s.lang)] })]
   if (plan.sections.length > 1) slides.push(mk({ layout: 'cards', title: s.lang === 'ar' ? 'ما سنغطيه' : 'What we will cover', cards: plan.sections.slice(0, 6).map((x, k) => ({ h: `${k + 1}. ${x.title}`, t: x.sub })), status: 'ai' }))
@@ -323,7 +356,7 @@ Library text: ${(libFor([sl.title, how, ...(sl.bullets ?? [])].join(' ').split(/
 Illustrations you can add ("figure"): ${illusCatalog(s.lang)}
 Data you can chart: ${dataBlock()}
 Reply as JSON: one slide ${SCHEMA}`
-  const v = await sample.json(prompt, { signal, modelTier: 'default' })
+  const v = await ask(sample, prompt, signal)
   const n = cleanSlide(v, items, sl.id)
   if (!n) throw new Error('empty')
   if (!n.map && sl.map && n.layout === 'map') n.map = sl.map
@@ -340,7 +373,7 @@ export function localAnswer(q: string, lang: 'en' | 'ar'): Ans {
 }
 
 /** the AI chat in the Presentation Studio: the user asks for changes, the agent revises the deck and may pick a template */
-export type Opt = { reply: string; deck: Deck; theme?: string; color?: string; changed: number }
+export type Opt = { reply: string; deck: Deck; theme?: string; color?: string; custom?: NonNullable<Settings['custom']>; changed: number }
 export async function optimise(sample: SampleFn, p: Project, d: Deck, msg: string, hist: { role: 'user' | 'agent'; text: string }[], signal?: AbortSignal): Promise<Opt> {
   const s = p.set, items = usable(p), lib = ctxFor(items, s.lang)
   const deckJson = d.slides.map((x, i) => ({ n: i + 1, id: x.id, layout: x.layout, title: x.title, sub: x.sub, bullets: x.bullets, right: x.right?.length ? x.right : undefined, table: x.table?.length ? x.table : undefined, flow: x.flow?.length ? x.flow : undefined, callout: x.callout, status: x.status, from: x.from, sources: x.sources, notes: x.notes || undefined, hasMap: !!x.map || undefined, hasPicture: !!x.img || undefined }))
@@ -360,8 +393,10 @@ Library text: ${(libFor([msg, d.title], s.lang, 14000) + '\n' + lib.slice(0, 400
 Illustrations you can add ("figure"): ${illusCatalog(s.lang)}
 Data you can chart: ${dataBlock()}
 
-Reply as JSON: {"reply": "a short answer to the user: what you changed and why, or what you need from them", "theme": "a template id if the user wants a different look, else null", "color": "#rrggbb accent if the user asked for a colour, else null", "slides": the whole revised deck in order, where an unchanged slide is just {"id": "...", "same": true}, a changed slide is the full slide with its "id", a new slide is a full slide without "id", and a removed slide is left out. Each full slide: ${SCHEMA}}`
-  const v = (await sample.json(prompt, { signal, modelTier: 'default' })) as Record<string, unknown>
+The user's own style can also be changed here ("style": only the fields to change, or null): ${STYLE_FIELDS}.
+
+Reply as JSON: {"reply": "a short answer to the user: what you changed and why, or what you need from them", "theme": "a template id if the user wants one of the built-in looks, else null", "style": {fields to change in the user's own style, e.g. {"name": "My design"}} or null, "color": "#rrggbb accent if the user asked for a colour, else null", "slides": the whole revised deck in order, where an unchanged slide is just {"id": "...", "same": true}, a changed slide is the full slide with its "id", a new slide is a full slide without "id", and a removed slide is left out. Each full slide: ${SCHEMA}}`
+  const v = (await ask(sample, prompt, signal))
   const byId = new Map(d.slides.map(x => [x.id, x]))
   let changed = 0
   const out: Slide[] = []
@@ -376,13 +411,16 @@ Reply as JSON: {"reply": "a short answer to the user: what you changed and why, 
     out.push(n); changed++
   }
   const theme = THEMES.some(t => t.id === str(v.theme, 20)) ? str(v.theme, 20) : undefined
+  const st = v.style && typeof v.style === 'object' ? v.style as Record<string, unknown> : null
+  const prev = s.theme === 'custom' && s.custom ? s.custom : { base: themeOf(s).id }
+  const custom = st && Object.keys(st).length ? cleanCustom({ ...prev, ...st }, prev.base) : undefined
   const color = /^#[0-9a-f]{6}$/i.test(str(v.color, 7)) ? str(v.color, 7) : undefined
   const removed = d.slides.filter(x => !out.some(y => y.id === x.id)).length
   const slides = out.length >= 1 ? [...check(out.filter(x => !byId.has(x.id) || x !== byId.get(x.id)), items, lib, s.lang)] : []
   // put checked slides back in order
   const checked = new Map(slides.map(x => [x.id, x]))
   const final = out.length ? out.map(x => checked.get(x.id) ?? x) : d.slides
-  return { reply: str(v.reply, 2000) || '—', deck: { ...d, slides: final, at: Date.now() }, theme, color, changed: changed + removed }
+  return { reply: str(v.reply, 2000) || '—', deck: { ...d, slides: final, at: Date.now() }, theme, color, custom, changed: changed + removed }
 }
 
 /** outside Claude the chat can still switch templates by name */
@@ -407,31 +445,43 @@ export function cleanCustom(v: Record<string, unknown>, base: string): Custom {
   if (typeof v.name === 'string' && v.name.trim()) out.name = v.name.trim().slice(0, 30)
   for (const k of COLOR_KEYS) if (typeof v[k] === 'string' && HEX.test(v[k] as string)) out[k] = (v[k] as string).toLowerCase()
   for (const [k, ok] of Object.entries(ENUMS)) if (typeof v[k] === 'string' && ok.includes(v[k] as string)) out[k] = v[k] as string
-  for (const k of ['hf', 'bf']) if (typeof v[k] === 'string' && FONTS[(v[k] as string).toLowerCase()]) out[k] = FONTS[(v[k] as string).toLowerCase()]
+  for (const k of ['hf', 'bf']) {
+    const f = typeof v[k] === 'string' ? (v[k] as string).trim() : ''
+    if (FONTS[f.toLowerCase()]) out[k] = FONTS[f.toLowerCase()]
+    else if (f.includes(',')) out[k] = f.slice(0, 200) // already a font stack (kept from before)
+    else if (/^[\w .'-]{2,40}$/.test(f)) out[k] = `"${f.replace(/['"]/g, '')}", ${/serif|garamond|georgia|times|playfair|merriweather|lora|baskerville|palatino/i.test(f) && !/sans/i.test(f) ? FONTS.serif : FONTS.sans}`
+  }
   if (typeof v.r === 'number' && isFinite(v.r)) out.r = Math.max(0, Math.min(20, Math.round(v.r)))
-  if (typeof v.stripe === 'boolean') out.stripe = v.stripe
+  for (const k of ['stripe', 'kicker', 'secNum', 'hu']) if (typeof v[k] === 'boolean') out[k] = v[k] as boolean
+  for (const k of ['ts', 'bs']) if (typeof v[k] === 'number' && isFinite(v[k] as number)) out[k] = Math.max(0.75, Math.min(1.45, v[k] as number))
+  if (v.foot === 'none' || v.foot === 'line') out.foot = v.foot
+  if (typeof v.cardLine === 'string' && HEX.test(v.cardLine)) out.cardLine = v.cardLine.toLowerCase()
+  if (typeof v.coverArt === 'string' && illusById(v.coverArt)) out.coverArt = v.coverArt
+  if (typeof v.brief === 'string' && v.brief.trim()) out.brief = v.brief.trim().slice(0, 3000)
   const th = { ...(THEMES.find(t => t.id === out.base) ?? THEMES[0]), ...out } as unknown as Record<string, string>
   const pairs: [string, string][] = [['ink', 'bg'], ['ink', 'card'], ['coverInk', 'coverBg'], ['secInk', 'secBg'], ['thInk', 'th'], ['onAcc', 'acc'], ['headInk', 'headBg']]
   for (const [f, b] of pairs) if (th[f] && th[b] && HEX.test(th[f]) && HEX.test(th[b]) && contrast(th[f], th[b]) < 4.5) out[f] = lum(th[b]) > 0.4 ? '#111111' : '#ffffff'
   if (th.mut && th.bg && HEX.test(th.mut) && HEX.test(th.bg) && contrast(th.mut, th.bg) < 3) out.mut = lum(th.bg) > 0.4 ? '#555555' : '#b5bcc3'
   return out
 }
+const STYLE_FIELDS = `base (a base template id to start from), name (2-3 words), bg (page), ink (text), mut (secondary text), acc (the accent), onAcc (text on the accent), line (rules), card and card2 (box fills; card2 is the soft accent box for key messages), cardLine (#hex border on cards, or omit), cover ("panel": dark side panel | "full": full-bleed dark cover | "band": dark top band | "frame": framed light cover), coverBg, coverInk, coverMut, coverArt (an academy drawing id shown beside the title on a "full" or "band" cover, or omit), secBg, secInk, secMut (section dividers), secNum (true for big section numbers 01, 02… on the dividers), head ("bar": short accent bar above the title | "rule": thin rule under the title | "band": coloured heading band | "side": accent strip on the side), headBg and headInk (for the band), kicker (true for a small uppercase section label above every title), hu (true for uppercase titles), hf and bf (heading and body fonts: any font name such as "Inter Tight", "Inter", "Georgia", or "sans" | "serif" | "palatino" | "trebuchet" | "helvetica"), ts and bs (title and body size scale, 0.8 to 1.4, 1 is normal), bul ("dot" | "dash" | "square" | "diamond"), r (corner radius 0-20), th and thInk (table header), rowB (table stripe), stripe (true for a hazard stripe), grid (#hex for a blueprint grid, or omit), foot ("line" | "none"), brief (the content and tone rules of the style guide that are about writing, not looks: headline style, numbers, callouts, sources, density; empty if none)`
 export async function designTheme(sample: SampleFn, s: Settings, msg: string, hist: { role: 'user' | 'agent'; text: string }[], signal?: AbortSignal): Promise<{ reply: string; custom: Custom }> {
   const cur = themeOf(s)
-  const prompt = `You design slide templates for an oil & gas electrical academy. The user describes the look they want; you return a complete template.
+  const prompt = `You are the art director of an oil & gas electrical academy. The user describes the presentation style they want, sometimes as a full style guide; you turn it into a template the slide engine draws, as close to their description as the fields allow.
 The template now (JSON): ${JSON.stringify({ ...cur, n: undefined, d: undefined })}
 Base templates (id: look): ${THEMES.map(t => `${t.id}: ${t.d[0]}`).join(' | ')}
+Academy drawings for the cover (id: what it shows): ${illusCatalog(s.lang)}
 The conversation so far:
-${hist.slice(-8).map(h => `${h.role === 'user' ? 'User' : 'You'}: ${h.text.slice(0, 600)}`).join('\n') || '(new)'}
+${hist.slice(-8).map(h => `${h.role === 'user' ? 'User' : 'You'}: ${h.text.slice(0, 1500)}`).join('\n') || '(new)'}
 The user now says: ${msg}
 
-Fields: base (a base template id to start from), name (2-3 words), bg (page), ink (text), mut (secondary text), acc (accent), onAcc (text on accent), line (rules), card and card2 (box fills), cover ("panel" | "full" | "band" | "frame"), coverBg, coverInk, coverMut, secBg, secInk, secMut (section dividers), head ("bar" | "rule" | "band" | "side"), headBg and headInk (for the band heading), hf and bf (fonts: "sans" | "serif" | "palatino" | "trebuchet" | "helvetica"), bul ("dot" | "dash" | "square" | "diamond"), r (corner radius 0-20), th and thInk (table header), rowB (table stripe), stripe (true for a hazard stripe), grid (#hex for a blueprint grid, or omit).
-Colours are #rrggbb. Keep text readable (contrast at least 4.5:1). Change only what the user asks for and keep the rest of the current template.
-Reply as JSON: {"reply": "one or two sentences: what you changed", "template": {fields}}`
-  const v = (await sample.json(prompt, { signal, modelTier: 'default' })) as Record<string, unknown>
+Fields you can set: ${STYLE_FIELDS}.
+Rules: colours are #rrggbb taken from the user's words or guide when given; text must stay readable (contrast at least 4.5:1); set every field the description implies (a full guide usually sets almost all of them); when the user asks for a small change, change only that and keep the rest. Map what has no exact field to the nearest one (e.g. a photo cover with a scrim → cover "full" with coverArt; a hairline under the title → head "rule"; numbered dividers → secNum). Put the writing rules into "brief". In "reply", say in 2-3 sentences what you set, and name honestly anything the engine cannot draw.
+Reply as JSON: {"reply": "", "template": {fields}}`
+  const v = await ask(sample, prompt, signal)
   const t = (v.template ?? {}) as Record<string, unknown>
   const prev = s.theme === 'custom' && s.custom ? s.custom : { base: cur.id }
-  return { reply: str(v.reply, 600) || '—', custom: cleanCustom({ ...prev, ...t }, prev.base) }
+  return { reply: str(v.reply, 900) || '—', custom: cleanCustom({ ...prev, ...t }, prev.base) }
 }
 /** outside Claude: colours and a few words are understood without a model */
 const NAMED: Record<string, string> = { red: '#c62828', crimson: '#b0122b', orange: '#e8762c', amber: '#f5a300', yellow: '#f5c400', gold: '#b08d57', green: '#0f9d6b', teal: '#14b8a6', cyan: '#0891b2', blue: '#1d4ed8', navy: '#1b2a41', purple: '#6d28d9', violet: '#7c3aed', pink: '#db2777', magenta: '#c026d3', brown: '#7a4a2a', grey: '#59636d', gray: '#59636d', black: '#111111', white: '#ffffff',
