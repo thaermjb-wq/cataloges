@@ -1,7 +1,7 @@
 // My Maps: the academy's summarising tool. Master maps generated from the content, maps generated
 // from a question, and personal cheat sheets that keep their notes when the academy's version changes.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { saveFile } from '../lib/save'
+import { saveFile, saveMsg } from '../lib/save'
 import { useLang } from '../i18n'
 import { MASTER_KEYS, MASTER_TITLE, masterMap, type MasterKey } from '../content/masterMap'
 import { retrieve } from '../content/knowledge'
@@ -18,7 +18,7 @@ import { nodeDetail } from '../lib/nodeDetail'
 type L = 'en' | 'ar'
 const TX = {
   en: {
-    level: 'Summary level', l1: 'Overview', l2: 'Key points', l3: 'Full detail', revise: 'Revision mode', present: 'Present', svg: 'SVG', png: 'PNG', pdf: 'Print / PDF',
+    level: 'Summary level', l1: 'Overview', l2: 'Key points', l3: 'Full detail', revise: 'Revision mode', present: 'Present', svg: 'SVG', png: 'PNG', pdf: 'PDF',
     customer: 'Customer-facing export (leaves out personal notes and RFQ lessons)', save: 'Save as my cheat sheet', saved: 'Saved to Cheat sheets', open: 'Open',
     expandAll: 'Expand all', collapse: 'Collapse', reveal: 'Tap a node to reveal its explanation.', revealed: (a: number, b: number) => `${a} of ${b} revealed`,
     ask: 'Ask anything the academy teaches: a facility, a product, a market, a standard, a comparison…', gen: 'Make the map', genning: 'Building the map…',
@@ -35,7 +35,7 @@ const TX = {
     freshN: (n: number) => `${n} new branches since your last visit, from the latest update (marked NEW). Branches with new content open automatically.`, markSeen: 'Mark as seen',
   },
   ar: {
-    level: 'مستوى التلخيص', l1: 'نظرة عامة', l2: 'النقاط الرئيسية', l3: 'التفاصيل كاملة', revise: 'وضع المراجعة', present: 'عرض تقديمي', svg: 'SVG', png: 'PNG', pdf: 'طباعة / PDF',
+    level: 'مستوى التلخيص', l1: 'نظرة عامة', l2: 'النقاط الرئيسية', l3: 'التفاصيل كاملة', revise: 'وضع المراجعة', present: 'عرض تقديمي', svg: 'SVG', png: 'PNG', pdf: 'PDF',
     customer: 'تصدير للعميل (بدون ملاحظاتي الشخصية ودروس طلبات العروض)', save: 'احفظها في ملخصاتي', saved: 'حُفظت في الملخصات', open: 'افتح',
     expandAll: 'افتح الكل', collapse: 'اطوِ', reveal: 'انقر أي عقدة لكشف شرحها.', revealed: (a: number, b: number) => `كُشف ${a} من ${b}`,
     ask: 'اسأل عن أي شيء تدرّسه الأكاديمية: منشأة، منتج، سوق، مواصفة، مقارنة…', gen: 'اصنع الخريطة', genning: 'جارٍ بناء الخريطة…',
@@ -114,16 +114,16 @@ export function MapSvg({ root, o, sel, onPick, onToggle, svgRef, lang }: { root:
     })}
     {all.map(p => {
       const star = o.star.includes(p.n.id), on = sel === p.n.id, icon = hasIcon(p.n.icon)
-      const tx = p.x + (icon ? 34 : 10)
+      const tx = p.x + (icon ? 34 : 10), ax = rtl ? p.x + p.w - 10 : p.x + 10  // Arabic lines start at the box's right edge
       return <g key={p.n.id} className="mnode" onClick={() => { onPick?.(p.n); if (o.revision) return; onToggle(p.n.id, p.depth, !!p.n.kids?.length) }} style={{ cursor: 'pointer' }}>
         <rect x={p.x} y={p.y} width={p.w} height={p.h} rx={p.depth === 0 ? 12 : 8} fill={p.depth === 0 ? '#212529' : p.depth === 1 ? p.color : '#fff'} stroke={on ? '#ff6a13' : p.color} strokeWidth={on ? 3.5 : p.depth === 1 ? 0 : 2} />
         {o.fresh?.has(p.n.id) && <g><rect x={p.x + p.w - 40} y={p.y - 9} width={36} height={16} rx={8} fill="#1e8e4a" /><text x={p.x + p.w - 22} y={p.y + 3} fontSize="10" fontWeight={800} fill="#fff" textAnchor="middle">{lang === 'ar' ? 'جديد' : 'NEW'}</text></g>}
         {star && <text x={p.x + p.w - 16} y={p.y + 18} fontSize="15" fill="#f59f00">★</text>}
         {icon && <g><rect x={p.x + 5} y={p.y + 5} width={26} height={26} rx={6} fill="#fff" opacity={p.depth <= 1 ? 0.95 : 0} /><Icon k={p.n.icon} size={24} x={p.x + 6} y={p.y + 6} /></g>}
-        {p.lines.map((l, i) => <text key={i} x={tx} y={p.y + 21 + i * 17} fontSize={p.depth === 0 ? 15 : 13.5} fontWeight={p.depth <= 1 ? 800 : 700} fill={p.depth <= 1 ? '#fff' : '#212529'} direction={rtl ? 'rtl' : 'ltr'} unicodeBidi="plaintext">{l}</text>)}
+        {p.lines.map((l, i) => <text key={i} x={rtl ? ax : tx} y={p.y + 21 + i * 17} fontSize={p.depth === 0 ? 15 : 13.5} fontWeight={p.depth <= 1 ? 800 : 700} fill={p.depth <= 1 ? '#fff' : '#212529'} direction={rtl ? 'rtl' : 'ltr'} unicodeBidi="plaintext">{l}</text>)}
         {p.n.pn && <text x={tx} y={p.y + 21 + p.lines.length * 17 - 3} fontSize="11" fontFamily="ui-monospace, Consolas, monospace" fill="#7048e8">{p.n.pn}</text>}
-        {p.dl.map((l, i) => <text key={'d' + i} x={p.x + 10} y={p.y + 19 + p.top + i * 14} fontSize="11.5" fill={p.depth <= 1 ? '#f1f3f5' : o.revision && !o.revealed.has(p.n.id) ? '#adb5bd' : '#495057'} direction={rtl ? 'rtl' : 'ltr'} unicodeBidi="plaintext">{l}</text>)}
-        {p.note.map((l, i) => <text key={'n' + i} x={p.x + 10} y={p.y + 19 + p.top + p.dl.length * 14 + i * 14} fontSize="11.5" fontStyle="italic" fill={p.depth <= 1 ? '#ffe066' : '#c2410c'} direction={rtl ? 'rtl' : 'ltr'} unicodeBidi="plaintext">{l}</text>)}
+        {p.dl.map((l, i) => <text key={'d' + i} x={ax} y={p.y + 19 + p.top + i * 14} fontSize="11.5" fill={p.depth <= 1 ? '#f1f3f5' : o.revision && !o.revealed.has(p.n.id) ? '#adb5bd' : '#495057'} direction={rtl ? 'rtl' : 'ltr'} unicodeBidi="plaintext">{l}</text>)}
+        {p.note.map((l, i) => <text key={'n' + i} x={ax} y={p.y + 19 + p.top + p.dl.length * 14 + i * 14} fontSize="11.5" fontStyle="italic" fill={p.depth <= 1 ? '#ffe066' : '#c2410c'} direction={rtl ? 'rtl' : 'ltr'} unicodeBidi="plaintext">{l}</text>)}
         {p.more > 0 && <g><circle cx={p.x + p.w + 12} cy={p.y + Math.min(p.h, 30) / 2 + 2} r={10} fill={p.color} /><text x={p.x + p.w + 12} y={p.y + Math.min(p.h, 30) / 2 + 6} fontSize="10.5" fill="#fff" textAnchor="middle" fontWeight={800}>+{p.more}</text></g>}
       </g>
     })}
@@ -135,18 +135,53 @@ function download(blob: Blob, name: string) { saveFile(blob, name) }
 const fname = (t: string) => (t.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60) || 'map')
 function svgText(el: SVGSVGElement) { return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el) }
 function exportSvg(el: SVGSVGElement, title: string) { download(new Blob([svgText(el)], { type: 'image/svg+xml' }), fname(title) + '.svg') }
-function exportPng(el: SVGSVGElement, title: string) {
-  const W = +el.getAttribute('width')!, H = +el.getAttribute('height')!, k = Math.min(2, 12000 / Math.max(W, H))
-  const img = new Image()
-  img.onload = () => { const c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d')!; g.scale(k, k); g.drawImage(img, 0, 0); c.toBlob(b => b && download(b, fname(title) + '.png'), 'image/png') }
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText(el))
+// Pictures are drawn from the vector map at their final pixel size (viewBox crop + scaled width/height),
+// never drawn small and stretched, so text stays sharp. Canvas size stays inside iPhone limits (~16 MP).
+const MAX_PX = 16e6
+function svgPart(el: SVGSVGElement, y0: number, h: number, k: number): Promise<HTMLImageElement> {
+  const W = +el.getAttribute('width')!
+  const c = el.cloneNode(true) as SVGSVGElement
+  c.setAttribute('viewBox', `0 ${y0} ${W} ${h}`); c.setAttribute('width', String(Math.round(W * k))); c.setAttribute('height', String(Math.round(h * k)))
+  return new Promise((ok, bad) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => bad(new Error('render')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText(c)) })
 }
-function printMap(paper: 'A4' | 'A3') {
-  const st = document.createElement('style')
-  st.textContent = `@page { size: ${paper} landscape; margin: 10mm }`
-  document.head.appendChild(st); document.body.classList.add('pmap')
-  const done = () => { document.body.classList.remove('pmap'); st.remove(); removeEventListener('afterprint', done) }
-  addEventListener('afterprint', done); print(); setTimeout(done, 60000)
+async function partCanvas(el: SVGSVGElement, y0: number, h: number, k: number) {
+  const W = +el.getAttribute('width')!
+  const img = await svgPart(el, y0, h, k)
+  const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(h * k)
+  const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
+  return c
+}
+// PNG: 3x when it fits; a very tall map is capped by the phone's picture limit (the PDF splits it into sharp pages instead).
+async function exportPng(el: SVGSVGElement, title: string) {
+  const W = +el.getAttribute('width')!, H = +el.getAttribute('height')!
+  const k = Math.min(3, Math.sqrt(MAX_PX / (W * H)))
+  const c = await partCanvas(el, 0, H, k)
+  const b = await new Promise<Blob | null>(ok => c.toBlob(ok, 'image/png'))
+  if (!b) throw new Error('png')
+  return { r: await saveFile(b, fname(title) + '.png'), k }
+}
+// A real PDF file: fitted to the page width and split over as many pages as it needs, each page drawn at 3x.
+// (The browser's print dialog cannot open inside the Claude app, so the PDF is built here and saved like SVG/PNG.)
+async function exportPdf(el: SVGSVGElement, title: string, paper: 'A4' | 'A3', step: (i: number, n: number) => void) {
+  const W = +el.getAttribute('width')!, H = +el.getAttribute('height')!
+  const { jsPDF } = await import('jspdf')
+  const [pw, ph] = paper === 'A3' ? [420, 297] : [297, 210], m = 10, head = 8
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: paper.toLowerCase(), compress: true })
+  const cw = pw - 2 * m, ch = ph - 2 * m - head
+  const mmPerPx = Math.min(cw / W, 0.35)                   // fit the width; small maps are not blown up past print size
+  const sliceH = Math.floor(ch / mmPerPx)                  // map pixels per page
+  const pages = Math.max(1, Math.ceil(H / sliceH))
+  for (let i = 0; i < pages; i++) {
+    const y0 = i * sliceH, h = Math.min(sliceH, H - y0)
+    step(i + 1, pages)
+    const k = Math.min(3, Math.sqrt(MAX_PX / (W * h)))
+    const c = await partCanvas(el, y0, h, k)
+    if (i) pdf.addPage(paper.toLowerCase(), 'landscape')
+    pdf.setFontSize(9); pdf.setTextColor(120)
+    pdf.text(`Ex Academy · ${title.replace(/[^\x20-\x7e]/g, '').trim() || 'map'}${pages > 1 ? ` · ${i + 1}/${pages}` : ''}`, m, m + 4)
+    pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', m, m + head, W * mmPerPx, h * mmPerPx)
+  }
+  return saveFile(pdf.output('blob'), fname(title) + '.pdf')
 }
 
 /* ---------- a map with its toolbar ---------- */
@@ -160,6 +195,8 @@ export function MapBoard({ root, title, notes = {}, hidden = [], star = [], sel,
   const [customer, setCustomer] = useState(false)
   const [present, setPresent] = useState<number | null>(null)
   const [paper, setPaper] = useState<'A4' | 'A3'>('A3')
+  const [pdfBusy, setPdfBusy] = useState<false | string>(false)
+  const [pdfMsg, setPdfMsg] = useState('')
   const svg = useRef<SVGSVGElement>(null)
   const o: Opts = { fresh, level, open, hidden, customer, revision, revealed, notes, star }
   // open the branches that lead to new content from the latest update
@@ -184,11 +221,24 @@ export function MapBoard({ root, title, notes = {}, hidden = [], star = [], sel,
       <button onClick={() => setPresent(0)}>▶ {t.present}</button>
       <span className="sep" />
       <button onClick={() => svg.current && exportSvg(svg.current, title)}>⤓ {t.svg}</button>
-      <button onClick={() => svg.current && exportPng(svg.current, title)}>⤓ {t.png}</button>
+      <button disabled={!!pdfBusy} onClick={async () => {
+        if (!svg.current) return
+        setPdfBusy('png'); setPdfMsg('')
+        try { const { r, k } = await exportPng(svg.current, title); if (!r.ok) setPdfMsg(saveMsg(r.code, lang === 'ar')); else if (k < 1.5) setPdfMsg(lang === 'ar' ? 'الخريطة طويلة جدًا لصورة واحدة واضحة على الهاتف: استخدم PDF (يقسمها إلى صفحات واضحة) أو اختر مستوى تلخيص أقل.' : 'This map is too tall for one sharp picture on a phone: use PDF (it splits it into sharp pages) or a lower summary level.') }
+        catch { setPdfMsg(lang === 'ar' ? 'تعذّر إنشاء الصورة.' : 'The picture could not be made.') }
+        finally { setPdfBusy(false) }
+      }}>⤓ {t.png}</button>
       <select aria-label={t.paper} value={paper} onChange={e => setPaper(e.target.value as 'A4' | 'A3')}><option>A4</option><option>A3</option></select>
-      <button onClick={() => printMap(paper)}>⎙ {t.pdf}</button>
+      <button disabled={!!pdfBusy} onClick={async () => {
+        if (!svg.current) return
+        setPdfBusy('…'); setPdfMsg('')
+        try { const r = await exportPdf(svg.current, title, paper, (i, n) => setPdfBusy(` ${i}/${n}`)); if (!r.ok) setPdfMsg(saveMsg(r.code, lang === 'ar')) }
+        catch { setPdfMsg(lang === 'ar' ? 'تعذّر إنشاء ملف PDF.' : 'The PDF could not be made.') }
+        finally { setPdfBusy(false) }
+      }}>{pdfBusy && pdfBusy !== 'png' ? (lang === 'ar' ? 'جارٍ إنشاء PDF' + pdfBusy : 'Making PDF' + pdfBusy) : <>⤓ {t.pdf}</>}</button>
       {extra}
     </div>
+    {pdfMsg && <p className="note">{pdfMsg}</p>}
     <label className="mapcust"><input type="checkbox" checked={customer} onChange={e => setCustomer(e.target.checked)} /> {t.customer}</label>
     {revision && <p className="note">{t.reveal} {t.revealed(revealed.size, withD)}</p>}
     <div className="map-add bsx"><span className="map-add-t">{lang === 'ar' ? 'إلى العصف الذهني: ' : 'To Brainstorm: '}<b>{pk.t}</b></span>
