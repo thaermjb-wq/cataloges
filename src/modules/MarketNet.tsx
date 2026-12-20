@@ -104,12 +104,12 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
 }
 
 // under the map: "How the streams connect" (RADAR's briefing) and the list of connections, each one lit on tap
-export function NetPanel({ a, brief, stream, ar, hl, setHl, show, setShow, cta, place }: { cta?: ReactNode; place?: string; a?: Atlas; brief?: string; stream?: Stream | ''; ar: boolean; hl: number; setHl: (i: number) => void; show: NetShow; setShow: (s: NetShow) => void }) {
+export function NetPanel({ a, brief, stream, ar, hl, setHl, show, setShow, cta }: { cta?: ReactNode; place?: string; a?: Atlas; brief?: string; stream?: Stream | ''; ar: boolean; hl: number; setHl: (i: number) => void; show: NetShow; setShow: (s: NetShow) => void }) {
   const [all, setAll] = useState(false)
   const story = a?.story || brief || ''
   const flows = (a?.flows ?? []).map((f, i) => ({ f, i }))
   const SN: Record<string, RegExp> = { up: /^upstream/i, mid: /^midstream/i, down: /^downstream/i, power: /^power|gas-to-power/i, marine: /^marine|offshore/i }
-  const paras = story.split(/\n+/).map(t => t.trim()).filter(Boolean)
+  const paras = story.replace(/\s+(?=(Upstream|Midstream|Downstream|Gas-to-power|Power|Marine|Offshore|Exports?)\b[^:.]{0,24}:)/g, '\n').split(/\n+/).map(t => t.trim()).filter(Boolean)
   const shown = flows.slice(0, all ? 99 : 8)
   const T = (x: [string, string]) => x[ar ? 1 : 0]
   return <div className="mi-netp">
@@ -121,14 +121,9 @@ export function NetPanel({ a, brief, stream, ar, hl, setHl, show, setShow, cta, 
         <button className={show.names ? 'on' : ''} onClick={() => setShow({ ...show, names: !show.names })}>{ar ? 'الأسماء' : 'Names'}</button>
       </span> : null}
     </div>
-    {!a?.flows?.length && <div className="mi-nonet">
-      <b>{ar ? `لا توجد خريطة ترابط لـ${place ?? 'هذه الدولة'} بعد` : `No connections map for ${place ?? 'this country'} yet`}</b>
-      <p>{ar ? 'الخطوط (الخام والغاز والماء والمنتجات والكهرباء) والمناطق وقصة «كيف تترابط القطاعات» يرسمها RADAR من مصادر يفتحها فعلًا، ولا يخمّنها من الجغرافيا. اضغط الزر: يبني أطلس الدولة ثم الترابط، في الخلفية، ويمكنك متابعة صفحة RADAR. يستغرق بضع دقائق.' : 'The lines (crude, gas, water, products, power), the regions and the "how the streams connect" story are drawn by RADAR from sources it actually opens, never guessed from geography. Press the button: it builds the country atlas, then the connections, in the background (you can follow it on the RADAR page). It takes a few minutes.'}</p>
-      {cta}
-    </div>}
     {paras.length ? <div className="mi-story">{paras.map((t, i) => <p key={i} className={stream && SN[stream]?.test(t) ? 'on' : ''}>{/^[^:]{2,24}:/.test(t) ? <><b>{t.slice(0, t.indexOf(':') + 1)}</b>{t.slice(t.indexOf(':') + 1)}</> : t}</p>)}</div>
       : null}
-    {!a?.flows?.length && brief && <p className="note">{ar ? 'النص أعلاه من موجز الدولة؛ الخطوط على الخريطة تأتي من مرحلة الترابط.' : 'The text above is from the country brief; the lines on the map come from the connections stage.'}</p>}
+    {!a?.flows?.length && <div className="mi-netline">{cta}</div>}
     {flows.length > 0 && <>
       <ul className="mi-flows">{shown.map(({ f, i }) => <li key={i} className={hl === i ? 'on' : ''}><button className="linkbtn" onClick={() => setHl(hl === i ? -1 : i)}><i className="mi-fsw" style={{ background: FLOW_C[f.what], opacity: f.status === 'existing' ? 1 : 0.55 }} /> <b>{f.from.name}</b> → <b>{f.to.name}</b></button> <small>{T(FLOW_N[f.what])} · {T(STATUS_F[f.status])}{f.route && ' · ' + f.route}{f.capacity && ' · ' + f.capacity}</small> {f.src && <a href={f.src} target="_blank" rel="noreferrer" aria-label={ar ? 'المصدر' : 'source'}>↗</a>}</li>)}</ul>
       {flows.length > 8 && <button className="ghost agd-small" onClick={() => setAll(!all)}>{all ? (ar ? 'أقل' : 'Fewer') : (ar ? `كل الروابط (${flows.length})` : `All ${flows.length} connections`)}</button>}

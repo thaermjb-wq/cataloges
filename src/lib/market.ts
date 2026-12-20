@@ -908,7 +908,7 @@ export async function runRadar(sample: SampleFn): Promise<number> {
     outer: for (;;) {
       if (stopNow) break
       const now = Date.now(), old = mine()
-      const due = memory().mh.filter(h => h.status === 'queued' || (h.status === 'working' && (h.sess !== SESS && (old.includes(h.sess ?? '') || (h.startAt ?? h.at) < now - STAGE_LIMIT - 120000)))).sort((a, b) => a.at - b.at)
+      const due = memory().mh.filter(h => h.status === 'queued' || (h.status === 'working' && (h.sess !== SESS && (old.includes(h.sess ?? '') || (h.startAt ?? h.at) < now - STAGE_LIMIT - 120000)))).sort((a, b) => Number(b.mode === 'atlas') - Number(a.mode === 'atlas') || a.at - b.at) // drawing a country's map goes before hunts
       if (!due.length) break
       let h: Hunt = { ...due[0], status: 'working', sess: SESS, startAt: due[0].startAt ?? now, note: undefined }
       await marketPut('mh', h); tell()
@@ -934,6 +934,10 @@ export async function runRadar(sample: SampleFn): Promise<number> {
         try {
           h = await runOne(sample, h, sk, ctl.signal, (ph, s2) => showProgress({ ...p, phase: ph, who: ph === 'review' || ph === 'save' ? ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'] : p.who, step: `${s2 ? s2 + ' · ' : ''}${step}` }))
           await marketPut('mh', h); tell()
+          // a map was asked for while this hunt runs: the hunt waits after this stage (it resumes where it stopped)
+          if (h.mode !== 'atlas' && keys.some(k => !h.steps?.[k]) && memory().mh.some(x => x.status === 'queued' && x.mode === 'atlas')) {
+            await marketPut('mh', { ...h, status: 'queued', cur: undefined, tries: undefined, note: 'waiting: a map is being drawn first' }); tell(); continue outer
+          }
         } catch (e) {
           const c = (e as { code?: string })?.code ?? ''
           // cut by a locked screen, another app or a lost connection: not an attempt; ask again once the page is back

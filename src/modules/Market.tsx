@@ -232,14 +232,26 @@ function AtlasBtn({ ar, cc, compact, draw }: { ar: boolean; cc: string; compact?
   const [msg, setMsg] = useState('')
   const built = mem.ma.filter(a => a.country === cc)
   const due = atlasDue(cc)
-  const queued = mem.mh.some(h => h.country === cc && h.mode === 'atlas' && (h.status === 'queued' || h.status === 'working'))
+  const job = mem.mh.find(h => h.country === cc && h.mode === 'atlas' && (h.status === 'queued' || h.status === 'working'))
   const last = built.reduce((m, a) => Math.max(m, a.verifiedAt), 0)
   if (!huntable(cc)) return null
-  return <p className="note mi-atl">{compact ? null : built.length ? <>{ar ? 'الأطلس' : 'Atlas'}: {built.length}/6 {ar ? 'طبقات' : 'parts'} · {facilitiesOf(cc).length} {ar ? 'منشأة' : 'facilities'} · {ar ? 'آخر تحقق' : 'verified'} {fmt(last, ar)}{due.length > 0 && <> · {ar ? `يحتاج تحديثًا (أقدم من ${ATLAS_DAYS} يومًا أو ناقص)` : `needs refreshing (missing or older than ${ATLAS_DAYS} days)`}</>}</> : ar ? 'لم يُبنَ أطلس هذه الدولة بعد: الدولة وقطاعاتها ومنشآتها الثابتة. يبنيه RADAR من مصادر يفتحها، قبل أول بحث وكل 90 يومًا.' : 'The atlas of this country is not built yet: the country, its streams and their fixed facilities. RADAR builds it from sources it opens, before the first hunt and every 90 days.'}
-    {' '}<button className="ghost agd-small" disabled={queued || !sample || !web} onClick={async () => { const n = await activateRadar(sample ?? null, cc, { mode: 'atlas' }); setMsg(n ? (ar ? 'أُضيف إلى قائمة RADAR' : 'Added to the RADAR queue') : '') }}>{queued ? (run ? (ar ? 'RADAR يبني الأطلس…' : 'RADAR is building the atlas…') : ar ? 'في الانتظار' : 'queued') : draw ? (ar ? '✦ ارسم خطوط الترابط' : '✦ Draw the connections') : built.length ? (ar ? 'حدّث الأطلس' : 'Refresh the atlas') : ar ? 'ابنِ الأطلس' : 'Build the atlas'}</button>{msg && <small> {msg}</small>}</p>
+  // what RADAR is doing about this country's map, in one line
+  let state = ''
+  if (job) {
+    const keys = stagesOf(job), done = keys.filter(k => job.steps?.[k]).length
+    const other = mem.mh.find(h => h.status === 'working' && h.id !== job.id)
+    state = job.status === 'working' && job.cur ? (ar ? `RADAR يرسم الخريطة: ${stageLabel(job.cur, true)} (${done + 1}/${keys.length})` : `RADAR is drawing the map: ${stageLabel(job.cur, false)} (${done + 1} of ${keys.length})`)
+      : other ? (ar ? `في الانتظار: RADAR ينهي مرحلة من بحث ${cname(other.country, true)} ثم يبدأ` : `Waiting: RADAR finishes the current stage of the ${cname(other.country, false)} hunt, then starts`)
+        : run ? (ar ? 'يبدأ الآن…' : 'Starting…') : (ar ? 'في القائمة: يبدأ عند فتح التطبيق' : 'Queued: starts while the app is open')
+  }
+  const go = async () => { const n = await activateRadar(sample ?? null, cc, { mode: 'atlas' }); setMsg(n ? '' : (ar ? 'في القائمة بالفعل' : 'Already queued')) }
+  if (compact) return <p className="note mi-atl">{job ? <span className="mi-state"><i />{state}</span>
+    : <>{draw && <span>{ar ? 'خطوط الخريطة لم تُرسم بعد.' : 'The map lines are not drawn yet.'} </span>}<button className="ghost agd-small" disabled={!sample || !web} onClick={go}>{draw ? (ar ? '✦ ارسمها على الخريطة' : '✦ Draw them on the map') : built.length ? (ar ? 'حدّث الأطلس' : 'Refresh the atlas') : ar ? 'ابنِ الأطلس' : 'Build the atlas'}</button></>}{msg && <small> {msg}</small>}</p>
+  return <p className="note mi-atl">{built.length ? <>{ar ? 'الأطلس' : 'Atlas'}: {built.length}/6 {ar ? 'طبقات' : 'parts'} · {facilitiesOf(cc).length} {ar ? 'منشأة' : 'facilities'} · {ar ? 'آخر تحقق' : 'verified'} {fmt(last, ar)}{due.length > 0 && <> · {ar ? `يحتاج تحديثًا (أقدم من ${ATLAS_DAYS} يومًا أو ناقص)` : `needs refreshing (missing or older than ${ATLAS_DAYS} days)`}</>}</> : ar ? 'لم يُبنَ أطلس هذه الدولة بعد.' : 'The atlas of this country is not built yet.'}
+    {' '}{job ? <span className="mi-state"><i />{state}</span> : <button className="ghost agd-small" disabled={!sample || !web} onClick={go}>{built.length ? (ar ? 'حدّث الأطلس' : 'Refresh the atlas') : ar ? 'ابنِ الأطلس' : 'Build the atlas'}</button>}{msg && <small> {msg}</small>}</p>
 }
 function AtlasDeep({ a, ar, what, cc }: { a?: Atlas; ar: boolean; what: string; cc?: string }) {
-  if (!a) return <div className="mi-nonet"><p>{ar ? `لا يوجد بعد شرح معمّق لـ${what}: يكتبه RADAR عند بناء الأطلس.` : `No in-depth account of ${what} yet: RADAR writes it (history, what exists today, the biggest contributors, the government plan and partners) when it builds the atlas.`}</p>{cc && <AtlasBtn ar={ar} cc={cc} compact />}</div>
+  if (!a) return <div className="mi-deep0"><p className="note">{ar ? `لا يوجد بعد شرح معمّق لـ${what}.` : `No in-depth account of ${what} yet.`}</p>{cc && <AtlasBtn ar={ar} cc={cc} compact />}</div>
   return <div className="mi-deep">
     {a.history && <><h4>{ar ? 'التاريخ' : 'History'}</h4><p>{a.history}</p></>}
     {a.today && <><h4>{ar ? 'ما هو قائم اليوم' : 'What exists today'}</h4><p>{a.today}</p></>}
