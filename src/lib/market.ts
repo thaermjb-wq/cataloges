@@ -11,7 +11,7 @@ import { checkPns, findPns } from './pncheck'
 import { saveMap, type MapNode } from './maps'
 import { COUNTRIES, CITIES } from '../content/geo'
 import { DIRECTORY, FIRST_ROUTES, SEQUENCE, routesFor } from '../content/radarSources'
-import { cleanAtlas, cleanBrief, cleanChapter, cleanEnd, cleanFacility, cleanFlow, cleanZone, type End, type Flow, type Zone, cleanLi, cleanProject, cleanSource, httpsUrl, type Atlas, type Brief, type Chapter, type Facility, type EvalPoint, type Hunt, type Lesson, type LessonKind, type MProject, type MSource, type Stream, type Tier } from './marketTypes'
+import { cleanAtlas, cleanBrief, cleanChapter, cleanEnd, cleanFacility, cleanFlow, cleanZone, type End, type Flow, type Zone, cleanLi, cleanProject, cleanSource, httpsUrl, type Atlas, type Brief, type Chapter, type Facility, type EvalPoint, type Hunt, type Lesson, type LessonKind, type MProject, type MSource, type Stream, type Tier, type Setting } from './marketTypes'
 
 const TIER = 'complex'
 const str = (x: unknown, n = 600) => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '').slice(0, n)
@@ -518,6 +518,26 @@ export const atlasStale = (cc: string) => ATLAS_KEYS.some(k => stale(atlasOf(cc,
 // the atlas stages a job still has to do
 export const atlasLeft = (h: Hunt): string[] => stagesOf(h).filter(k => k.startsWith('a:') && !h.steps?.[k])
 export const facilitiesOf = (cc: string, s?: Stream): Facility[] => memory().ma.filter(a => a.country === cc && a.stream !== 'all').flatMap(a => a.facilities).filter(f => !s || f.stream === s)
+// onshore or offshore: what RADAR recorded; otherwise what the facility's own sourced description says
+// (its kind, name and location, e.g. "offshore oil field", "onshore crude export terminal", "Das Island").
+// Pins are not used: a region-level pin of an offshore field can sit on the coast.
+const OFF_T = /offshore|subsea|sub-sea|platform|fpso|\bfso\b|single point moor|\bspms?\b|\bsbms?\b|\bisland\b|بحري|مغمور|جزيرة/i
+const ON_T = /onshore|برّي|بري/i
+const OFF_N = /offshore|subsea|platform|fpso|\bfso\b|\bisland\b|بحري|مغمور|جزيرة/i
+export function settingOf(f: Pick<Facility, 'setting' | 'kind' | 'name' | 'loc'>): Setting {
+  if (f.setting) return f.setting
+  const t = `${f.kind} ${f.name} ${f.loc}`
+  // a pipeline or cable named from offshore to shore is a link
+  if (/pipeline|sealine|cable|transmission|hvdc|interconnect/i.test(f.kind) && OFF_T.test(t)) return ON_T.test(t) || /coast|shore|landfall|\bto\b.*\b(plant|habshan|refinery)/i.test(`${f.name} ${f.loc}`) || !OFF_T.test(f.kind) ? 'both' : 'offshore'
+  // the kind decides first ("offshore oil field", "onshore crude export terminal"); ports, yards and drydocks are shore facilities
+  if (OFF_T.test(f.kind)) return 'offshore'
+  if (ON_T.test(f.kind) || /\bport\b|shipyard|drydock|ميناء/i.test(f.kind)) return 'onshore'
+  if (OFF_N.test(f.name)) return 'offshore'   // a terminal named with its buoys (SPM/SBM) is still a shore terminal
+  if (ON_T.test(f.name)) return 'onshore'
+  return OFF_T.test(f.loc) && !ON_T.test(f.loc) ? 'offshore' : 'onshore'
+}
+export const SETTINGS: Setting[] = ['onshore', 'offshore', 'both']
+export const SETTING_N: Record<Setting, [string, string]> = { onshore: ['Onshore', 'برّي'], offshore: ['Offshore', 'بحري (مغمور)'], both: ['Offshore to shore links', 'روابط من البحر إلى البر'] }
 export const facilityOf = (id: string, cc?: string): Facility | undefined => (id ? memory().ma.filter(a => !cc || a.country === cc).flatMap(a => a.facilities).find(f => f.id === id) : undefined)
 function facLines(cc: string, streams: Stream[]) { return facilitiesOf(cc).filter(f => streams.includes(f.stream)).slice(0, 40).map(f => `${f.id} | ${f.name} | ${f.kind} | ${f.loc}`).join('\n') }
 const GENERIC = new Set(['field', 'fields', 'oil', 'gas', 'plant', 'refinery', 'station', 'terminal', 'port', 'pipeline', 'complex', 'facility', 'facilities', 'block', 'central', 'processing', 'production', 'project', 'oman', 'iraq', 'north', 'south', 'east', 'west', 'new', 'lng', 'ngl', 'power', 'area', 'export', 'storage', 'company', 'limited', 'llc'])
@@ -572,7 +592,7 @@ ${registerLines(cc, [k]) || '(none yet)'}
 Reply as JSON only:
 {"overview": "", "history": "", "today": "",
  ${common},
- "facilities": [{"name": "official name", "kind": "e.g. oil field and production station, gas processing plant, refinery, export terminal, trunk pipeline, power plant", "loc": "", "lat": 0, "lon": 0, "prec": "site | city | region | none", "operator": "", "owners": "", "start": "", "capacity": "", "status": "operating | construction | planned | mothballed | unknown", "field": "field, block or concession", "overview": "", "detail": "", "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}]}],
+ "facilities": [{"name": "official name", "kind": "e.g. oil field and production station, gas processing plant, refinery, export terminal, trunk pipeline, power plant", "loc": "", "lat": 0, "lon": 0, "prec": "site | city | region | none", "operator": "", "owners": "", "start": "", "capacity": "", "status": "operating | construction | planned | mothballed | unknown", "field": "field, block or concession", "setting": "onshore | offshore | both (only for a pipeline or cable that links offshore to shore)", "overview": "", "detail": "", "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}]}],
  "links": [{"p": "register id", "f": "facility name exactly as you gave it"}],
 ${side}}`
 }
@@ -657,7 +677,7 @@ This job is not a hunt. It draws the NETWORK of ${c?.n ?? cc} for the market map
 The facilities of the atlas (id | name | stream | kind | location | lat,lon):
 ${fs.map(f => `${f.id} | ${f.name} | ${f.stream} | ${f.kind} | ${f.loc} | ${f.lat != null ? f.lat.toFixed(3) + ',' + f.lon!.toFixed(3) : 'not placed'}`).join('\n') || '(none yet: use named places with coordinates)'}
 
-1. "story": "How the streams connect", like an analyst's briefing: one paragraph each for Upstream, Midstream, Downstream and Power, naming the fields (with their operators), the processing plants, pipelines, tank farms, terminals, refineries and power plants, where they lie, and what moves from one to the next, including what is planned.
+1. "story": "How the streams connect", like an analyst's briefing: one paragraph each for Upstream, Midstream, Downstream and Power, each telling the offshore part and the onshore part apart (what is produced offshore, where it comes ashore, what happens onshore), naming the fields (with their operators), the processing plants, pipelines, tank farms, terminals, refineries and power plants, where they lie, and what moves from one to the next, including what is planned.
 2. "zones": the producing and industrial regions (for example the southern supergiant fields, a northern field cluster, an industrial port zone): name, what it is, and the facility ids in it.
 3. "flows": each physical connection: "from" and "to" are {"id": "a facility id from the list"} or, for a place not in the list (an export terminal or refinery abroad, a power plant, a strait), {"name": "", "lat": 0, "lon": 0}; what moves (crude, gas, ngl, condensate, water, products, lng, power); status (existing, construction, planned); the route or pipeline name; capacity if published; and "src", the URL you opened that states this connection. A connection without a source you opened is not listed.
 ${radarSources(cc)}
@@ -1082,6 +1102,12 @@ export function projectText(p: MProject, ar: boolean) {
     `${ar ? 'المصادر' : 'Sources'}: ${p.sources.filter(s => s.url).slice(0, 4).map(s => s.url).join(' · ') || '—'} (${ar ? 'تحقق' : 'verified'} ${day(p.verifiedAt)})`,
   ].filter(Boolean).join('\n')
 }
+// facilities of a stream grouped Onshore / Offshore / Offshore-to-shore links (only when more than one group exists)
+function bySetting(xs: (MapNode & { set: Setting })[], id: string, ar: boolean): MapNode[] {
+  const g = SETTINGS.map(st => ({ st, kids: xs.filter(x => x.set === st).map(({ set: _s, ...n }) => n) })).filter(x => x.kids.length) // eslint-disable-line @typescript-eslint/no-unused-vars
+  if (g.length < 2) return g.flatMap(x => x.kids)
+  return g.map(x => ({ id: `${id}.${x.st}`, t: `${SETTING_N[x.st][ar ? 1 : 0]} (${x.kids.length})`, kids: x.kids }))
+}
 // My Maps and Brainstorm: the same four layers as the page (country, stream, facility, projects)
 export function marketMap(ar: boolean, only?: string): MapNode {
   const ps = live(only)
@@ -1099,7 +1125,7 @@ export function marketMap(ar: boolean, only?: string): MapNode {
         return {
           id: `mi.${cc}.${s}`, t: STREAM_N[s][ar ? 1 : 0], link: `#mi/learn?c=${cc}&s=${s}`, d: at?.overview.slice(0, 300) || undefined,
           kids: [
-            ...facs.map(({ f, kids }) => ({ id: `mi.f.${f.id}`, t: f.name, link: `#mi/learn?c=${cc}&s=${s}&f=${f.id}`, d: `${f.kind} · ${f.loc} · ${ar ? 'المشغّل' : 'Operator'}: ${f.operator} · ${f.capacity}${f.overview ? ' · ' + f.overview : ''}`.slice(0, 500), src: f.sources[0]?.url, kids: kids.map(pNode) })),
+            ...bySetting(facs.map(({ f, kids }) => ({ id: `mi.f.${f.id}`, t: f.name, link: `#mi/learn?c=${cc}&s=${s}&f=${f.id}`, d: `${f.kind} · ${f.loc} · ${ar ? 'المشغّل' : 'Operator'}: ${f.operator} · ${f.capacity}${f.overview ? ' · ' + f.overview : ''}`.slice(0, 500), src: f.sources[0]?.url, kids: kids.map(pNode), set: settingOf(f) })), `mi.${cc}.${s}`, ar),
             ...(free.length ? [{ id: `mi.${cc}.${s}.other`, t: facs.length ? (ar ? 'مشاريع غير مربوطة بمنشأة' : 'Projects not linked to a facility') : (ar ? 'المشاريع' : 'Projects'), kids: free.map(pNode) }] : []),
           ],
         }

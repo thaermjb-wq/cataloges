@@ -15,8 +15,7 @@ import type { MProject, Stream, Hunt, Atlas, Facility, Chapter } from '../lib/ma
 import {
   AFRICA, DUE_DAYS, EVAL_Q, ME_REST, PRIORITY, RISK_N, SANCTIONED, STATUS_N, STREAM_N, TIMING_N, TYPE_N, activateRadar, retrySkipped, addInternal, archiveProject, briefOf, cancelQueued, cname, deleteProject,
   forgetHunt, forgetLesson, huntDue, huntable, lastHunt, onRadar, projectText, radarRunning, runRadar, marketMap, stopRadar, wakeLock,
-  ATLAS_DAYS, atlasDue, atlasLeft, atlasStale, atlasOf, chapterOf, facFor, facilitiesOf, facilityOf, stageLabel, stagesOf,
-} from '../lib/market'
+  ATLAS_DAYS, atlasDue, atlasLeft, atlasStale, atlasOf, chapterOf, facFor, facilitiesOf, facilityOf, stageLabel, stagesOf, settingOf, SETTINGS, SETTING_N } from '../lib/market'
 import GeoMap, { DropIcon, STREAM_C, glyph, type BBox, type FacPin } from './GeoMap'
 import { FlowKey, NetLayer, NetPanel, type NetShow } from './MarketNet'
 import AddBS from './AddBS'
@@ -116,7 +115,7 @@ export function MarketMap() {
       </div>
       <Legend ar={ar} />
     </div>
-    {cc && layer <= 3 && <NetPanel a={net} cta={<AtlasBtn ar={ar} cc={cc} compact />} place={cname(cc, ar)} brief={briefOf(cc)?.sectors} stream={q.s} ar={ar} hl={hl} setHl={setHl} show={show} setShow={setShow} />}
+    {cc && layer <= 3 && <NetPanel a={net} facs={cfacs} cta={<AtlasBtn ar={ar} cc={cc} compact />} place={cname(cc, ar)} brief={briefOf(cc)?.sectors} stream={q.s} ar={ar} hl={hl} setHl={setHl} show={show} setShow={setShow} />}
     {!all.length && !mem.ma.length && <Empty ar={ar} />}
     {layer === 0 && <Region ar={ar} region={region} go={go} />}
     {layer === 1 && <Country ar={ar} cc={cc} ps={shown} go={go} />}
@@ -348,7 +347,10 @@ function Sector({ ar, cc, s, ps, go }: { ar: boolean; cc: string; s: Stream; ps:
     {a?.overview && <p className="mi-ov">{a.overview}</p>}
     <Stats ps={ps} ar={ar} />
     <h4>{ar ? `المنشآت الثابتة (${fs.length})` : `Fixed facilities (${fs.length})`}</h4>
-    {fs.length ? <FacCards ar={ar} fs={fs} ps={ps} go={go} /> : <AtlasBtn ar={ar} cc={cc} />}
+    {fs.length ? (() => {
+      const g = SETTINGS.map(st => ({ st, fs: fs.filter(f => settingOf(f) === st) })).filter(x => x.fs.length)
+      return g.length < 2 ? <FacCards ar={ar} fs={fs} ps={ps} go={go} /> : g.map(x => <div key={x.st} className="mi-setg"><h5>{SETTING_N[x.st][ar ? 1 : 0]} ({x.fs.length})</h5><FacCards ar={ar} fs={x.fs} ps={ps} go={go} /></div>)
+    })() : <AtlasBtn ar={ar} cc={cc} />}
     {free.length > 0 && <><h4>{fs.length ? (ar ? `مشاريع غير مربوطة بمنشأة بعد (${free.length})` : `Projects not linked to a facility yet (${free.length})`) : ar ? `المشاريع (${free.length})` : `Projects (${free.length})`}</h4><ProjCards ar={ar} ps={free} go={go} /></>}
     {!ps.length && !fs.length && <p className="note">{ar ? 'لا شيء في هذا القطاع بعد.' : 'Nothing in this stream yet.'}</p>}
     <H n={2}>{ar ? 'اسأل عن هذا القطاع' : 'Ask about this stream'}</H>

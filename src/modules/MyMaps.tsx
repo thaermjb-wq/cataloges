@@ -170,9 +170,20 @@ async function exportPdf(el: SVGSVGElement, title: string, paper: 'A4' | 'A3', s
   const cw = pw - 2 * m, ch = ph - 2 * m - head
   const mmPerPx = Math.min(cw / W, 0.35)                   // fit the width; small maps are not blown up past print size
   const sliceH = Math.floor(ch / mmPerPx)                  // map pixels per page
-  const pages = Math.max(1, Math.ceil(H / sliceH))
+  // page breaks fall in the gaps between boxes, never through one: the boxes' vertical extents come from the map itself
+  const boxes = [...el.querySelectorAll('g.mnode > rect:first-of-type')].map(r => [+r.getAttribute('y')! - 4, +r.getAttribute('y')! + +r.getAttribute('height')! + 4])
+  const inside = (y: number) => boxes.some(([t, b]) => y > t && y < b)
+  const cuts = [0]
+  while (H - cuts[cuts.length - 1] > sliceH) {
+    const y0 = cuts[cuts.length - 1]
+    let y = y0 + sliceH
+    while (y > y0 + sliceH * 0.4 && inside(y)) y--
+    cuts.push(inside(y) ? y0 + sliceH : y)                   // a box taller than most of a page: cut as before
+  }
+  cuts.push(H)
+  const pages = cuts.length - 1
   for (let i = 0; i < pages; i++) {
-    const y0 = i * sliceH, h = Math.min(sliceH, H - y0)
+    const y0 = cuts[i], h = cuts[i + 1] - y0
     step(i + 1, pages)
     const k = Math.min(3, Math.sqrt(MAX_PX / (W * h)))
     const c = await partCanvas(el, y0, h, k)

@@ -5,6 +5,8 @@
 import { useState, type ReactNode } from 'react'
 import type { Atlas, End, Facility, Flow, FlowWhat, Stream } from '../lib/marketTypes'
 import { STREAM_C } from './GeoMap'
+import { settingOf } from '../lib/market'
+import type { Setting } from '../lib/marketTypes'
 
 export const FLOW_C: Record<FlowWhat, string> = { crude: '#5b4330', gas: '#e08a00', ngl: '#b8569c', condensate: '#8a5a2b', water: '#1d7fd1', products: '#0a8a5a', lng: '#00a6b8', power: '#7a3fb0' }
 export const FLOW_N: Record<FlowWhat, [string, string]> = { crude: ['Crude oil', 'النفط الخام'], gas: ['Gas', 'الغاز'], ngl: ['NGL', 'سوائل الغاز'], condensate: ['Condensate', 'المكثفات'], water: ['Water', 'المياه'], products: ['Refined products', 'المشتقات'], lng: ['LNG', 'الغاز المسال'], power: ['Power', 'الكهرباء'] }
@@ -104,13 +106,24 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
 }
 
 // under the map: "How the streams connect" (RADAR's briefing) and the list of connections, each one lit on tap
-export function NetPanel({ a, brief, stream, ar, hl, setHl, show, setShow, cta }: { cta?: ReactNode; place?: string; a?: Atlas; brief?: string; stream?: Stream | ''; ar: boolean; hl: number; setHl: (i: number) => void; show: NetShow; setShow: (s: NetShow) => void }) {
+// a connection is offshore (both ends at sea), a link from offshore to shore, or onshore
+const OFF_NAME = /offshore|subsea|platform|fpso|\bfso\b|\bspms?\b|\bsbms?\b|\bisland\b|بحري|مغمور|جزيرة/i
+function flowSetting(fl: Flow, facs: Facility[]): Setting {
+  const end = (e: End): Setting => { const f = e.id ? facs.find(x => x.id === e.id) : undefined; return f ? settingOf(f) : OFF_NAME.test(e.name) ? 'offshore' : 'onshore' }
+  const a = end(fl.from), b = end(fl.to)
+  return a === 'offshore' && b === 'offshore' ? 'offshore' : a === 'onshore' && b === 'onshore' ? 'onshore' : 'both'
+}
+const FLOW_G: Setting[] = ['offshore', 'both', 'onshore']
+const FLOW_GN: Record<Setting, [string, string]> = { offshore: ['Offshore: between offshore facilities', 'بحري: بين المنشآت البحرية'], both: ['Offshore to shore: where offshore output comes ashore', 'من البحر إلى البر: حيث يصل إنتاج البحر إلى اليابسة'], onshore: ['Onshore', 'برّي'] }
+export function NetPanel({ a, facs = [], brief, stream, ar, hl, setHl, show, setShow, cta }: { facs?: Facility[]; cta?: ReactNode; place?: string; a?: Atlas; brief?: string; stream?: Stream | ''; ar: boolean; hl: number; setHl: (i: number) => void; show: NetShow; setShow: (s: NetShow) => void }) {
   const [all, setAll] = useState(false)
   const story = a?.story || brief || ''
   const flows = (a?.flows ?? []).map((f, i) => ({ f, i }))
   const SN: Record<string, RegExp> = { up: /^upstream/i, mid: /^midstream/i, down: /^downstream/i, power: /^power|gas-to-power/i, marine: /^marine|offshore/i }
   const paras = story.replace(/\s+(?=(Upstream|Midstream|Downstream|Gas-to-power|Power|Marine|Offshore|Exports?)\b[^:.]{0,24}:)/g, '\n').split(/\n+/).map(t => t.trim()).filter(Boolean)
-  const shown = flows.slice(0, all ? 99 : 8)
+  const groups = FLOW_G.map(st => ({ st, xs: flows.filter(x => flowSetting(x.f, facs) === st) })).filter(g => g.xs.length)
+  const per = all ? 99 : groups.length > 1 ? 4 : 8
+  const nOff = facs.filter(f => settingOf(f) === 'offshore').length, nOn = facs.filter(f => settingOf(f) === 'onshore').length, nBoth = facs.filter(f => settingOf(f) === 'both').length
   const T = (x: [string, string]) => x[ar ? 1 : 0]
   return <div className="mi-netp">
     <div className="mi-nett">
@@ -125,8 +138,10 @@ export function NetPanel({ a, brief, stream, ar, hl, setHl, show, setShow, cta }
       : null}
     {!a?.flows?.length && <div className="mi-netline">{cta}</div>}
     {flows.length > 0 && <>
-      <ul className="mi-flows">{shown.map(({ f, i }) => <li key={i} className={hl === i ? 'on' : ''}><button className="linkbtn" onClick={() => setHl(hl === i ? -1 : i)}><i className="mi-fsw" style={{ background: FLOW_C[f.what], opacity: f.status === 'existing' ? 1 : 0.55 }} /> <b>{f.from.name}</b> → <b>{f.to.name}</b></button> <small>{T(FLOW_N[f.what])} · {T(STATUS_F[f.status])}{f.route && ' · ' + f.route}{f.capacity && ' · ' + f.capacity}</small> {f.src && <a href={f.src} target="_blank" rel="noreferrer" aria-label={ar ? 'المصدر' : 'source'}>↗</a>}</li>)}</ul>
-      {flows.length > 8 && <button className="ghost agd-small" onClick={() => setAll(!all)}>{all ? (ar ? 'أقل' : 'Fewer') : (ar ? `كل الروابط (${flows.length})` : `All ${flows.length} connections`)}</button>}
+      {facs.length > 0 && <p className="mi-netline">{ar ? `المنشآت: ${nOn} برّية · ${nOff} بحرية${nBoth ? ` · ${nBoth} روابط بحر-بر` : ''} · الروابط: ` : `Facilities: ${nOn} onshore · ${nOff} offshore${nBoth ? ` · ${nBoth} offshore-to-shore links` : ''} · Connections: `}{groups.map(g => `${g.xs.length} ${(ar ? { offshore: 'بحرية', both: 'من البحر إلى البر', onshore: 'برّية' } : { offshore: 'offshore', both: 'offshore to shore', onshore: 'onshore' })[g.st]}`).join(' · ')}</p>}
+      {groups.map(g => <div key={g.st} className="mi-flowg">{groups.length > 1 && <h5>{FLOW_GN[g.st][ar ? 1 : 0]} ({g.xs.length})</h5>}
+      <ul className="mi-flows">{g.xs.slice(0, per).map(({ f, i }) => <li key={i} className={hl === i ? 'on' : ''}><button className="linkbtn" onClick={() => setHl(hl === i ? -1 : i)}><i className="mi-fsw" style={{ background: FLOW_C[f.what], opacity: f.status === 'existing' ? 1 : 0.55 }} /> <b>{f.from.name}</b> → <b>{f.to.name}</b></button> <small>{T(FLOW_N[f.what])} · {T(STATUS_F[f.status])}{f.route && ' · ' + f.route}{f.capacity && ' · ' + f.capacity}</small> {f.src && <a href={f.src} target="_blank" rel="noreferrer" aria-label={ar ? 'المصدر' : 'source'}>↗</a>}</li>)}</ul></div>)}
+      {flows.length > (groups.length > 1 ? 4 : 8) && <button className="ghost agd-small" onClick={() => setAll(!all)}>{all ? (ar ? 'أقل' : 'Fewer') : (ar ? `كل الروابط (${flows.length})` : `All ${flows.length} connections`)}</button>}
       {hl >= 0 && <button className="ghost agd-small" onClick={() => setHl(-1)}>{ar ? 'إظهار الكل على الخريطة' : 'Show all on the map'}</button>}
     </>}
     {a?.zones?.length ? <p className="note">{ar ? 'المناطق' : 'Regions'}: {a.zones.map(z => z.name).join(' · ')}</p> : null}

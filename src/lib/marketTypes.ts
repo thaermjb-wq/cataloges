@@ -52,7 +52,9 @@ export type Facility = {
   id: string; name: string; kind: string; stream: Stream; loc: string; lat?: number; lon?: number; prec: 'site' | 'city' | 'region' | 'none'
   operator: string; owners: string; start: string; capacity: string; status: FacStatus; field: string
   overview: string; detail: string; sources: MSource[]
+  setting?: Setting  // onshore, offshore, or both (a link from offshore to shore), as RADAR records it from its sources
 }
+export type Setting = 'onshore' | 'offshore' | 'both'
 export type Contributor = { n: string; role: string; share: string }
 export type Partner = { n: string; role: string }
 export type Atlas = {
@@ -166,6 +168,7 @@ export function cleanFacility(x: unknown, st: Stream): Facility | null {
     prec: one(o.prec, ['site', 'city', 'region', 'none'] as const, 'none'), operator: S(o.operator, 200), owners: S(o.owners, 300), start: S(o.start, 60),
     capacity: S(o.capacity, 200), status: one(o.status, ['operating', 'construction', 'planned', 'mothballed', 'unknown'] as const, 'unknown'), field: S(o.field, 160),
     overview: S(o.overview, 800), detail: S(o.detail, 3000), sources: arr(o.sources, cleanSource, 6),
+    setting: o.setting === 'onshore' || o.setting === 'offshore' || o.setting === 'both' ? o.setting : undefined,
   }
 }
 export function cleanAtlas(id: string, d: Record<string, unknown>): Atlas {
