@@ -1969,3 +1969,7 @@ details.st-set[open]>summary{margin-bottom:10px}
 .mi-clu{cursor:pointer}.mi-clu circle{fill:light-dark(#fff,#1e2429);stroke:#1d5fd1}.mi-clu circle.o{fill:rgba(29,95,209,.14);stroke:none}
 .mi-clu.hot circle{stroke:#c8281a}.mi-clu.hot circle.o{fill:rgba(200,40,26,.15)}
 .mi-clu text{font-family:Arial,sans-serif;font-weight:800;fill:light-dark(#14202b,#eef)}.mi-clu text.h{fill:#c8281a;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.mi-load{position:absolute;z-index:3;top:46px;left:50%;transform:translateX(-50%);margin:0;padding:6px 12px;border-radius:999px;background:light-dark(#fff,#1e2429);box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:13px;font-weight:600;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.mi-load i{width:12px;height:12px;border-radius:50%;border:2px solid var(--acc);border-right-color:transparent;animation:mispin .8s linear infinite}
+.mi-load.bad{color:#b3261e;white-space:normal;max-width:92%}.mi-load button{font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:none;color:inherit}
+@keyframes mispin{to{transform:rotate(360deg)}}

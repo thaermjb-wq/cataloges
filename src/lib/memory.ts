@@ -43,7 +43,7 @@ export type UMap = { t: string; kids?: UMap[] }
 export type USection = { title: string; lead: string; blocks: UBlock[]; pns: UPn[]; confirm: string[]; figs: string[]; links: string[]; map?: UMap; refs: string[] }
 export type Update = { id: string; target: string; agent: AgentId; title: string; href: string; lang: 'en' | 'ar'; at: number; v: number; live: boolean; exp: string; sec: USection; summary: string; changes: string[]; checks: { claim: string; res: 'confirmed' | 'corrected' | 'unverified'; src: string }[]; held: string[]; okd: string[]; why?: string }
 
-export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; xp: Experience[]; up: Update[]; mp: MProject[]; mh: Hunt[]; ml: Lesson[]; mb: Brief[]; ma: Atlas[]; mc: Chapter[]; err?: string; stale?: boolean }
+export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; xp: Experience[]; up: Update[]; mp: MProject[]; mh: Hunt[]; ml: Lesson[]; mb: Brief[]; ma: Atlas[]; mc: Chapter[]; err?: string; stale?: boolean; got?: Partial<Record<'mp' | 'mh' | 'ma' | 'mc', number>> }
 
 const COL = { qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq', ag: 'agent_notes', rh: 'rfq_history', ar: 'agent_runs', xp: 'agent_experience', up: 'academy_updates', mp: 'market_projects', mh: 'radar_hunts', ml: 'market_lessons', mb: 'market_briefs', ma: 'market_atlas', mc: 'market_chapters' } as const
 type Kind = keyof typeof COL
@@ -177,6 +177,9 @@ const once = (q: Query) => new Promise<QSnap>((ok, no) => {
   const t = setTimeout(() => { if (cached) fin(cached); else if (!done) { done = true; no({ code: 'timeout' }); un() } }, 10000)
   const un = q.onSnapshot(s => { if (!s.metadata.fromCache) fin(s); else cached = s }, e => { if (!done) { done = true; clearTimeout(t); no(e) } })
 })
+const rereaders: (() => void)[] = []
+/** read the register, the jobs, the atlas and the chapters again (after a failed read) */
+export const reread = () => { if (st.err?.startsWith('read:')) emit({ err: undefined }); rereaders.forEach(f => f()) }
 function paged(k: 'mp' | 'mh' | 'ma' | 'mc', size: number, stale: ReturnType<typeof setTimeout>) {
   let busy = false, again = false, timer: ReturnType<typeof setTimeout> | null = null
   const load = async () => {
@@ -185,23 +188,27 @@ function paged(k: 'mp' | 'mh' | 'ma' | 'mc', size: number, stale: ReturnType<typ
     try {
       const seen = new Map<string, unknown>()
       let last = Infinity
-      for (let page = 0; page < 200; page++) {
-        let q = db!.collection(COL[k]).orderBy('at', 'desc')
-        if (last !== Infinity) q = q.where('at', '<=', last)
-        const s = await once(q.limit(size))
-        let fresh = 0
-        for (const d of s.docs) { if (!d.exists || seen.has(d.id)) continue; seen.set(d.id, clean[k](d.id, d.data() ?? {})); fresh++ }
-        if (s.docs.length < size || !fresh) break
-        last = Math.min(...s.docs.map(d => N((d.data() ?? {}).at)))
+      const add = (s: QSnap) => { let n = 0; for (const d of s.docs) if (d.exists && !seen.has(d.id)) { seen.set(d.id, clean[k](d.id, d.data() ?? {})); n++ } return n }
+      const below = (at: number, n: number) => { let q = db!.collection(COL[k]).orderBy('at', 'desc'); if (at !== Infinity) q = q.where('at', '<=', at); return once(q.limit(n)) }
+      for (let page = 0; page < 400; page++) {
+        const s = await below(last, size)
+        const fresh = add(s)
+        if (s.docs.length < size) break
+        if (fresh) { last = Math.min(...s.docs.map(d => N((d.data() ?? {}).at))); continue }
+        // nothing new: the page is one batch of records saved with the same `at` (older records were saved that
+        // way). Read that batch in one larger page, then go on strictly below it
+        if (s.docs.every(d => N((d.data() ?? {}).at) === last)) add(await below(last, size * 4))
+        last = last - 1
       }
       clearTimeout(stale); if (st.stale) emit({ stale: false })
-      emit({ [k]: [...seen.values()].sort((a, b) => N((b as { at?: number }).at) - N((a as { at?: number }).at)), ...(st.err === 'read:' + k ? { err: undefined } : {}) } as Partial<MemState>)
+      emit({ got: { ...st.got, [k]: Date.now() }, [k]: [...seen.values()].sort((a, b) => N((b as { at?: number }).at) - N((a as { at?: number }).at)), ...(st.err === 'read:' + k ? { err: undefined } : {}) } as Partial<MemState>)
       if (k === 'mp') rebuild()
     } catch (e) { emit({ err: 'read:' + k + ' ' + ((e as { code?: string })?.code ?? String(e)).slice(0, 80) }) }
     busy = false
     if (again) { again = false; load() }
   }
   const soon = () => { if (timer) clearTimeout(timer); timer = setTimeout(load, 1500) }
+  rereaders.push(load)
   load()
   // something new written (by RADAR, the Manager or another device): read again
   db!.collection(COL[k]).orderBy('at', 'desc').limit(3).onSnapshot(() => soon(), () => soon())
@@ -235,6 +242,13 @@ function loadLocal() {
 async function put<K extends Kind>(k: K, row: MemState[K][number]) {
   await ready
   const list = (st[k] as { id: string }[]).filter(x => x.id !== row.id)
+  // the register and the jobs are read page by page in order of `at`: two records with the same `at` can make a
+  // page boundary repeat itself, so every record gets its own millisecond
+  if (k === 'mp' || k === 'mh' || k === 'ma' || k === 'mc') {
+    const used = new Set(list.map(x => N((x as { at?: number }).at)))
+    let a = N((row as { at?: number }).at); while (used.has(a)) a++
+    row = { ...row, at: a }
+  }
   emit({ [k]: [row, ...list].sort((a, b) => N((b as { at?: number }).at) - N((a as { at?: number }).at)) } as Partial<MemState>)
   try {
     if (db) await db.doc(`${COL[k]}/${row.id}`).set(JSON.parse(JSON.stringify(row)))

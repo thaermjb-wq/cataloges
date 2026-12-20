@@ -4,7 +4,7 @@
 // source directory). Every pin comes from the register: nothing is drawn that RADAR or the user did not supply.
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLang } from '../i18n'
-import { useMemory, type Experience } from '../lib/memory'
+import { reread, useMemory, type Experience } from '../lib/memory'
 import { openChat, useReportFocus, type Focus } from '../lib/focus'
 import { hashQuery, syncQuery } from '../lib/nav'
 import { getCapability, type SampleFn } from '../lib/teacher'
@@ -97,6 +97,9 @@ export function MarketMap() {
   return <div className="mi">
     <div className="mi-win">
       {crumbs}
+      {mem.err?.startsWith('read:mp') ? <p className="mi-load bad" role="status">{ar ? 'تعذّرت قراءة سجل المشاريع' : 'The project register could not be read'} <small>({mem.err.slice(8, 40)})</small> <button onClick={reread}>{ar ? 'أعد المحاولة' : 'Try again'}</button></p>
+        : mem.mode === 'loading' || (mem.mode === 'shared' && !mem.got?.mp) ? <p className="mi-load" role="status"><i />{ar ? 'يقرأ سجل المشاريع…' : 'Reading the project register…'}</p>
+        : cc && !pinList.length && mem.mp.some(p => p.country === cc) ? <p className="mi-load" role="status">{ar ? 'المرشحات تخفي كل مشاريع هذه الدولة' : 'The filters hide every project of this country'}</p> : null}
       <p className="mi-layer">{[ar ? 'المنطقة' : 'Region', ar ? 'الطبقة 1 · الدولة' : 'Layer 1 · Country', ar ? 'الطبقة 2 · القطاع في الدولة' : 'Layer 2 · Stream in the country', ar ? 'الطبقة 3 · المنشأة' : 'Layer 3 · Facility', ar ? 'الطبقة 4 · المشروع' : 'Layer 4 · Project'][layer]}</p>
       <GeoMap key={cc + region} view={view} ar={ar} caption={ar ? 'خريطة السوق' : 'Market map'} focus={cc || undefined}
         countries={cc ? [cc] : scope} fill={fill} cities={cc || undefined} labels={cc ? undefined : scope.filter(c => !badges[c] && (PRIORITY.includes(c) || region === 'me'))}
