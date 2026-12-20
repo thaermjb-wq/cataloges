@@ -15,7 +15,7 @@ import type { MProject, Stream, Hunt, Atlas, Facility, Chapter } from '../lib/ma
 import {
   AFRICA, DUE_DAYS, EVAL_Q, ME_REST, PRIORITY, RISK_N, SANCTIONED, STATUS_N, STREAM_N, TIMING_N, TYPE_N, activateRadar, retrySkipped, addInternal, archiveProject, briefOf, cancelQueued, cname, deleteProject,
   forgetHunt, forgetLesson, huntDue, huntable, lastHunt, onRadar, projectText, radarRunning, runRadar, marketMap, stopRadar, wakeLock,
-  ATLAS_DAYS, atlasDue, atlasOf, chapterOf, facFor, facilitiesOf, facilityOf, stageLabel, stagesOf,
+  ATLAS_DAYS, atlasDue, atlasLeft, atlasStale, atlasOf, chapterOf, facFor, facilitiesOf, facilityOf, stageLabel, stagesOf,
 } from '../lib/market'
 import GeoMap, { DropIcon, STREAM_C, glyph, type BBox, type FacPin } from './GeoMap'
 import { FlowKey, NetLayer, NetPanel, type NetShow } from './MarketNet'
@@ -232,22 +232,22 @@ function AtlasBtn({ ar, cc, compact, draw }: { ar: boolean; cc: string; compact?
   const [msg, setMsg] = useState('')
   const built = mem.ma.filter(a => a.country === cc)
   const due = atlasDue(cc)
-  const job = mem.mh.find(h => h.country === cc && h.mode === 'atlas' && (h.status === 'queued' || h.status === 'working'))
+  const job = mem.mh.find(h => h.country === cc && (h.status === 'queued' || h.status === 'working') && atlasLeft(h).length > 0)
   const last = built.reduce((m, a) => Math.max(m, a.verifiedAt), 0)
   if (!huntable(cc)) return null
   // what RADAR is doing about this country's map, in one line
   let state = ''
   if (job) {
-    const keys = stagesOf(job), done = keys.filter(k => job.steps?.[k]).length
+    const keys = stagesOf(job).filter(k => k.startsWith('a:')), done = keys.length - atlasLeft(job).length
     const other = mem.mh.find(h => h.status === 'working' && h.id !== job.id)
-    state = job.status === 'working' && job.cur ? (ar ? `RADAR يرسم الخريطة: ${stageLabel(job.cur, true)} (${done + 1}/${keys.length})` : `RADAR is drawing the map: ${stageLabel(job.cur, false)} (${done + 1} of ${keys.length})`)
-      : other ? (ar ? `في الانتظار: RADAR ينهي مرحلة من بحث ${cname(other.country, true)} ثم يبدأ` : `Waiting: RADAR finishes the current stage of the ${cname(other.country, false)} hunt, then starts`)
+    state = job.status === 'working' && job.cur?.startsWith('a:') ? (ar ? `RADAR يبني الأطلس: ${stageLabel(job.cur, true)} (${done + 1}/${keys.length})` : `RADAR is building the atlas: ${stageLabel(job.cur, false)} (${done + 1} of ${keys.length})`)
+      : other ? (ar ? `في الانتظار: RADAR ينهي خطوته الحالية في ${cname(other.country, true)} ثم يبدأ` : `Waiting: RADAR finishes its current step on ${cname(other.country, false)}, then starts`)
         : run ? (ar ? 'يبدأ الآن…' : 'Starting…') : (ar ? 'في القائمة: يبدأ عند فتح التطبيق' : 'Queued: starts while the app is open')
   }
   const go = async () => { const n = await activateRadar(sample ?? null, cc, { mode: 'atlas' }); setMsg(n ? '' : (ar ? 'في القائمة بالفعل' : 'Already queued')) }
   if (compact) return <p className="note mi-atl">{job ? <span className="mi-state"><i />{state}</span>
     : <>{draw && <span>{ar ? 'خطوط الخريطة لم تُرسم بعد.' : 'The map lines are not drawn yet.'} </span>}<button className="ghost agd-small" disabled={!sample || !web} onClick={go}>{draw ? (ar ? '✦ ارسمها على الخريطة' : '✦ Draw them on the map') : built.length ? (ar ? 'حدّث الأطلس' : 'Refresh the atlas') : ar ? 'ابنِ الأطلس' : 'Build the atlas'}</button></>}{msg && <small> {msg}</small>}</p>
-  return <p className="note mi-atl">{built.length ? <>{ar ? 'الأطلس' : 'Atlas'}: {built.length}/6 {ar ? 'طبقات' : 'parts'} · {facilitiesOf(cc).length} {ar ? 'منشأة' : 'facilities'} · {ar ? 'آخر تحقق' : 'verified'} {fmt(last, ar)}{due.length > 0 && <> · {ar ? `يحتاج تحديثًا (أقدم من ${ATLAS_DAYS} يومًا أو ناقص)` : `needs refreshing (missing or older than ${ATLAS_DAYS} days)`}</>}</> : ar ? 'لم يُبنَ أطلس هذه الدولة بعد.' : 'The atlas of this country is not built yet.'}
+  return <p className="note mi-atl">{built.length ? <>{ar ? 'الأطلس' : 'Atlas'}: {built.length}/6 {ar ? 'طبقات' : 'parts'} · {facilitiesOf(cc).length} {ar ? 'منشأة' : 'facilities'} · {ar ? 'آخر تحقق' : 'verified'} {fmt(last, ar)}{due.length > 0 ? <> · {ar ? 'أجزاء ناقصة' : 'parts missing'}</> : atlasStale(cc) && <> · {ar ? `أقدم من ${ATLAS_DAYS} يومًا: حدّثه متى شئت` : `older than ${ATLAS_DAYS} days: refresh when you wish`}</>}</> : ar ? 'لم يُبنَ أطلس هذه الدولة بعد.' : 'The atlas of this country is not built yet.'}
     {' '}{job ? <span className="mi-state"><i />{state}</span> : <button className="ghost agd-small" disabled={!sample || !web} onClick={go}>{built.length ? (ar ? 'حدّث الأطلس' : 'Refresh the atlas') : ar ? 'ابنِ الأطلس' : 'Build the atlas'}</button>}{msg && <small> {msg}</small>}</p>
 }
 function AtlasDeep({ a, ar, what, cc }: { a?: Atlas; ar: boolean; what: string; cc?: string }) {

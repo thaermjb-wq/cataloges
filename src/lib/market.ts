@@ -510,7 +510,13 @@ export const atlasId = (cc: string, k: AtlasKey) => (k === 'all' ? cc : `${cc}-$
 export const atlasOf = (cc: string, k: AtlasKey): Atlas | undefined => memory().ma.find(a => a.id === atlasId(cc, k))
 const stale = (t?: number) => !t || Date.now() - t > ATLAS_DAYS * 86400000
 // the atlas parts to (re)build: the six records, then the network of connections drawn on top of them
-export const atlasDue = (cc: string): string[] => { const ks: string[] = ATLAS_KEYS.filter(k => stale(atlasOf(cc, k)?.verifiedAt)); if (ks.length || stale(atlasOf(cc, 'all')?.netAt)) ks.push('net'); return ks }
+// the atlas is built once per country (installed base, connections, the government's plan); a hunt only adds the parts
+// that are missing, and "Refresh the atlas" rebuilds it on request
+export const atlasBuilt = (cc: string, k: string) => k === 'net' ? !!atlasOf(cc, 'all')?.netAt : !!atlasOf(cc, k as AtlasKey)?.verifiedAt
+export const atlasDue = (cc: string): string[] => { const ks: string[] = ATLAS_KEYS.filter(k => !atlasBuilt(cc, k)); if (ks.length || !atlasBuilt(cc, 'net')) ks.push('net'); return ks }
+export const atlasStale = (cc: string) => ATLAS_KEYS.some(k => stale(atlasOf(cc, k)?.verifiedAt))
+// the atlas stages a job still has to do
+export const atlasLeft = (h: Hunt): string[] => stagesOf(h).filter(k => k.startsWith('a:') && !h.steps?.[k])
 export const facilitiesOf = (cc: string, s?: Stream): Facility[] => memory().ma.filter(a => a.country === cc && a.stream !== 'all').flatMap(a => a.facilities).filter(f => !s || f.stream === s)
 export const facilityOf = (id: string, cc?: string): Facility | undefined => (id ? memory().ma.filter(a => !cc || a.country === cc).flatMap(a => a.facilities).find(f => f.id === id) : undefined)
 function facLines(cc: string, streams: Stream[]) { return facilitiesOf(cc).filter(f => streams.includes(f.stream)).slice(0, 40).map(f => `${f.id} | ${f.name} | ${f.kind} | ${f.loc}`).join('\n') }
@@ -908,9 +914,11 @@ export async function runRadar(sample: SampleFn): Promise<number> {
     outer: for (;;) {
       if (stopNow) break
       const now = Date.now(), old = mine()
-      const due = memory().mh.filter(h => h.status === 'queued' || (h.status === 'working' && (h.sess !== SESS && (old.includes(h.sess ?? '') || (h.startAt ?? h.at) < now - STAGE_LIMIT - 120000)))).sort((a, b) => Number(b.mode === 'atlas') - Number(a.mode === 'atlas') || a.at - b.at) // drawing a country's map goes before hunts
+      const due = memory().mh.filter(h => h.status === 'queued' || (h.status === 'working' && (h.sess !== SESS && (old.includes(h.sess ?? '') || (h.startAt ?? h.at) < now - STAGE_LIMIT - 120000)))).sort((a, b) => Number(atlasLeft(b).length > 0) - Number(atlasLeft(a).length > 0) || a.at - b.at) // building a country's atlas goes before any hunting
       if (!due.length) break
       let h: Hunt = { ...due[0], status: 'working', sess: SESS, startAt: due[0].startAt ?? now, note: undefined }
+      // an atlas job queued before the connections stage existed: it draws them too
+      if (h.mode === 'atlas' && !stagesOf(h).includes('a:net')) h = { ...h, plan: [...stagesOf(h), 'a:net'] }
       await marketPut('mh', h); tell()
       const left = due.length - 1
       const base: Progress = { id: h.id, title: cname(h.country, false) + (h.mode === 'atlas' ? ' · atlas' : h.mode === 'chapters' ? ' · chapters' : ''), agent: 'mi', href: '#mi/practice', start: Date.now(), phase: 'hunt', who: ['RADAR', 'RADAR'] }
@@ -920,6 +928,8 @@ export async function runRadar(sample: SampleFn): Promise<number> {
         const si = keys.findIndex(k => !h.steps?.[k])
         if (si < 0) break
         const sk = keys[si]
+        // a hunt does not rebuild a part of the atlas that another job built since it was queued
+        if (sk.startsWith('a:') && h.mode !== 'atlas' && atlasBuilt(h.country, sk.slice(2))) { h = { ...h, steps: { ...h.steps, [sk]: { s: 'done', at: Date.now(), n: 0, note: 'already in the atlas' } } }; await marketPut('mh', h); tell(); continue }
         const tries = (h.cur === sk ? h.tries ?? 0 : 0)
         if (tries >= 3) { h = { ...h, cur: undefined, tries: undefined, raw: undefined, rawStep: undefined, steps: { ...h.steps, [sk]: { s: 'skipped', at: Date.now(), n: 0, note: 'no answer after 3 attempts' } } }; await marketPut('mh', h); tell(); continue }
         h = { ...h, cur: sk, tries: tries + 1, startAt: Date.now() }
@@ -934,8 +944,9 @@ export async function runRadar(sample: SampleFn): Promise<number> {
         try {
           h = await runOne(sample, h, sk, ctl.signal, (ph, s2) => showProgress({ ...p, phase: ph, who: ph === 'review' || ph === 'save' ? ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'] : p.who, step: `${s2 ? s2 + ' · ' : ''}${step}` }))
           await marketPut('mh', h); tell()
-          // a map was asked for while this hunt runs: the hunt waits after this stage (it resumes where it stopped)
-          if (h.mode !== 'atlas' && keys.some(k => !h.steps?.[k]) && memory().mh.some(x => x.status === 'queued' && x.mode === 'atlas')) {
+          // another country's atlas is still to build: hunting waits after this stage (it resumes where it stopped)
+          const next = keys.find(k => !h.steps?.[k])
+          if (next && !next.startsWith('a:') && memory().mh.some(x => x.id !== h.id && x.status === 'queued' && atlasLeft(x).length > 0)) {
             await marketPut('mh', { ...h, status: 'queued', cur: undefined, tries: undefined, note: 'waiting: a map is being drawn first' }); tell(); continue outer
           }
         } catch (e) {
