@@ -6,13 +6,14 @@ import { ETO as ETO_AR, MINDMAP as MM_AR, ME_COUNTRIES as ME_AR, ETO_STEPS as ST
 import { FAMS, SYSTEMS } from '../lib/blineLookup'
 import type { MapNode } from '../lib/maps'
 import { memory } from '../lib/memory'
+import { marketMap as liveMarket } from '../lib/market'
 
 type L = 'en' | 'ar'
 const ar = (l: L, en: string, a: string) => (l === 'ar' ? a : en)
 const cut = (s: string, n = 160) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s)
 const T = (x: [string, string], l: L) => (l === 'ar' ? x[1] : x[0])
 
-export const MASTER_KEYS = ['og', 'eto', 'tray', 'ex', 'market', 'rfq'] as const
+export const MASTER_KEYS = ['og', 'eto', 'tray', 'ex', 'market', 'mi', 'rfq'] as const
 export type MasterKey = (typeof MASTER_KEYS)[number]
 export const MASTER_TITLE: Record<MasterKey, [string, string]> = {
   og: ['Oil & gas facilities and their electrical needs', 'منشآت النفط والغاز واحتياجاتها الكهربائية'],
@@ -20,6 +21,7 @@ export const MASTER_TITLE: Record<MasterKey, [string, string]> = {
   tray: ['Cable management systems', 'أنظمة إدارة الكابلات'],
   ex: ['Hazardous areas and other Ex products', 'المناطق الخطرة ومنتجات Ex الأخرى'],
   market: ['Middle East business', 'الأعمال في الشرق الأوسط'],
+  mi: ['Market Intelligence: live register', 'استخبارات السوق: السجل الحي'],
   rfq: ['RFQ lessons learned', 'دروس طلبات عروض الأسعار'],
 }
 
@@ -89,6 +91,12 @@ function marketMap(l: L): MapNode {
   return { id: 'market', t: T(MASTER_TITLE.market, l), icon: 'market', link: '#og/me', kids: ME.map(([a, b, c], i) => ({ id: 'mk.' + i, t: a, d: cut(c, 220), kids: [{ id: `mk.${i}.who`, t: b }] })) }
 }
 
+// Section 4: drawn from the live register RADAR and the Section Manager keep (updates itself after every hunt)
+function miMap(l: L): MapNode {
+  const m = liveMarket(l === 'ar')
+  return { ...m, id: 'mi', t: T(MASTER_TITLE.mi, l), icon: 'market', src: 'mi', kids: m.kids?.length ? m.kids : [{ id: 'mi.none', t: ar(l, 'Empty until RADAR runs: press Activate RADAR in Market Intelligence.', 'فارغة حتى يعمل RADAR: اضغط «فعّل RADAR» في استخبارات السوق.'), link: '#mi/practice' }] }
+}
+
 function rfqMap(l: L): MapNode {
   const m = memory()
   const lessons = m.ql.slice(-30)
@@ -102,6 +110,7 @@ export function masterMap(key: MasterKey, l: L): MapNode {
     case 'tray': return trayMap(l)
     case 'ex': return exMap(l)
     case 'market': return marketMap(l)
+    case 'mi': return miMap(l)
     case 'rfq': return rfqMap(l)
   }
 }

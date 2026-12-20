@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useLang } from '../i18n'
 import { onProgress, progress, runQueue } from '../lib/claude'
 import { ENGINEER } from '../lib/focus'
-import { setExperience, useMemory } from '../lib/memory'
+import { memReady, memory, setExperience, useMemory } from '../lib/memory'
 import { getCapability, type SampleFn } from '../lib/teacher'
 
 const PH = { read: ['reading the conversation and the page', 'يقرأ المحادثة والصفحة'], write: ['verifying it and writing the page section', 'يتحقق منها ويكتب قسم الصفحة'], check: ['checking part numbers, figures and links', 'يتحقق من أرقام القطع والرسوم والروابط'], save: ['saving the new version', 'يحفظ النسخة الجديدة'], hunt: ['hunting on the web', 'يبحث في الويب عن'], review: ['reviewing the leads of', 'يراجع فرص'] } as const
@@ -16,13 +16,15 @@ export default function AgentProgress() {
   const p = useSyncExternalStore(onProgress, progress)
   const [, tick] = useState(0)
   const [hidden, setHidden] = useState('')
+  // RADAR hunts left unfinished (the app was closed or reloaded) carry on from the stage they reached, on any page
+  useEffect(() => { memReady().then(() => { if (memory().mh.some(h => h.status === 'queued' || h.status === 'working')) getCapability<SampleFn>('sample').then(s => { if (s) import('../lib/market').then(m => m.runRadar(s)).catch(() => {}) }) }) }, [])
   useEffect(() => { if (!p || p.done) return; const i = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(i) }, [p])
   // the result stays 15 seconds, then the bar closes by itself
   useEffect(() => { if (!p?.done) return; const i = setTimeout(() => setHidden(p.id + 'd'), 15000); return () => clearTimeout(i) }, [p])
   if (!p || hidden === p.id + (p.done ? 'd' : '')) return null
   const who = (p.who ?? ENGINEER[p.agent])[ar ? 1 : 0]
   return <div className={'agp' + (p.done ? (p.done.ok ? ' ok' : ' no') : '')} role="status">
-    {!p.done ? <span>⚙ <b>{who}</b> · {PH[p.phase][ar ? 1 : 0]} «{p.title}» · {mmss(Date.now() - p.start)}{p.step && <> · {p.step}</>}<small>{p.agent === 'mi' && p.who ? (ar ? 'أبقِ التطبيق مفتوحًا: بحث الدولة الواحدة يستغرق عادةً 3–8 دقائق.' : 'Keep the app open: one country hunt usually takes 3–8 minutes.') : ar ? 'أبقِ التطبيق مفتوحًا حتى ينتهي (عادةً 1–3 دقائق).' : 'Keep the app open until it finishes (usually 1–3 minutes).'}</small></span>
+    {!p.done ? <span>⚙ <b>{who}</b> · {PH[p.phase][ar ? 1 : 0]} «{p.title}» · {mmss(Date.now() - p.start)}{p.step && <> · {p.step}</>}<small>{p.agent === 'mi' && p.who ? (ar ? 'كل مرحلة تُحفظ فور انتهائها وتظهر على الخريطة. إذا قُفلت الشاشة يستأنف RADAR من المرحلة نفسها عند العودة، ولا يبدأ من جديد.' : 'Each stage is saved and shown on the map as soon as it finishes. If the screen locks, RADAR resumes at the same stage when you come back; it never starts over.') : ar ? 'أبقِ التطبيق مفتوحًا حتى ينتهي (عادةً 1–3 دقائق).' : 'Keep the app open until it finishes (usually 1–3 minutes).'}</small></span>
       : p.done.ok ? <span>✓ {p.agent === 'mi' ? (ar ? 'حُدّث السجل' : 'Register updated') : ar ? 'حُدّثت الصفحة' : 'Page updated'}: <b>{p.title}</b>{p.agent === 'mi' && p.done.note ? ` · ${p.done.note}` : ''} <a href={p.href} onClick={() => setHidden(p.id + 'd')}>{ar ? 'افتحها' : 'Open it'}</a></span>
         : <span>✕ {ar ? 'لم يكتمل' : 'Could not finish'} «{p.title}»: {p.done.note}</span>}
     <button className="agp-x" aria-label={ar ? 'إغلاق' : 'Close'} onClick={() => setHidden(p.id + (p.done ? 'd' : ''))}>✕</button>

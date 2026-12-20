@@ -34,7 +34,10 @@ export type Hunt = {
   found: number; added: number; updated: number; archived: number; downgraded: number; rejected: string[]
   checked: { url: string; title: string; tier: Tier; opened: boolean; useful: boolean }[]
   sweep: Record<string, string>; eval: EvalPoint[]; report: string; li: LiSignal[]; drydock: string[]
+  // staged hunt: each stage is saved as soon as it finishes, so a locked screen or a reload resumes, never restarts
+  steps?: Record<string, HuntStep>; raw?: string; rawStep?: string; sess?: string; cur?: string
 }
+export type HuntStep = { s: 'done' | 'skipped'; at: number; n: number; note?: string; tries?: number }
 export type LessonKind = 'epc' | 'contractor' | 'route' | 'delay' | 'package' | 'competitor' | 'partner' | 'source-good' | 'source-bad'
 export type Lesson = { id: string; at: number; kind: LessonKind; text: string; country: string; src?: string; hunt?: string }
 export type Brief = { id: string; at: number; country: string; geo: string; econ: string; sectors: string; risk: 'low' | 'medium' | 'high' | 'severe'; riskWhy: string; news: { t: string; date: string; url: string; effect: string }[]; sources: MSource[] }
@@ -96,11 +99,13 @@ export function cleanHunt(id: string, d: Record<string, unknown>): Hunt {
   return {
     id, at: N(d.at), country: S(d.country, 8), batch: S(d.batch, 40) || undefined, status: one(d.status, ['queued', 'working', 'done', 'failed'] as const, 'queued'),
     startAt: N(d.startAt) || undefined, doneAt: N(d.doneAt) || undefined, tries: N(d.tries) || undefined, note: S(d.note, 600) || undefined,
-    found: N(d.found), added: N(d.added), updated: N(d.updated), archived: N(d.archived), downgraded: N(d.downgraded), rejected: strs(d.rejected, 300, 30),
-    checked: arr(d.checked, x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); const t = N(o.tier); return url ? { url, title: S(o.title, 200), tier: (t >= 1 && t <= 4 ? t : 4) as Tier, opened: o.opened === true, useful: o.useful === true } : null }, 80),
+    found: N(d.found), added: N(d.added), updated: N(d.updated), archived: N(d.archived), downgraded: N(d.downgraded), rejected: strs(d.rejected, 300, 60),
+    checked: arr(d.checked, x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); const t = N(o.tier); return url ? { url, title: S(o.title, 200), tier: (t >= 1 && t <= 4 ? t : 4) as Tier, opened: o.opened === true, useful: o.useful === true } : null }, 160),
     sweep: Object.fromEntries(Object.entries(sw).slice(0, 20).map(([k, v]) => [k.slice(0, 20), S(v, 300)])),
     eval: arr(d.eval, x => { const o = (x ?? {}) as Record<string, unknown>; const k = N(o.k); return k >= 1 && k <= 17 ? { k, ok: one(o.ok, ['yes', 'partial', 'no'] as const, 'no'), note: S(o.note, 300) } : null }, 17),
-    report: S(d.report, 6000), li: arr(d.li, cleanLi, 20), drydock: strs(d.drydock, 400, 12),
+    report: S(d.report, 6000), li: arr(d.li, cleanLi, 60), drydock: strs(d.drydock, 400, 40),
+    steps: Object.fromEntries(Object.entries((d.steps ?? {}) as Record<string, unknown>).slice(0, 12).map(([k, v]) => { const o = (v ?? {}) as Record<string, unknown>; return [k.slice(0, 12), { s: one(o.s, ['done', 'skipped'] as const, 'skipped'), at: N(o.at), n: N(o.n), note: S(o.note, 300) || undefined, tries: N(o.tries) || undefined }] })),
+    raw: S(d.raw, 90000) || undefined, rawStep: S(d.rawStep, 12) || undefined, sess: S(d.sess, 40) || undefined, cur: S(d.cur, 12) || undefined,
   }
 }
 export function cleanLesson(id: string, d: Record<string, unknown>): Lesson {

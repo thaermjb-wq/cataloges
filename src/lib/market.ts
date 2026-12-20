@@ -229,8 +229,8 @@ const PJSON = `{"id": "the register id if this updates a project already listed,
  "li": [{"page": "LinkedIn page", "date": "", "signal": "", "project": "", "company": "", "corroborated": false, "meaning": "commercial meaning"}],
  "drydock": {"vessel": "vessel, rig, FPSO or FSO", "yard": "", "campaign": ""}, "links": ["register ids of connected projects or assets"]}`
 
-function registerLines(cc: string) {
-  return memory().mp.filter(p => p.country === cc).slice(0, 60).map(p => `${p.id} | ${p.name} | ${p.stream} | ${p.status}${p.archived ? ' (archived)' : ''} | EPC ${p.epc} | verified ${day(p.verifiedAt)}${p.user.length ? ' | user-set: ' + p.user.join(',') : ''}`).join('\n')
+function registerLines(cc: string, streams?: Stream[]) {
+  return memory().mp.filter(p => p.country === cc && (!streams || streams.includes(p.stream))).slice(0, 60).map(p => `${p.id} | ${p.name} | ${p.stream} | ${p.status}${p.archived ? ' (archived)' : ''} | EPC ${p.epc} | verified ${day(p.verifiedAt)}${p.user.length ? ' | user-set: ' + p.user.join(',') : ''}`).join('\n')
 }
 function addedSources(cc: string) {
   return memory().ml.filter(l => l.kind === 'source-good' && l.src && (l.country === cc || l.country === '*') && l.text.startsWith('New source:')).slice(0, 20).map(l => `- ${l.text} — ${l.src}`).join('\n')
@@ -239,19 +239,28 @@ function lessonLines(cc: string, n = 30) {
   return memory().ml.filter(l => l.country === cc || l.country === '*' || !l.country).slice(0, n).map(l => `- [${l.kind}] ${l.text}${l.src ? ' (' + l.src + ')' : ''}`).join('\n')
 }
 
-export function radarPrompt(cc: string) {
+/* ---------- a hunt is five short stages, each saved when it finishes ---------- */
+export const STAGES = [
+  { k: 'up', n: ['Upstream', 'المنبع'], focus: 'UPSTREAM only: oil and gas fields, wellpads, gathering, early production facilities, central processing facilities, field gas plants, drilling and workover campaigns, water injection, field development and EOR' },
+  { k: 'mid', n: ['Midstream', 'النقل والمعالجة'], focus: 'MIDSTREAM only: trunk and export pipelines, pumping and compressor stations, gas processing and treatment plants, NGL, storage, metering, export terminals and loading' },
+  { k: 'down', n: ['Downstream', 'المصب'], focus: 'DOWNSTREAM only: refineries, petrochemicals, fertiliser, LNG and gas-to-liquids, fuel depots and distribution, blending, and utilities inside these plants' },
+  { k: 'marine', n: ['Marine, offshore and power', 'البحري والمغمور والطاقة'], focus: 'MARINE AND OFFSHORE plus POWER: offshore platforms, FPSOs, FSOs, rigs, SPMs, ports and oil terminals, shipyards and drydock campaigns (actual vessels, rigs and yards); power plants, substations, desalination and utilities that serve oil and gas' },
+  { k: 'brief', n: ['Country brief and checks', 'ملخص الدولة والمراجعة'], focus: '' },
+] as const
+export type StageKey = (typeof STAGES)[number]['k']
+const STAGE_STREAM: Record<string, Stream[]> = { up: ['up'], mid: ['mid'], down: ['down'], marine: ['marine', 'power'] }
+
+function radarHead(cc: string) {
+  const c = COUNTRIES[cc]
+  return `You are RADAR (Live Regional Activity and Deal Alert Reporter), the market-intelligence hunter of a techno-commercial sales engineer who sells Eaton Crouse-Hinds hazardous-area (Ex) equipment and Eaton B-Line cable tray into oil and gas. Your job is to find opportunities before anyone else, with evidence. Today is ${day(Date.now())}. Country: ${c?.n ?? cc}${cc === 'IQ' ? ' (federal Iraq and the Kurdistan Region)' : ''}. Use web search and open the pages you cite.
+${RULES}`
+}
+function radarSources(cc: string) {
   const c = COUNTRIES[cc]
   const dir = routesFor(cc, !!c?.af).map(e => `- T${e.tier} ${e.n}${e.url ? ' — ' + e.url : ''} — ${e.use}${e.mark ? ' [' + e.mark + ']' : ''}`).join('\n')
-  return `You are RADAR (Live Regional Activity and Deal Alert Reporter), the market-intelligence hunter of a techno-commercial sales engineer who sells Eaton Crouse-Hinds hazardous-area (Ex) equipment and Eaton B-Line cable tray into oil and gas. Your job is to find opportunities before anyone else, with evidence. Today is ${day(Date.now())}. Hunt ${c?.n ?? cc}${cc === 'IQ' ? ' (federal Iraq and the Kurdistan Region)' : ''} now, with web search, opening the pages you cite.
-${RULES}
-
-Coverage you must sweep: upstream; midstream; downstream; marine and offshore (FPSOs, FSOs, platforms, rigs, ports, shipyards, drydocks: actual vessels, rigs and campaigns); power and utilities linked to oil and gas.
-Distinguish: greenfield; brownfield expansion; brownfield MRO; shutdowns and turnarounds; drilling and workover; pipeline and network extensions; asset integrity; LED and hazardous-area replacement; awarded; under tender; prequalification and EOI; FEED; feasibility; unawarded future; operating assets that need recurring maintenance. Include awarded projects (the work does not stop at the EPC award: station packages, metering, Ex lighting, glands, junction boxes, commissioning spares and MRO stay actionable) and never present an awarded project like a speculative one.
+  return `Your sources: start with the directory the user supplied below, then add your own confirmed, reliable sources — official sites of operators, NOCs, ministries, regulators, project companies and EPCs that are not listed, stock-exchange filings, annual reports, recognised trade press — whenever they hold better or newer evidence. Use a source only after you have opened it and confirmed it is genuine, current and authoritative; never cite a page you have not opened. Report every useful source that is not in the directory in "newSources".
 Operating sequence: ${SEQUENCE.map((s, i) => `${i + 1}. ${s}`).join(' ')}${FIRST_ROUTES[cc] ? `\nFirst verification routes for this country: ${FIRST_ROUTES[cc]}.` : ''}
-Check local-language (Arabic, French, Portuguese as the country uses) official and local sources too. Record every LinkedIn finding (page, date, signal, project, company, corroborated or not, commercial meaning).
-Hot lead = strong evidence (an official primary source, or two independent authoritative sources). Normal lead = not yet enough evidence.
-
-Your sources: start with the directory the user supplied below, then add your own confirmed, reliable sources — official sites of operators, NOCs, ministries, regulators, project companies and EPCs that are not listed, stock-exchange filings, annual reports, recognised trade press — whenever they hold better or newer evidence. Use a source only after you have opened it and confirmed it is genuine, current and authoritative; never cite a page you have not opened. Report every useful source that is not in the directory in "newSources" so the Section Manager can add it.
+Check local-language (Arabic, French, Portuguese as the country uses) official and local sources too.
 
 The RADAR directory for this market (tier, route, use, how it was last checked):
 ${dir}
@@ -259,23 +268,50 @@ ${addedSources(cc) ? `
 Sources RADAR added in earlier hunts and the Manager kept:
 ${addedSources(cc)}
 ` : ''}
-What the register already holds for this country (update these with their id; list any that are completed, cancelled or no longer real in "removed" with the source):
-${registerLines(cc) || '(nothing yet: this is the first hunt)'}
-
 What HAZEL has learned (active EPCs, procurement routes, reliable and false sources):
-${lessonLines(cc) || '(nothing yet)'}
+${lessonLines(cc) || '(nothing yet)'}`
+}
+const SIDE = ` "checked": [{"url": "https://…", "title": "", "tier": 1, "opened": true, "useful": true}],
+ "li": [{"page": "", "date": "", "signal": "", "project": "", "company": "", "corroborated": false, "meaning": ""}],
+ "lessons": [{"kind": "epc | contractor | route | delay | package | competitor | partner | source-good | source-bad", "text": "", "src": "https://…"}],
+ "newSources": [{"n": "source name", "url": "https://…", "use": "what it is good for", "tier": 1, "why": "why it is reliable (official owner, regulator, filing, recognised publisher)"}]`
 
-Bring the most commercially significant projects and leads you can verify (up to 14), across all streams. Reply as JSON only:
+export function radarPrompt(cc: string, stage: StageKey = 'up') {
+  const st = STAGES.find(x => x.k === stage)!
+  if (stage === 'brief') return `${radarHead(cc)}
+
+This is the last, short stage of the hunt: the country brief and the register check. Do not hunt new projects now.
+1. The geopolitical and economic situation now and how it may affect oil and gas projects; how upstream, midstream and downstream connect geographically in this country; 3 to 6 recent news items that move projects.
+2. Check every register entry below: list in "removed" those that are completed, cancelled or not real, with the source.
+3. Check LinkedIn company pages of the operators and active EPCs for new awards, mobilisation and hiring signals (corroboration only).
+${radarSources(cc)}
+
+The register for this country:
+${registerLines(cc) || '(empty)'}
+
+Reply as JSON only:
+{"brief": {"geo": "", "econ": "", "sectors": "", "risk": "low | medium | high | severe", "riskWhy": "", "news": [{"t": "", "date": "YYYY-MM-DD", "url": "https://…", "effect": "effect on projects"}], "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}]},
+ "removed": [{"id": "register id", "why": "completed / cancelled / not real", "url": "https://… source"}],
+ "sweep": {"official": "official sources checked", "localLanguage": "local-language and local official sources checked", "linkedin": "LinkedIn pages checked"},
+${SIDE},
+ "report": "a short hunt report for the user: what is new in this country, what changed, what to do first"}`
+  const streams = STAGE_STREAM[stage]
+  return `${radarHead(cc)}
+
+This stage of the hunt covers ${st.focus}. The other streams are hunted in their own stages: stay on this one.
+Distinguish greenfield; brownfield expansion; brownfield MRO; shutdowns and turnarounds; drilling and workover; pipeline and network extensions; asset integrity; LED and hazardous-area replacement; awarded; under tender; prequalification and EOI; FEED; feasibility; unawarded future; operating assets that need recurring maintenance. Include awarded projects (station packages, metering, Ex lighting, glands, junction boxes, commissioning spares and MRO stay actionable after the EPC award) and never present an awarded project like a speculative one.
+Hot lead = strong evidence (an official primary source, or two independent authoritative sources). Normal lead = not yet enough evidence. Record LinkedIn findings for this stream.
+${radarSources(cc)}
+
+What the register already holds for this stream (update these with their id; list any that are completed, cancelled or no longer real in "removed" with the source):
+${registerLines(cc, streams) || '(nothing yet)'}
+
+Bring the most commercially significant projects and leads of this stream that you can verify (up to 6; fewer is fine, none if you find nothing real). Work quickly: open the few pages that settle each record. Reply as JSON only:
 {"projects": [${PJSON}],
  "removed": [{"id": "register id", "why": "completed / cancelled / not real", "url": "https://… source"}],
- "sweep": {"up": "what you checked and found", "mid": "", "down": "", "marine": "", "power": "", "greenfield": "", "brownfield": "", "awarded": "", "official": "official sources checked first", "localLanguage": "local-language and local official sources checked", "linkedin": "LinkedIn pages checked", "drydock": "drydock and marine activity checked", "aggregators": "aggregators used only for discovery, traced to"},
- "checked": [{"url": "https://…", "title": "", "tier": 1, "opened": true, "useful": true}],
- "li": [{"page": "", "date": "", "signal": "", "project": "", "company": "", "corroborated": false, "meaning": ""}],
+ "sweep": {"${stage}": "what you checked and found in this stream", "greenfield": "", "brownfield": "", "awarded": "", "official": "official sources checked first", "localLanguage": "", "linkedin": "", "drydock": "drydock and marine activity checked (marine stage)", "aggregators": "aggregators used only for discovery, traced to"},
  "drydock": ["vessel / rig / FPSO / FSO, yard, campaign, source"],
- "lessons": [{"kind": "epc | contractor | route | delay | package | competitor | partner | source-good | source-bad", "text": "", "src": "https://…"}],
- "newSources": [{"n": "source name", "url": "https://…", "use": "what it is good for", "tier": 1, "why": "why it is reliable (official owner, regulator, filing, recognised publisher)"}],
- "brief": {"geo": "the geopolitical situation now and how it may affect projects", "econ": "economy and oil and gas budget context", "sectors": "how upstream, midstream and downstream connect geographically here", "risk": "low | medium | high | severe", "riskWhy": "", "news": [{"t": "", "date": "YYYY-MM-DD", "url": "https://…", "effect": "effect on projects"}], "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}]},
- "report": "a short hunt report: what is new, what changed, what to do first"}`
+${SIDE}}`
 }
 
 function reviewPrompt(cc: string, found: unknown[], web: boolean) {
@@ -295,8 +331,10 @@ Reply as JSON only:
  "summary": "two sentences for the user: what changed in the register"}`
 }
 
-async function ask(sample: SampleFn, prompt: string, o: { signal?: AbortSignal; web?: boolean }) {
-  const opts = { signal: o.signal, modelTier: TIER, ...(o.web ? { webSearch: true } : {}) }
+async function ask(sample: SampleFn, prompt: string, o: { signal?: AbortSignal; web?: boolean; cache?: boolean }) {
+  // cache: an identical request asked again within 5 minutes is replayed, so a stage interrupted by a locked
+  // screen can pick up an answer that finished meanwhile instead of searching again
+  const opts = { signal: o.signal, modelTier: TIER, ...(o.web ? { webSearch: true } : {}), ...(o.cache ? { cache: true } : {}) }
   try { return ((await sample.json(prompt, opts)) ?? {}) as Record<string, unknown> } catch (e) {
     const c = (e as { code?: string; name?: string })?.code ?? (e as { name?: string })?.name
     if (o.signal?.aborted || ['cancelled', 'AbortError', 'not_granted', 'rate_limited', 'sampling_disabled', 'not_declared', 'capability_disabled'].includes(c ?? '')) throw e
@@ -343,7 +381,6 @@ function evaluate(ps: MProject[], sweep: Record<string, string>, checked: Hunt['
 }
 
 /* ---------- one hunt: RADAR → Section Manager → register ---------- */
-const LIMIT = 10 * 60000, STALE = 12 * 60000
 async function saveLessons(xs: unknown[], cc: string, hunt: string) {
   const have = new Set(memory().ml.map(l => normName(l.text)))
   let n = 0
@@ -357,17 +394,28 @@ async function saveLessons(xs: unknown[], cc: string, hunt: string) {
   return n
 }
 
-export async function hunt(sample: SampleFn, h: Hunt, signal: AbortSignal, phase: (ph: Progress['phase'], step?: string) => void): Promise<Hunt> {
-  const cc = h.country, now = Date.now()
-  phase('hunt', 'web sweep')
-  const v = await ask(sample, radarPrompt(cc), { signal, web: true })
-  const raw = list(v.projects).slice(0, 20)
-  phase('review', 'HAZEL review')
-  const rv = raw.length ? await ask(sample, reviewPrompt(cc, raw, true), { signal, web: true }) : {}
+type Phase = (ph: Progress['phase'], step?: string) => void
+const parse = (x?: string) => { try { return x ? JSON.parse(x) as Record<string, unknown> : null } catch { return null } }
+
+// One stage: RADAR searches one stream (or the country brief), HAZEL reviews, the register is written at once.
+// RADAR's answer is saved before the review, so an interruption during the review does not search again.
+export async function runStage(sample: SampleFn, h0: Hunt, stage: StageKey, signal: AbortSignal, phase: Phase): Promise<Hunt> {
+  const cc = h0.country, now = Date.now()
+  let h = h0
+  let v = h.rawStep === stage ? parse(h.raw) : null
+  if (!v) {
+    phase('hunt', document.documentElement.lang === 'ar' ? 'بحث في الويب' : 'web search')
+    v = await ask(sample, radarPrompt(cc, stage), { signal, web: true, cache: true })
+    h = { ...h, raw: JSON.stringify(v).slice(0, 90000), rawStep: stage }
+    await marketPut('mh', h)
+  }
+  const raw = list(v.projects).slice(0, 8)
+  const hot = raw.some(r => str((r as Record<string, unknown>)?.lead) === 'hot')
+  let rv: Record<string, unknown> = {}
+  if (raw.length) { phase('review', document.documentElement.lang === 'ar' ? (hot ? 'HAZEL يفتح مصادر الفرص الساخنة' : 'مراجعة HAZEL') : hot ? 'HAZEL opens the Hot sources' : 'HAZEL review'); rv = await ask(sample, reviewPrompt(cc, raw, hot), { signal, web: hot, cache: true }) }
   const reviews = new Map(list(rv.reviews).map(r => { const o = (r ?? {}) as Record<string, unknown>; return [Number(o.i), o] as const }))
-  phase('save', 'register')
+  phase('save', document.documentElement.lang === 'ar' ? 'السجل' : 'register')
   const reg = memory().mp.filter(p => p.country === cc)
-  const out: MProject[] = []
   const rejected: string[] = []
   let added = 0, updated = 0, archived = 0, downgraded = 0
   for (let i = 0; i < raw.length; i++) {
@@ -396,43 +444,93 @@ export async function hunt(sample: SampleFn, h: Hunt, signal: AbortSignal, phase
       added++
     }
     if (row.archived && !old?.archived) archived++
-    out.push(row)
+    reg.push(row)
     await marketPut('mp', row)
   }
-  // projects RADAR reports as finished or not real leave the map (kept in the archive with the reason)
+  // projects reported finished or not real leave the map (kept in the archive with the reason)
   for (const x of list(v.removed).slice(0, 20)) {
     const o = (x ?? {}) as Record<string, unknown>
-    const p = reg.find(q => q.id === str(o.id, 40)); if (!p || p.archived) continue
+    const p = memory().mp.find(q => q.country === cc && q.id === str(o.id, 40)); if (!p || p.archived) continue
     const url = httpsUrl(o.url)
     await marketPut('mp', { ...p, archived: true, archivedWhy: str(o.why, 300) || 'reported finished by RADAR', history: [{ at: now, by: 'radar' as const, what: `archived: ${str(o.why, 300)}${url ? ' — ' + url : ''}` }, ...p.history].slice(0, 60) })
     archived++
   }
-  // the country brief (geopolitics, economy, how the streams connect)
   const b = (v.brief ?? null) as Record<string, unknown> | null
   if (b && (str(b.geo) || str(b.sectors))) await marketPut('mb', { ...cleanBrief(cc, { ...b, country: cc, at: now }), id: cc })
-  // sources RADAR found and confirmed beyond the directory: kept as reliable-source lessons, shown in the directory
   const newSrc = list(v.newSources).slice(0, 10).map(x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); if (!url) return null; const ct = Math.min(3, Math.max(1, Number(o.tier) || 2)) as Tier; const t = tierOf({ url, title: '', tier: ct, kind: ct === 1 ? 'primary' : 'corroborative' }); if (t.tier >= 4) return null; return { kind: 'source-good', text: `New source: ${str(o.n, 120) || host(url)} — ${str(o.use, 200)}${str(o.why, 200) ? ' (' + str(o.why, 200) + ')' : ''}`, src: url } }).filter(Boolean)
-  const lessons = await saveLessons([...list(v.lessons), ...list(rv.lessons), ...newSrc], cc, h.id)
-  const sweep = Object.fromEntries(Object.entries((v.sweep ?? {}) as Record<string, unknown>).map(([k, x]) => [k, str(x, 300)]))
-  const checked = list(v.checked).map(x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); return url ? { url, title: str(o.title, 200), tier: (tierOf({ url, title: '', tier: 4, kind: 'discovery' }).tier || 4) as Tier, opened: o.opened === true, useful: o.useful === true } : null }).filter((x): x is Hunt['checked'][number] => !!x).slice(0, 80)
-  const li = list(v.li).map(cleanLi).filter((x): x is NonNullable<typeof x> => !!x)
-  const dd = list(v.drydock).map(x => scrub(str(x, 400))).filter(Boolean)
+  await saveLessons([...list(v.lessons), ...list(rv.lessons), ...newSrc], cc, h.id)
+  const label = STAGES.find(x => x.k === stage)!.n[0]
+  const sweep = { ...h.sweep }
+  for (const [k, x] of Object.entries((v.sweep ?? {}) as Record<string, unknown>)) { const t = str(x, 300).trim(); if (t) sweep[k] = sweep[k] && k !== stage ? `${sweep[k]} | ${label}: ${t}`.slice(0, 300) : t }
+  const checked = [...h.checked, ...list(v.checked).map(x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); return url ? { url, title: str(o.title, 200), tier: (tierOf({ url, title: '', tier: 4, kind: 'discovery' }).tier || 4) as Tier, opened: o.opened === true, useful: o.useful === true } : null }).filter((x): x is Hunt['checked'][number] => !!x)].slice(0, 160)
+  const li = [...h.li, ...list(v.li).map(cleanLi).filter((x): x is NonNullable<typeof x> => !!x)].slice(0, 60)
+  const dd = [...h.drydock, ...list(v.drydock).map(x => scrub(str(x, 400))).filter(Boolean)].slice(0, 40)
+  const sum = str(rv.summary, 800) || str(v.report, 3000)
   return {
-    ...h, status: 'done', doneAt: Date.now(), found: raw.length, added, updated, archived, downgraded, rejected,
-    checked, sweep, li, drydock: dd, eval: evaluate(out, sweep, checked, li.length, dd.length, lessons),
-    report: scrub(str(rv.summary, 1200) ? str(rv.summary, 1200) + '\n\n' + str(v.report, 4000) : str(v.report, 5000)),
+    ...h, raw: undefined, rawStep: undefined, cur: undefined, tries: undefined,
+    found: h.found + raw.length, added: h.added + added, updated: h.updated + updated, archived: h.archived + archived, downgraded: h.downgraded + downgraded,
+    rejected: [...h.rejected, ...rejected].slice(0, 60), checked, sweep, li, drydock: dd,
+    report: scrub(sum ? `${h.report ? h.report + '\n\n' : ''}${label}: ${sum}` : h.report).slice(0, 6000),
+    steps: { ...h.steps, [stage]: { s: 'done', at: Date.now(), n: added + updated } },
   }
 }
+// After the last stage: the 17-point evaluation of everything this hunt wrote
+export function finishHunt(h: Hunt): Hunt {
+  const ps = memory().mp.filter(p => p.hunt === h.id)
+  const lessons = memory().ml.filter(l => l.hunt === h.id).length
+  return { ...h, status: 'done', doneAt: Date.now(), cur: undefined, raw: undefined, rawStep: undefined, eval: evaluate(ps, h.sweep, h.checked, h.li.length, h.drydock.length, lessons) }
+}
+// kept for callers that want one whole hunt in one go (tests)
+export async function hunt(sample: SampleFn, h: Hunt, signal: AbortSignal, phase: Phase): Promise<Hunt> {
+  let x = h
+  for (const st of STAGES) if (!x.steps?.[st.k]) { x = await runStage(sample, x, st.k, signal, phase); await marketPut('mh', x) }
+  return finishHunt(x)
+}
 
-/* ---------- the RADAR queue: one country after another, resumable ---------- */
+/* ---------- the RADAR queue: stage after stage, country after country; resumes, never restarts ---------- */
 let running = false
 const subs = new Set<() => void>()
 export const onRadar = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 const tell = () => subs.forEach(f => f())
 export const radarRunning = () => running
-let stopNow = false
+let stopNow = false, resumeNow = false, hiddenAt = 0
 export function stopRadar() { stopNow = true; ctlNow?.abort() }
 let ctlNow: AbortController | null = null
+let lastSample: SampleFn | null = null
+// this page's id; earlier pages of this device are remembered so their unfinished hunt is taken over at once
+const SESS = 's' + uid()
+const MY = 'exa.radar.sess'
+const mine = (): string[] => { try { return JSON.parse(localStorage.getItem(MY) ?? '[]') } catch { return [] } }
+try { localStorage.setItem(MY, JSON.stringify([SESS, ...mine()].slice(0, 30))) } catch { /* storage blocked */ }
+const STAGE_LIMIT = 7 * 60000
+
+// keep the screen on while RADAR works, where the browser allows it
+let lock: { release: () => Promise<void> } | null = null
+let lockOk: boolean | null = null
+export const wakeLock = () => lockOk
+async function holdScreen(on: boolean) {
+  try {
+    if (on && !lock && document.visibilityState === 'visible') {
+      const wl = (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void>; addEventListener?: (e: string, f: () => void) => void }> } }).wakeLock
+      if (!wl) { lockOk = false; return }
+      const l = await wl.request('screen'); lock = l; lockOk = true
+      l.addEventListener?.('release', () => { lock = null })
+    } else if (!on && lock) { await lock.release(); lock = null }
+  } catch { lockOk = false }
+  tell()
+}
+// back from a locked screen or another app: the call that was cut is asked again (the 5-minute replay may answer at
+// once) and the queue picks up at the stage it reached; a page that was closed resumes on its next load
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return }
+    const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0
+    if (running) { holdScreen(true); if (away > 15000 && ctlNow) { resumeNow = true; ctlNow.abort() } }
+    else if (lastSample && pending()) runRadar(lastSample).catch(() => {})
+  })
+  window.addEventListener('online', () => { if (running && ctlNow) { resumeNow = true; ctlNow.abort() } })
+}
+const pending = () => memory().mh.some(h => h.status === 'queued' || h.status === 'working')
 
 export async function activateRadar(sample: SampleFn | null, scope: string): Promise<number> {
   await memReady()
@@ -442,7 +540,7 @@ export async function activateRadar(sample: SampleFn | null, scope: string): Pro
   let n = 0, t = Date.now()
   for (const cc of ccs.filter(huntable)) {
     if (waiting.has(cc)) continue
-    await marketPut('mh', { id: 'h' + uid(), at: t++, country: cc, batch, status: 'queued', found: 0, added: 0, updated: 0, archived: 0, downgraded: 0, rejected: [], checked: [], sweep: {}, eval: [], report: '', li: [], drydock: [] })
+    await marketPut('mh', { id: 'h' + uid(), at: t++, country: cc, batch, status: 'queued', found: 0, added: 0, updated: 0, archived: 0, downgraded: 0, rejected: [], checked: [], sweep: {}, eval: [], report: '', li: [], drydock: [], steps: {} })
     n++
   }
   if (sample) runRadar(sample).catch(() => {})
@@ -451,38 +549,56 @@ export async function activateRadar(sample: SampleFn | null, scope: string): Pro
 }
 export async function cancelQueued() { for (const h of memory().mh.filter(x => x.status === 'queued')) await marketDrop('mh', h.id); stopRadar(); tell() }
 
+const FATAL = ['not_granted', 'rate_limited', 'sampling_disabled', 'not_declared', 'capability_disabled']
 export async function runRadar(sample: SampleFn): Promise<number> {
+  lastSample = sample
   if (running) return 0
-  running = true; stopNow = false; tell()
+  await memReady()
+  running = true; stopNow = false; resumeNow = false; tell()
+  holdScreen(true)
   let n = 0
   try {
-    for (;;) {
+    outer: for (;;) {
       if (stopNow) break
-      const now = Date.now()
-      const due = memory().mh.filter(h => h.status === 'queued' || (h.status === 'working' && (h.startAt ?? h.at) < now - STALE)).sort((a, b) => a.at - b.at)
+      const now = Date.now(), old = mine()
+      const due = memory().mh.filter(h => h.status === 'queued' || (h.status === 'working' && (h.sess !== SESS && (old.includes(h.sess ?? '') || (h.startAt ?? h.at) < now - STAGE_LIMIT - 120000)))).sort((a, b) => a.at - b.at)
       if (!due.length) break
-      const h = due[0]
-      if ((h.tries ?? 0) >= 3) { await marketPut('mh', { ...h, status: 'failed', doneAt: now, note: 'stopped after 3 attempts' }); continue }
-      const w: Hunt = { ...h, status: 'working', startAt: now, tries: (h.tries ?? 0) + 1, note: undefined }
-      await marketPut('mh', w); tell()
+      let h: Hunt = { ...due[0], status: 'working', sess: SESS, startAt: due[0].startAt ?? now, note: undefined }
+      await marketPut('mh', h); tell()
       const left = due.length - 1
-      const p: Progress = { id: h.id, title: cname(h.country, false), agent: 'mi', href: '#mi/practice', start: now, phase: 'hunt', who: ['RADAR', 'RADAR'], step: left ? `${left} more countr${left === 1 ? 'y' : 'ies'} queued` : undefined }
-      showProgress(p)
-      const ctl = new AbortController(); ctlNow = ctl
-      const timer = setTimeout(() => ctl.abort(), LIMIT)
-      try {
-        const done = await hunt(sample, w, ctl.signal, (ph, step) => showProgress({ ...p, phase: ph, who: ph === 'review' || ph === 'save' ? ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'] : p.who, step: step + (p.step ? ' · ' + p.step : '') }))
-        await marketPut('mh', done)
-        showProgress({ ...p, href: `#mi/learn?c=${h.country}`, done: { ok: true, note: `${done.added} new, ${done.updated} updated, ${done.archived} archived`, at: Date.now() } })
-        n++
-      } catch (e) {
-        const msg = stopNow ? 'stopped by you' : ctl.signal.aborted ? 'the hunt took longer than 10 minutes; it is tried again' : String((e as Error)?.message ?? (e as { code?: string })?.code ?? e).slice(0, 300)
-        await marketPut('mh', { ...w, status: stopNow ? 'failed' : ctl.signal.aborted ? 'queued' : 'failed', note: msg, doneAt: Date.now() })
-        showProgress({ ...p, done: { ok: false, note: msg, at: Date.now() } })
-        if (stopNow || !ctl.signal.aborted) { const c = (e as { code?: string })?.code; if (stopNow || ['not_granted', 'rate_limited', 'sampling_disabled', 'not_declared', 'capability_disabled'].includes(c ?? '')) break }
-      } finally { clearTimeout(timer); ctlNow = null; tell() }
+      const base: Progress = { id: h.id, title: cname(h.country, false), agent: 'mi', href: '#mi/practice', start: Date.now(), phase: 'hunt', who: ['RADAR', 'RADAR'] }
+      for (;;) {
+        if (stopNow) break outer
+        const si = STAGES.findIndex(x => !h.steps?.[x.k])
+        if (si < 0) break
+        const st = STAGES[si]
+        const tries = (h.cur === st.k ? h.tries ?? 0 : 0)
+        if (tries >= 3) { h = { ...h, cur: undefined, tries: undefined, raw: undefined, rawStep: undefined, steps: { ...h.steps, [st.k]: { s: 'skipped', at: Date.now(), n: 0, note: 'no answer after 3 attempts' } } }; await marketPut('mh', h); tell(); continue }
+        h = { ...h, cur: st.k, tries: tries + 1, startAt: Date.now() }
+        await marketPut('mh', h); tell()
+        const A = document.documentElement.lang === 'ar'
+        const step = `${st.n[A ? 1 : 0]} · ${si + 1}/${STAGES.length}${left ? (A ? ` · ${left} دولة أخرى بالانتظار` : ` · ${left} more countr${left === 1 ? 'y' : 'ies'} queued`) : ''}`
+        const p: Progress = { ...base, step }
+        showProgress(p)
+        const ctl = new AbortController(); ctlNow = ctl
+        const timer = setTimeout(() => ctl.abort(), STAGE_LIMIT)
+        try {
+          h = await runStage(sample, h, st.k, ctl.signal, (ph, s2) => showProgress({ ...p, phase: ph, who: ph === 'review' || ph === 'save' ? ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'] : p.who, step: `${s2 ? s2 + ' · ' : ''}${step}` }))
+          await marketPut('mh', h); tell()
+        } catch (e) {
+          const c = (e as { code?: string })?.code ?? ''
+          if (resumeNow) { resumeNow = false; h = { ...h, tries: Math.max(0, (h.tries ?? 1) - 1) }; await marketPut('mh', h); continue }
+          if (stopNow) { await marketPut('mh', { ...h, status: 'queued', note: 'paused by you: Activate RADAR resumes at the stage it reached' }); showProgress({ ...p, done: { ok: false, note: 'paused', at: Date.now() } }); break outer }
+          if (FATAL.includes(c)) { await marketPut('mh', { ...h, status: 'queued', note: `paused: ${c}` }); showProgress({ ...p, done: { ok: false, note: c, at: Date.now() } }); break outer }
+          await marketPut('mh', { ...h, note: ctl.signal.aborted ? `${st.n[0]}: no answer within 7 minutes, asked again` : String((e as Error)?.message ?? c ?? e).slice(0, 300) })
+        } finally { clearTimeout(timer); ctlNow = null }
+      }
+      const done = finishHunt(h)
+      await marketPut('mh', done)
+      showProgress({ ...base, href: `#mi/learn?c=${h.country}`, done: { ok: true, note: `${done.added} new, ${done.updated} updated, ${done.archived} archived`, at: Date.now() } })
+      n++
     }
-  } finally { running = false; tell() }
+  } finally { running = false; holdScreen(false); tell() }
   return n
 }
 // the last finished hunt of a country, and whether a re-hunt is due (no automatic runs: the app only reminds)
@@ -594,9 +710,9 @@ export function marketMap(ar: boolean, only?: string): MapNode {
   const ccs = [...new Set(ps.map(p => p.country))].sort((a, b) => (PRIORITY.indexOf(a) + 1 || 99) - (PRIORITY.indexOf(b) + 1 || 99) || a.localeCompare(b))
   return {
     id: 'r', t: only ? `${cname(only, ar)} · ${ar ? 'استخبارات السوق' : 'Market Intelligence'}` : ar ? 'استخبارات السوق' : 'Market Intelligence', d: `${ps.length} ${ar ? 'مشروع وفرصة' : 'projects and leads'} · ${day(Date.now())}`, link: '#mi/learn',
-    kids: ccs.map(cc => ({ id: '', t: cname(cc, ar), link: `#mi/learn?c=${cc}`, kids: (Object.keys(STREAM_N) as Stream[]).filter(s => ps.some(p => p.country === cc && p.stream === s)).map(s => ({
-      id: '', t: STREAM_N[s][ar ? 1 : 0], link: `#mi/learn?c=${cc}&s=${s}`,
-      kids: [...new Set(ps.filter(p => p.country === cc && p.stream === s).map(p => p.status))].map(st => ({ id: '', t: STATUS_N[st][ar ? 1 : 0], kids: ps.filter(p => p.country === cc && p.stream === s && p.status === st).map(p => ({ id: '', t: (p.lead === 'hot' ? '● ' : '') + p.name, d: `${p.field === 'green' ? 'Greenfield' : 'Brownfield'} · EPC: ${p.epc} · ${p.value.text}${p.action ? ' · ' + p.action.slice(0, 200) : ''}`, link: `#mi/learn?c=${cc}&s=${s}&p=${p.id}`, src: p.sources.find(x => x.url)?.url })) })),
+    kids: ccs.map(cc => ({ id: 'mi.' + cc, t: cname(cc, ar), link: `#mi/learn?c=${cc}`, d: briefOf(cc)?.geo.slice(0, 220) || undefined, kids: (Object.keys(STREAM_N) as Stream[]).filter(s => ps.some(p => p.country === cc && p.stream === s)).map(s => ({
+      id: `mi.${cc}.${s}`, t: STREAM_N[s][ar ? 1 : 0], link: `#mi/learn?c=${cc}&s=${s}`,
+      kids: [...new Set(ps.filter(p => p.country === cc && p.stream === s).map(p => p.status))].map(st => ({ id: `mi.${cc}.${s}.${st}`, t: STATUS_N[st][ar ? 1 : 0], kids: ps.filter(p => p.country === cc && p.stream === s && p.status === st).map(p => ({ id: 'mi.p.' + p.id, t: (p.lead === 'hot' ? '● ' : '') + p.name, d: `${p.field === 'green' ? 'Greenfield' : 'Brownfield'} · ${ar ? 'المستخدم النهائي' : 'End user'}: ${p.endUser} · EPC: ${p.epc} · ${p.value.text} · ${p.latest}${p.action ? ' · APEX: ' + p.action.slice(0, 300) : ''}`, link: `#mi/learn?c=${cc}&s=${s}&p=${p.id}`, src: p.sources.find(x => x.url)?.url })) })),
     })) })),
   }
 }

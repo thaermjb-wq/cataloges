@@ -14,10 +14,11 @@ import { DIRECTORY, CROSS_FEED, SEQUENCE, type DirEntry } from '../content/radar
 import type { MProject, Stream, Hunt } from '../lib/marketTypes'
 import {
   AFRICA, DUE_DAYS, EVAL_Q, ME_REST, PRIORITY, RISK_N, SANCTIONED, STATUS_N, STREAM_N, TIMING_N, TYPE_N, activateRadar, addInternal, archiveProject, briefOf, cancelQueued, cname, deleteProject,
-  forgetHunt, forgetLesson, huntDue, huntable, lastHunt, onRadar, projectText, radarRunning, runRadar, saveMarketMap, stopRadar,
+  forgetHunt, forgetLesson, huntDue, huntable, lastHunt, onRadar, projectText, radarRunning, runRadar, marketMap, stopRadar, STAGES, wakeLock,
 } from '../lib/market'
 import GeoMap, { DropIcon, STREAM_C, glyph, type BBox } from './GeoMap'
 import AddBS from './AddBS'
+import { saveMsg } from '../lib/save'
 
 const Chat = lazy(() => import('./ClaudeChat').then(m => ({ default: m.Chat })))
 type L = [string, string]
@@ -165,14 +166,27 @@ function Region({ ar, region, go }: { ar: boolean; region: 'me' | 'af'; go: (n: 
   </>
 }
 function MapButtons({ ar, cc }: { ar: boolean; cc?: string }) {
-  const [done, setDone] = useState(false)
   const mem = useMemory()
   const n = mem.mp.filter(p => !p.archived && (!cc || p.country === cc)).length
+  const title = `${cc ? cname(cc, ar) : ar ? 'المنطقة' : 'Region'} · ${ar ? 'استخبارات السوق' : 'Market Intelligence'}`
   return <div className="agd-btns mi-btns">
-    <button disabled={!n} onClick={() => { saveMarketMap(ar, cc); setDone(true); setTimeout(() => setDone(false), 2500) }}>{done ? (ar ? '✓ حُفظت في خرائطي' : '✓ Saved in My Maps') : ar ? 'احفظ في خرائطي' : 'Save to My Maps'}</button>
-    {n > 0 && <AddBS label={ar ? 'أضف الملخص إلى العصف الذهني' : 'Add the summary to Brainstorm'} item={() => ({ kind: 'text', title: `${cc ? cname(cc, ar) : ar ? 'المنطقة' : 'Region'} · ${ar ? 'استخبارات السوق' : 'Market Intelligence'}`, text: mem.mp.filter(p => !p.archived && (!cc || p.country === cc)).slice(0, 25).map(p => `• ${p.name} — ${STATUS_N[p.status][ar ? 1 : 0]}; EPC: ${p.epc}; ${p.value.text}${p.action ? '. APEX: ' + p.action : ''}`).join('\n') })} />}
-    <small className="note">{ar ? 'الملاحظات الداخلية من اجتماعاتك لا تُصدَّر أبدًا.' : 'Your internal meeting notes are never exported.'}</small>
+    {n > 0 && <AddBS label={ar ? '＋ الخريطة إلى العصف الذهني' : '＋ Map to Brainstorm'} item={() => { const m = marketMap(ar, cc); return { kind: 'map', title, text: `${m.d ?? ''}`, map: m, src: cc ? `#mi/learn?c=${cc}` : '#mi/learn', srcLabel: ar ? 'استخبارات السوق' : 'Market Intelligence' } }} />}
+    {n > 0 && <AddBS label={ar ? '＋ الملخص إلى العصف الذهني' : '＋ Summary to Brainstorm'} item={() => ({ kind: 'text', title, text: mem.mp.filter(p => !p.archived && (!cc || p.country === cc)).slice(0, 25).map(p => `• ${p.name} — ${STATUS_N[p.status][ar ? 1 : 0]}; EPC: ${p.epc}; ${p.value.text}${p.action ? '. APEX: ' + p.action : ''}`).join('\n') })} />}
+    <ExcelBtn ar={ar} cc={cc} />
+    <small className="note">{ar ? <>هذه الخريطة محفوظة تلقائيًا في <a href="#studio/maps?m=mi">خرائطي ← استخبارات السوق</a> وتتحدث بعد كل مرحلة بحث؛ ومن هناك تضيف أي نقطة أو فرع إلى العصف الذهني. الملاحظات الداخلية من اجتماعاتك لا تُصدَّر أبدًا.</> : <>This map is kept automatically in <a href="#studio/maps?m=mi">My Maps → Market Intelligence</a> and updates after every hunt stage; from there you can add any point or branch to Brainstorm. Your internal meeting notes are never exported.</>}</small>
   </div>
+}
+// the register and everything RADAR and the Manager updated, as an Excel workbook
+function ExcelBtn({ ar, cc, hunt, label }: { ar: boolean; cc?: string; hunt?: string; label?: string }) {
+  const mem = useMemory()
+  const [st, setSt] = useState('')
+  const [notes, setNotes] = useState(false)
+  if (!mem.mp.length && !mem.mh.some(h => h.status === 'done')) return null
+  return <span className="mi-xl">
+    <button disabled={st === '…'} onClick={async () => { setSt('…'); const { saveMarketXlsx } = await import('../lib/marketXlsx'); const r = await saveMarketXlsx(ar, { cc, hunt, internal: notes }); setSt(r.ok ? (ar ? '✓ جاهز' : '✓ Ready') : saveMsg(r.code, ar)); setTimeout(() => setSt(''), 5000) }}>⬇ {label ?? (ar ? 'صدّر إلى Excel' : 'Export to Excel')}</button>
+    {!hunt && <label className="mi-xl-n"><input type="checkbox" checked={notes} onChange={e => setNotes(e.target.checked)} /> {ar ? 'مع ملاحظاتي الداخلية (سرية)' : 'with my internal notes (confidential)'}</label>}
+    {st && st !== '…' && <small> {st}</small>}
+  </span>
 }
 
 /* ----- layer 2: a country ----- */
@@ -327,7 +341,8 @@ export function MarketRadar() {
     <h2 className="stepH"><span className="stepN">1</span>{ar ? 'فعّل RADAR' : 'Activate RADAR'}</h2>
     <div className="mi-radar">
       <p><b>RADAR</b> — Live Regional Activity and Deal Alert Reporter. {ar ? 'هو أقوى نموذج Claude متاح، يبحث دولةً بعد دولة في الويب: يبدأ بدليل المصادر الذي قدّمته، ثم يضيف مصادره الموثوقة المؤكدة (مواقع المشغّلين والوزارات والجهات التنظيمية والمقاولين الرسمية، والإفصاحات والتقارير السنوية، والصحافة المتخصصة المعروفة) بعد أن يفتحها ويتحقق منها. ثم يسلّم النتائج إلى مدير القسم (HAZEL)، وهو وكيل ذكاء اصطناعي يفتح المصدر الأولي لكل فرصة ساخنة ليؤكدها، ويطبّق قواعد السجل ويحدّث الخرائط في كل الطبقات.' : 'RADAR is the most capable Claude model available, hunting country by country on the web. It starts from the source directory you supplied, then adds its own confirmed, reliable sources (official operator, ministry, regulator and EPC sites, filings and annual reports, recognised trade press) once it has opened and checked them. It hands its findings to the Section Manager (HAZEL), an AI agent that opens the primary source of every Hot lead to confirm it, applies the register\'s rules and updates the maps on every layer.'}</p>
-      <ol className="mi-flow"><li>{ar ? 'تضغط «فعّل RADAR»' : 'You press Activate RADAR'}</li><li>{ar ? 'RADAR يبحث (3–8 دقائق لكل دولة)' : 'RADAR hunts (3–8 minutes a country)'}</li><li>{ar ? 'يسلّم النتائج إلى المدير' : 'It hands the leads to the Manager'}</li><li>{ar ? 'المدير يراجع ويطبّق القواعد' : 'The Manager reviews and applies the rules'}</li><li>{ar ? 'تتحدث الخرائط والسجل' : 'The maps and the register update'}</li></ol>
+      <ol className="mi-flow"><li>{ar ? 'تضغط «فعّل RADAR»' : 'You press Activate RADAR'}</li><li>{ar ? 'RADAR يبحث كل دولة على 5 مراحل: المنبع، النقل والمعالجة، المصب، البحري والطاقة، ثم ملخص الدولة (1–3 دقائق للمرحلة)' : 'RADAR hunts each country in 5 stages: upstream, midstream, downstream, marine and power, then the country brief (1–3 minutes a stage)'}</li><li>{ar ? 'بعد كل مرحلة يراجع المدير النتائج ويطبّق القواعد' : 'After each stage the Manager reviews and applies the rules'}</li><li>{ar ? 'تُحفظ المرحلة فورًا وتظهر على الخريطة' : 'The stage is saved at once and appears on the map'}</li><li>{ar ? 'في النهاية: تقييم 17 نقطة وملف Excel' : 'At the end: the 17-point evaluation and an Excel file'}</li></ol>
+      <p className="note mi-bg">{ar ? 'يعمل RADAR في الخلفية داخل التطبيق: تنقّل بين الأقسام كما تشاء. لكن iPhone يوقف أي صفحة عند قفل الشاشة أو الانتقال إلى تطبيق آخر، ولا يمكن لأي صفحة ويب تجاوز ذلك. لذلك تُحفظ كل مرحلة فور انتهائها، وعند عودتك يستأنف RADAR من المرحلة نفسها ولا يبدأ من جديد، وما وجده يبقى على الخريطة.' : 'RADAR runs in the background inside the app: move between sections as you like. But an iPhone pauses any page when the screen locks or you switch to another app, and no web page can get around that. So every stage is saved as soon as it finishes; when you come back RADAR resumes at the same stage, never from the start, and what it found stays on the map.'}{run && wakeLock() !== null && <> {wakeLock() ? (ar ? '· الشاشة تبقى مضاءة أثناء عمل RADAR.' : '· The screen is kept on while RADAR works.') : (ar ? '· لا يسمح هذا التطبيق بإبقاء الشاشة مضاءة: اضبط القفل التلقائي على «أبدًا» أثناء البحث إن أردت.' : '· This app cannot keep the screen on: set Auto-Lock to Never during a hunt if you want it uninterrupted.')}</>}</p>
       <div className="mi-act">
         <select value={scope} onChange={e => setScope(e.target.value)} aria-label={ar ? 'النطاق' : 'Scope'}>
           <option value="priority">{ar ? 'الأولوية: الإمارات، عُمان، العراق (مع إقليم كردستان)' : 'Priority: UAE, Oman, Iraq (with the Kurdistan Region)'}</option>
@@ -340,11 +355,13 @@ export function MarketRadar() {
       </div>
       {!can && <p className="note">{sample === undefined ? '…' : !sample ? (ar ? 'يحتاج RADAR إلى Claude: افتح التطبيق داخل Claude ووافق على استخدام النموذج.' : 'RADAR needs Claude: open the app inside Claude and allow it to use the model.') : ar ? 'البحث في الويب غير متاح هنا، وRADAR لا يعمل بدونه (لا يبحث من الذاكرة).' : 'Web search is not available here, and RADAR does not run without it (it never hunts from memory).'}</p>}
       {msg && <p className="note">{msg}</p>}
-      {queue.length > 0 && <ul className="mi-queue">{queue.map(h => <li key={h.id} className={h.status}>{h.status === 'working' ? '⚙' : '⏳'} {cname(h.country, ar)}{h.note && <small> · {h.note}</small>}</li>)}</ul>}
+      {queue.length > 0 && <ul className="mi-queue">{queue.map(h => <li key={h.id} className={h.status}>{h.status === 'working' ? '⚙' : '⏳'} <b>{cname(h.country, ar)}</b>
+        <span className="mi-stages">{STAGES.map(st => { const x = h.steps?.[st.k]; return <span key={st.k} className={'mi-stg ' + (x ? x.s : h.cur === st.k && h.status === 'working' ? 'now' : '')} title={x?.note}>{x?.s === 'done' ? '✓' : x?.s === 'skipped' ? '–' : h.cur === st.k && h.status === 'working' ? '⚙' : '○'} {st.n[ar ? 1 : 0]}{x?.s === 'done' && x.n ? ` (${x.n})` : ''}</span> })}</span>
+        {h.note && <small> · {h.note}</small>}{h.status === 'queued' && Object.keys(h.steps ?? {}).length > 0 && !run && sample && <> <button className="ghost agd-small" onClick={() => runRadar(sample).catch(() => {})}>{ar ? 'تابع' : 'Resume'}</button></>}</li>)}</ul>}
       {due.length > 0 && <p className="note mi-due">{ar ? `مستحق لإعادة البحث (أقدم من ${DUE_DAYS} أيام أو لم يُبحث): ` : `Due for a hunt (older than ${DUE_DAYS} days or never hunted): `}{due.map(c => cname(c, ar)).join(ar ? '، ' : ', ')}. {ar ? 'لا يعمل RADAR تلقائيًا؛ هذا تذكير فقط.' : 'RADAR never runs by itself; this is a reminder only.'}</p>}
     </div>
     <h2 className="stepH"><span className="stepN">2</span>{ar ? 'تقارير البحث وتقييم المدير (17 نقطة)' : 'Hunt reports and the Manager\'s 17-point evaluation'}</h2>
-    {!hunts.length ? <p className="note">{ar ? 'لا عمليات بحث بعد.' : 'No hunts yet.'}</p> : hunts.slice(0, 20).map(h => <HuntCard key={h.id} h={h} ar={ar} />)}
+    {!hunts.length ? <p className="note">{ar ? 'لا عمليات بحث بعد.' : 'No hunts yet.'}</p> : <><div className="agd-btns"><ExcelBtn ar={ar} label={ar ? 'صدّر كل التحديثات إلى Excel' : 'Export every update to Excel'} /></div>{hunts.slice(0, 20).map(h => <HuntCard key={h.id} h={h} ar={ar} />)}</>}
     <h2 className="stepH"><span className="stepN">3</span>{ar ? 'السجل' : 'The register'}</h2>
     <Register ar={ar} />
     <h2 className="stepH"><span className="stepN">4</span>{ar ? 'دروس HAZEL' : 'HAZEL\'s lessons'}</h2>
@@ -366,7 +383,8 @@ function HuntCard({ h, ar }: { h: Hunt; ar: boolean }) {
     {h.checked.length > 0 && <><b>{ar ? 'المصادر المفحوصة' : 'Sources checked'}</b><ul className="mi-src">{h.checked.map((c, i) => <li key={i}><span className={tierCls(c.tier)}>T{c.tier}</span> <a href={c.url} target="_blank" rel="noreferrer">{c.title || c.url}</a>{c.useful ? ' ✓' : ''}</li>)}</ul></>}
     {h.li.length > 0 && <><b>LinkedIn</b><ul>{h.li.map((l, i) => <li key={i}>{l.date} · {l.page} · {l.signal} → {l.meaning} {l.corroborated ? '(✓)' : `(${ar ? 'غير مؤكدة' : 'not corroborated'})`}</li>)}</ul></>}
     {h.drydock.length > 0 && <><b>{ar ? 'الأحواض الجافة والبحري' : 'Drydock and marine'}</b><ul>{h.drydock.map((d, i) => <li key={i}>{d}</li>)}</ul></>}
-    <button className="ghost agd-small" onClick={() => forgetHunt(h.id)}>{ar ? 'احذف التقرير' : 'Delete report'}</button>
+    {h.steps && Object.keys(h.steps).length > 0 && <p className="note">{STAGES.map(st => `${st.n[ar ? 1 : 0]}: ${h.steps?.[st.k]?.s === 'done' ? '✓' : h.steps?.[st.k]?.s === 'skipped' ? (ar ? 'تُخطّيت' : 'skipped') : '—'}`).join(' · ')}</p>}
+    <div className="agd-btns"><ExcelBtn ar={ar} hunt={h.id} label={ar ? 'Excel لهذا البحث' : 'Excel for this hunt'} /><button className="ghost agd-small" onClick={() => forgetHunt(h.id)}>{ar ? 'احذف التقرير' : 'Delete report'}</button></div>
   </details>
 }
 function Register({ ar }: { ar: boolean }) {
