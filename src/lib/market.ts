@@ -691,7 +691,7 @@ export function governNet(cc: string, v: Record<string, unknown>): { story: stri
     if (!from || !to) { rejected.push(`${label}: an end is neither an atlas facility nor a place with coordinates`); continue }
     if ((from.id ?? from.name) === (to.id ?? to.name)) continue
     if (!f0.src) { rejected.push(`${label}: no source opened`); continue }
-    if (tierOf({ url: f0.src, title: '', tier: 4, kind: 'discovery' }).tier >= 4) { rejected.push(`${label}: aggregator or social source only`); continue }
+    if (tierOf({ url: f0.src, title: '', tier: 3, kind: 'corroborative' }).tier >= 4) { rejected.push(`${label}: aggregator or social source only`); continue }
     const key = `${from.id ?? from.name}|${to.id ?? to.name}|${f0.what}`
     if (seen.has(key)) continue
     seen.add(key)
