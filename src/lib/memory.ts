@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import { setLearned, tokens, type Chunk } from '../content/knowledge'
 import { getCapability } from './teacher'
-import { cleanBrief, cleanHunt, cleanLesson, cleanProject, type Brief, type Hunt, type Lesson, type MProject } from './marketTypes'
+import { cleanAtlas, cleanBrief, cleanChapter, cleanHunt, cleanLesson, cleanProject, type Atlas, type Brief, type Chapter, type Hunt, type Lesson, type MProject } from './marketTypes'
 
 /* ---------- the db capability, as far as this file uses it ---------- */
 type Snap = { exists: boolean; id: string; data(): Record<string, unknown> | undefined }
@@ -43,14 +43,14 @@ export type UMap = { t: string; kids?: UMap[] }
 export type USection = { title: string; lead: string; blocks: UBlock[]; pns: UPn[]; confirm: string[]; figs: string[]; links: string[]; map?: UMap; refs: string[] }
 export type Update = { id: string; target: string; agent: AgentId; title: string; href: string; lang: 'en' | 'ar'; at: number; v: number; live: boolean; exp: string; sec: USection; summary: string; changes: string[]; checks: { claim: string; res: 'confirmed' | 'corrected' | 'unverified'; src: string }[]; held: string[]; okd: string[]; why?: string }
 
-export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; xp: Experience[]; up: Update[]; mp: MProject[]; mh: Hunt[]; ml: Lesson[]; mb: Brief[]; err?: string; stale?: boolean }
+export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; xp: Experience[]; up: Update[]; mp: MProject[]; mh: Hunt[]; ml: Lesson[]; mb: Brief[]; ma: Atlas[]; mc: Chapter[]; err?: string; stale?: boolean }
 
-const COL = { qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq', ag: 'agent_notes', rh: 'rfq_history', ar: 'agent_runs', xp: 'agent_experience', up: 'academy_updates', mp: 'market_projects', mh: 'radar_hunts', ml: 'market_lessons', mb: 'market_briefs' } as const
+const COL = { qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq', ag: 'agent_notes', rh: 'rfq_history', ar: 'agent_runs', xp: 'agent_experience', up: 'academy_updates', mp: 'market_projects', mh: 'radar_hunts', ml: 'market_lessons', mb: 'market_briefs', ma: 'market_atlas', mc: 'market_chapters' } as const
 type Kind = keyof typeof COL
 const LS = 'exmem:'
 const LEARN_KEY = 'exmem-learn', VOTED_KEY = 'exmem-voted'
 
-let st: MemState = { mode: 'loading', qa: [], ql: [], res: [], inq: [], ag: [], rh: [], ar: [], xp: [], up: [], mp: [], mh: [], ml: [], mb: [] }
+let st: MemState = { mode: 'loading', qa: [], ql: [], res: [], inq: [], ag: [], rh: [], ar: [], xp: [], up: [], mp: [], mh: [], ml: [], mb: [], ma: [], mc: [] }
 const subs = new Set<() => void>()
 const emit = (p: Partial<MemState>) => { st = { ...st, ...p }; subs.forEach(f => f()) }
 export const useMemory = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => st)
@@ -86,7 +86,7 @@ const clean: { [K in Kind]: (id: string, d: Record<string, unknown>) => MemState
   up: (id, d) => ({ id, target: S(d.target, 160), agent: AG(d.agent), title: S(d.title, 200), href: S(d.href, 300), lang: L(d.lang), at: N(d.at), v: N(d.v) || 1, live: d.live === true, exp: S(d.exp, 40),
     sec: cleanSec(d.sec), summary: S(d.summary, 1200), changes: arr(d.changes, x => (typeof x === 'string' ? x.slice(0, 400) : null), 20),
     checks: arr(d.checks, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.claim === 'string' ? { claim: S(o.claim, 400), res: (['confirmed', 'corrected', 'unverified'].includes(String(o.res)) ? o.res : 'unverified') as 'confirmed', src: S(o.src, 300) } : null }, 30),
-    held: arr(d.held, x => (typeof x === 'string' ? x.slice(0, 20) : null), 60), okd: arr(d.okd, x => (typeof x === 'string' ? x.slice(0, 20) : null), 60), why: S(d.why, 300) || undefined }),  mp: cleanProject, mh: cleanHunt, ml: cleanLesson, mb: cleanBrief,
+    held: arr(d.held, x => (typeof x === 'string' ? x.slice(0, 20) : null), 60), okd: arr(d.okd, x => (typeof x === 'string' ? x.slice(0, 20) : null), 60), why: S(d.why, 300) || undefined }),  mp: cleanProject, mh: cleanHunt, ml: cleanLesson, mb: cleanBrief, ma: cleanAtlas, mc: cleanChapter,
 }
 
 function AG(v: unknown): AgentId { return (['og', 'ex', 'tray', 'ae', 'mi'].includes(String(v)) ? v : 'ex') as AgentId }
@@ -167,7 +167,7 @@ function subscribe() {
   watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200)); watch('ag', c('ag').limit(800)); watch('rh', c('rh').limit(400)); watch('ar', c('ar').limit(200)); watch('xp', c('xp').limit(300)); watch('up', c('up').limit(600)); watch('ml', c('ml').limit(600)); watch('mb', c('mb').limit(120))
   // the market register and the hunts hold large records: one answer with all of them grows past what a single
   // read can carry, so they are read page by page (and read again when something new is written or the app returns)
-  paged('mp', 20, stale); paged('mh', 8, stale)
+  paged('mp', 20, stale); paged('mh', 8, stale); paged('ma', 2, stale); paged('mc', 6, stale)
 }
 
 // one read of a query: waits for the server's answer (a cached answer can be incomplete), at most 10 s
@@ -177,7 +177,7 @@ const once = (q: Query) => new Promise<QSnap>((ok, no) => {
   const t = setTimeout(() => { if (cached) fin(cached); else if (!done) { done = true; no({ code: 'timeout' }); un() } }, 10000)
   const un = q.onSnapshot(s => { if (!s.metadata.fromCache) fin(s); else cached = s }, e => { if (!done) { done = true; clearTimeout(t); no(e) } })
 })
-function paged(k: 'mp' | 'mh', size: number, stale: ReturnType<typeof setTimeout>) {
+function paged(k: 'mp' | 'mh' | 'ma' | 'mc', size: number, stale: ReturnType<typeof setTimeout>) {
   let busy = false, again = false, timer: ReturnType<typeof setTimeout> | null = null
   const load = async () => {
     if (busy) { again = true; return }
@@ -227,7 +227,7 @@ async function loadPages(rs: Resource[]) {
 function loadLocal() {
   const get = (k: Kind) => { try { return (JSON.parse(localStorage.getItem(LS + k) ?? '[]') as Record<string, unknown>[]).map(d => clean[k](String(d.id), d)) } catch { return [] } }
   const res = get('res') as Resource[]
-  emit({ qa: get('qa') as QA[], ql: get('ql') as QuoteLesson[], res, inq: get('inq') as Inquiry[], ag: get('ag') as AgentNote[], rh: get('rh') as RfqRec[], ar: get('ar') as AgentRun[], xp: get('xp') as Experience[], up: get('up') as Update[], mp: get('mp') as MProject[], mh: get('mh') as Hunt[], ml: get('ml') as Lesson[], mb: get('mb') as Brief[] })
+  emit({ qa: get('qa') as QA[], ql: get('ql') as QuoteLesson[], res, inq: get('inq') as Inquiry[], ag: get('ag') as AgentNote[], rh: get('rh') as RfqRec[], ar: get('ar') as AgentRun[], xp: get('xp') as Experience[], up: get('up') as Update[], mp: get('mp') as MProject[], mh: get('mh') as Hunt[], ml: get('ml') as Lesson[], mb: get('mb') as Brief[], ma: get('ma') as Atlas[], mc: get('mc') as Chapter[] })
   loadPages(res).then(rebuild)
 }
 
@@ -446,7 +446,7 @@ export function historyFor(text: string, n = 24): (HistLine & { rec: string; at:
 }
 
 /* ---------- Section 4: the market register (written only by the market code: RADAR, the Section Manager, the user) ---------- */
-export type MarketKind = 'mp' | 'mh' | 'ml' | 'mb'
+export type MarketKind = 'mp' | 'mh' | 'ml' | 'mb' | 'ma' | 'mc'
 export const marketPut = <K extends MarketKind>(k: K, row: MemState[K][number]) => put(k, row)
 export const marketDrop = (k: MarketKind, id: string) => drop(k, id)
 export const memReady = () => ready

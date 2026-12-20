@@ -36,9 +36,11 @@ export function DropIcon({ hot, letter, rim, px = 22 }: { hot: boolean; letter?:
 }
 
 type Pin = { p: MProject; on?: boolean }
-export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, badges, labels, cities, focus, children, ar, caption }: {
+// a fixed facility of the atlas (layer 3): a square marker in the stream's colour
+export type FacPin = { id: string; name: string; lat?: number; lon?: number; stream: Stream; on?: boolean }
+export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, facs, onFac, badges, labels, cities, focus, children, ar, caption }: {
   view: BBox; countries?: string[]; fill?: (cc: string) => string | undefined; onCountry?: (cc: string) => void
-  pins?: Pin[]; onPin?: (p: MProject) => void; badges?: Record<string, { n: number; hot: number }>; labels?: string[]; cities?: string; focus?: string; children?: ReactNode; ar?: boolean; caption?: string
+  pins?: Pin[]; onPin?: (p: MProject) => void; facs?: FacPin[]; onFac?: (id: string) => void; badges?: Record<string, { n: number; hot: number }>; labels?: string[]; cities?: string; focus?: string; children?: ReactNode; ar?: boolean; caption?: string
 }) {
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState<[number, number]>([0, 0])
@@ -90,6 +92,8 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
       {pins?.flatMap(({ p }) => p.links.map(id => { const q = byId.get(id); if (!q || q.id < p.id) return null; const a = pinXY(p), b = pinXY(q); if (!a || !b) return null; return <line key={'k' + p.id + id} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className="mi-link" strokeWidth={1.4 * ps} strokeDasharray={`${5 * ps} ${4 * ps}`} /> }))}
       {badges && Object.entries(badges).map(([cc, b]) => { if (!b.n) return null; const [x, y] = labelAt(cc, geo.P); return <g key={'b' + cc} transform={`translate(${x},${y + 8 * ps})`} className="mi-badge" onClick={() => onCountry?.(cc)}>
         <circle r={12 * ps} /><text y={4 * ps} fontSize={11 * ps} textAnchor="middle">{b.n}</text>{b.hot > 0 && <g transform={`translate(${12 * ps},${-12 * ps})`}><Drop hot size={0.5 * ps} /></g>}</g> })}
+      {facs?.filter(f => f.lat != null && f.lon != null).map(f => { const [x, y] = geo.P(f.lon!, f.lat!); const r = (f.on ? 8 : 6) * ps; return <g key={'f' + f.id} className={'mi-fac' + (f.on ? ' on' : '')} transform={`translate(${x},${y})`} onClick={() => { if (!drag.current?.moved) onFac?.(f.id) }} role="button" aria-label={f.name}>
+        <rect x={-r} y={-r} width={2 * r} height={2 * r} rx={2 * ps} fill="#fff" stroke={STREAM_C[f.stream]} strokeWidth={2.6 * ps} /><rect x={-r / 2.4} y={-r / 2.4} width={r / 1.2} height={r / 1.2} fill={STREAM_C[f.stream]} /><title>{f.name}</title></g> })}
       {pins?.filter(x => pinXY(x.p)).sort((a, b) => Number(!!a.on) - Number(!!b.on) || (a.p.lat! < b.p.lat! ? 1 : -1)).map(({ p, on }) => { const [x, y] = pinXY(p)!; return <g key={p.id} className={'mi-pin' + (on ? ' on' : '')} transform={`translate(${x},${y})`} onClick={() => { if (!drag.current?.moved) onPin?.(p) }} role="button" aria-label={p.name}>
         <circle r={14 * ps} fill="transparent" />
         <Drop hot={p.lead === 'hot'} letter={glyph(p)} rim={STREAM_C[p.stream]} size={(on ? 1.25 : 0.95) * ps} title={`${p.name} — ${p.loc}`} />

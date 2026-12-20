@@ -11,7 +11,7 @@ import { checkPns, findPns } from './pncheck'
 import { saveMap, type MapNode } from './maps'
 import { COUNTRIES, CITIES } from '../content/geo'
 import { DIRECTORY, FIRST_ROUTES, SEQUENCE, routesFor } from '../content/radarSources'
-import { cleanBrief, cleanLi, cleanProject, cleanSource, httpsUrl, type Brief, type EvalPoint, type Hunt, type Lesson, type LessonKind, type MProject, type MSource, type Stream, type Tier } from './marketTypes'
+import { cleanAtlas, cleanBrief, cleanChapter, cleanFacility, cleanLi, cleanProject, cleanSource, httpsUrl, type Atlas, type Brief, type Chapter, type Facility, type EvalPoint, type Hunt, type Lesson, type LessonKind, type MProject, type MSource, type Stream, type Tier } from './marketTypes'
 
 const TIER = 'complex'
 const str = (x: unknown, n = 600) => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '').slice(0, n)
@@ -65,7 +65,8 @@ export function centre(cc: string): [number, number] {
 }
 const OFFSHORE = /offshore|marine|fpso|fso|platform|island|terminal|port|harbour|harbor|jetty|spm|block|field|subsea|gulf|sea|bay|coast|drydock|shipyard|بحري|مغمور/i
 // keeps a pin only where it can be: on the country's land, or offshore close to it and not inside another country
-function locate(p: MProject): { lat?: number; lon?: number; prec: MProject['prec']; note?: string } {
+type Spot = Pick<MProject, 'country' | 'lat' | 'lon' | 'prec' | 'name' | 'loc' | 'work'>
+function locate(p: Spot): { lat?: number; lon?: number; prec: MProject['prec']; note?: string } {
   const c = COUNTRIES[p.country]
   if (p.lat != null && p.lon != null && c) {
     if (inCountry(p.country, p.lat, p.lon)) return { lat: p.lat, lon: p.lon, prec: p.prec === 'none' ? 'site' : p.prec }
@@ -79,7 +80,7 @@ function locate(p: MProject): { lat?: number; lon?: number; prec: MProject['prec
   const city = cityIn(p)
   return city ?? { prec: 'none' }
 }
-function cityIn(p: MProject): { lat: number; lon: number; prec: 'city' } | null {
+function cityIn(p: Spot): { lat: number; lon: number; prec: 'city' } | null {
   const t = (p.loc + ' ' + p.name).toLowerCase()
   const hit = CITIES.filter(c => c[3] === p.country && t.includes(c[0].toLowerCase())).sort((a, b) => b[0].length - a[0].length)[0]
   return hit ? { lat: hit[1], lon: hit[2], prec: 'city' } : null
@@ -175,7 +176,7 @@ export function findSame(p: MProject, pool: MProject[]) {
   return pool.find(x => x.id === p.id) ?? pool.find(x => x.country === p.country && normName(x.name) === n)
 }
 // the fields a newer record may change; those the user set stay unless an official source says otherwise
-const FIELDS = ['name', 'region', 'loc', 'stream', 'field', 'types', 'kind', 'work', 'endUser', 'owner', 'epc', 'subs', 'oem', 'value', 'status', 'latest', 'latestDate', 'schedule', 'route', 'haz', 'products', 'competitor', 'contacts', 'action', 'timing', 'influence', 'lead', 'conf', 'basis', 'to', 'drydock'] as const
+const FIELDS = ['name', 'region', 'loc', 'stream', 'field', 'types', 'kind', 'work', 'endUser', 'owner', 'epc', 'subs', 'oem', 'value', 'status', 'latest', 'latestDate', 'schedule', 'route', 'haz', 'products', 'competitor', 'contacts', 'action', 'timing', 'influence', 'lead', 'conf', 'basis', 'to', 'drydock', 'fac'] as const
 const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.values(v as object).some(x => x))
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function merge(old: MProject, nu: MProject, by: 'radar' | 'user', now: number): { p: MProject; changed: string[] } {
@@ -227,7 +228,8 @@ const PJSON = `{"id": "the register id if this updates a project already listed,
  "lead": "hot | normal", "conf": "high | medium | low", "basis": {"fact": ["verified facts"], "corrob": ["corroborated only"], "spec": ["your inference or speculation"]},
  "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary | corroborative | discovery", "date": "YYYY-MM-DD"}],
  "li": [{"page": "LinkedIn page", "date": "", "signal": "", "project": "", "company": "", "corroborated": false, "meaning": "commercial meaning"}],
- "drydock": {"vessel": "vessel, rig, FPSO or FSO", "yard": "", "campaign": ""}, "links": ["register ids of connected projects or assets"]}`
+ "drydock": {"vessel": "vessel, rig, FPSO or FSO", "yard": "", "campaign": ""}, "links": ["register ids of connected projects or assets"],
+ "fac": "the atlas facility id this project belongs to (from the facility list), or omit"}`
 
 function registerLines(cc: string, streams?: Stream[]) {
   return memory().mp.filter(p => p.country === cc && (!streams || streams.includes(p.stream))).slice(0, 60).map(p => `${p.id} | ${p.name} | ${p.stream} | ${p.status}${p.archived ? ' (archived)' : ''} | EPC ${p.epc} | verified ${day(p.verifiedAt)}${p.user.length ? ' | user-set: ' + p.user.join(',') : ''}`).join('\n')
@@ -305,6 +307,10 @@ ${radarSources(cc)}
 
 What the register already holds for this stream (update these with their id; list any that are completed, cancelled or no longer real in "removed" with the source):
 ${registerLines(cc, streams) || '(nothing yet)'}
+${facLines(cc, streams) ? `
+The fixed facilities of this stream in the atlas (id | name | kind | location): give a project's "fac" when it is at or extends one of them.
+${facLines(cc, streams)}
+` : ''}
 
 Bring the most commercially significant projects and leads of this stream that you can verify (up to 6; fewer is fine, none if you find nothing real). Work quickly: open the few pages that settle each record. Reply as JSON only:
 {"projects": [${PJSON}],
@@ -429,6 +435,7 @@ export async function runStage(sample: SampleFn, h0: Hunt, stage: StageKey, sign
       for (const k of ['lead', 'conf', 'timing', 'influence'] as const) if (str(rev[k])) (base as Record<string, unknown>)[k] = cleanProject('x', { [k]: rev[k] })[k]
       if (str(rev.action, 20).length > 10) base.action = str(rev.action, 1500)
     }
+    if (base.fac && !facilityOf(base.fac, cc)) base.fac = undefined
     const g = await govern(base, now)
     if (g.reject) { rejected.push(`${name || '(no name)'}: ${g.reject}`); continue }
     if (g.downgraded) downgraded++
@@ -457,12 +464,11 @@ export async function runStage(sample: SampleFn, h0: Hunt, stage: StageKey, sign
   }
   const b = (v.brief ?? null) as Record<string, unknown> | null
   if (b && (str(b.geo) || str(b.sectors))) await marketPut('mb', { ...cleanBrief(cc, { ...b, country: cc, at: now }), id: cc })
-  const newSrc = list(v.newSources).slice(0, 10).map(x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); if (!url) return null; const ct = Math.min(3, Math.max(1, Number(o.tier) || 2)) as Tier; const t = tierOf({ url, title: '', tier: ct, kind: ct === 1 ? 'primary' : 'corroborative' }); if (t.tier >= 4) return null; return { kind: 'source-good', text: `New source: ${str(o.n, 120) || host(url)} — ${str(o.use, 200)}${str(o.why, 200) ? ' (' + str(o.why, 200) + ')' : ''}`, src: url } }).filter(Boolean)
-  await saveLessons([...list(v.lessons), ...list(rv.lessons), ...newSrc], cc, h.id)
+  await saveLessons([...list(v.lessons), ...list(rv.lessons), ...newSourceLessons(v)], cc, h.id)
   const label = STAGES.find(x => x.k === stage)!.n[0]
   const sweep = { ...h.sweep }
   for (const [k, x] of Object.entries((v.sweep ?? {}) as Record<string, unknown>)) { const t = str(x, 300).trim(); if (t) sweep[k] = sweep[k] && k !== stage ? `${sweep[k]} | ${label}: ${t}`.slice(0, 300) : t }
-  const checked = [...h.checked, ...list(v.checked).map(x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); return url ? { url, title: str(o.title, 200), tier: (tierOf({ url, title: '', tier: 4, kind: 'discovery' }).tier || 4) as Tier, opened: o.opened === true, useful: o.useful === true } : null }).filter((x): x is Hunt['checked'][number] => !!x)].slice(0, 160)
+  const checked = checkedOf(h, v)
   const li = [...h.li, ...list(v.li).map(cleanLi).filter((x): x is NonNullable<typeof x> => !!x)].slice(0, 60)
   const dd = [...h.drydock, ...list(v.drydock).map(x => scrub(str(x, 400))).filter(Boolean)].slice(0, 40)
   const sum = str(rv.summary, 800) || str(v.report, 3000)
@@ -474,8 +480,236 @@ export async function runStage(sample: SampleFn, h0: Hunt, stage: StageKey, sign
     steps: { ...h.steps, [stage]: { s: 'done', at: Date.now(), n: added + updated } },
   }
 }
+const newSourceLessons = (v: Record<string, unknown>) => list(v.newSources).slice(0, 10).map(x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); if (!url) return null; const ct = Math.min(3, Math.max(1, Number(o.tier) || 2)) as Tier; const t = tierOf({ url, title: '', tier: ct, kind: ct === 1 ? 'primary' : 'corroborative' }); if (t.tier >= 4) return null; return { kind: 'source-good', text: `New source: ${str(o.n, 120) || host(url)} — ${str(o.use, 200)}${str(o.why, 200) ? ' (' + str(o.why, 200) + ')' : ''}`, src: url } }).filter(Boolean)
+const checkedOf = (h: Hunt, v: Record<string, unknown>) => [...h.checked, ...list(v.checked).map(x => { const o = (x ?? {}) as Record<string, unknown>; const url = httpsUrl(o.url); return url ? { url, title: str(o.title, 200), tier: (tierOf({ url, title: '', tier: 4, kind: 'discovery' }).tier || 4) as Tier, opened: o.opened === true, useful: o.useful === true } : null }).filter((x): x is Hunt['checked'][number] => !!x)].slice(0, 160)
+// a source's tier comes from the directory; the kind follows the tier
+const tiered = (xs: MSource[]) => xs.map(x => { const t = tierOf(x); return { ...x, tier: t.tier, kind: (x.kind === 'user' ? 'user' : t.tier === 1 ? 'primary' : t.tier === 4 ? 'discovery' : 'corroborative') as MSource['kind'] } })
+
+/* ---------- the atlas: layers 1 to 3 under the projects (country, its streams, their fixed facilities) ---------- */
+export const ATLAS_DAYS = 90
+export const ATLAS_KEYS = ['all', 'up', 'mid', 'down', 'marine', 'power'] as const
+export type AtlasKey = (typeof ATLAS_KEYS)[number]
+const FOCUS_S: Record<Stream, string> = {
+  up: STAGES[0].focus, mid: STAGES[1].focus, down: STAGES[2].focus,
+  marine: 'MARINE AND OFFSHORE: offshore platforms and fields, FPSOs, FSOs, SPMs, ports and oil and gas terminals, shipyards and drydocks',
+  power: 'POWER AND UTILITIES that serve oil and gas: power plants, substations and transmission, desalination and water',
+}
+export const atlasId = (cc: string, k: AtlasKey) => (k === 'all' ? cc : `${cc}-${k}`)
+export const atlasOf = (cc: string, k: AtlasKey): Atlas | undefined => memory().ma.find(a => a.id === atlasId(cc, k))
+export const atlasDue = (cc: string) => ATLAS_KEYS.filter(k => { const a = atlasOf(cc, k); return !a || Date.now() - a.verifiedAt > ATLAS_DAYS * 86400000 })
+export const facilitiesOf = (cc: string, s?: Stream): Facility[] => memory().ma.filter(a => a.country === cc && a.stream !== 'all').flatMap(a => a.facilities).filter(f => !s || f.stream === s)
+export const facilityOf = (id: string, cc?: string): Facility | undefined => (id ? memory().ma.filter(a => !cc || a.country === cc).flatMap(a => a.facilities).find(f => f.id === id) : undefined)
+function facLines(cc: string, streams: Stream[]) { return facilitiesOf(cc).filter(f => streams.includes(f.stream)).slice(0, 40).map(f => `${f.id} | ${f.name} | ${f.kind} | ${f.loc}`).join('\n') }
+const GENERIC = new Set(['field', 'fields', 'oil', 'gas', 'plant', 'refinery', 'station', 'terminal', 'port', 'pipeline', 'complex', 'facility', 'facilities', 'block', 'central', 'processing', 'production', 'project', 'oman', 'iraq', 'north', 'south', 'east', 'west', 'new', 'lng', 'ngl', 'power', 'area', 'export', 'storage', 'company', 'limited', 'llc'])
+const keyWords = (t: string) => normName(t).split(' ').filter(w => w.length >= 4 && !GENERIC.has(w))
+// the facility a project belongs to: RADAR's link first; otherwise, for display only, a facility whose distinctive
+// name word appears in the project's name or location (shown as "matched by name", never written to the register)
+export function facFor(p: MProject): { f: Facility; by: 'radar' | 'name' } | undefined {
+  const f = p.fac ? facilityOf(p.fac, p.country) : undefined
+  if (f) return { f, by: 'radar' }
+  const t = ' ' + normName(`${p.name} ${p.loc}`) + ' '
+  const hit = facilitiesOf(p.country).filter(x => x.stream === p.stream || (p.stream === 'power' && x.stream === 'marine')).find(x => { const w = keyWords(x.name); return w.length > 0 && w.every(k => t.includes(' ' + k + ' ')) })
+  return hit ? { f: hit, by: 'name' } : undefined
+}
+const slug = (t: string) => normName(t).replace(/[^a-z0-9\u0600-\u06ff ]+/g, '').trim().split(' ').slice(0, 5).join('-').slice(0, 30) || uid()
+
+export function atlasPrompt(cc: string, k: AtlasKey) {
+  const c = COUNTRIES[cc]
+  const head = `${radarHead(cc)}
+
+This job is not a hunt for opportunities. It writes the ATLAS of ${c?.n ?? cc}: the lasting knowledge that sits under the projects on the market map. Write only what the sources you open support; give the year of every figure; where a figure is not published, say "not published".`
+  const side = ` "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary", "date": "YYYY-MM-DD"}],
+${SIDE}`
+  const common = `"contributors": [{"n": "company or state body", "role": "", "share": "share, output or capacity with its year, or 'not published'"}],
+ "plan": {"text": "", "horizon": "e.g. 2030 or 2040", "targets": ["a measurable target with its year"], "partners": [{"n": "company or country", "role": "their role in the plan"}]}`
+  if (k === 'all') return `${head}
+Layer 1, the country as a whole (oil, gas, and the power that serves them):
+1. "overview": 4 to 6 sentences: the place of oil and gas in this country today.
+2. "history": how the industry developed: first discoveries and exports, the national oil company and the main concessions, milestones with years, ownership changes, what changed in the last ten years.
+3. "today": reserves and production now (each with its year), export routes, and how upstream, midstream and downstream connect geographically.
+4. "contributors": the biggest contributors to oil and gas in this country (the national company, the main operators, the international partners).
+5. "plan": the government's plan for oil, gas and energy (the national vision, the ministry and national-company strategy): what it says, the horizon, measurable targets, and the partners (companies and countries) with their role.
+${radarSources(cc)}
+
+Reply as JSON only:
+{"overview": "", "history": "", "today": "",
+ ${common},
+${side}}`
+  return `${head}
+Layers 2 and 3: ${STREAM_N[k][0].toUpperCase()} in ${c?.n ?? cc}, and its named fixed facilities. Scope: ${FOCUS_S[k]}.
+1. "overview": 3 to 5 sentences: this stream in this country today.
+2. "history": how this stream developed here: discoveries or first commissioning, milestones with years, concessions and ownership changes.
+3. "today": capacity and output now (with the year), the main assets and how they connect to the other streams.
+4. "contributors": the biggest contributors in this stream here (operators, the national company, international partners).
+5. "plan": the government's future plan for this stream and the areas where it is concentrated: what, horizon, targets, partners and their role.
+6. "facilities": the named FIXED facilities of this stream, the most important first (up to 15): fields with their production stations, gas plants, refineries and petrochemical plants, trunk pipelines, terminals and ports, power plants, as the scope says. Use the official name. For each: kind; location (place and governorate or province); coordinates only when you are confident of the site (otherwise leave lat and lon out and set prec to city, region or none); operator; owners with their shares; start year; capacity with unit and year; status; the field, block or concession; "overview" in two sentences; "detail", an in-depth paragraph (what is on site, main units, expansions and their years, age, what is being upgraded or debottlenecked now, its weight in the stream); and the sources you opened for it. A facility without a source you opened is not listed.
+7. "links": the register projects below that are at, extend or serve one of your facilities.
+${radarSources(cc)}
+
+Register projects in this stream (id | name | stream | status | EPC | verified):
+${registerLines(cc, [k]) || '(none yet)'}
+
+Reply as JSON only:
+{"overview": "", "history": "", "today": "",
+ ${common},
+ "facilities": [{"name": "official name", "kind": "e.g. oil field and production station, gas processing plant, refinery, export terminal, trunk pipeline, power plant", "loc": "", "lat": 0, "lon": 0, "prec": "site | city | region | none", "operator": "", "owners": "", "start": "", "capacity": "", "status": "operating | construction | planned | mothballed | unknown", "field": "field, block or concession", "overview": "", "detail": "", "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}]}],
+ "links": [{"p": "register id", "f": "facility name exactly as you gave it"}],
+${side}}`
+}
+
+// the code's rules for the atlas: a source for every facility, the pin inside the country, no people's names
+export function governAtlas(cc: string, k: AtlasKey, v: Record<string, unknown>, now: number, old?: Atlas): { a: Atlas; rejected: string[] } {
+  const rejected: string[] = []
+  const a0 = cleanAtlas(atlasId(cc, k), { ...v, country: cc, stream: k, at: now, verifiedAt: now, facilities: [] })
+  const clean = (t: string) => scrub(t)
+  const noPerson = <T extends { n: string }>(xs: T[]) => xs.filter(x => { const bad = PERSON.test(x.n); if (bad) rejected.push(`${x.n}: names a person`); return !bad })
+  const facs: Facility[] = []
+  if (k !== 'all') for (const x of list(v.facilities).slice(0, 20)) {
+    const f = cleanFacility(x, k)
+    if (!f) continue
+    f.sources = tiered(f.sources).filter(s => s.url)
+    if (!f.sources.length) { rejected.push(`${f.name}: no source opened`); continue }
+    f.id = `${cc}-${k}-${slug(f.name)}`
+    if (facs.some(y => y.id === f.id)) continue
+    const at = locate({ country: cc, lat: f.lat, lon: f.lon, prec: f.prec, name: f.name, loc: f.loc, work: f.kind })
+    f.lat = at.lat; f.lon = at.lon; f.prec = at.prec
+    for (const key of ['name', 'kind', 'loc', 'operator', 'owners', 'start', 'capacity', 'field', 'overview', 'detail'] as const) f[key] = clean(f[key])
+    if (!f.operator.trim()) f.operator = 'not stated in the sources'
+    if (!f.capacity.trim()) f.capacity = 'not published'
+    facs.push(f)
+  }
+  // facilities a project is linked to stay, even when RADAR did not list them again
+  for (const f of old?.facilities ?? []) if (!facs.some(y => y.id === f.id) && memory().mp.some(p => p.fac === f.id)) facs.push(f)
+  const a: Atlas = {
+    ...a0, overview: clean(a0.overview), history: clean(a0.history), today: clean(a0.today),
+    contributors: noPerson(a0.contributors).map(x => ({ n: clean(x.n), role: clean(x.role), share: clean(x.share) || 'not published' })),
+    plan: { ...a0.plan, text: clean(a0.plan.text), targets: a0.plan.targets.map(clean), partners: noPerson(a0.plan.partners).map(x => ({ n: clean(x.n), role: clean(x.role) })) },
+    facilities: facs, sources: tiered(a0.sources).filter(s => s.url), rejected: rejected.slice(0, 20),
+  }
+  return { a, rejected }
+}
+
+async function runAtlasStage(sample: SampleFn, h0: Hunt, stage: string, signal: AbortSignal, phase: Phase): Promise<Hunt> {
+  const cc = h0.country, k = stage.slice(2) as AtlasKey, now = Date.now()
+  const A = document.documentElement.lang === 'ar'
+  let h = h0
+  let v = h.rawStep === stage ? parse(h.raw) : null
+  if (!v) {
+    phase('hunt', A ? 'بحث في الويب' : 'web search')
+    v = await ask(sample, atlasPrompt(cc, k), { signal, web: true, cache: true })
+    h = { ...h, raw: JSON.stringify(v).slice(0, 90000), rawStep: stage }
+    await marketPut('mh', h)
+  }
+  phase('save', A ? 'الأطلس' : 'atlas')
+  const old = atlasOf(cc, k)
+  const { a, rejected } = governAtlas(cc, k, v, now, old)
+  const has = a.sources.length > 0 || a.facilities.length > 0
+  let linked = 0
+  if (has) {
+    await marketPut('ma', { ...a, hunt: h.id })
+    for (const x of list(v.links).slice(0, 40)) {
+      const o = (x ?? {}) as Record<string, unknown>
+      const p = memory().mp.find(q => q.country === cc && q.id === str(o.id ?? o.p, 40)); if (!p) continue
+      const f = a.facilities.find(y => normName(y.name) === normName(str(o.f, 200))); if (!f || p.fac === f.id) continue
+      await marketPut('mp', { ...p, fac: f.id, history: [{ at: now, by: 'manager' as const, what: `linked to the facility ${f.name}` }, ...p.history].slice(0, 60) }); linked++
+    }
+  }
+  await saveLessons([...list(v.lessons), ...newSourceLessons(v)], cc, h.id)
+  const label = stageLabel(stage, false)
+  const note = has ? `${a.facilities.length} facilities${linked ? `, ${linked} projects linked` : ''}` : 'no sources returned: not saved'
+  return {
+    ...h, raw: undefined, rawStep: undefined, cur: undefined, tries: undefined, checked: checkedOf(h, v),
+    rejected: [...h.rejected, ...rejected.map(r => `${label}: ${r}`)].slice(0, 60),
+    report: `${h.report ? h.report + '\n\n' : ''}${label}: ${note}`.slice(0, 6000),
+    steps: { ...h.steps, [stage]: { s: has ? 'done' : 'skipped', at: Date.now(), n: a.facilities.length, note: has ? undefined : note } },
+  }
+}
+
+/* ---------- the in-depth chapter of a project (layer 4) ---------- */
+export const chapterOf = (id: string): Chapter | undefined => memory().mc.find(c => c.id === id)
+export function chapterPrompt(p: MProject) {
+  const cc = p.country
+  const k = p.stream as AtlasKey
+  const at = atlasOf(cc, k), all = atlasOf(cc, 'all')
+  const f = facFor(p)?.f
+  const ctx = [
+    f && `The facility it belongs to: ${f.name} (${f.kind}, ${f.loc}); operator ${f.operator}; owners ${f.owners}; capacity ${f.capacity}; since ${f.start}. ${f.overview}`,
+    at && `The atlas of this stream: ${at.overview}\nHistory: ${at.history.slice(0, 900)}\nBiggest contributors: ${at.contributors.map(c => `${c.n} (${c.role}; ${c.share})`).join('; ')}\nPlan: ${at.plan.text.slice(0, 700)} Targets: ${at.plan.targets.join('; ')}. Partners: ${at.plan.partners.map(x => `${x.n} (${x.role})`).join('; ')}`,
+    all && `The country plan: ${all.plan.text.slice(0, 700)} Targets: ${all.plan.targets.join('; ')}.`,
+  ].filter(Boolean).join('\n\n')
+  return `${radarHead(cc)}
+
+This job is not a hunt. It writes the IN-DEPTH CHAPTER of one project of the register: how it improves the performance of its field, facility or stream, set in its context. Open the sources you cite. Use the atlas below as a starting point and correct it where your sources say otherwise.${FIRST_ROUTES[cc] ? `\nFirst verification routes for this country: ${FIRST_ROUTES[cc]}.` : ''}
+
+The project (from the register):
+${projectText(p, false)}
+${ctx ? '\n' + ctx + '\n' : ''}
+Write:
+1. "improve": how this project improves the performance of that field, facility or stream: production or capacity added, recovery, reliability and uptime, debottlenecking, flaring and emissions, energy efficiency, safety; with figures only where a source gives them (with the year); and what the field or stream would face without it.
+2. "history": the history of this stream at this place, briefly, as it bears on the project.
+3. "exists": what exists there now: the named facilities it connects to, extends or replaces.
+4. "contributors": the biggest oil and gas contributor at that place (operator, partners and their shares).
+5. "plan": the government's future plan for that area or stream: targets and horizon.
+6. "partners": with which partners (companies and countries) the plan is carried out, and their role.
+7. "contribution": how this project contributes to that plan and its targets.
+"conf": high only when primary sources support the improvement; low when the chapter rests on secondary sources.
+
+Reply as JSON only:
+{"improve": "", "history": "", "exists": "", "contributors": "", "plan": "", "partners": "", "contribution": "", "conf": "high | medium | low",
+ "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary", "date": "YYYY-MM-DD"}],
+ "lessons": [{"kind": "epc | contractor | route | delay | package | competitor | partner | source-good | source-bad", "text": "", "src": ""}]}`
+}
+export function governChapter(p: MProject, v: Record<string, unknown>, now: number): { c?: Chapter; why?: string } {
+  const c = cleanChapter(p.id, { ...v, country: p.country, stream: p.stream, fac: facFor(p)?.f.id, at: now })
+  c.sources = tiered(c.sources).filter(s => s.url)
+  if (!c.sources.length) return { why: 'no source opened: not saved' }
+  for (const key of ['improve', 'history', 'exists', 'contributors', 'plan', 'partners', 'contribution'] as const) c[key] = scrub(c[key])
+  if (!c.improve.trim() && !c.contribution.trim()) return { why: 'empty answer: not saved' }
+  if (c.conf === 'high' && !c.sources.some(s => s.tier === 1)) c.conf = 'medium'
+  if (!c.sources.some(s => s.tier <= 2)) c.conf = 'low'
+  return { c }
+}
+async function runChapterStage(sample: SampleFn, h0: Hunt, stage: string, signal: AbortSignal, phase: Phase): Promise<Hunt> {
+  const pid = stage.slice(2), now = Date.now()
+  const A = document.documentElement.lang === 'ar'
+  const p = memory().mp.find(x => x.id === pid)
+  if (!p) return { ...h0, cur: undefined, tries: undefined, steps: { ...h0.steps, [stage]: { s: 'skipped', at: now, n: 0, note: 'no longer in the register' } } }
+  let h = h0
+  let v = h.rawStep === stage ? parse(h.raw) : null
+  if (!v) {
+    phase('hunt', A ? 'بحث في الويب' : 'web search')
+    v = await ask(sample, chapterPrompt(p), { signal, web: true, cache: true })
+    h = { ...h, raw: JSON.stringify(v).slice(0, 90000), rawStep: stage }
+    await marketPut('mh', h)
+  }
+  phase('save', A ? 'الفصل' : 'chapter')
+  const g = governChapter(p, v, now)
+  if (g.c) await marketPut('mc', { ...g.c, hunt: h.id })
+  await saveLessons(list(v.lessons), p.country, h.id)
+  return {
+    ...h, raw: undefined, rawStep: undefined, cur: undefined, tries: undefined,
+    report: `${h.report ? h.report + '\n\n' : ''}${p.name}: ${g.c ? (A ? 'كُتب الفصل' : 'chapter written') : g.why}`.slice(0, 6000),
+    steps: { ...h.steps, [stage]: { s: g.c ? 'done' : 'skipped', at: Date.now(), n: g.c ? 1 : 0, note: g.why } },
+  }
+}
+
+/* ---------- a job is a list of stages: atlas (a:*), the hunt's streams, chapters (c:<project id>) ---------- */
+export const stagesOf = (h: Hunt): string[] => h.plan ?? STAGES.map(x => x.k)
+const ATLAS_N: Record<AtlasKey, [string, string]> = { all: ['Atlas: the country', 'الأطلس: الدولة'], up: ['Atlas: upstream', 'الأطلس: المنبع'], mid: ['Atlas: midstream', 'الأطلس: النقل والمعالجة'], down: ['Atlas: downstream', 'الأطلس: المصب'], marine: ['Atlas: marine', 'الأطلس: البحري'], power: ['Atlas: power', 'الأطلس: الطاقة'] }
+export function stageLabel(k: string, ar: boolean) {
+  if (k.startsWith('a:')) return (ATLAS_N[k.slice(2) as AtlasKey] ?? ['Atlas', 'الأطلس'])[ar ? 1 : 0]
+  if (k.startsWith('c:')) { const p = memory().mp.find(x => x.id === k.slice(2)); return `${ar ? 'فصل' : 'Chapter'}: ${(p?.name ?? k.slice(2)).slice(0, 40)}` }
+  return STAGES.find(x => x.k === k)?.n[ar ? 1 : 0] ?? k
+}
+function runOne(sample: SampleFn, h: Hunt, k: string, signal: AbortSignal, phase: Phase) {
+  if (k.startsWith('a:')) return runAtlasStage(sample, h, k, signal, phase)
+  if (k.startsWith('c:')) return runChapterStage(sample, h, k, signal, phase)
+  return runStage(sample, h, k as StageKey, signal, phase)
+}
+
 // After the last stage: the 17-point evaluation of everything this hunt wrote
 export function finishHunt(h: Hunt): Hunt {
+  if (!stagesOf(h).some(k => STAGES.some(x => x.k === k))) return { ...h, status: 'done', doneAt: Date.now(), cur: undefined, raw: undefined, rawStep: undefined }
   const ps = memory().mp.filter(p => p.hunt === h.id)
   const lessons = memory().ml.filter(l => l.hunt === h.id).length
   return { ...h, status: 'done', doneAt: Date.now(), cur: undefined, raw: undefined, rawStep: undefined, eval: evaluate(ps, h.sweep, h.checked, h.li.length, h.drydock.length, lessons) }
@@ -483,7 +717,7 @@ export function finishHunt(h: Hunt): Hunt {
 // kept for callers that want one whole hunt in one go (tests)
 export async function hunt(sample: SampleFn, h: Hunt, signal: AbortSignal, phase: Phase): Promise<Hunt> {
   let x = h
-  for (const st of STAGES) if (!x.steps?.[st.k]) { x = await runStage(sample, x, st.k, signal, phase); await marketPut('mh', x) }
+  for (const k of stagesOf(x)) if (!x.steps?.[k]) { x = await runOne(sample, x, k, signal, phase); await marketPut('mh', x) }
   return finishHunt(x)
 }
 
@@ -534,15 +768,29 @@ if (typeof document !== 'undefined') {
 }
 const pending = () => memory().mh.some(h => h.status === 'queued' || h.status === 'working')
 
-export async function activateRadar(sample: SampleFn | null, scope: string): Promise<number> {
+// mode 'hunt': the five stages, preceded by the atlas stages that are missing or older than 90 days;
+// 'atlas': rebuild the whole atlas of the country; 'chapters': write the in-depth chapter of the given projects
+export async function activateRadar(sample: SampleFn | null, scope: string, o: { mode?: 'hunt' | 'atlas' | 'chapters'; pids?: string[] } = {}): Promise<number> {
   await memReady()
+  const mode = o.mode ?? 'hunt'
   const ccs = scope === 'priority' ? PRIORITY : scope === 'me' ? [...PRIORITY, ...ME_REST] : scope === 'africa' ? AFRICA : scope === 'all' ? [...PRIORITY, ...ME_REST, ...AFRICA] : [scope]
   const batch = 'b' + uid()
-  const waiting = new Set(memory().mh.filter(h => h.status === 'queued' || h.status === 'working').map(h => h.country))
+  const open = memory().mh.filter(h => h.status === 'queued' || h.status === 'working')
   let n = 0, t = Date.now()
   for (const cc of ccs.filter(huntable)) {
-    if (waiting.has(cc)) continue
-    await marketPut('mh', { id: 'h' + uid(), at: t++, country: cc, batch, status: 'queued', found: 0, added: 0, updated: 0, archived: 0, downgraded: 0, rejected: [], checked: [], sweep: {}, eval: [], report: '', li: [], drydock: [], steps: {} })
+    const plan = mode === 'atlas' ? ATLAS_KEYS.map(k => 'a:' + k)
+      : mode === 'chapters' ? (o.pids ?? []).filter(id => memory().mp.some(p => p.id === id && p.country === cc)).slice(0, 60).map(id => 'c:' + id)
+        : [...atlasDue(cc).map(k => 'a:' + k), ...STAGES.map(x => x.k)]
+    if (!plan.length) continue
+    const same = open.find(h => h.country === cc && (h.mode ?? 'hunt') === mode)
+    if (same) {
+      // the same kind of job is already waiting for this country: add what is new to it
+      const more = plan.filter(k => !stagesOf(same).includes(k))
+      if (mode === 'hunt' || !more.length) continue
+      await marketPut('mh', { ...same, plan: [...stagesOf(same), ...more].slice(0, 80) }); n++
+      continue
+    }
+    await marketPut('mh', { id: 'h' + uid(), at: t++, country: cc, batch, status: 'queued', found: 0, added: 0, updated: 0, archived: 0, downgraded: 0, rejected: [], checked: [], sweep: {}, eval: [], report: '', li: [], drydock: [], steps: {}, plan, mode })
     n++
   }
   if (sample) runRadar(sample).catch(() => {})
@@ -568,25 +816,26 @@ export async function runRadar(sample: SampleFn): Promise<number> {
       let h: Hunt = { ...due[0], status: 'working', sess: SESS, startAt: due[0].startAt ?? now, note: undefined }
       await marketPut('mh', h); tell()
       const left = due.length - 1
-      const base: Progress = { id: h.id, title: cname(h.country, false), agent: 'mi', href: '#mi/practice', start: Date.now(), phase: 'hunt', who: ['RADAR', 'RADAR'] }
+      const base: Progress = { id: h.id, title: cname(h.country, false) + (h.mode === 'atlas' ? ' · atlas' : h.mode === 'chapters' ? ' · chapters' : ''), agent: 'mi', href: '#mi/practice', start: Date.now(), phase: 'hunt', who: ['RADAR', 'RADAR'] }
       for (;;) {
         if (stopNow) break outer
-        const si = STAGES.findIndex(x => !h.steps?.[x.k])
+        const keys = stagesOf(h)
+        const si = keys.findIndex(k => !h.steps?.[k])
         if (si < 0) break
-        const st = STAGES[si]
-        const tries = (h.cur === st.k ? h.tries ?? 0 : 0)
-        if (tries >= 3) { h = { ...h, cur: undefined, tries: undefined, raw: undefined, rawStep: undefined, steps: { ...h.steps, [st.k]: { s: 'skipped', at: Date.now(), n: 0, note: 'no answer after 3 attempts' } } }; await marketPut('mh', h); tell(); continue }
-        h = { ...h, cur: st.k, tries: tries + 1, startAt: Date.now() }
+        const sk = keys[si]
+        const tries = (h.cur === sk ? h.tries ?? 0 : 0)
+        if (tries >= 3) { h = { ...h, cur: undefined, tries: undefined, raw: undefined, rawStep: undefined, steps: { ...h.steps, [sk]: { s: 'skipped', at: Date.now(), n: 0, note: 'no answer after 3 attempts' } } }; await marketPut('mh', h); tell(); continue }
+        h = { ...h, cur: sk, tries: tries + 1, startAt: Date.now() }
         await marketPut('mh', h); tell()
         const A = document.documentElement.lang === 'ar'
-        const step = `${st.n[A ? 1 : 0]} · ${si + 1}/${STAGES.length}${left ? (A ? ` · ${left} دولة أخرى بالانتظار` : ` · ${left} more countr${left === 1 ? 'y' : 'ies'} queued`) : ''}`
+        const step = `${stageLabel(sk, A)} · ${si + 1}/${keys.length}${left ? (A ? ` · ${left} دولة أخرى بالانتظار` : ` · ${left} more countr${left === 1 ? 'y' : 'ies'} queued`) : ''}`
         const p: Progress = { ...base, step }
         showProgress(p)
         const ctl = new AbortController(); ctlNow = ctl
         hiddenDuring = document.visibilityState === 'hidden'
         const timer = setTimeout(() => ctl.abort(), STAGE_LIMIT)
         try {
-          h = await runStage(sample, h, st.k, ctl.signal, (ph, s2) => showProgress({ ...p, phase: ph, who: ph === 'review' || ph === 'save' ? ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'] : p.who, step: `${s2 ? s2 + ' · ' : ''}${step}` }))
+          h = await runOne(sample, h, sk, ctl.signal, (ph, s2) => showProgress({ ...p, phase: ph, who: ph === 'review' || ph === 'save' ? ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'] : p.who, step: `${s2 ? s2 + ' · ' : ''}${step}` }))
           await marketPut('mh', h); tell()
         } catch (e) {
           const c = (e as { code?: string })?.code ?? ''
@@ -598,12 +847,12 @@ export async function runRadar(sample: SampleFn): Promise<number> {
           }
           if (stopNow) { await marketPut('mh', { ...h, status: 'queued', note: 'paused by you: Activate RADAR resumes at the stage it reached' }); showProgress({ ...p, done: { ok: false, note: 'paused', at: Date.now() } }); break outer }
           if (FATAL.includes(c)) { await marketPut('mh', { ...h, status: 'queued', note: `paused: ${c}` }); showProgress({ ...p, done: { ok: false, note: c, at: Date.now() } }); break outer }
-          await marketPut('mh', { ...h, note: ctl.signal.aborted ? `${st.n[0]}: no answer within 7 minutes, asked again` : String((e as Error)?.message ?? c ?? e).slice(0, 300) })
+          await marketPut('mh', { ...h, note: ctl.signal.aborted ? `${stageLabel(sk, false)}: no answer within 7 minutes, asked again` : String((e as Error)?.message ?? c ?? e).slice(0, 300) })
         } finally { clearTimeout(timer); ctlNow = null }
       }
       const done = finishHunt(h)
       await marketPut('mh', done)
-      showProgress({ ...base, href: `#mi/learn?c=${h.country}`, done: { ok: true, note: `${done.added} new, ${done.updated} updated, ${done.archived} archived`, at: Date.now() } })
+      showProgress({ ...base, href: `#mi/learn?c=${h.country}`, done: { ok: true, note: h.mode === 'atlas' || h.mode === 'chapters' ? `${Object.values(done.steps ?? {}).filter(x => x.s === 'done').length}/${stagesOf(done).length} done` : `${done.added} new, ${done.updated} updated, ${done.archived} archived`, at: Date.now() } })
       n++
     }
   } finally { running = false; holdScreen(false); tell() }
@@ -721,15 +970,29 @@ export function projectText(p: MProject, ar: boolean) {
     `${ar ? 'المصادر' : 'Sources'}: ${p.sources.filter(s => s.url).slice(0, 4).map(s => s.url).join(' · ') || '—'} (${ar ? 'تحقق' : 'verified'} ${day(p.verifiedAt)})`,
   ].filter(Boolean).join('\n')
 }
+// My Maps and Brainstorm: the same four layers as the page (country, stream, facility, projects)
 export function marketMap(ar: boolean, only?: string): MapNode {
   const ps = live(only)
-  const ccs = [...new Set(ps.map(p => p.country))].sort((a, b) => (PRIORITY.indexOf(a) + 1 || 99) - (PRIORITY.indexOf(b) + 1 || 99) || a.localeCompare(b))
+  const ccs = [...new Set([...ps.map(p => p.country), ...memory().ma.map(a => a.country)])].filter(c => !only || c === only).sort((a, b) => (PRIORITY.indexOf(a) + 1 || 99) - (PRIORITY.indexOf(b) + 1 || 99) || a.localeCompare(b))
+  const pNode = (p: MProject): MapNode => ({ id: 'mi.p.' + p.id, t: (p.lead === 'hot' ? '● ' : '') + p.name, d: `${p.field === 'green' ? 'Greenfield' : 'Brownfield'} · ${STATUS_N[p.status][ar ? 1 : 0]} · ${ar ? 'المستخدم النهائي' : 'End user'}: ${p.endUser} · EPC: ${p.epc} · ${p.value.text} · ${p.latest}${p.action ? ' · APEX: ' + p.action.slice(0, 300) : ''}`, link: `#mi/learn?c=${p.country}&s=${p.stream}&p=${p.id}`, src: p.sources.find(x => x.url)?.url })
   return {
     id: 'r', t: only ? `${cname(only, ar)} · ${ar ? 'استخبارات السوق' : 'Market Intelligence'}` : ar ? 'استخبارات السوق' : 'Market Intelligence', d: `${ps.length} ${ar ? 'مشروع وفرصة' : 'projects and leads'} · ${day(Date.now())}`, link: '#mi/learn',
-    kids: ccs.map(cc => ({ id: 'mi.' + cc, t: cname(cc, ar), link: `#mi/learn?c=${cc}`, d: briefOf(cc)?.geo.slice(0, 220) || undefined, kids: (Object.keys(STREAM_N) as Stream[]).filter(s => ps.some(p => p.country === cc && p.stream === s)).map(s => ({
-      id: `mi.${cc}.${s}`, t: STREAM_N[s][ar ? 1 : 0], link: `#mi/learn?c=${cc}&s=${s}`,
-      kids: [...new Set(ps.filter(p => p.country === cc && p.stream === s).map(p => p.status))].map(st => ({ id: `mi.${cc}.${s}.${st}`, t: STATUS_N[st][ar ? 1 : 0], kids: ps.filter(p => p.country === cc && p.stream === s && p.status === st).map(p => ({ id: 'mi.p.' + p.id, t: (p.lead === 'hot' ? '● ' : '') + p.name, d: `${p.field === 'green' ? 'Greenfield' : 'Brownfield'} · ${ar ? 'المستخدم النهائي' : 'End user'}: ${p.endUser} · EPC: ${p.epc} · ${p.value.text} · ${p.latest}${p.action ? ' · APEX: ' + p.action.slice(0, 300) : ''}`, link: `#mi/learn?c=${cc}&s=${s}&p=${p.id}`, src: p.sources.find(x => x.url)?.url })) })),
-    })) })),
+    kids: ccs.map(cc => {
+      const a0 = atlasOf(cc, 'all')
+      return { id: 'mi.' + cc, t: cname(cc, ar), link: `#mi/learn?c=${cc}`, d: (a0?.overview || briefOf(cc)?.geo || '').slice(0, 300) || undefined, kids: (Object.keys(STREAM_N) as Stream[]).filter(s => ps.some(p => p.country === cc && p.stream === s) || atlasOf(cc, s)?.facilities.length).map(s => {
+        const sp = ps.filter(p => p.country === cc && p.stream === s)
+        const at = atlasOf(cc, s)
+        const facs = (at?.facilities ?? []).map(f => ({ f, kids: sp.filter(p => facFor(p)?.f.id === f.id) }))
+        const free = sp.filter(p => !facs.some(x => x.kids.includes(p)))
+        return {
+          id: `mi.${cc}.${s}`, t: STREAM_N[s][ar ? 1 : 0], link: `#mi/learn?c=${cc}&s=${s}`, d: at?.overview.slice(0, 300) || undefined,
+          kids: [
+            ...facs.map(({ f, kids }) => ({ id: `mi.f.${f.id}`, t: f.name, link: `#mi/learn?c=${cc}&s=${s}&f=${f.id}`, d: `${f.kind} · ${f.loc} · ${ar ? 'المشغّل' : 'Operator'}: ${f.operator} · ${f.capacity}${f.overview ? ' · ' + f.overview : ''}`.slice(0, 500), src: f.sources[0]?.url, kids: kids.map(pNode) })),
+            ...(free.length ? [{ id: `mi.${cc}.${s}.other`, t: facs.length ? (ar ? 'مشاريع غير مربوطة بمنشأة' : 'Projects not linked to a facility') : (ar ? 'المشاريع' : 'Projects'), kids: free.map(pNode) }] : []),
+          ],
+        }
+      }) }
+    }),
   }
 }
 export function saveMarketMap(ar: boolean, only?: string) {

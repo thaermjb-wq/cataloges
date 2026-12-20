@@ -1914,3 +1914,15 @@ details.st-set[open]>summary{margin-bottom:10px}
 .mi-dir{margin:0 0 8px}.mi-dir summary{cursor:pointer;font-weight:700;min-height:32px}
 .mi-dir td{overflow-wrap:anywhere}
 .mi-xps{padding-inline-start:18px}
+/* Section 4: four layers (country, stream, facility, project) */
+.mi-layer{margin:2px 0 6px;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+.mi-fac{cursor:pointer}.mi-fac.on{filter:drop-shadow(0 0 4px #ff6a13)}
+.mi-fsq{display:inline-block;width:14px;height:14px;border:3px solid;border-radius:3px;background:#fff;flex:none;box-sizing:border-box}
+.mi-fsq.big{width:26px;height:26px;border-width:4px}
+.mi-fc{border-inline-start:4px solid var(--line)}
+.mi-ov{font-size:15px;line-height:1.55;margin:6px 0 10px}
+.mi-deep h4,.mi-chap h4{margin:12px 0 4px}
+.mi-deep p,.mi-chap p{line-height:1.55;margin:0 0 6px;overflow-wrap:anywhere}
+.mi-chap{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 12px;background:var(--card,#fff)}
+.mi-atl{margin:4px 0}
+.mi-chk{color:#0a8a5a;font-weight:600;align-self:center}

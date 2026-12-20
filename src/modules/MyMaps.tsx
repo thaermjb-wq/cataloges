@@ -229,7 +229,7 @@ export function MasterMaps() {
   const mem = useMemory()
   const [key, setKey] = useState<MasterKey>(() => (/[?&]m=mi\b/.test(location.hash) ? 'mi' : 'og'))
   const [saved, setSaved] = useState('')
-  const root = useMemo(() => masterMap(key, lang), [key, lang, mem.ql.length, mem.mp, mem.mb]) // eslint-disable-line react-hooks/exhaustive-deps
+  const root = useMemo(() => masterMap(key, lang), [key, lang, mem.ql.length, mem.mp, mem.mb, mem.ma]) // eslint-disable-line react-hooks/exhaustive-deps
   const title = MASTER_TITLE[key][lang === 'ar' ? 1 : 0]
   const allIds = useMemo(() => { const a: string[] = []; const w = (n: MapNode) => { a.push(n.id); n.kids?.forEach(w) }; w(root); return a }, [root])
   const [fresh, setFresh] = useState<Set<string>>(new Set())

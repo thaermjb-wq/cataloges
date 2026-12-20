@@ -26,6 +26,7 @@ export type MProject = {
   internal: string[] // the user's field notes: kept here, never exported to maps, Brainstorm or presentations
   user: string[] // fields the user set from their own evidence
   verifiedAt: number; at: number; history: MChange[]; archived?: boolean; archivedWhy?: string; hunt?: string
+  fac?: string // the atlas facility (layer 3) this project belongs to
 }
 export type EvalPoint = { k: number; ok: 'yes' | 'partial' | 'no'; note: string }
 export type Hunt = {
@@ -36,10 +37,37 @@ export type Hunt = {
   sweep: Record<string, string>; eval: EvalPoint[]; report: string; li: LiSignal[]; drydock: string[]
   // staged hunt: each stage is saved as soon as it finishes, so a locked screen or a reload resumes, never restarts
   steps?: Record<string, HuntStep>; raw?: string; rawStep?: string; sess?: string; cur?: string
+  // which stages this job runs, in order (atlas a:*, the hunt's streams, chapters c:<project id>); absent: a classic hunt
+  plan?: string[]; mode?: 'hunt' | 'atlas' | 'chapters'
 }
 export type HuntStep = { s: 'done' | 'skipped'; at: number; n: number; note?: string; tries?: number }
 export type LessonKind = 'epc' | 'contractor' | 'route' | 'delay' | 'package' | 'competitor' | 'partner' | 'source-good' | 'source-bad'
 export type Lesson = { id: string; at: number; kind: LessonKind; text: string; country: string; src?: string; hunt?: string }
+// The atlas: layers 1 to 3 of the map. One record per country ('OM') and per country stream ('OM-up'): what
+// exists there (history, today, the biggest contributors, the government plan and its partners) and the named
+// fixed facilities. Written by RADAR from opened sources; checked in code (location inside the country, a source
+// for every facility, no people's names). Layer 4, the projects, stays in the register and is the dynamic one.
+export type FacStatus = 'operating' | 'construction' | 'planned' | 'mothballed' | 'unknown'
+export type Facility = {
+  id: string; name: string; kind: string; stream: Stream; loc: string; lat?: number; lon?: number; prec: 'site' | 'city' | 'region' | 'none'
+  operator: string; owners: string; start: string; capacity: string; status: FacStatus; field: string
+  overview: string; detail: string; sources: MSource[]
+}
+export type Contributor = { n: string; role: string; share: string }
+export type Partner = { n: string; role: string }
+export type Atlas = {
+  id: string; at: number; country: string; stream: Stream | 'all'
+  overview: string; history: string; today: string; contributors: Contributor[]
+  plan: { text: string; horizon: string; targets: string[]; partners: Partner[] }
+  facilities: Facility[]; sources: MSource[]; verifiedAt: number; hunt?: string; rejected?: string[]
+}
+// The in-depth chapter of one project (doc id = the project id): how it improves the field or stream, set in the
+// stream's history, what exists there, who the biggest contributor is, the government plan with its partners.
+export type Chapter = {
+  id: string; at: number; country: string; stream: Stream; fac?: string
+  improve: string; history: string; exists: string; contributors: string; plan: string; partners: string; contribution: string
+  sources: MSource[]; conf: 'high' | 'medium' | 'low'; hunt?: string
+}
 export type Brief = { id: string; at: number; country: string; geo: string; econ: string; sectors: string; risk: 'low' | 'medium' | 'high' | 'severe'; riskWhy: string; news: { t: string; date: string; url: string; effect: string }[]; sources: MSource[] }
 
 /* ---------- cleaning what comes back from the store or the model ---------- */
@@ -91,7 +119,7 @@ export function cleanProject(id: string, d: Record<string, unknown>): MProject {
     drydock: dd && (S(dd.vessel, 5) || S(dd.yard, 5)) ? { vessel: S(dd.vessel, 200), yard: S(dd.yard, 200), campaign: S(dd.campaign, 400) } : undefined,
     internal: strs(d.internal, 1500, 20), user: strs(d.user, 30, 30),
     verifiedAt: N(d.verifiedAt), at: N(d.at), history: arr(d.history, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.what === 'string' ? { at: N(o.at), by: one(o.by, ['radar', 'manager', 'user'] as const, 'manager'), what: S(o.what, 600) } : null }, 60),
-    archived: d.archived === true || undefined, archivedWhy: S(d.archivedWhy, 400) || undefined, hunt: S(d.hunt, 40) || undefined,
+    archived: d.archived === true || undefined, archivedWhy: S(d.archivedWhy, 400) || undefined, hunt: S(d.hunt, 40) || undefined, fac: S(d.fac, 40) || undefined,
   }
 }
 export function cleanHunt(id: string, d: Record<string, unknown>): Hunt {
@@ -104,8 +132,9 @@ export function cleanHunt(id: string, d: Record<string, unknown>): Hunt {
     sweep: Object.fromEntries(Object.entries(sw).slice(0, 20).map(([k, v]) => [k.slice(0, 20), S(v, 300)])),
     eval: arr(d.eval, x => { const o = (x ?? {}) as Record<string, unknown>; const k = N(o.k); return k >= 1 && k <= 17 ? { k, ok: one(o.ok, ['yes', 'partial', 'no'] as const, 'no'), note: S(o.note, 300) } : null }, 17),
     report: S(d.report, 6000), li: arr(d.li, cleanLi, 60), drydock: strs(d.drydock, 400, 40),
-    steps: Object.fromEntries(Object.entries((d.steps ?? {}) as Record<string, unknown>).slice(0, 12).map(([k, v]) => { const o = (v ?? {}) as Record<string, unknown>; return [k.slice(0, 12), { s: one(o.s, ['done', 'skipped'] as const, 'skipped'), at: N(o.at), n: N(o.n), note: S(o.note, 300) || undefined, tries: N(o.tries) || undefined }] })),
-    raw: S(d.raw, 90000) || undefined, rawStep: S(d.rawStep, 12) || undefined, sess: S(d.sess, 40) || undefined, cur: S(d.cur, 12) || undefined,
+    steps: Object.fromEntries(Object.entries((d.steps ?? {}) as Record<string, unknown>).slice(0, 80).map(([k, v]) => { const o = (v ?? {}) as Record<string, unknown>; return [k.slice(0, 24), { s: one(o.s, ['done', 'skipped'] as const, 'skipped'), at: N(o.at), n: N(o.n), note: S(o.note, 300) || undefined, tries: N(o.tries) || undefined }] })),
+    raw: S(d.raw, 90000) || undefined, rawStep: S(d.rawStep, 24) || undefined, sess: S(d.sess, 40) || undefined, cur: S(d.cur, 24) || undefined,
+    plan: Array.isArray(d.plan) ? strs(d.plan, 24, 80) : undefined, mode: d.mode === 'atlas' || d.mode === 'chapters' || d.mode === 'hunt' ? d.mode : undefined,
   }
 }
 export function cleanLesson(id: string, d: Record<string, unknown>): Lesson {
@@ -117,5 +146,36 @@ export function cleanBrief(id: string, d: Record<string, unknown>): Brief {
     risk: one(d.risk, ['low', 'medium', 'high', 'severe'] as const, 'medium'), riskWhy: S(d.riskWhy, 600),
     news: arr(d.news, x => { const o = (x ?? {}) as Record<string, unknown>; return S(o.t, 5) ? { t: S(o.t, 300), date: S(o.date, 30), url: httpsUrl(o.url), effect: S(o.effect, 400) } : null }, 8),
     sources: arr(d.sources, cleanSource, 10),
+  }
+}
+
+const STREAMS_ = ['up', 'mid', 'down', 'marine', 'power'] as const
+export function cleanFacility(x: unknown, st: Stream): Facility | null {
+  const o = (x ?? {}) as Record<string, unknown>
+  const name = S(o.name, 200).trim(); if (!name) return null
+  return {
+    id: S(o.id, 40) || '', name, kind: S(o.kind, 80), stream: one(o.stream, STREAMS_, st), loc: S(o.loc, 240), lat: lat(o.lat), lon: lon(o.lon),
+    prec: one(o.prec, ['site', 'city', 'region', 'none'] as const, 'none'), operator: S(o.operator, 200), owners: S(o.owners, 300), start: S(o.start, 60),
+    capacity: S(o.capacity, 200), status: one(o.status, ['operating', 'construction', 'planned', 'mothballed', 'unknown'] as const, 'unknown'), field: S(o.field, 160),
+    overview: S(o.overview, 800), detail: S(o.detail, 3000), sources: arr(o.sources, cleanSource, 6),
+  }
+}
+export function cleanAtlas(id: string, d: Record<string, unknown>): Atlas {
+  const pl = (d.plan ?? {}) as Record<string, unknown>
+  const stream = d.stream === 'all' ? 'all' : one(d.stream, STREAMS_, 'up')
+  return {
+    id, at: N(d.at), country: S(d.country, 8).toUpperCase(), stream,
+    overview: S(d.overview, 1500), history: S(d.history, 4000), today: S(d.today, 3000),
+    contributors: arr(d.contributors, x => { const o = (x ?? {}) as Record<string, unknown>; return S(o.n, 3) ? { n: S(o.n, 160), role: S(o.role, 300), share: S(o.share, 120) } : null }, 10),
+    plan: { text: S(pl.text, 3000), horizon: S(pl.horizon, 80), targets: strs(pl.targets, 300, 10), partners: arr(pl.partners, x => { const o = (x ?? {}) as Record<string, unknown>; return S(o.n, 2) ? { n: S(o.n, 160), role: S(o.role, 300) } : null }, 16) },
+    facilities: arr(d.facilities, x => { const f = cleanFacility(x, stream === 'all' ? 'up' : stream); return f && f.id ? f : null }, 30),
+    sources: arr(d.sources, cleanSource, 16), verifiedAt: N(d.verifiedAt), hunt: S(d.hunt, 40) || undefined, rejected: Array.isArray(d.rejected) ? strs(d.rejected, 300, 20) : undefined,
+  }
+}
+export function cleanChapter(id: string, d: Record<string, unknown>): Chapter {
+  return {
+    id, at: N(d.at), country: S(d.country, 8).toUpperCase(), stream: one(d.stream, STREAMS_, 'up'), fac: S(d.fac, 40) || undefined,
+    improve: S(d.improve, 3000), history: S(d.history, 2500), exists: S(d.exists, 2500), contributors: S(d.contributors, 1500), plan: S(d.plan, 2500), partners: S(d.partners, 1500), contribution: S(d.contribution, 2500),
+    sources: arr(d.sources, cleanSource, 12), conf: one(d.conf, ['high', 'medium', 'low'] as const, 'low'), hunt: S(d.hunt, 40) || undefined,
   }
 }

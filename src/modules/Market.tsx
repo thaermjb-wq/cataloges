@@ -1,5 +1,5 @@
-// Section 4, Market Intelligence: three steps like the other sections — Map (three layers: the region, a country,
-// a sector with its projects), Ask (discuss with Claude, then "Update the Manager" with your evidence) and RADAR
+// Section 4, Market Intelligence: three steps like the other sections — Map (the region, then four layers: a
+// country, its streams, the fixed facilities of a stream, and the projects, each with an overview and an in-depth part), Ask (discuss with Claude, then "Update the Manager" with your evidence) and RADAR
 // (activate the hunt, follow it, read each hunt's 17-point evaluation, the register, HAZEL's lessons and the
 // source directory). Every pin comes from the register: nothing is drawn that RADAR or the user did not supply.
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
@@ -11,12 +11,13 @@ import { getCapability, type SampleFn } from '../lib/teacher'
 import { runQueue } from '../lib/claude'
 import { COUNTRIES } from '../content/geo'
 import { DIRECTORY, CROSS_FEED, SEQUENCE, type DirEntry } from '../content/radarSources'
-import type { MProject, Stream, Hunt } from '../lib/marketTypes'
+import type { MProject, Stream, Hunt, Atlas, Facility, Chapter } from '../lib/marketTypes'
 import {
   AFRICA, DUE_DAYS, EVAL_Q, ME_REST, PRIORITY, RISK_N, SANCTIONED, STATUS_N, STREAM_N, TIMING_N, TYPE_N, activateRadar, retrySkipped, addInternal, archiveProject, briefOf, cancelQueued, cname, deleteProject,
-  forgetHunt, forgetLesson, huntDue, huntable, lastHunt, onRadar, projectText, radarRunning, runRadar, marketMap, stopRadar, STAGES, wakeLock,
+  forgetHunt, forgetLesson, huntDue, huntable, lastHunt, onRadar, projectText, radarRunning, runRadar, marketMap, stopRadar, wakeLock,
+  ATLAS_DAYS, atlasDue, atlasOf, chapterOf, facFor, facilitiesOf, facilityOf, stageLabel, stagesOf,
 } from '../lib/market'
-import GeoMap, { DropIcon, STREAM_C, glyph, type BBox } from './GeoMap'
+import GeoMap, { DropIcon, STREAM_C, glyph, type BBox, type FacPin } from './GeoMap'
 import AddBS from './AddBS'
 import { saveMsg } from '../lib/save'
 
@@ -31,10 +32,10 @@ const tierCls = (t: number) => 'mi-tier t' + t
 const tierN = (t: number, ar: boolean) => (t === 0 ? (ar ? 'دليلك' : 'your evidence') : `T${t}`)
 
 function useQ() {
-  const read = () => { const q = hashQuery(); return { c: q.get('c') ?? '', s: (q.get('s') ?? '') as Stream | '', p: q.get('p') ?? '', r: q.get('r') === 'af' ? 'af' : 'me' } }
+  const read = () => { const q = hashQuery(); return { c: q.get('c') ?? '', s: (q.get('s') ?? '') as Stream | '', f: q.get('f') ?? '', p: q.get('p') ?? '', r: q.get('r') === 'af' ? 'af' : 'me' } }
   const [q, setQ] = useState(read)
   useEffect(() => { const f = () => setQ(read()); addEventListener('hashchange', f); addEventListener('popstate', f); return () => { removeEventListener('hashchange', f); removeEventListener('popstate', f) } }, [])
-  const go = (n: Partial<typeof q>) => { const m = { ...q, ...n }; setQ(m); syncQuery({ c: m.c || null, s: m.s || null, p: m.p || null, r: m.r === 'af' ? 'af' : null }) }
+  const go = (n: Partial<typeof q>) => { const m = { ...q, ...n }; setQ(m); syncQuery({ c: m.c || null, s: m.s || null, f: m.f || null, p: m.p || null, r: m.r === 'af' ? 'af' : null }) }
   return [q, go] as const
 }
 const useRadar = () => useSyncExternalStore(onRadar, radarRunning)
@@ -45,7 +46,8 @@ const useSample = () => {
   return [s, web] as const
 }
 
-/* ======================= Step 1: the map in three layers ======================= */
+/* ======================= Step 1: the map: the region, then four layers ======================= */
+type Go = (n: { c?: string; s?: Stream | ''; f?: string; p?: string; r?: string }) => void
 export function MarketMap() {
   const { lang } = useLang()
   const ar = lang === 'ar'
@@ -55,10 +57,11 @@ export function MarketMap() {
   const all = mem.mp.filter(p => !p.archived)
   const cc = q.c && COUNTRIES[q.c] ? q.c : ''
   const sel = q.p ? mem.mp.find(p => p.id === q.p) : undefined
+  const fac = q.f && cc ? facilityOf(q.f, cc) : undefined
   const [types, setTypes] = useState<string[]>([])
   const [hotOnly, setHotOnly] = useState(false)
   const keep = (p: MProject) => (!hotOnly || p.lead === 'hot') && (!types.length || types.some(t => t === 'green' ? p.field === 'green' : t === 'brown' ? p.field === 'brown' : t === 'mro' ? glyph(p) === 'M' : t === 'tender' ? glyph(p) === 'T' : t === 'awarded' ? p.types.includes('awarded') : false))
-  const shown = all.filter(p => (!cc || p.country === cc) && (!q.s || p.stream === q.s) && keep(p))
+  const shown = all.filter(p => (!cc || p.country === cc) && (!q.s || p.stream === q.s) && (!fac || facFor(p)?.f.id === fac.id) && keep(p))
   const region = q.r === 'af' ? 'af' : 'me'
   const view: BBox = useMemo(() => {
     if (!cc) return region === 'af' ? AF_VIEW : ME_VIEW
@@ -69,39 +72,53 @@ export function MarketMap() {
   const scope = region === 'af' ? AFRICA : [...PRIORITY, ...ME_REST, ...SANCTIONED]
   const fill = (c: string) => { if (SANCTIONED.includes(c)) return 'var(--mi-sanc)'; const b = briefOf(c); return b ? RISK_FILL[b.risk] : undefined }
   const focus: Focus = sel ? { key: 'mk:p:' + sel.id, title: sel.name, sec: 'mi', href: `#mi/learn?c=${sel.country}&p=${sel.id}`, kind: 'project', text: projectText(sel, false) }
-    : cc ? { key: 'mk:' + cc, title: `${cname(cc, ar)}${q.s ? ' · ' + T(STREAM_N[q.s]) : ''}`, sec: 'mi', href: `#mi/learn?c=${cc}${q.s ? '&s=' + q.s : ''}`, kind: 'country', text: shown.slice(0, 30).map(p => projectText(p, false)).join('\n\n').slice(0, 12000) }
-      : { key: 'mk:all', title: ar ? 'خريطة السوق الإقليمية' : 'Regional market map', sec: 'mi', href: '#mi/learn', kind: 'region', text: all.slice(0, 40).map(p => `${p.name} (${p.country}, ${p.stream}, ${p.status}, ${p.lead})`).join('\n') }
+    : fac ? { key: 'mk:' + cc, title: `${cname(cc, ar)} · ${fac.name}`, sec: 'mi', href: `#mi/learn?c=${cc}&s=${q.s}&f=${fac.id}`, kind: 'facility', text: [facText(fac), ...shown.slice(0, 20).map(p => projectText(p, false))].join('\n\n').slice(0, 12000) }
+      : cc ? { key: 'mk:' + cc, title: `${cname(cc, ar)}${q.s ? ' · ' + T(STREAM_N[q.s]) : ''}`, sec: 'mi', href: `#mi/learn?c=${cc}${q.s ? '&s=' + q.s : ''}`, kind: 'country', text: [atlasText(atlasOf(cc, q.s || 'all')), ...shown.slice(0, 30).map(p => projectText(p, false))].filter(Boolean).join('\n\n').slice(0, 12000) }
+        : { key: 'mk:all', title: ar ? 'خريطة السوق الإقليمية' : 'Regional market map', sec: 'mi', href: '#mi/learn', kind: 'region', text: all.slice(0, 40).map(p => `${p.name} (${p.country}, ${p.stream}, ${p.status}, ${p.lead})`).join('\n') }
   useReportFocus(focus)
-  const layer = sel ? 3 : cc && q.s ? 3 : cc ? 2 : 1
+  const layer = sel ? 4 : fac ? 3 : cc && q.s ? 2 : cc ? 1 : 0
   const crumbs = <nav className="crumbs mi-crumbs" aria-label="breadcrumb">
-    <button className={layer === 1 ? 'on' : ''} onClick={() => go({ c: '', s: '', p: '' })}>{region === 'af' ? (ar ? 'أفريقيا' : 'Africa') : ar ? 'الشرق الأوسط' : 'Middle East'}</button>
-    {cc && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go({ s: '', p: '' })}>{cname(cc, ar)}</button></>}
-    {cc && q.s && <><span>›</span><button className={layer === 3 && !sel ? 'on' : ''} onClick={() => go({ p: '' })}>{T(STREAM_N[q.s])}</button></>}
+    <button className={layer === 0 ? 'on' : ''} onClick={() => go({ c: '', s: '', f: '', p: '' })}>{region === 'af' ? (ar ? 'أفريقيا' : 'Africa') : ar ? 'الشرق الأوسط' : 'Middle East'}</button>
+    {cc && <><span>›</span><button className={layer === 1 ? 'on' : ''} onClick={() => go({ s: '', f: '', p: '' })}>{cname(cc, ar)}</button></>}
+    {cc && q.s && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go({ f: '', p: '' })}>{T(STREAM_N[q.s])}</button></>}
+    {fac && <><span>›</span><button className={layer === 3 ? 'on' : ''} onClick={() => go({ p: '' })}>{fac.name.slice(0, 36)}</button></>}
     {sel && <><span>›</span><button className="on">{sel.name.slice(0, 40)}</button></>}
   </nav>
   const pinList = (cc ? shown : all.filter(keep).filter(p => scope.includes(p.country))).map(p => ({ p, on: p.id === sel?.id }))
+  // the facilities of the stream (layer 2 and below) are drawn as squares under the project drops
+  const facPins: FacPin[] = cc && q.s ? facilitiesOf(cc, q.s).map(f => ({ id: f.id, name: f.name, lat: f.lat, lon: f.lon, stream: f.stream, on: f.id === (fac?.id ?? (sel ? facFor(sel)?.f.id : '')) })) : []
   return <div className="mi">
     <div className="mi-win">
       {crumbs}
+      <p className="mi-layer">{[ar ? 'المنطقة' : 'Region', ar ? 'الطبقة 1 · الدولة' : 'Layer 1 · Country', ar ? 'الطبقة 2 · القطاع في الدولة' : 'Layer 2 · Stream in the country', ar ? 'الطبقة 3 · المنشأة' : 'Layer 3 · Facility', ar ? 'الطبقة 4 · المشروع' : 'Layer 4 · Project'][layer]}</p>
       <GeoMap key={cc + region} view={view} ar={ar} caption={ar ? 'خريطة السوق' : 'Market map'} focus={cc || undefined}
         countries={cc ? [cc] : scope} fill={fill} cities={cc || undefined} labels={cc ? undefined : scope.filter(c => !badges[c] && (PRIORITY.includes(c) || region === 'me'))}
-        onCountry={c => { if (c !== cc) go({ c, s: '', p: '' }) }} badges={cc ? undefined : badges}
-        pins={pinList} onPin={p => go({ c: p.country, s: p.stream, p: p.id })} />
+        onCountry={c => { if (c !== cc) go({ c, s: '', f: '', p: '' }) }} badges={cc ? undefined : badges}
+        pins={pinList} onPin={p => go({ c: p.country, s: p.stream, f: facFor(p)?.f.id ?? '', p: p.id })} facs={facPins} onFac={id => go({ f: id, p: '' })} />
       <div className="vtools mi-tools">
         {!cc && <><button className={region === 'me' ? 'on' : ''} onClick={() => go({ r: 'me' })}>{ar ? 'الشرق الأوسط' : 'Middle East'}</button><button className={region === 'af' ? 'on' : ''} onClick={() => go({ r: 'af' })}>{ar ? 'أفريقيا' : 'Africa'}</button><i className="mi-sep" /></>}
-        {cc && <><button className={!q.s ? 'on' : ''} onClick={() => go({ s: '', p: '' })}>{ar ? 'كل القطاعات' : 'All streams'}</button>
-          {STREAMS.map(s => <button key={s} className={q.s === s ? 'on' : ''} onClick={() => go({ s, p: '' })}><i className="mi-sw" style={{ background: STREAM_C[s] }} />{T(STREAM_N[s])}</button>)}<i className="mi-sep" /></>}
+        {cc && <><button className={!q.s ? 'on' : ''} onClick={() => go({ s: '', f: '', p: '' })}>{ar ? 'كل القطاعات' : 'All streams'}</button>
+          {STREAMS.map(s => <button key={s} className={q.s === s ? 'on' : ''} onClick={() => go({ s, f: '', p: '' })}><i className="mi-sw" style={{ background: STREAM_C[s] }} />{T(STREAM_N[s])}</button>)}<i className="mi-sep" /></>}
         {(['green', 'brown', 'mro', 'tender', 'awarded'] as const).map(t => <button key={t} className={types.includes(t) ? 'on' : ''} onClick={() => setTypes(types.includes(t) ? types.filter(x => x !== t) : [...types, t])}>{T(FILT[t])}</button>)}
         <button className={hotOnly ? 'on' : ''} onClick={() => setHotOnly(!hotOnly)}><DropIcon hot px={12} /> {ar ? 'الساخنة فقط' : 'Hot only'}</button>
       </div>
       <Legend ar={ar} />
     </div>
-    {!all.length && <Empty ar={ar} />}
-    {layer === 1 && <Region ar={ar} region={region} go={go} />}
-    {layer === 2 && <Country ar={ar} cc={cc} ps={shown} go={go} />}
-    {layer === 3 && !sel && <Sector ar={ar} cc={cc} s={q.s as Stream} ps={shown} go={go} />}
+    {!all.length && !mem.ma.length && <Empty ar={ar} />}
+    {layer === 0 && <Region ar={ar} region={region} go={go} />}
+    {layer === 1 && <Country ar={ar} cc={cc} ps={shown} go={go} />}
+    {layer === 2 && <Sector ar={ar} cc={cc} s={q.s as Stream} ps={shown} go={go} />}
+    {layer === 3 && fac && <FacilityView ar={ar} cc={cc} f={fac} ps={shown} go={go} />}
     {sel && <ProjectCard p={sel} ar={ar} go={go} />}
   </div>
+}
+// plain text of the atlas and of a facility, for Ask and Brainstorm
+function atlasText(a?: Atlas) {
+  if (!a) return ''
+  return [a.overview, a.history && 'History: ' + a.history, a.today && 'Today: ' + a.today, a.contributors.length && 'Biggest contributors: ' + a.contributors.map(c => `${c.n} (${c.role}; ${c.share})`).join('; '), a.plan.text && `Government plan${a.plan.horizon ? ' to ' + a.plan.horizon : ''}: ${a.plan.text} Targets: ${a.plan.targets.join('; ')}. Partners: ${a.plan.partners.map(x => `${x.n} (${x.role})`).join('; ')}`, a.facilities.length && 'Facilities: ' + a.facilities.map(f => f.name).join('; ')].filter(Boolean).join('\n')
+}
+function facText(f: Facility) {
+  return [`${f.name} — ${f.kind}, ${f.loc}`, `Operator: ${f.operator}. Owners: ${f.owners}. Since: ${f.start}. Capacity: ${f.capacity}. Status: ${f.status}. Field or concession: ${f.field}.`, f.overview, f.detail, `Sources: ${f.sources.map(s => s.url).join(' ')}`].filter(Boolean).join('\n')
 }
 const FILT: Record<string, L> = { green: ['Greenfield', 'جديد'], brown: ['Brownfield', 'قائم'], mro: ['MRO', 'صيانة'], tender: ['Tender / inquiry', 'مناقصة / استفسار'], awarded: ['Awarded', 'مُرسى'] }
 
@@ -140,15 +157,15 @@ function AskBtn({ f, ar, label }: { f: Focus; ar: boolean; label: string }) {
   return <div className="mi-ask"><button className="primary" onClick={() => openChat(f)}>✦ {label}</button>
     <p className="note">{ar ? 'ناقش Claude وقدّم أدلتك (اجتماع، مقابلة عميل، من ينفّذ المشروع، معلومة خاطئة)، ثم اضغط «حدّث المدير» ليعدّل السجل.' : 'Discuss with Claude and give your evidence (a meeting, a customer interview, who handles a project, something wrong), then press "Update the Manager" to amend the register.'}</p></div>
 }
-function Actions({ ps, ar, go }: { ps: MProject[]; ar: boolean; go: (n: { c?: string; s?: Stream | ''; p?: string }) => void }) {
+function Actions({ ps, ar, go }: { ps: MProject[]; ar: boolean; go: Go }) {
   const order = { immediate: 0, medium: 1, watch: 2 }
   const xs = [...ps].filter(p => p.action).sort((a, b) => order[a.timing] - order[b.timing] || Number(b.lead === 'hot') - Number(a.lead === 'hot')).slice(0, 12)
   if (!xs.length) return <p className="note">{ar ? 'لا إجراءات بعد.' : 'No actions yet.'}</p>
-  return <ol className="mi-acts">{xs.map(p => <li key={p.id}><button className="linkbtn" onClick={() => go({ c: p.country, s: p.stream, p: p.id })}><DropIcon hot={p.lead === 'hot'} letter={glyph(p)} px={14} /> <b>{p.name}</b></button> <span className={'mi-tim ' + p.timing}>{TIMING_N[p.timing][ar ? 1 : 0]}</span><p>{p.action}</p>{p.contacts.length > 0 && <small>{ar ? 'اتصل أولًا بـ' : 'Contact first'}: {p.contacts.join(' · ')}</small>}{p.route && <small> · {ar ? 'المسار' : 'Route'}: {p.route}</small>}</li>)}</ol>
+  return <ol className="mi-acts">{xs.map(p => <li key={p.id}><button className="linkbtn" onClick={() => go({ c: p.country, s: p.stream, f: facFor(p)?.f.id ?? '', p: p.id })}><DropIcon hot={p.lead === 'hot'} letter={glyph(p)} px={14} /> <b>{p.name}</b></button> <span className={'mi-tim ' + p.timing}>{TIMING_N[p.timing][ar ? 1 : 0]}</span><p>{p.action}</p>{p.contacts.length > 0 && <small>{ar ? 'اتصل أولًا بـ' : 'Contact first'}: {p.contacts.join(' · ')}</small>}{p.route && <small> · {ar ? 'المسار' : 'Route'}: {p.route}</small>}</li>)}</ol>
 }
 
 /* ----- layer 1: the region ----- */
-function Region({ ar, region, go }: { ar: boolean; region: 'me' | 'af'; go: (n: { c?: string }) => void }) {
+function Region({ ar, region, go }: { ar: boolean; region: 'me' | 'af'; go: Go }) {
   const mem = useMemory()
   const list = region === 'af' ? AFRICA : [...PRIORITY, ...ME_REST]
   const ps = mem.mp.filter(p => !p.archived && list.includes(p.country))
@@ -193,19 +210,80 @@ function ExcelBtn({ ar, cc, hunt, label }: { ar: boolean; cc?: string; hunt?: st
   </span>
 }
 
-/* ----- layer 2: a country ----- */
-function Country({ ar, cc, ps, go }: { ar: boolean; cc: string; ps: MProject[]; go: (n: { c?: string; s?: Stream | ''; p?: string }) => void }) {
+/* ----- the atlas under the projects: who builds it, and its in-depth part (layers 1 and 2) ----- */
+function AtlasBtn({ ar, cc }: { ar: boolean; cc: string }) {
+  const mem = useMemory()
+  const [sample, web] = useSample()
+  const run = useRadar()
+  const [msg, setMsg] = useState('')
+  const built = mem.ma.filter(a => a.country === cc)
+  const due = atlasDue(cc)
+  const queued = mem.mh.some(h => h.country === cc && h.mode === 'atlas' && (h.status === 'queued' || h.status === 'working'))
+  const last = built.reduce((m, a) => Math.max(m, a.verifiedAt), 0)
+  if (!huntable(cc)) return null
+  return <p className="note mi-atl">{built.length ? <>{ar ? 'الأطلس' : 'Atlas'}: {built.length}/6 {ar ? 'طبقات' : 'parts'} · {facilitiesOf(cc).length} {ar ? 'منشأة' : 'facilities'} · {ar ? 'آخر تحقق' : 'verified'} {fmt(last, ar)}{due.length > 0 && <> · {ar ? `يحتاج تحديثًا (أقدم من ${ATLAS_DAYS} يومًا أو ناقص)` : `needs refreshing (missing or older than ${ATLAS_DAYS} days)`}</>}</> : ar ? 'لم يُبنَ أطلس هذه الدولة بعد: الدولة وقطاعاتها ومنشآتها الثابتة. يبنيه RADAR من مصادر يفتحها، قبل أول بحث وكل 90 يومًا.' : 'The atlas of this country is not built yet: the country, its streams and their fixed facilities. RADAR builds it from sources it opens, before the first hunt and every 90 days.'}
+    {' '}<button className="ghost agd-small" disabled={queued || !sample || !web} onClick={async () => { const n = await activateRadar(sample ?? null, cc, { mode: 'atlas' }); setMsg(n ? (ar ? 'أُضيف إلى قائمة RADAR' : 'Added to the RADAR queue') : '') }}>{queued ? (run ? (ar ? 'RADAR يبني الأطلس…' : 'RADAR is building the atlas…') : ar ? 'في الانتظار' : 'queued') : built.length ? (ar ? 'حدّث الأطلس' : 'Refresh the atlas') : ar ? 'ابنِ الأطلس' : 'Build the atlas'}</button>{msg && <small> {msg}</small>}</p>
+}
+function AtlasDeep({ a, ar, what }: { a?: Atlas; ar: boolean; what: string }) {
+  if (!a) return <p className="note">{ar ? `لا يوجد بعد شرح معمّق لـ${what}: يكتبه RADAR عند بناء الأطلس.` : `No in-depth account of ${what} yet: RADAR writes it when it builds the atlas.`}</p>
+  return <div className="mi-deep">
+    {a.history && <><h4>{ar ? 'التاريخ' : 'History'}</h4><p>{a.history}</p></>}
+    {a.today && <><h4>{ar ? 'ما هو قائم اليوم' : 'What exists today'}</h4><p>{a.today}</p></>}
+    {a.contributors.length > 0 && <><h4>{ar ? 'أكبر المساهمين في النفط والغاز' : 'The biggest contributors'}</h4><div className="scroll-x"><table className="md-t"><thead><tr><th>{ar ? 'الجهة' : 'Company or body'}</th><th>{ar ? 'الدور' : 'Role'}</th><th>{ar ? 'الحصة / الإنتاج' : 'Share or output'}</th></tr></thead><tbody>{a.contributors.map((c, i) => <tr key={i}><td>{c.n}</td><td>{c.role}</td><td>{c.share}</td></tr>)}</tbody></table></div></>}
+    {(a.plan.text || a.plan.targets.length > 0) && <><h4>{ar ? 'خطة الحكومة المستقبلية' : 'The government\'s future plan'}{a.plan.horizon && <small> · {ar ? 'حتى' : 'to'} {a.plan.horizon}</small>}</h4><p>{a.plan.text}</p>{a.plan.targets.length > 0 && <ul>{a.plan.targets.map((t, i) => <li key={i}>{t}</li>)}</ul>}</>}
+    {a.plan.partners.length > 0 && <><h4>{ar ? 'الشركاء' : 'Partners'}</h4><ul>{a.plan.partners.map((x, i) => <li key={i}><b>{x.n}</b> — {x.role}</li>)}</ul></>}
+    <Srcs xs={a.sources} ar={ar} />
+    <small className="note">{ar ? 'تحقق RADAR بتاريخ' : 'Verified by RADAR on'} {fmt(a.verifiedAt, ar)}{a.rejected?.length ? ` · ${ar ? 'رفضت القواعد' : 'the rules rejected'}: ${a.rejected.join('; ')}` : ''}</small>
+  </div>
+}
+function Srcs({ xs, ar }: { xs: { url: string; title: string; tier: number; date?: string }[]; ar: boolean }) {
+  if (!xs.length) return null
+  return <><h4>{ar ? 'المصادر' : 'Sources'}</h4><ul className="mi-src">{xs.map((s, i) => <li key={i}><span className={tierCls(s.tier)}>{tierN(s.tier, ar)}</span> <a href={s.url} target="_blank" rel="noreferrer">{s.title || s.url}</a>{s.date && <small> · {s.date}</small>}</li>)}</ul></>
+}
+const FST: Record<string, L> = { operating: ['Operating', 'عاملة'], construction: ['Under construction', 'قيد الإنشاء'], planned: ['Planned', 'مخططة'], mothballed: ['Mothballed', 'متوقفة'], unknown: ['Status not published', 'الحالة غير منشورة'] }
+function FacCards({ ar, fs, ps, go }: { ar: boolean; fs: Facility[]; ps: MProject[]; go: Go }) {
+  const [open, setOpen] = useState('')
+  return <div className="mi-plist">{fs.map(f => { const n = ps.filter(p => facFor(p)?.f.id === f.id).length; return <article key={f.id} className="mi-pc mi-fc" style={{ borderInlineStartColor: STREAM_C[f.stream] }}>
+    <header><i className="mi-fsq" style={{ borderColor: STREAM_C[f.stream] }} /><div><b>{f.name}</b><small>{f.kind} · {f.loc} · {FST[f.status][ar ? 1 : 0]}</small></div></header>
+    <p>{f.overview}</p>
+    <small>{ar ? 'المشغّل' : 'Operator'}: {f.operator} · {ar ? 'الطاقة' : 'Capacity'}: {f.capacity}{f.start && ` · ${ar ? 'منذ' : 'since'} ${f.start}`} · <b>{n}</b> {ar ? 'مشروع' : n === 1 ? 'project' : 'projects'}</small>
+    <div className="agd-btns"><button className="ghost agd-small" onClick={() => setOpen(open === f.id ? '' : f.id)}>{open === f.id ? (ar ? 'إخفاء' : 'Hide') : ar ? 'نظرة سريعة' : 'Overview'}</button><button className="agd-small" onClick={() => go({ f: f.id, p: '' })}>{ar ? 'المنشأة ومشاريعها' : 'Facility and its projects'} →</button></div>
+    {open === f.id && <pre className="mi-pre">{facText(f)}</pre>}
+  </article> })}</div>
+}
+function ProjCards({ ar, ps, go }: { ar: boolean; ps: MProject[]; go: Go }) {
+  const [open, setOpen] = useState('')
+  return <div className="mi-plist">{ps.map(p => <article key={p.id} className="mi-pc">
+    <header><DropIcon hot={p.lead === 'hot'} letter={glyph(p)} rim={STREAM_C[p.stream]} px={20} /><div><b>{p.name}</b><small>{p.loc} · {STATUS_N[p.status][ar ? 1 : 0]} · EPC: {p.epc} · {p.value.text}</small></div></header>
+    <p>{p.latest || p.work}</p>
+    <div className="agd-btns"><button className="ghost agd-small" onClick={() => setOpen(open === p.id ? '' : p.id)}>{open === p.id ? (ar ? 'إخفاء' : 'Hide') : ar ? 'نظرة سريعة' : 'Overview'}</button><button className="agd-small" onClick={() => go({ s: p.stream, f: facFor(p)?.f.id ?? '', p: p.id })}>{ar ? 'بعمق' : 'In depth'} →</button>{chapterOf(p.id) && <small className="mi-chk">✓ {ar ? 'فصل معمّق' : 'chapter'}</small>}</div>
+    {open === p.id && <pre className="mi-pre">{projectText(p, ar)}</pre>}
+  </article>)}</div>
+}
+function ChaptersBtn({ ar, cc, ps }: { ar: boolean; cc: string; ps: MProject[] }) {
+  const mem = useMemory()
+  const [sample, web] = useSample()
+  const [msg, setMsg] = useState('')
+  const miss = ps.filter(p => !mem.mc.some(c => c.id === p.id))
+  if (!miss.length || !huntable(cc)) return null
+  return <p className="note">{ar ? `${miss.length} مشروع بلا فصل معمّق بعد.` : `${miss.length} project${miss.length === 1 ? '' : 's'} without an in-depth chapter yet.`} <button className="ghost agd-small" disabled={!sample || !web} onClick={async () => { const n = await activateRadar(sample ?? null, cc, { mode: 'chapters', pids: miss.map(p => p.id) }); setMsg(n ? (ar ? 'أُضيفت إلى قائمة RADAR: دقيقة إلى ثلاث لكل فصل' : 'Added to the RADAR queue: one to three minutes a chapter') : (ar ? 'في القائمة بالفعل' : 'Already queued')) }}>{ar ? 'اكتب الفصول الناقصة' : 'Write the missing chapters'}</button>{msg && <small> {msg}</small>}</p>
+}
+
+/* ----- layer 1: a country ----- */
+function Country({ ar, cc, ps, go }: { ar: boolean; cc: string; ps: MProject[]; go: Go }) {
   const b = briefOf(cc)
   const h = lastHunt(cc)
   const run = useRadar()
   const [sample] = useSample()
   const mem = useMemory()
-  const queued = mem.mh.some(x => x.country === cc && (x.status === 'queued' || x.status === 'working'))
+  const a = atlasOf(cc, 'all')
+  const queued = mem.mh.some(x => x.country === cc && (x.mode ?? 'hunt') === 'hunt' && (x.status === 'queued' || x.status === 'working'))
   return <>
     <H n={1}>{ar ? `نظرة عامة: ${cname(cc, ar)}` : `Overview: ${cname(cc, ar)}`}</H>
+    {a?.overview && <p className="mi-ov">{a.overview}</p>}
     <Stats ps={ps} ar={ar} />
-    <div className="mi-streams">{STREAMS.map(s => { const sp = ps.filter(p => p.stream === s); return <button key={s} className="dcard mi-scard" onClick={() => go({ s, p: '' })} style={{ borderTopColor: STREAM_C[s] }}>
-      <b>{STREAM_N[s][ar ? 1 : 0]}</b><span>{sp.length} · {count(sp, p => p.lead === 'hot')} {ar ? 'ساخنة' : 'hot'}</span><small>{sp.slice(0, 3).map(p => p.name).join(' · ') || (ar ? 'لا شيء بعد' : 'nothing yet')}</small></button> })}</div>
+    <div className="mi-streams">{STREAMS.map(s => { const sp = ps.filter(p => p.stream === s); const nf = facilitiesOf(cc, s).length; return <button key={s} className="dcard mi-scard" onClick={() => go({ s, f: '', p: '' })} style={{ borderTopColor: STREAM_C[s] }}>
+      <b>{STREAM_N[s][ar ? 1 : 0]}</b><span>{nf ? `${nf} ${ar ? 'منشأة' : 'facilities'} · ` : ''}{sp.length} {ar ? 'مشروع' : 'projects'} · {count(sp, p => p.lead === 'hot')} {ar ? 'ساخنة' : 'hot'}</span><small>{sp.slice(0, 3).map(p => p.name).join(' · ') || (ar ? 'لا مشاريع بعد' : 'no projects yet')}</small></button> })}</div>
     {b ? <div className="mi-brief">
       <p><b>{ar ? 'الوضع الجيوسياسي' : 'Geopolitics'}</b> <span className={'mi-risk ' + b.risk}>{RISK_N[b.risk][ar ? 1 : 0]}</span> {b.geo}{b.riskWhy && <small> — {b.riskWhy}</small>}</p>
       {b.econ && <p><b>{ar ? 'الاقتصاد' : 'Economy'}</b> {b.econ}</p>}
@@ -215,42 +293,102 @@ function Country({ ar, cc, ps, go }: { ar: boolean; cc: string; ps: MProject[]; 
     </div> : <p className="note">{ar ? 'لا يوجد موجز لهذه الدولة بعد: يكتبه RADAR في أول بحث.' : 'No brief for this country yet: RADAR writes it on its first hunt.'}</p>}
     <p className="note">{h ? `${ar ? 'آخر بحث' : 'Last hunt'}: ${fmt(h.doneAt ?? 0, ar)}${huntDue(cc) ? (ar ? ` · مضى أكثر من ${DUE_DAYS} أيام: البحث مستحق` : ` · more than ${DUE_DAYS} days ago: a re-hunt is due`) : ''}` : ar ? 'لم يُبحث في هذه الدولة بعد.' : 'This country has not been hunted yet.'}
       {huntable(cc) ? <> <button className="ghost agd-small" disabled={queued || sample === null} onClick={() => activateRadar(sample ?? null, cc)}>{queued ? (run ? (ar ? 'RADAR يعمل…' : 'RADAR working…') : (ar ? 'في الانتظار' : 'queued')) : ar ? 'فعّل RADAR لهذه الدولة' : 'Activate RADAR for this country'}</button></> : <small> · {ar ? 'عقوبات شاملة: لا يُبحث فيها' : 'comprehensive sanctions: not hunted'}</small>}</p>
+    <AtlasBtn ar={ar} cc={cc} />
     <H n={2}>{ar ? `اسأل عن ${cname(cc, ar)}` : `Ask about ${cname(cc, ar)}`}</H>
-    <AskBtn ar={ar} label={ar ? `اسأل Claude عن سوق ${cname(cc, ar)}` : `Ask Claude about the ${cname(cc, ar)} market`} f={{ key: 'mk:' + cc, title: cname(cc, ar), sec: 'mi', href: `#mi/learn?c=${cc}`, kind: 'country', text: ps.slice(0, 30).map(p => projectText(p, false)).join('\n\n').slice(0, 12000) }} />
-    <H n={3}>{ar ? 'السوق: الإجراءات وجهات الاتصال' : 'Market: actions and contacts'}</H>
+    <AskBtn ar={ar} label={ar ? `اسأل Claude عن سوق ${cname(cc, ar)}` : `Ask Claude about the ${cname(cc, ar)} market`} f={{ key: 'mk:' + cc, title: cname(cc, ar), sec: 'mi', href: `#mi/learn?c=${cc}`, kind: 'country', text: [atlasText(a), ...ps.slice(0, 30).map(p => projectText(p, false))].filter(Boolean).join('\n\n').slice(0, 12000) }} />
+    <H n={3}>{ar ? `بعمق: النفط والغاز في ${cname(cc, true)}` : `In depth: oil and gas in ${cname(cc, false)}`}</H>
+    <AtlasDeep a={a} ar={ar} what={cname(cc, ar)} />
+    <h4>{ar ? 'السوق: الإجراءات وجهات الاتصال' : 'Market: actions and contacts'}</h4>
     <Actions ps={ps} ar={ar} go={go} />
     <NotLocated ps={ps} ar={ar} go={go} />
+    <ChaptersBtn ar={ar} cc={cc} ps={ps} />
     <MapButtons ar={ar} cc={cc} />
   </>
 }
-function NotLocated({ ps, ar, go }: { ps: MProject[]; ar: boolean; go: (n: { c?: string; s?: Stream | ''; p?: string }) => void }) {
+function NotLocated({ ps, ar, go }: { ps: MProject[]; ar: boolean; go: Go }) {
   const xs = ps.filter(p => p.lat == null)
   if (!xs.length) return null
-  return <p className="note">{ar ? 'في السجل ولكن بلا موقع مؤكد على الخريطة' : 'In the register but without a confirmed map location'}: {xs.map(p => <button key={p.id} className="linkbtn" onClick={() => go({ c: p.country, s: p.stream, p: p.id })}>{p.name}</button>)}</p>
+  return <p className="note">{ar ? 'في السجل ولكن بلا موقع مؤكد على الخريطة' : 'In the register but without a confirmed map location'}: {xs.map(p => <button key={p.id} className="linkbtn" onClick={() => go({ c: p.country, s: p.stream, f: facFor(p)?.f.id ?? '', p: p.id })}>{p.name}</button>)}</p>
 }
 
-/* ----- layer 3: a sector in a country ----- */
-function Sector({ ar, cc, s, ps, go }: { ar: boolean; cc: string; s: Stream; ps: MProject[]; go: (n: { c?: string; s?: Stream | ''; p?: string }) => void }) {
-  const [open, setOpen] = useState('')
+/* ----- layer 2: a stream in a country: its facilities ----- */
+function Sector({ ar, cc, s, ps, go }: { ar: boolean; cc: string; s: Stream; ps: MProject[]; go: Go }) {
+  const a = atlasOf(cc, s)
+  const fs = facilitiesOf(cc, s)
+  const free = ps.filter(p => !facFor(p))
+  const what = ar ? `${STREAM_N[s][1]} في ${cname(cc, true)}` : `${STREAM_N[s][0].toLowerCase()} in ${cname(cc, false)}`
   return <>
     <H n={1}>{ar ? `نظرة عامة: ${STREAM_N[s][1]} في ${cname(cc, true)}` : `Overview: ${STREAM_N[s][0]} in ${cname(cc, false)}`}</H>
+    {a?.overview && <p className="mi-ov">{a.overview}</p>}
     <Stats ps={ps} ar={ar} />
-    {!ps.length && <p className="note">{ar ? 'لا مشاريع في هذا القطاع بعد.' : 'No projects in this stream yet.'}</p>}
-    <div className="mi-plist">{ps.map(p => <article key={p.id} className="mi-pc">
-      <header><DropIcon hot={p.lead === 'hot'} letter={glyph(p)} rim={STREAM_C[p.stream]} px={20} /><div><b>{p.name}</b><small>{p.loc} · {STATUS_N[p.status][ar ? 1 : 0]} · EPC: {p.epc} · {p.value.text}</small></div></header>
-      <p>{p.latest || p.work}</p>
-      <div className="agd-btns"><button className="ghost agd-small" onClick={() => setOpen(open === p.id ? '' : p.id)}>{open === p.id ? (ar ? 'إخفاء' : 'Hide') : ar ? 'نظرة سريعة' : 'Overview'}</button><button className="agd-small" onClick={() => go({ p: p.id })}>{ar ? 'بعمق' : 'In depth'} →</button></div>
-      {open === p.id && <pre className="mi-pre">{projectText(p, ar)}</pre>}
-    </article>)}</div>
+    <h4>{ar ? `المنشآت الثابتة (${fs.length})` : `Fixed facilities (${fs.length})`}</h4>
+    {fs.length ? <FacCards ar={ar} fs={fs} ps={ps} go={go} /> : <AtlasBtn ar={ar} cc={cc} />}
+    {free.length > 0 && <><h4>{fs.length ? (ar ? `مشاريع غير مربوطة بمنشأة بعد (${free.length})` : `Projects not linked to a facility yet (${free.length})`) : ar ? `المشاريع (${free.length})` : `Projects (${free.length})`}</h4><ProjCards ar={ar} ps={free} go={go} /></>}
+    {!ps.length && !fs.length && <p className="note">{ar ? 'لا شيء في هذا القطاع بعد.' : 'Nothing in this stream yet.'}</p>}
     <H n={2}>{ar ? 'اسأل عن هذا القطاع' : 'Ask about this stream'}</H>
-    <AskBtn ar={ar} label={ar ? `اسأل Claude عن ${STREAM_N[s][1]} في ${cname(cc, true)}` : `Ask Claude about ${STREAM_N[s][0].toLowerCase()} in ${cname(cc, false)}`} f={{ key: 'mk:' + cc, title: `${cname(cc, ar)} · ${STREAM_N[s][ar ? 1 : 0]}`, sec: 'mi', href: `#mi/learn?c=${cc}&s=${s}`, kind: 'sector', text: ps.map(p => projectText(p, false)).join('\n\n').slice(0, 12000) }} />
-    <H n={3}>{ar ? 'السوق' : 'Market'}</H>
+    <AskBtn ar={ar} label={ar ? `اسأل Claude عن ${what}` : `Ask Claude about ${what}`} f={{ key: 'mk:' + cc, title: `${cname(cc, ar)} · ${STREAM_N[s][ar ? 1 : 0]}`, sec: 'mi', href: `#mi/learn?c=${cc}&s=${s}`, kind: 'sector', text: [atlasText(a), ...ps.map(p => projectText(p, false))].filter(Boolean).join('\n\n').slice(0, 12000) }} />
+    <H n={3}>{ar ? `بعمق: ${what}` : `In depth: ${what}`}</H>
+    <AtlasDeep a={a} ar={ar} what={what} />
+    <h4>{ar ? 'السوق' : 'Market'}</h4>
     <Actions ps={ps} ar={ar} go={go} />
+    <ChaptersBtn ar={ar} cc={cc} ps={ps} />
   </>
 }
 
+/* ----- layer 3: a facility and its projects ----- */
+function FacilityView({ ar, cc, f, ps, go }: { ar: boolean; cc: string; f: Facility; ps: MProject[]; go: Go }) {
+  const T = (x: L) => x[ar ? 1 : 0]
+  const byName = ps.some(p => facFor(p)?.by === 'name')
+  const Row = ({ k, v }: { k: string; v?: string }) => (v ? <tr><th>{k}</th><td>{v}</td></tr> : null)
+  return <section className="mi-proj">
+    <H n={1}>{ar ? 'نظرة عامة' : 'Overview'}</H>
+    <header className="mi-ph"><i className="mi-fsq big" style={{ borderColor: STREAM_C[f.stream] }} /><div><h3>{f.name}</h3>
+      <p><span className="chip">{STREAM_N[f.stream][ar ? 1 : 0]}</span> <span className="chip">{f.kind}</span> <span className="chip">{T(FST[f.status])}</span></p>
+      <small>{cname(cc, ar)} · {f.loc}{f.prec !== 'site' && ` (${f.prec === 'none' ? (ar ? 'غير محدد على الخريطة' : 'not placed on the map') : ar ? 'موقع تقريبي' : 'approximate location'})`}</small></div></header>
+    {f.overview && <p className="mi-ov">{f.overview}</p>}
+    <div className="scroll-x"><table className="md-t mi-kv"><tbody>
+      <Row k={ar ? 'المشغّل' : 'Operator'} v={f.operator} /><Row k={ar ? 'الملّاك' : 'Owners'} v={f.owners} /><Row k={ar ? 'البدء' : 'Start'} v={f.start} />
+      <Row k={ar ? 'الطاقة' : 'Capacity'} v={f.capacity} /><Row k={ar ? 'الحقل / الامتياز' : 'Field, block or concession'} v={f.field} />
+    </tbody></table></div>
+    <h4>{ar ? `المشاريع في هذه المنشأة (الطبقة 4): ${ps.length}` : `Projects at this facility (layer 4): ${ps.length}`}</h4>
+    {ps.length ? <ProjCards ar={ar} ps={ps} go={go} /> : <p className="note">{ar ? 'لا مشاريع مربوطة بهذه المنشأة بعد: يربطها RADAR في البحث القادم.' : 'No projects linked to this facility yet: RADAR links them in the next hunt.'}</p>}
+    {byName && <p className="note">{ar ? 'بعض المشاريع مربوطة هنا بمطابقة الاسم فقط (لم يربطها RADAR بعد): تحقق منها.' : 'Some projects are shown here by a name match only (RADAR has not linked them yet): check them.'}</p>}
+    <H n={2}>{ar ? 'اسأل عن هذه المنشأة' : 'Ask about this facility'}</H>
+    <AskBtn ar={ar} label={ar ? `اسأل Claude عن ${f.name}` : `Ask Claude about ${f.name}`} f={{ key: 'mk:' + cc, title: `${cname(cc, ar)} · ${f.name}`, sec: 'mi', href: `#mi/learn?c=${cc}&s=${f.stream}&f=${f.id}`, kind: 'facility', text: [facText(f), ...ps.map(p => projectText(p, false))].join('\n\n').slice(0, 12000) }} />
+    <H n={3}>{ar ? 'بعمق' : 'In depth'}</H>
+    {f.detail ? <p>{f.detail}</p> : <p className="note">{ar ? 'لا تفاصيل أكثر في المصادر.' : 'No more detail in the sources.'}</p>}
+    <Srcs xs={f.sources} ar={ar} />
+    <Actions ps={ps} ar={ar} go={go} />
+    <div className="agd-btns"><AddBS item={() => ({ kind: 'text', title: f.name, text: [facText(f), ...ps.map(p => '• ' + p.name + ' — ' + STATUS_N[p.status][ar ? 1 : 0])].join('\n') })} /></div>
+  </section>
+}
+
+/* ----- layer 4: a project's in-depth chapter ----- */
+function ChapterView({ p, ar }: { p: MProject; ar: boolean }) {
+  const mem = useMemory()
+  const c: Chapter | undefined = mem.mc.find(x => x.id === p.id)
+  const [sample, web] = useSample()
+  const [msg, setMsg] = useState('')
+  const queued = mem.mh.some(h => h.mode === 'chapters' && (h.status === 'queued' || h.status === 'working') && stagesOf(h).includes('c:' + p.id) && !h.steps?.['c:' + p.id])
+  const write = async () => { const n = await activateRadar(sample ?? null, p.country, { mode: 'chapters', pids: [p.id] }); setMsg(n ? (ar ? 'أُضيف إلى قائمة RADAR: دقيقة إلى ثلاث دقائق' : 'Added to the RADAR queue: one to three minutes') : (ar ? 'في القائمة بالفعل' : 'Already queued')) }
+  const btn = huntable(p.country) && <button className={c ? 'ghost agd-small' : 'primary agd-small'} disabled={queued || !sample || !web} onClick={write}>{queued ? (ar ? 'RADAR يكتب الفصل…' : 'RADAR is writing the chapter…') : c ? (ar ? 'أعد كتابة الفصل' : 'Rewrite the chapter') : ar ? 'اكتب الفصل المعمّق' : 'Write the in-depth chapter'}</button>
+  if (!c) return <div className="mi-chap"><p className="note">{ar ? 'الفصل المعمّق: كيف يحسّن هذا المشروع أداء الحقل أو المنشأة أو القطاع، في سياق تاريخ القطاع، وما هو قائم، وأكبر مساهم، وخطة الحكومة وشركائها، ومساهمة المشروع فيها. يكتبه RADAR من مصادر يفتحها.' : 'The in-depth chapter: how this project improves the performance of its field, facility or stream, set in the stream\'s history, what exists there, the biggest contributor, the government\'s plan and its partners, and the project\'s contribution to it. RADAR writes it from sources it opens.'}</p>{btn}{msg && <small> {msg}</small>}</div>
+  const S2 = ({ h, t }: { h: string; t: string }) => (t ? <><h4>{h}</h4><p>{t}</p></> : null)
+  return <div className="mi-chap">
+    <S2 h={ar ? 'كيف يحسّن المشروع أداء الحقل أو القطاع' : 'How the project improves the field\'s performance'} t={c.improve} />
+    <S2 h={ar ? 'تاريخ القطاع في هذا المكان' : 'The history of the stream at this place'} t={c.history} />
+    <S2 h={ar ? 'ما هو قائم هناك' : 'What exists there'} t={c.exists} />
+    <S2 h={ar ? 'أكبر مساهم في النفط والغاز هناك' : 'The biggest oil and gas contributor there'} t={c.contributors} />
+    <S2 h={ar ? 'خطة الحكومة المستقبلية' : 'The government\'s future plan'} t={c.plan} />
+    <S2 h={ar ? 'مع أي شركاء' : 'With which partners'} t={c.partners} />
+    <S2 h={ar ? 'كيف يساهم المشروع في هذا الهدف' : 'How the project contributes to that goal'} t={c.contribution} />
+    <Srcs xs={c.sources} ar={ar} />
+    <small className="note">{ar ? 'الثقة' : 'Confidence'}: {c.conf} · {ar ? 'كُتب' : 'written'} {fmt(c.at, ar)}</small> {btn}{msg && <small> {msg}</small>}
+  </div>
+}
+
 /* ----- a project, in depth ----- */
-function ProjectCard({ p, ar, go }: { p: MProject; ar: boolean; go: (n: { c?: string; s?: Stream | ''; p?: string }) => void }) {
+function ProjectCard({ p, ar, go }: { p: MProject; ar: boolean; go: Go }) {
   const mem = useMemory()
   const T = (x: L | readonly [string, string]) => x[ar ? 1 : 0]
   const [note, setNote] = useState('')
@@ -264,6 +402,7 @@ function ProjectCard({ p, ar, go }: { p: MProject; ar: boolean; go: (n: { c?: st
       <small>{cname(p.country, ar)}{p.region ? ' · ' + p.region : ''} · {p.loc}{p.prec !== 'site' && ` (${p.prec === 'none' ? (ar ? 'غير محدد على الخريطة' : 'not placed on the map') : p.prec === 'city' ? (ar ? 'موقع تقريبي: المدينة' : 'approximate: city') : ar ? 'تقريبي: المنطقة' : 'approximate: region'})`} · {ar ? 'تحقق' : 'verified'} {fmt(p.verifiedAt, ar)}</small></div></header>
     {p.action && <div className="mi-apex"><b>APEX</b> <span className={'mi-tim ' + p.timing}>{T(TIMING_N[p.timing])}</span> <span className="chip">{ar ? 'قابلية التأثير' : 'influence'}: {p.influence === 'open' ? (ar ? 'مفتوحة' : 'open') : p.influence === 'limited' ? (ar ? 'محدودة' : 'limited') : ar ? 'مغلقة' : 'closed'}</span><p>{p.action}</p>{p.contacts.length > 0 && <p><b>{ar ? 'اتصل أولًا بـ' : 'Contact first'}</b>: {p.contacts.join(' · ')}</p>}</div>}
     <div className="scroll-x"><table className="md-t mi-kv"><tbody>
+      <Row k={ar ? 'المنشأة (الطبقة 3)' : 'Facility (layer 3)'} v={(x => x && <button className="linkbtn" onClick={() => go({ f: x.f.id, p: '' })}>{x.f.name}{x.by === 'name' ? (ar ? ' (مطابقة بالاسم)' : ' (matched by name)') : ''}</button>)(facFor(p))} />
       <Row k={ar ? 'نوع العمل' : 'Nature of work'} v={p.work} u="work" />
       <Row k={ar ? 'الأنواع' : 'Types'} v={p.types.map(t => T(TYPE_N[t])).join(' · ')} />
       <Row k={ar ? 'المستخدم النهائي' : 'End user'} v={p.endUser} u="endUser" />
@@ -284,7 +423,10 @@ function ProjectCard({ p, ar, go }: { p: MProject; ar: boolean; go: (n: { c?: st
     </tbody></table></div>
     <H n={2}>{ar ? 'اسأل عن هذا المشروع' : 'Ask about this project'}</H>
     <AskBtn ar={ar} label={ar ? 'اسأل Claude عن هذا المشروع' : 'Ask Claude about this project'} f={{ key: 'mk:p:' + p.id, title: p.name, sec: 'mi', href: `#mi/learn?c=${p.country}&p=${p.id}`, kind: 'project', text: projectText(p, false) }} />
-    <H n={3}>{ar ? 'بعمق: الأدلة والسجل' : 'In depth: evidence and history'}</H>
+    <H n={3}>{ar ? 'بعمق' : 'In depth'}</H>
+    <h4>{ar ? 'الفصل المعمّق: أثر المشروع في الحقل والقطاع' : 'The in-depth chapter: what the project does for its field and stream'}</h4>
+    <ChapterView p={p} ar={ar} />
+    <h4>{ar ? 'الأدلة والسجل' : 'Evidence and history'}</h4>
     <h4>{ar ? 'الحقيقة والتأكيد والتخمين' : 'Fact, corroboration, speculation'}</h4>
     <ul className="mi-basis">{p.basis.fact.map((x, i) => <li key={'f' + i} className="f">✓ {x}</li>)}{p.basis.corrob.map((x, i) => <li key={'c' + i} className="c">≈ {x}</li>)}{p.basis.spec.map((x, i) => <li key={'s' + i} className="s">? {x}</li>)}</ul>
     <h4>{ar ? 'تدقيق المصادر' : 'Source audit'}</h4>
@@ -293,7 +435,7 @@ function ProjectCard({ p, ar, go }: { p: MProject; ar: boolean; go: (n: { c?: st
     <ul className="mi-src">{p.sources.map((s, i) => <li key={i}><span className={tierCls(s.tier)}>{tierN(s.tier, ar)}</span> {s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> : s.title}{s.date && <small> · {s.date}</small>}</li>)}</ul>
     {p.li.length > 0 && <><h4>LinkedIn</h4><div className="scroll-x"><table className="md-t"><thead><tr><th>{ar ? 'الصفحة' : 'Page'}</th><th>{ar ? 'التاريخ' : 'Date'}</th><th>{ar ? 'الإشارة' : 'Signal'}</th><th>{ar ? 'الشركة' : 'Company'}</th><th>{ar ? 'مؤكدة؟' : 'Corroborated'}</th><th>{ar ? 'المعنى التجاري' : 'Commercial meaning'}</th></tr></thead>
       <tbody>{p.li.map((l, i) => <tr key={i}><td>{l.page}</td><td>{l.date}</td><td>{l.signal}</td><td>{l.company}</td><td>{l.corroborated ? '✓' : '—'}</td><td>{l.meaning}</td></tr>)}</tbody></table></div></>}
-    {linked.length > 0 && <p><b>{ar ? 'مشاريع مترابطة' : 'Connected'}</b>: {linked.map(x => <button key={x.id} className="linkbtn" onClick={() => go({ c: x.country, s: x.stream, p: x.id })}>{x.name}</button>)}</p>}
+    {linked.length > 0 && <p><b>{ar ? 'مشاريع مترابطة' : 'Connected'}</b>: {linked.map(x => <button key={x.id} className="linkbtn" onClick={() => go({ c: x.country, s: x.stream, f: facFor(x)?.f.id ?? '', p: x.id })}>{x.name}</button>)}</p>}
     <div className="mi-internal"><h4>🔒 {ar ? 'ملاحظاتك الداخلية (لا تُصدَّر)' : 'Your internal notes (never exported)'}</h4>
       {p.internal.length ? <ul>{p.internal.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p className="note">{ar ? 'لا ملاحظات.' : 'No notes.'}</p>}
       <div className="mi-note"><input value={note} onChange={e => setNote(e.target.value)} placeholder={ar ? 'ملاحظة من اجتماع أو زيارة (بلا أسماء أشخاص)' : 'A note from a meeting or visit (no people\'s names)'} /><button disabled={!note.trim()} onClick={() => { addInternal(p.id, note); setNote('') }}>{ar ? 'أضف' : 'Add'}</button></div></div>
@@ -334,6 +476,7 @@ export function MarketRadar() {
   const run = useRadar()
   const [sample, web] = useSample()
   const [scope, setScope] = useState('priority')
+  const [job, setJob] = useState<'hunt' | 'atlas' | 'chapters'>('hunt')
   const [msg, setMsg] = useState('')
   // a hunt left waiting (the app was closed) carries on when the page opens
   useEffect(() => { if (sample && !run && mem.mode !== 'loading' && mem.mh.some(h => h.status === 'queued' || h.status === 'working')) runRadar(sample).catch(() => {}) }, [sample, mem.mode]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -345,7 +488,7 @@ export function MarketRadar() {
     <h2 className="stepH"><span className="stepN">1</span>{ar ? 'فعّل RADAR' : 'Activate RADAR'}</h2>
     <div className="mi-radar">
       <p><b>RADAR</b> — Live Regional Activity and Deal Alert Reporter. {ar ? 'هو أقوى نموذج Claude متاح، يبحث دولةً بعد دولة في الويب: يبدأ بدليل المصادر الذي قدّمته، ثم يضيف مصادره الموثوقة المؤكدة (مواقع المشغّلين والوزارات والجهات التنظيمية والمقاولين الرسمية، والإفصاحات والتقارير السنوية، والصحافة المتخصصة المعروفة) بعد أن يفتحها ويتحقق منها. ثم يسلّم النتائج إلى مدير القسم (HAZEL)، وهو وكيل ذكاء اصطناعي يفتح المصدر الأولي لكل فرصة ساخنة ليؤكدها، ويطبّق قواعد السجل ويحدّث الخرائط في كل الطبقات.' : 'RADAR is the most capable Claude model available, hunting country by country on the web. It starts from the source directory you supplied, then adds its own confirmed, reliable sources (official operator, ministry, regulator and EPC sites, filings and annual reports, recognised trade press) once it has opened and checked them. It hands its findings to the Section Manager (HAZEL), an AI agent that opens the primary source of every Hot lead to confirm it, applies the register\'s rules and updates the maps on every layer.'}</p>
-      <ol className="mi-flow"><li>{ar ? 'تضغط «فعّل RADAR»' : 'You press Activate RADAR'}</li><li>{ar ? 'RADAR يبحث كل دولة على 5 مراحل: المنبع، النقل والمعالجة، المصب، البحري والطاقة، ثم ملخص الدولة (1–3 دقائق للمرحلة)' : 'RADAR hunts each country in 5 stages: upstream, midstream, downstream, marine and power, then the country brief (1–3 minutes a stage)'}</li><li>{ar ? 'بعد كل مرحلة يراجع المدير النتائج ويطبّق القواعد' : 'After each stage the Manager reviews and applies the rules'}</li><li>{ar ? 'تُحفظ المرحلة فورًا وتظهر على الخريطة' : 'The stage is saved at once and appears on the map'}</li><li>{ar ? 'في النهاية: تقييم 17 نقطة وملف Excel' : 'At the end: the 17-point evaluation and an Excel file'}</li></ol>
+      <ol className="mi-flow"><li>{ar ? 'تضغط «فعّل RADAR»' : 'You press Activate RADAR'}</li><li>{ar ? 'قبل أول بحث في الدولة وكل 90 يومًا يبني RADAR أطلسها (6 مراحل قصيرة): الدولة، ثم كل قطاع بتاريخه وأكبر مساهميه وخطة الحكومة وشركائها، ثم المنشآت الثابتة بأسمائها الرسمية' : 'Before the first hunt of a country and every 90 days, RADAR builds its atlas (6 short stages): the country, then each stream with its history, biggest contributors, the government plan and its partners, then the fixed facilities by their official names'}</li><li>{ar ? 'ثم يبحث عن المشاريع على 5 مراحل: المنبع، النقل والمعالجة، المصب، البحري والطاقة، ثم ملخص الدولة (1–3 دقائق للمرحلة)، ويربط كل مشروع بمنشأته' : 'Then it hunts projects in 5 stages: upstream, midstream, downstream, marine and power, then the country brief (1–3 minutes a stage), and links each project to its facility'}</li><li>{ar ? 'بعد كل مرحلة يراجع المدير النتائج ويطبّق القواعد' : 'After each stage the Manager reviews and applies the rules'}</li><li>{ar ? 'تُحفظ المرحلة فورًا وتظهر على الخريطة' : 'The stage is saved at once and appears on the map'}</li><li>{ar ? 'في النهاية: تقييم 17 نقطة وملف Excel؛ والفصل المعمّق لكل مشروع عند الطلب' : 'At the end: the 17-point evaluation and an Excel file; each project\'s in-depth chapter on request'}</li></ol>
       <p className="note mi-bg">{ar ? 'يعمل RADAR في الخلفية داخل التطبيق: تنقّل بين الأقسام كما تشاء. لكن iPhone يوقف أي صفحة عند قفل الشاشة أو الانتقال إلى تطبيق آخر، ولا يمكن لأي صفحة ويب تجاوز ذلك. لذلك تُحفظ كل مرحلة فور انتهائها، وعند عودتك يستأنف RADAR من المرحلة نفسها ولا يبدأ من جديد، وما وجده يبقى على الخريطة.' : 'RADAR runs in the background inside the app: move between sections as you like. But an iPhone pauses any page when the screen locks or you switch to another app, and no web page can get around that. So every stage is saved as soon as it finishes; when you come back RADAR resumes at the same stage, never from the start, and what it found stays on the map.'}{run && wakeLock() !== null && <> {wakeLock() ? (ar ? '· الشاشة تبقى مضاءة أثناء عمل RADAR.' : '· The screen is kept on while RADAR works.') : (ar ? '· لا يسمح هذا التطبيق بإبقاء الشاشة مضاءة: اضبط القفل التلقائي على «أبدًا» أثناء البحث إن أردت.' : '· This app cannot keep the screen on: set Auto-Lock to Never during a hunt if you want it uninterrupted.')}</>}</p>
       <div className="mi-act">
         <select value={scope} onChange={e => setScope(e.target.value)} aria-label={ar ? 'النطاق' : 'Scope'}>
@@ -354,13 +497,18 @@ export function MarketRadar() {
           <option value="africa">{ar ? 'أفريقيا دولةً دولة' : 'Africa, country by country'}</option>
           <optgroup label={ar ? 'دولة واحدة' : 'One country'}>{[...PRIORITY, ...ME_REST, ...AFRICA].filter(huntable).map(c => <option key={c} value={c}>{cname(c, ar)}</option>)}</optgroup>
         </select>
-        <button className="primary mi-go" disabled={!can} onClick={async () => { const n = await activateRadar(sample ?? null, scope); setMsg(n ? (ar ? `أُضيفت ${n} دولة إلى قائمة البحث.` : `${n} countr${n === 1 ? 'y' : 'ies'} added to the hunt.`) : ar ? 'هذه الدول في القائمة بالفعل.' : 'Those countries are already queued.') }}><DropIcon hot px={18} /> {ar ? 'فعّل RADAR' : 'Activate RADAR'}</button>
+        <select value={job} onChange={e => setJob(e.target.value as typeof job)} aria-label={ar ? 'المهمة' : 'Job'}>
+          <option value="hunt">{ar ? 'ابحث عن المشاريع (مع الأطلس إن كان مستحقًا)' : 'Hunt projects (with the atlas when due)'}</option>
+          <option value="atlas">{ar ? 'ابنِ الأطلس أو حدّثه فقط' : 'Build or refresh the atlas only'}</option>
+          <option value="chapters">{ar ? 'اكتب الفصول المعمّقة الناقصة' : 'Write the missing project chapters'}</option>
+        </select>
+        <button className="primary mi-go" disabled={!can} onClick={async () => { const n = await activateRadar(sample ?? null, scope, { mode: job, pids: job === 'chapters' ? mem.mp.filter(p => !p.archived && !mem.mc.some(c => c.id === p.id)).map(p => p.id) : undefined }); setMsg(n ? (ar ? `أُضيفت ${n} دولة إلى قائمة البحث.` : `${n} countr${n === 1 ? 'y' : 'ies'} added to the hunt.`) : ar ? 'هذه الدول في القائمة بالفعل.' : 'Those countries are already queued.') }}><DropIcon hot px={18} /> {ar ? 'فعّل RADAR' : 'Activate RADAR'}</button>
         {(run || queue.length > 0) && <button className="ghost" onClick={() => { cancelQueued(); stopRadar() }}>{ar ? 'أوقف' : 'Stop'}</button>}
       </div>
       {!can && <p className="note">{sample === undefined ? '…' : !sample ? (ar ? 'يحتاج RADAR إلى Claude: افتح التطبيق داخل Claude ووافق على استخدام النموذج.' : 'RADAR needs Claude: open the app inside Claude and allow it to use the model.') : ar ? 'البحث في الويب غير متاح هنا، وRADAR لا يعمل بدونه (لا يبحث من الذاكرة).' : 'Web search is not available here, and RADAR does not run without it (it never hunts from memory).'}</p>}
       {msg && <p className="note">{msg}</p>}
       {queue.length > 0 && <ul className="mi-queue">{queue.map(h => <li key={h.id} className={h.status}>{h.status === 'working' ? '⚙' : '⏳'} <b>{cname(h.country, ar)}</b>
-        <span className="mi-stages">{STAGES.map(st => { const x = h.steps?.[st.k]; return <span key={st.k} className={'mi-stg ' + (x ? x.s : h.cur === st.k && h.status === 'working' ? 'now' : '')} title={x?.note}>{x?.s === 'done' ? '✓' : x?.s === 'skipped' ? '–' : h.cur === st.k && h.status === 'working' ? '⚙' : '○'} {st.n[ar ? 1 : 0]}{x?.s === 'done' && x.n ? ` (${x.n})` : ''}</span> })}</span>
+        <span className="mi-stages">{(ks => { const at = Math.max(0, ks.findIndex(k => !h.steps?.[k]) - 2); const vis = ks.length > 12 ? ks.slice(at, at + 10) : ks; return <>{ks.length > 12 && at > 0 && <span className="mi-stg done">✓ {at}</span>}{vis.map(k => { const x = h.steps?.[k]; return <span key={k} className={'mi-stg ' + (x ? x.s : h.cur === k && h.status === 'working' ? 'now' : '')} title={x?.note}>{x?.s === 'done' ? '✓' : x?.s === 'skipped' ? '–' : h.cur === k && h.status === 'working' ? '⚙' : '○'} {stageLabel(k, ar)}{x?.s === 'done' && x.n ? ` (${x.n})` : ''}</span> })}{ks.length > 12 && at + 10 < ks.length && <span className="mi-stg">+{ks.length - at - 10}</span>}</> })(stagesOf(h))}</span>
         {h.note && <small> · {h.note}</small>}{h.status === 'queued' && Object.keys(h.steps ?? {}).length > 0 && !run && sample && <> <button className="ghost agd-small" onClick={() => runRadar(sample).catch(() => {})}>{ar ? 'تابع' : 'Resume'}</button></>}</li>)}</ul>}
       {due.length > 0 && <p className="note mi-due">{ar ? `مستحق لإعادة البحث (أقدم من ${DUE_DAYS} أيام أو لم يُبحث): ` : `Due for a hunt (older than ${DUE_DAYS} days or never hunted): `}{due.map(c => cname(c, ar)).join(ar ? '، ' : ', ')}. {ar ? 'لا يعمل RADAR تلقائيًا؛ هذا تذكير فقط.' : 'RADAR never runs by itself; this is a reminder only.'}</p>}
     </div>
@@ -377,7 +525,7 @@ export function MarketRadar() {
 function HuntCard({ h, ar }: { h: Hunt; ar: boolean }) {
   const yes = h.eval.filter(e => e.ok === 'yes').length
   return <details className="mi-hunt">
-    <summary><b>{cname(h.country, ar)}</b> · {fmt(h.doneAt ?? h.at, ar)} · {h.status === 'failed' ? `✕ ${h.note ?? ''}` : `${h.found} ${ar ? 'وُجدت' : 'found'} · ${h.added} ${ar ? 'جديدة' : 'new'} · ${h.updated} ${ar ? 'محدّثة' : 'updated'} · ${h.archived} ${ar ? 'مؤرشفة' : 'archived'} · ${ar ? 'التقييم' : 'evaluation'} ${yes}/17`}</summary>
+    <summary><b>{cname(h.country, ar)}</b>{h.mode === 'atlas' ? (ar ? ' · الأطلس' : ' · atlas') : h.mode === 'chapters' ? (ar ? ' · فصول' : ' · chapters') : ''} · {fmt(h.doneAt ?? h.at, ar)} · {h.status === 'failed' ? `✕ ${h.note ?? ''}` : h.mode === 'atlas' || h.mode === 'chapters' ? `${Object.values(h.steps ?? {}).filter(x => x.s === 'done').length}/${stagesOf(h).length} ${ar ? 'مكتملة' : 'done'}` : `${h.found} ${ar ? 'وُجدت' : 'found'} · ${h.added} ${ar ? 'جديدة' : 'new'} · ${h.updated} ${ar ? 'محدّثة' : 'updated'} · ${h.archived} ${ar ? 'مؤرشفة' : 'archived'} · ${ar ? 'التقييم' : 'evaluation'} ${yes}/17`}</summary>
     {h.report && <p className="mi-rep">{h.report}</p>}
     {h.downgraded > 0 && <p className="note">{ar ? `خُفّضت ${h.downgraded} فرصة من ساخنة إلى عادية لضعف الدليل.` : `${h.downgraded} lead(s) set from Hot to Normal: not enough evidence.`}</p>}
     {h.rejected.length > 0 && <><b>{ar ? 'رفضها المدير' : 'Rejected by the Manager'}</b><ul>{h.rejected.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
@@ -387,7 +535,7 @@ function HuntCard({ h, ar }: { h: Hunt; ar: boolean }) {
     {h.checked.length > 0 && <><b>{ar ? 'المصادر المفحوصة' : 'Sources checked'}</b><ul className="mi-src">{h.checked.map((c, i) => <li key={i}><span className={tierCls(c.tier)}>T{c.tier}</span> <a href={c.url} target="_blank" rel="noreferrer">{c.title || c.url}</a>{c.useful ? ' ✓' : ''}</li>)}</ul></>}
     {h.li.length > 0 && <><b>LinkedIn</b><ul>{h.li.map((l, i) => <li key={i}>{l.date} · {l.page} · {l.signal} → {l.meaning} {l.corroborated ? '(✓)' : `(${ar ? 'غير مؤكدة' : 'not corroborated'})`}</li>)}</ul></>}
     {h.drydock.length > 0 && <><b>{ar ? 'الأحواض الجافة والبحري' : 'Drydock and marine'}</b><ul>{h.drydock.map((d, i) => <li key={i}>{d}</li>)}</ul></>}
-    {h.steps && Object.keys(h.steps).length > 0 && <p className="note">{STAGES.map(st => `${st.n[ar ? 1 : 0]}: ${h.steps?.[st.k]?.s === 'done' ? '✓' : h.steps?.[st.k]?.s === 'skipped' ? (ar ? 'تُخطّيت' : 'skipped') : '—'}`).join(' · ')}</p>}
+    {h.steps && Object.keys(h.steps).length > 0 && <p className="note">{stagesOf(h).map(k => `${stageLabel(k, ar)}: ${h.steps?.[k]?.s === 'done' ? '✓' : h.steps?.[k]?.s === 'skipped' ? (ar ? 'تُخطّيت' : 'skipped') : '—'}`).join(' · ')}</p>}
     <div className="agd-btns">{Object.values(h.steps ?? {}).some(x => x.s === 'skipped') && <button className="primary agd-small" onClick={async () => { const s = await getCapability<SampleFn>('sample'); retrySkipped(h.id, s) }}>{ar ? 'أعد البحث في المراحل المتخطاة' : 'Hunt the skipped stages again'}</button>}<ExcelBtn ar={ar} hunt={h.id} label={ar ? 'Excel لهذا البحث' : 'Excel for this hunt'} /><button className="ghost agd-small" onClick={() => forgetHunt(h.id)}>{ar ? 'احذف التقرير' : 'Delete report'}</button></div>
   </details>
 }
