@@ -493,7 +493,9 @@ const subs = new Set<() => void>()
 export const onRadar = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 const tell = () => subs.forEach(f => f())
 export const radarRunning = () => running
-let stopNow = false, resumeNow = false, hiddenAt = 0
+let stopNow = false, resumeNow = false, hiddenAt = 0, hiddenDuring = false
+// wait until the page is on screen again (a call cut by a locked screen is asked again only then)
+const untilVisible = () => new Promise<void>(ok => { if (document.visibilityState === 'visible') return ok(); const f = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', f); ok() } }; document.addEventListener('visibilitychange', f) })
 export function stopRadar() { stopNow = true; ctlNow?.abort() }
 let ctlNow: AbortController | null = null
 let lastSample: SampleFn | null = null
@@ -523,7 +525,7 @@ async function holdScreen(on: boolean) {
 // once) and the queue picks up at the stage it reached; a page that was closed resumes on its next load
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return }
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (running) hiddenDuring = true; return }
     const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0
     if (running) { holdScreen(true); if (away > 15000 && ctlNow) { resumeNow = true; ctlNow.abort() } }
     else if (lastSample && pending()) runRadar(lastSample).catch(() => {})
@@ -581,13 +583,19 @@ export async function runRadar(sample: SampleFn): Promise<number> {
         const p: Progress = { ...base, step }
         showProgress(p)
         const ctl = new AbortController(); ctlNow = ctl
+        hiddenDuring = document.visibilityState === 'hidden'
         const timer = setTimeout(() => ctl.abort(), STAGE_LIMIT)
         try {
           h = await runStage(sample, h, st.k, ctl.signal, (ph, s2) => showProgress({ ...p, phase: ph, who: ph === 'review' || ph === 'save' ? ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'] : p.who, step: `${s2 ? s2 + ' · ' : ''}${step}` }))
           await marketPut('mh', h); tell()
         } catch (e) {
           const c = (e as { code?: string })?.code ?? ''
-          if (resumeNow) { resumeNow = false; h = { ...h, tries: Math.max(0, (h.tries ?? 1) - 1) }; await marketPut('mh', h); continue }
+          // cut by a locked screen, another app or a lost connection: not an attempt; ask again once the page is back
+          if (resumeNow || hiddenDuring || document.visibilityState === 'hidden') {
+            resumeNow = false; h = { ...h, tries: Math.max(0, (h.tries ?? 1) - 1), note: undefined }; await marketPut('mh', h)
+            await untilVisible()
+            continue
+          }
           if (stopNow) { await marketPut('mh', { ...h, status: 'queued', note: 'paused by you: Activate RADAR resumes at the stage it reached' }); showProgress({ ...p, done: { ok: false, note: 'paused', at: Date.now() } }); break outer }
           if (FATAL.includes(c)) { await marketPut('mh', { ...h, status: 'queued', note: `paused: ${c}` }); showProgress({ ...p, done: { ok: false, note: c, at: Date.now() } }); break outer }
           await marketPut('mh', { ...h, note: ctl.signal.aborted ? `${st.n[0]}: no answer within 7 minutes, asked again` : String((e as Error)?.message ?? c ?? e).slice(0, 300) })
@@ -600,6 +608,14 @@ export async function runRadar(sample: SampleFn): Promise<number> {
     }
   } finally { running = false; holdScreen(false); tell() }
   return n
+}
+// a stage skipped after 3 failed attempts can be hunted again on its own; the rest of the hunt is kept
+export async function retrySkipped(id: string, sample: SampleFn | null) {
+  const h = memory().mh.find(x => x.id === id); if (!h) return
+  const steps = Object.fromEntries(Object.entries(h.steps ?? {}).filter(([, v]) => v.s !== 'skipped'))
+  await marketPut('mh', { ...h, steps, status: 'queued', cur: undefined, tries: undefined, note: undefined, at: Date.now() })
+  if (sample) runRadar(sample).catch(() => {})
+  tell()
 }
 // the last finished hunt of a country, and whether a re-hunt is due (no automatic runs: the app only reminds)
 export const lastHunt = (cc: string) => memory().mh.filter(h => h.country === cc && h.status === 'done').sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0))[0]

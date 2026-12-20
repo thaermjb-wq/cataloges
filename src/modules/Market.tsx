@@ -13,7 +13,7 @@ import { COUNTRIES } from '../content/geo'
 import { DIRECTORY, CROSS_FEED, SEQUENCE, type DirEntry } from '../content/radarSources'
 import type { MProject, Stream, Hunt } from '../lib/marketTypes'
 import {
-  AFRICA, DUE_DAYS, EVAL_Q, ME_REST, PRIORITY, RISK_N, SANCTIONED, STATUS_N, STREAM_N, TIMING_N, TYPE_N, activateRadar, addInternal, archiveProject, briefOf, cancelQueued, cname, deleteProject,
+  AFRICA, DUE_DAYS, EVAL_Q, ME_REST, PRIORITY, RISK_N, SANCTIONED, STATUS_N, STREAM_N, TIMING_N, TYPE_N, activateRadar, retrySkipped, addInternal, archiveProject, briefOf, cancelQueued, cname, deleteProject,
   forgetHunt, forgetLesson, huntDue, huntable, lastHunt, onRadar, projectText, radarRunning, runRadar, marketMap, stopRadar, STAGES, wakeLock,
 } from '../lib/market'
 import GeoMap, { DropIcon, STREAM_C, glyph, type BBox } from './GeoMap'
@@ -118,6 +118,8 @@ function Legend({ ar }: { ar: boolean }) {
   </details>
 }
 function Empty({ ar }: { ar: boolean }) {
+  const mem = useMemory()
+  if (mem.mode === 'loading') return <p className="note mi-empty">{ar ? 'يجري تحميل سجلك المحفوظ…' : 'Loading your saved register…'}</p>
   return <p className="note mi-empty">{ar ? 'السجل فارغ: لا توجد مشاريع على الخريطة بعد. لا تُدرج أي بيانات مفترضة؛ تظهر الدبابيس فقط بعد أن يبحث RADAR في الويب أو تضيف أدلتك من «اسأل».' : 'The register is empty: no projects on the map yet. Nothing is pre-filled; pins appear only after RADAR hunts the web or you add your evidence from Ask.'} <a href="#mi/practice">{ar ? 'فعّل RADAR' : 'Activate RADAR'} →</a></p>
 }
 const H = ({ n, children }: { n: number; children: React.ReactNode }) => <h3 className="fx-step"><span>{n}</span>{children}</h3>
@@ -384,7 +386,7 @@ function HuntCard({ h, ar }: { h: Hunt; ar: boolean }) {
     {h.li.length > 0 && <><b>LinkedIn</b><ul>{h.li.map((l, i) => <li key={i}>{l.date} · {l.page} · {l.signal} → {l.meaning} {l.corroborated ? '(✓)' : `(${ar ? 'غير مؤكدة' : 'not corroborated'})`}</li>)}</ul></>}
     {h.drydock.length > 0 && <><b>{ar ? 'الأحواض الجافة والبحري' : 'Drydock and marine'}</b><ul>{h.drydock.map((d, i) => <li key={i}>{d}</li>)}</ul></>}
     {h.steps && Object.keys(h.steps).length > 0 && <p className="note">{STAGES.map(st => `${st.n[ar ? 1 : 0]}: ${h.steps?.[st.k]?.s === 'done' ? '✓' : h.steps?.[st.k]?.s === 'skipped' ? (ar ? 'تُخطّيت' : 'skipped') : '—'}`).join(' · ')}</p>}
-    <div className="agd-btns"><ExcelBtn ar={ar} hunt={h.id} label={ar ? 'Excel لهذا البحث' : 'Excel for this hunt'} /><button className="ghost agd-small" onClick={() => forgetHunt(h.id)}>{ar ? 'احذف التقرير' : 'Delete report'}</button></div>
+    <div className="agd-btns">{Object.values(h.steps ?? {}).some(x => x.s === 'skipped') && <button className="primary agd-small" onClick={async () => { const s = await getCapability<SampleFn>('sample'); retrySkipped(h.id, s) }}>{ar ? 'أعد البحث في المراحل المتخطاة' : 'Hunt the skipped stages again'}</button>}<ExcelBtn ar={ar} hunt={h.id} label={ar ? 'Excel لهذا البحث' : 'Excel for this hunt'} /><button className="ghost agd-small" onClick={() => forgetHunt(h.id)}>{ar ? 'احذف التقرير' : 'Delete report'}</button></div>
   </details>
 }
 function Register({ ar }: { ar: boolean }) {

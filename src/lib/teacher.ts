@@ -15,7 +15,16 @@ export type Turn = { q: string; a: string }
 /* ---------- capability access (the claude.ai artifact runtime) ---------- */
 type Use = (name: string) => Promise<unknown>
 const runtime = () => (globalThis as unknown as { claude?: { use?: Use } }).claude
+// Inside Claude the runtime may appear a moment after the page starts: wait for it (up to 20 s) instead of
+// deciding too early that the page runs outside Claude
+let waitRt: Promise<void> | null = null
+const inFrame = () => { try { return window.self !== window.top } catch { return true } }
+function runtimeReady(): Promise<void> {
+  if (runtime()?.use || !inFrame()) return Promise.resolve()
+  return (waitRt ??= new Promise<void>(ok => { const t0 = Date.now(); const i = setInterval(() => { if (runtime()?.use || Date.now() - t0 > 20000) { clearInterval(i); waitRt = null; ok() } }, 100) }))
+}
 export async function getCapability<T>(name: string): Promise<T | null> {
+  await runtimeReady()
   const c = runtime()
   if (!c?.use) return null
   try { return (await c.use(name)) as T | null } catch { return null }

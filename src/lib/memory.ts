@@ -115,16 +115,44 @@ export function startMemory() {
   if (started) return
   started = true
   const local = () => { loadLocal(); emit({ mode: 'local' }); readyResolve() }
-  const slow = setTimeout(() => { if (st.mode === 'loading') local() }, 15000)
-  getCapability<DB>('db').then(d => {
-    if (st.mode !== 'loading') return // already fell back to this browser
+  // the shared database can answer late (a phone waking up): show this browser's copy meanwhile, never decide for good
+  const slow = setTimeout(() => { if (st.mode === 'loading') local() }, 25000)
+  const connect = async (d: DB) => {
     clearTimeout(slow)
-    if (!d) return local()
+    const wasLocal = st.mode === 'local'
     db = d
-    emit({ mode: 'shared' })
+    if (wasLocal) await carryLocal(d)
+    emit({ mode: 'shared', err: undefined })
     readyResolve()
     subscribe()
+  }
+  getCapability<DB>('db').then(d => {
+    if (d) return connect(d)
+    clearTimeout(slow)
+    if (st.mode === 'loading') local()
+    // inside Claude the database can still come late (a phone waking): keep trying for 5 minutes and on return
+    let inFrame = true; try { inFrame = window.self !== window.top } catch { /* cross-origin parent: inside Claude */ }
+    if (!inFrame) return
+    const t0 = Date.now()
+    let busy = false
+    const retry = async () => {
+      if (busy || db) return; busy = true
+      const x = await getCapability<DB>('db'); busy = false
+      if (x && !db) { clearInterval(iv); document.removeEventListener('visibilitychange', retry); connect(x) }
+      else if (Date.now() - t0 > 300000) clearInterval(iv)
+    }
+    const iv = setInterval(retry, 5000)
+    document.addEventListener('visibilitychange', retry)
   })
+}
+// rows written in this browser while the shared database was not there yet are carried into it (never overwrite)
+async function carryLocal(d: DB) {
+  for (const k of Object.keys(COL) as Kind[]) {
+    if (k === 'res') continue
+    for (const row of st[k] as { id: string }[]) {
+      try { const ref = d.doc(`${COL[k]}/${row.id}`); const g = await ref.get(); if (!g.exists) await ref.set(JSON.parse(JSON.stringify(row))) } catch { /* keep going */ }
+    }
+  }
 }
 
 function subscribe() {
