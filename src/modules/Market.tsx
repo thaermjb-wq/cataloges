@@ -18,6 +18,7 @@ import {
   ATLAS_DAYS, atlasDue, atlasOf, chapterOf, facFor, facilitiesOf, facilityOf, stageLabel, stagesOf,
 } from '../lib/market'
 import GeoMap, { DropIcon, STREAM_C, glyph, type BBox, type FacPin } from './GeoMap'
+import { FlowKey, NetLayer, NetPanel, type NetShow } from './MarketNet'
 import AddBS from './AddBS'
 import { saveMsg } from '../lib/save'
 
@@ -60,6 +61,9 @@ export function MarketMap() {
   const fac = q.f && cc ? facilityOf(q.f, cc) : undefined
   const [types, setTypes] = useState<string[]>([])
   const [hotOnly, setHotOnly] = useState(false)
+  const [show, setShow] = useState<NetShow>({ flows: true, zones: true, names: true })
+  const [hl, setHl] = useState(-1)
+  useEffect(() => setHl(-1), [cc])
   const keep = (p: MProject) => (!hotOnly || p.lead === 'hot') && (!types.length || types.some(t => t === 'green' ? p.field === 'green' : t === 'brown' ? p.field === 'brown' : t === 'mro' ? glyph(p) === 'M' : t === 'tender' ? glyph(p) === 'T' : t === 'awarded' ? p.types.includes('awarded') : false))
   const shown = all.filter(p => (!cc || p.country === cc) && (!q.s || p.stream === q.s) && (!fac || facFor(p)?.f.id === fac.id) && keep(p))
   const region = q.r === 'af' ? 'af' : 'me'
@@ -86,7 +90,10 @@ export function MarketMap() {
   </nav>
   const pinList = (cc ? shown : all.filter(keep).filter(p => scope.includes(p.country))).map(p => ({ p, on: p.id === sel?.id }))
   // the facilities of the stream (layer 2 and below) are drawn as squares under the project drops
-  const facPins: FacPin[] = cc && q.s ? facilitiesOf(cc, q.s).map(f => ({ id: f.id, name: f.name, lat: f.lat, lon: f.lon, stream: f.stream, on: f.id === (fac?.id ?? (sel ? facFor(sel)?.f.id : '')) })) : []
+  const net = cc ? atlasOf(cc, 'all') : undefined
+  const cfacs = cc ? facilitiesOf(cc) : []
+  // the facilities: all of the country's on its own layer, the stream's below it (the others stay as faint names)
+  const facPins: FacPin[] = cc ? (q.s ? facilitiesOf(cc, q.s) : cfacs).map(f => ({ id: f.id, name: f.name, lat: f.lat, lon: f.lon, stream: f.stream, on: f.id === (fac?.id ?? (sel ? facFor(sel)?.f.id : '')) })) : []
   return <div className="mi">
     <div className="mi-win">
       {crumbs}
@@ -94,7 +101,8 @@ export function MarketMap() {
       <GeoMap key={cc + region} view={view} ar={ar} caption={ar ? 'خريطة السوق' : 'Market map'} focus={cc || undefined}
         countries={cc ? [cc] : scope} fill={fill} cities={cc || undefined} labels={cc ? undefined : scope.filter(c => !badges[c] && (PRIORITY.includes(c) || region === 'me'))}
         onCountry={c => { if (c !== cc) go({ c, s: '', f: '', p: '' }) }} badges={cc ? undefined : badges}
-        pins={pinList} onPin={p => go({ c: p.country, s: p.stream, f: facFor(p)?.f.id ?? '', p: p.id })} facs={facPins} onFac={id => go({ f: id, p: '' })} />
+        pins={pinList} onPin={p => go({ c: p.country, s: p.stream, f: facFor(p)?.f.id ?? '', p: p.id })} facs={facPins} onFac={id => { const f = facilityOf(id, cc); go({ s: f?.stream ?? q.s, f: id, p: '' }) }}
+        pinNames={!!cc && show.names} under={cc ? g => <NetLayer a={net} facs={cfacs} stream={q.s} facId={fac?.id ?? (sel ? facFor(sel)?.f.id : undefined)} {...g} show={show} hl={hl} ar={ar} /> : undefined} />
       <div className="vtools mi-tools">
         {!cc && <><button className={region === 'me' ? 'on' : ''} onClick={() => go({ r: 'me' })}>{ar ? 'الشرق الأوسط' : 'Middle East'}</button><button className={region === 'af' ? 'on' : ''} onClick={() => go({ r: 'af' })}>{ar ? 'أفريقيا' : 'Africa'}</button><i className="mi-sep" /></>}
         {cc && <><button className={!q.s ? 'on' : ''} onClick={() => go({ s: '', f: '', p: '' })}>{ar ? 'كل القطاعات' : 'All streams'}</button>
@@ -104,6 +112,7 @@ export function MarketMap() {
       </div>
       <Legend ar={ar} />
     </div>
+    {cc && layer <= 3 && <NetPanel a={net} brief={briefOf(cc)?.sectors} stream={q.s} ar={ar} hl={hl} setHl={setHl} show={show} setShow={setShow} />}
     {!all.length && !mem.ma.length && <Empty ar={ar} />}
     {layer === 0 && <Region ar={ar} region={region} go={go} />}
     {layer === 1 && <Country ar={ar} cc={cc} ps={shown} go={go} />}
@@ -129,6 +138,7 @@ function Legend({ ar }: { ar: boolean }) {
       <span><DropIcon hot={false} px={16} /> {ar ? 'فرصة عادية: الدليل غير كافٍ بعد' : 'Normal lead: not enough evidence yet'}</span>
       <span><b>G</b> {ar ? 'مشروع جديد' : 'greenfield'} · <b>B</b> {ar ? 'توسعة قائمة' : 'brownfield'} · <b>M</b> {ar ? 'صيانة / توقف / أصل عامل' : 'MRO, turnaround, operating asset'} · <b>T</b> {ar ? 'مناقصة أو تأهيل أو استفسار' : 'tender, prequalification, inquiry'}</span>
       <span>{STREAMS.map(s => <i key={s} className="mi-key"><i className="mi-sw" style={{ background: STREAM_C[s] }} />{STREAM_N[s][ar ? 1 : 0]}</i>)} {ar ? '(لون إطار القطرة)' : '(the drop\'s rim)'}</span>
+      <span><b>{ar ? 'الروابط بين المنشآت' : 'Connections between facilities'}</b>: <FlowKey ar={ar} /></span>
       <span><i className="mi-line" /> {ar ? 'خط أنابيب أو خط نقل' : 'pipeline or line'} · <i className="mi-line dash" /> {ar ? 'مشاريع مترابطة' : 'connected projects'}</span>
       <span><i className="mi-sw" style={{ background: 'var(--mi-low)' }} /><i className="mi-sw" style={{ background: 'var(--mi-med)' }} /><i className="mi-sw" style={{ background: 'var(--mi-high)' }} /><i className="mi-sw" style={{ background: 'var(--mi-sev)' }} /> {ar ? 'المخاطر الجيوسياسية من آخر موجز للدولة' : 'geopolitical risk from the latest country brief'} · <i className="mi-sw" style={{ background: 'var(--mi-sanc)' }} /> {ar ? 'عقوبات شاملة: لا يُبحث فيها' : 'comprehensive sanctions: not hunted'}</span>
     </div>

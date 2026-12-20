@@ -38,9 +38,10 @@ export function DropIcon({ hot, letter, rim, px = 22 }: { hot: boolean; letter?:
 type Pin = { p: MProject; on?: boolean }
 // a fixed facility of the atlas (layer 3): a square marker in the stream's colour
 export type FacPin = { id: string; name: string; lat?: number; lon?: number; stream: Stream; on?: boolean }
-export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, facs, onFac, badges, labels, cities, focus, children, ar, caption }: {
+export type Under = (g: { P: (lon: number, lat: number) => [number, number]; ps: number; W: number; H: number; taken: number[][]; named: number[][] }) => ReactNode
+export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, facs, onFac, under, pinNames, badges, labels, cities, focus, children, ar, caption }: {
   view: BBox; countries?: string[]; fill?: (cc: string) => string | undefined; onCountry?: (cc: string) => void
-  pins?: Pin[]; onPin?: (p: MProject) => void; facs?: FacPin[]; onFac?: (id: string) => void; badges?: Record<string, { n: number; hot: number }>; labels?: string[]; cities?: string; focus?: string; children?: ReactNode; ar?: boolean; caption?: string
+  pins?: Pin[]; onPin?: (p: MProject) => void; facs?: FacPin[]; onFac?: (id: string) => void; under?: Under; pinNames?: boolean; badges?: Record<string, { n: number; hot: number }>; labels?: string[]; cities?: string; focus?: string; children?: ReactNode; ar?: boolean; caption?: string
 }) {
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState<[number, number]>([0, 0])
@@ -72,7 +73,28 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
   const toSvg = (dx: number, dy: number) => { const r = svg.current?.getBoundingClientRect(); return r ? [dx * (vw / r.width), dy * (vh / r.height)] : [0, 0] }
   const pinXY = (p: MProject) => (p.lat != null && p.lon != null ? geo.P(p.lon, p.lat) : null)
   const byId = new Map((pins ?? []).map(x => [x.p.id, x.p]))
+  // where the project names go (hot ones and the chosen one first, none on top of another); the names of the
+  // facilities and regions drawn under the pins keep clear of these and of the drops themselves
+  const pinBoxes = (pins ?? []).filter(x => pinXY(x.p)).map(({ p }) => { const [x, y] = pinXY(p)!; return [x - 11 * ps, y - 18 * ps, x + 11 * ps, y + 12 * ps] })
   const cityRows = cities ? CITIES.filter(c => c[3] === cities).sort((a, b) => b[4] - a[4]).slice(0, 14) : []
+  const facBoxes = (facs ?? []).filter(f => f.lat != null && f.lon != null).map(f => { const [x, y] = geo.P(f.lon!, f.lat!); return [x - 10 * ps, y - 10 * ps, x + 10 * ps, y + 10 * ps] })
+  // a city name goes to the left of its dot when a facility square sits on its right
+  const cityBoxes = cityRows.map(c => { const [x, y] = geo.P(c[2], c[1]); const fs = (c[4] ? 11 : 9.5) * ps, w = (ar && c[5] ? c[5] : c[0]).length * fs * 0.58; const r = [x - 4 * ps, y - fs, x + 5 * ps + w, y + 4 * ps]
+    const busy = (b: number[]) => facBoxes.some(q => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3])
+    const l = [x - 5 * ps - w, y - fs, x + 4 * ps, y + 4 * ps, 1]
+    return !busy(r) ? r : !busy(l) ? l : [x, y, x, y, 2] })
+  const labelsOut: { p: MProject; on?: boolean; x: number; y: number; t: string; fs: number; b: number[] }[] = []
+  if (pinNames) for (const { p, on } of (pins ?? []).filter(x => pinXY(x.p)).sort((a, b) => Number(!!b.on) - Number(!!a.on) || Number(b.p.lead === 'hot') - Number(a.p.lead === 'hot'))) {
+    const [x, y] = pinXY(p)!; const fs = (on ? 11.5 : 10) * ps; const t = p.name.length > 26 ? p.name.slice(0, 25) + '…' : p.name; const w = t.length * fs * 0.56 + 12 * ps, h = fs + 7 * ps
+    // a small card under the drop; if that place is taken, above it, then to the right or left
+    const ov = (b: number[], c: number[]) => b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]
+    const own = [x - 11 * ps, y - 18 * ps, x + 11 * ps, y + 12 * ps]
+    const tries = [0, 1, 2].flatMap(k => { const o = k * 14 * ps; return [[x - w / 2, y + 9 * ps + o, x + w / 2, y + 9 * ps + h + o], [x - w / 2, y - 21 * ps - h - o, x + w / 2, y - 21 * ps - o], [x + 13 * ps + o, y - h / 2 - 3 * ps, x + 13 * ps + w + o, y + h / 2 - 3 * ps], [x - 13 * ps - w - o, y - h / 2 - 3 * ps, x - 13 * ps - o, y + h / 2 - 3 * ps]] }).filter(b => b[0] >= cx && b[2] <= cx + vw && b[1] >= cy && b[3] <= cy + vh)
+    const free = (b: number[]) => !labelsOut.some(l => ov(b, l.b)) && !pinBoxes.some(q => q.join() !== own.join() && ov(b, q)) && !facBoxes.some(q => ov(b, q)) && !cityBoxes.some(q => ov(b, q))
+    const b = tries.find(free) ?? (on || p.lead === 'hot' ? tries[0] : null)
+    if (!b) continue
+    labelsOut.push({ p, on, x: (b[0] + b[2]) / 2, y, t, fs, b })
+  }
   return <div className={'mi-map' + (zoom > 1 ? ' zoomed' : '')} dir="ltr">
     <svg ref={svg} viewBox={`${cx.toFixed(1)} ${cy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`} role="img" aria-label={caption}
       onPointerDown={e => { if (zoom === 1) return; (e.target as Element).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: pan[0], py: pan[1], moved: false } }}
@@ -86,7 +108,8 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
           onClick={() => { if (!drag.current?.moved && act) onCountry?.(cc) }}><title>{ar ? COUNTRIES[cc].ar || COUNTRIES[cc].n : COUNTRIES[cc].n}</title></path>
       })}
       {labels?.map(cc => { const c = COUNTRIES[cc]; if (!c) return null; const [lx, ly] = labelAt(cc, geo.P); return <text key={cc} x={lx} y={ly - 10 * ps} className="mi-cl" fontSize={11 * ps} textAnchor="middle">{ar ? c.ar || c.n : c.n}</text> })}
-      {cityRows.map(c => { const [x, y] = geo.P(c[2], c[1]); return <g key={c[0]} className="mi-city"><circle cx={x} cy={y} r={(c[4] ? 3.2 : 2.2) * ps} /><text x={x + 5 * ps} y={y + 3.5 * ps} fontSize={(c[4] ? 11 : 9.5) * ps} fontWeight={c[4] ? 700 : 500}>{ar && c[5] ? c[5] : c[0]}</text></g> })}
+      {cityRows.map((c, i) => { const [x, y] = geo.P(c[2], c[1]); const left = cityBoxes[i][4] === 1; if (cityBoxes[i][4] === 2) return <g key={c[0]} className="mi-city"><circle cx={x} cy={y} r={(c[4] ? 3.2 : 2.2) * ps} /></g>; return <g key={c[0]} className="mi-city"><circle cx={x} cy={y} r={(c[4] ? 3.2 : 2.2) * ps} /><text x={left ? x - 5 * ps : x + 5 * ps} y={y + 3.5 * ps} textAnchor={left ? 'end' : undefined} fontSize={(c[4] ? 11 : 9.5) * ps} fontWeight={c[4] ? 700 : 500}>{ar && c[5] ? c[5] : c[0]}</text></g> })}
+      {under?.({ P: geo.P, ps, W, H: geo.H, named: labelsOut.map(l => { const q = pinXY(l.p)!; return [q[0], q[1]] }), taken: [...pinBoxes, ...labelsOut.map(l => l.b), ...cityBoxes] })}
       {/* pipelines and lines, then the links between connected projects */}
       {pins?.map(({ p }) => { const a = pinXY(p); if (!a || !p.to) return null; const b = geo.P(p.to.lon, p.to.lat); return <line key={'l' + p.id} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={STREAM_C[p.stream]} strokeWidth={2.4 * ps} strokeLinecap="round" opacity=".8" /> })}
       {pins?.flatMap(({ p }) => p.links.map(id => { const q = byId.get(id); if (!q || q.id < p.id) return null; const a = pinXY(p), b = pinXY(q); if (!a || !b) return null; return <line key={'k' + p.id + id} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className="mi-link" strokeWidth={1.4 * ps} strokeDasharray={`${5 * ps} ${4 * ps}`} /> }))}
@@ -98,6 +121,7 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
         <circle r={14 * ps} fill="transparent" />
         <Drop hot={p.lead === 'hot'} letter={glyph(p)} rim={STREAM_C[p.stream]} size={(on ? 1.25 : 0.95) * ps} title={`${p.name} — ${p.loc}`} />
       </g> })}
+      {labelsOut.map(l => <g key={'pn' + l.p.id} className={'mi-pname' + (l.p.lead === 'hot' ? ' hot' : '') + (l.on ? ' on' : '')} onClick={() => { if (!drag.current?.moved) onPin?.(l.p) }}><rect x={l.b[0]} y={l.b[1]} width={l.b[2] - l.b[0]} height={l.b[3] - l.b[1]} rx={(l.b[3] - l.b[1]) / 2} strokeWidth={1.4 * ps} /><circle cx={l.b[0] + 6 * ps} cy={(l.b[1] + l.b[3]) / 2} r={2.6 * ps} /><text x={l.x + 3 * ps} y={l.b[3] - 4.2 * ps} fontSize={l.fs} textAnchor="middle">{l.t}</text></g>)}
       {children}
     </svg>
     <div className="mi-zoom"><button type="button" aria-label="Zoom in" onClick={() => setZ(zoom * 1.6)}>+</button><button type="button" aria-label="Zoom out" onClick={() => setZ(zoom / 1.6)} disabled={zoom === 1}>−</button>{zoom > 1 && <button type="button" aria-label="Reset" onClick={() => setZ(1)}>⟲</button>}</div>

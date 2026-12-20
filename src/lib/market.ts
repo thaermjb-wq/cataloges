@@ -11,7 +11,7 @@ import { checkPns, findPns } from './pncheck'
 import { saveMap, type MapNode } from './maps'
 import { COUNTRIES, CITIES } from '../content/geo'
 import { DIRECTORY, FIRST_ROUTES, SEQUENCE, routesFor } from '../content/radarSources'
-import { cleanAtlas, cleanBrief, cleanChapter, cleanFacility, cleanLi, cleanProject, cleanSource, httpsUrl, type Atlas, type Brief, type Chapter, type Facility, type EvalPoint, type Hunt, type Lesson, type LessonKind, type MProject, type MSource, type Stream, type Tier } from './marketTypes'
+import { cleanAtlas, cleanBrief, cleanChapter, cleanEnd, cleanFacility, cleanFlow, cleanZone, type End, type Flow, type Zone, cleanLi, cleanProject, cleanSource, httpsUrl, type Atlas, type Brief, type Chapter, type Facility, type EvalPoint, type Hunt, type Lesson, type LessonKind, type MProject, type MSource, type Stream, type Tier } from './marketTypes'
 
 const TIER = 'complex'
 const str = (x: unknown, n = 600) => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '').slice(0, n)
@@ -72,6 +72,8 @@ function locate(p: Spot): { lat?: number; lon?: number; prec: MProject['prec']; 
     if (inCountry(p.country, p.lat, p.lon)) return { lat: p.lat, lon: p.lon, prec: p.prec === 'none' ? 'site' : p.prec }
     const b = c.bb, near = p.lon >= b[0] - 2 && p.lon <= b[2] + 2 && p.lat >= b[1] - 2 && p.lat <= b[3] + 2
     const other = countryAt(p.lat, p.lon)
+    // a coastal site (refinery, terminal, port, plant on the shore) whose coordinates fall just in the sea stays
+    if (!other && coastDist(p.country, p.lat, p.lon) < 0.3) return { lat: p.lat, lon: p.lon, prec: p.prec === 'none' ? 'site' : p.prec }
     if (near && !other && OFFSHORE.test(p.name + ' ' + p.loc + ' ' + p.work) ) return { lat: p.lat, lon: p.lon, prec: p.prec === 'none' ? 'site' : p.prec }
     const why = other ? `the coordinates given fall in ${COUNTRIES[other].n}` : 'the coordinates given are outside the country'
     const city = cityIn(p)
@@ -79,6 +81,16 @@ function locate(p: Spot): { lat?: number; lon?: number; prec: MProject['prec']; 
   }
   const city = cityIn(p)
   return city ?? { prec: 'none' }
+}
+// the distance in degrees from a point to the nearest edge of the country's outline
+function coastDist(cc: string, lat: number, lon: number) {
+  let m = Infinity
+  for (const r of COUNTRIES[cc]?.r ?? []) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [ax, ay] = r[j], [bx, by] = r[i], dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy
+    const t = l ? Math.max(0, Math.min(1, ((lon - ax) * dx + (lat - ay) * dy) / l)) : 0
+    m = Math.min(m, Math.hypot(lon - ax - t * dx, lat - ay - t * dy))
+  }
+  return m
 }
 function cityIn(p: Spot): { lat: number; lon: number; prec: 'city' } | null {
   const t = (p.loc + ' ' + p.name).toLowerCase()
@@ -496,7 +508,9 @@ const FOCUS_S: Record<Stream, string> = {
 }
 export const atlasId = (cc: string, k: AtlasKey) => (k === 'all' ? cc : `${cc}-${k}`)
 export const atlasOf = (cc: string, k: AtlasKey): Atlas | undefined => memory().ma.find(a => a.id === atlasId(cc, k))
-export const atlasDue = (cc: string) => ATLAS_KEYS.filter(k => { const a = atlasOf(cc, k); return !a || Date.now() - a.verifiedAt > ATLAS_DAYS * 86400000 })
+const stale = (t?: number) => !t || Date.now() - t > ATLAS_DAYS * 86400000
+// the atlas parts to (re)build: the six records, then the network of connections drawn on top of them
+export const atlasDue = (cc: string): string[] => { const ks: string[] = ATLAS_KEYS.filter(k => stale(atlasOf(cc, k)?.verifiedAt)); if (ks.length || stale(atlasOf(cc, 'all')?.netAt)) ks.push('net'); return ks }
 export const facilitiesOf = (cc: string, s?: Stream): Facility[] => memory().ma.filter(a => a.country === cc && a.stream !== 'all').flatMap(a => a.facilities).filter(f => !s || f.stream === s)
 export const facilityOf = (id: string, cc?: string): Facility | undefined => (id ? memory().ma.filter(a => !cc || a.country === cc).flatMap(a => a.facilities).find(f => f.id === id) : undefined)
 function facLines(cc: string, streams: Stream[]) { return facilitiesOf(cc).filter(f => streams.includes(f.stream)).slice(0, 40).map(f => `${f.id} | ${f.name} | ${f.kind} | ${f.loc}`).join('\n') }
@@ -590,6 +604,7 @@ export function governAtlas(cc: string, k: AtlasKey, v: Record<string, unknown>,
 }
 
 async function runAtlasStage(sample: SampleFn, h0: Hunt, stage: string, signal: AbortSignal, phase: Phase): Promise<Hunt> {
+  if (stage === 'a:net') return runNetStage(sample, h0, stage, signal, phase)
   const cc = h0.country, k = stage.slice(2) as AtlasKey, now = Date.now()
   const A = document.documentElement.lang === 'ar'
   let h = h0
@@ -622,6 +637,88 @@ async function runAtlasStage(sample: SampleFn, h0: Hunt, stage: string, signal: 
     rejected: [...h.rejected, ...rejected.map(r => `${label}: ${r}`)].slice(0, 60),
     report: `${h.report ? h.report + '\n\n' : ''}${label}: ${note}`.slice(0, 6000),
     steps: { ...h.steps, [stage]: { s: has ? 'done' : 'skipped', at: Date.now(), n: a.facilities.length, note: has ? undefined : note } },
+  }
+}
+
+/* ---------- the network: how the facilities connect across the streams, and the regions they form ---------- */
+export function netPrompt(cc: string) {
+  const c = COUNTRIES[cc]
+  const fs = facilitiesOf(cc)
+  return `${radarHead(cc)}
+
+This job is not a hunt. It draws the NETWORK of ${c?.n ?? cc} for the market map: how the fixed facilities connect across upstream, midstream, downstream, marine and power, and the regions they group into. Use only connections that a source you opened states (an operator, ministry, national company or pipeline company page, an annual report or filing, a recognised trade publication). Never guess a pipeline from geography.
+
+The facilities of the atlas (id | name | stream | kind | location | lat,lon):
+${fs.map(f => `${f.id} | ${f.name} | ${f.stream} | ${f.kind} | ${f.loc} | ${f.lat != null ? f.lat.toFixed(3) + ',' + f.lon!.toFixed(3) : 'not placed'}`).join('\n') || '(none yet: use named places with coordinates)'}
+
+1. "story": "How the streams connect", like an analyst's briefing: one paragraph each for Upstream, Midstream, Downstream and Power, naming the fields (with their operators), the processing plants, pipelines, tank farms, terminals, refineries and power plants, where they lie, and what moves from one to the next, including what is planned.
+2. "zones": the producing and industrial regions (for example the southern supergiant fields, a northern field cluster, an industrial port zone): name, what it is, and the facility ids in it.
+3. "flows": each physical connection: "from" and "to" are {"id": "a facility id from the list"} or, for a place not in the list (an export terminal or refinery abroad, a power plant, a strait), {"name": "", "lat": 0, "lon": 0}; what moves (crude, gas, ngl, condensate, water, products, lng, power); status (existing, construction, planned); the route or pipeline name; capacity if published; and "src", the URL you opened that states this connection. A connection without a source you opened is not listed.
+${radarSources(cc)}
+
+Reply as JSON only:
+{"story": "Upstream: …\nMidstream: …\nDownstream: …\nPower: …",
+ "zones": [{"name": "", "what": "", "ids": ["facility id"]}],
+ "flows": [{"from": {"id": ""}, "to": {"name": "", "lat": 0, "lon": 0}, "what": "crude", "status": "existing", "route": "", "capacity": "", "src": "https://…"}],
+ "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}],
+${SIDE}}`
+}
+// the code's rules for the network: real ends, a source for every connection, no people's names
+export function governNet(cc: string, v: Record<string, unknown>): { story: string; zones: Zone[]; flows: Flow[]; sources: MSource[]; rejected: string[] } {
+  const rejected: string[] = []
+  const fs = facilitiesOf(cc)
+  const ids = new Set(fs.map(f => f.id))
+  const end = (e: End | null): End | null => {
+    if (!e) return null
+    if (e.id && ids.has(e.id)) { const f = fs.find(x => x.id === e.id)!; return { id: f.id, name: f.name } }
+    const name = scrub(e.name)
+    if (PERSON.test(name)) return null
+    const byName = fs.find(f => normName(f.name) === normName(name))
+    if (byName) return { id: byName.id, name: byName.name }
+    return e.lat != null && e.lon != null ? { name, lat: e.lat, lon: e.lon } : null
+  }
+  const flows: Flow[] = [], seen = new Set<string>()
+  for (const x of list(v.flows).slice(0, 90)) {
+    const f0 = cleanFlow(x); if (!f0) continue
+    const from = end(cleanEnd((x as Record<string, unknown>).from)), to = end(cleanEnd((x as Record<string, unknown>).to))
+    const label = `${f0.from.name} → ${f0.to.name}`
+    if (!from || !to) { rejected.push(`${label}: an end is neither an atlas facility nor a place with coordinates`); continue }
+    if ((from.id ?? from.name) === (to.id ?? to.name)) continue
+    if (!f0.src) { rejected.push(`${label}: no source opened`); continue }
+    if (tierOf({ url: f0.src, title: '', tier: 4, kind: 'discovery' }).tier >= 4) { rejected.push(`${label}: aggregator or social source only`); continue }
+    const key = `${from.id ?? from.name}|${to.id ?? to.name}|${f0.what}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    flows.push({ ...f0, from, to, route: scrub(f0.route), capacity: scrub(f0.capacity) })
+  }
+  const zones = list(v.zones).map(cleanZone).filter((z): z is Zone => !!z).map(z => ({ name: scrub(z.name), what: scrub(z.what), ids: z.ids.filter(i => ids.has(i)) })).filter(z => z.ids.length > 0).slice(0, 12)
+  return { story: scrub(str(v.story, 5000)), zones, flows: flows.slice(0, 70), sources: tiered(list(v.sources).map(cleanSource).filter((s): s is MSource => !!s)).filter(s => s.url), rejected }
+}
+async function runNetStage(sample: SampleFn, h0: Hunt, stage: string, signal: AbortSignal, phase: Phase): Promise<Hunt> {
+  const cc = h0.country, now = Date.now()
+  const A = document.documentElement.lang === 'ar'
+  let h = h0
+  let v = h.rawStep === stage ? parse(h.raw) : null
+  if (!v) {
+    phase('hunt', A ? 'بحث في الويب' : 'web search')
+    v = await ask(sample, netPrompt(cc), { signal, web: true, cache: true })
+    h = { ...h, raw: JSON.stringify(v).slice(0, 90000), rawStep: stage }
+    await marketPut('mh', h)
+  }
+  phase('save', A ? 'الأطلس' : 'atlas')
+  const g = governNet(cc, v)
+  const has = g.flows.length > 0 || g.zones.length > 0 || !!g.story
+  if (has) {
+    const old = atlasOf(cc, 'all') ?? cleanAtlas(cc, { country: cc, stream: 'all', at: now, verifiedAt: 0 })
+    await marketPut('ma', { ...old, at: now, story: g.story || old.story, zones: g.zones, flows: g.flows, netAt: now, netSources: g.sources })
+  }
+  await saveLessons([...list(v.lessons), ...newSourceLessons(v)], cc, h.id)
+  const note = has ? `${g.flows.length} connections, ${g.zones.length} regions` : 'no sourced connections returned: not saved'
+  return {
+    ...h, raw: undefined, rawStep: undefined, cur: undefined, tries: undefined, checked: checkedOf(h, v),
+    rejected: [...h.rejected, ...g.rejected.map(r => `Connections: ${r}`)].slice(0, 60),
+    report: `${h.report ? h.report + '\n\n' : ''}Atlas, connections: ${note}`.slice(0, 6000),
+    steps: { ...h.steps, [stage]: { s: has ? 'done' : 'skipped', at: Date.now(), n: g.flows.length, note: has ? undefined : note } },
   }
 }
 
@@ -695,9 +792,9 @@ async function runChapterStage(sample: SampleFn, h0: Hunt, stage: string, signal
 
 /* ---------- a job is a list of stages: atlas (a:*), the hunt's streams, chapters (c:<project id>) ---------- */
 export const stagesOf = (h: Hunt): string[] => h.plan ?? STAGES.map(x => x.k)
-const ATLAS_N: Record<AtlasKey, [string, string]> = { all: ['Atlas: the country', 'الأطلس: الدولة'], up: ['Atlas: upstream', 'الأطلس: المنبع'], mid: ['Atlas: midstream', 'الأطلس: النقل والمعالجة'], down: ['Atlas: downstream', 'الأطلس: المصب'], marine: ['Atlas: marine', 'الأطلس: البحري'], power: ['Atlas: power', 'الأطلس: الطاقة'] }
+const ATLAS_N: Record<AtlasKey | 'net', [string, string]> = { net: ['Atlas: connections', 'الأطلس: الترابط'], all: ['Atlas: the country', 'الأطلس: الدولة'], up: ['Atlas: upstream', 'الأطلس: المنبع'], mid: ['Atlas: midstream', 'الأطلس: النقل والمعالجة'], down: ['Atlas: downstream', 'الأطلس: المصب'], marine: ['Atlas: marine', 'الأطلس: البحري'], power: ['Atlas: power', 'الأطلس: الطاقة'] }
 export function stageLabel(k: string, ar: boolean) {
-  if (k.startsWith('a:')) return (ATLAS_N[k.slice(2) as AtlasKey] ?? ['Atlas', 'الأطلس'])[ar ? 1 : 0]
+  if (k.startsWith('a:')) return (ATLAS_N[k.slice(2) as AtlasKey | 'net'] ?? ['Atlas', 'الأطلس'])[ar ? 1 : 0]
   if (k.startsWith('c:')) { const p = memory().mp.find(x => x.id === k.slice(2)); return `${ar ? 'فصل' : 'Chapter'}: ${(p?.name ?? k.slice(2)).slice(0, 40)}` }
   return STAGES.find(x => x.k === k)?.n[ar ? 1 : 0] ?? k
 }
@@ -778,7 +875,7 @@ export async function activateRadar(sample: SampleFn | null, scope: string, o: {
   const open = memory().mh.filter(h => h.status === 'queued' || h.status === 'working')
   let n = 0, t = Date.now()
   for (const cc of ccs.filter(huntable)) {
-    const plan = mode === 'atlas' ? ATLAS_KEYS.map(k => 'a:' + k)
+    const plan = mode === 'atlas' ? [...ATLAS_KEYS, 'net'].map(k => 'a:' + k)
       : mode === 'chapters' ? (o.pids ?? []).filter(id => memory().mp.some(p => p.id === id && p.country === cc)).slice(0, 60).map(id => 'c:' + id)
         : [...atlasDue(cc).map(k => 'a:' + k), ...STAGES.map(x => x.k)]
     if (!plan.length) continue

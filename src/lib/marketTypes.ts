@@ -60,7 +60,15 @@ export type Atlas = {
   overview: string; history: string; today: string; contributors: Contributor[]
   plan: { text: string; horizon: string; targets: string[]; partners: Partner[] }
   facilities: Facility[]; sources: MSource[]; verifiedAt: number; hunt?: string; rejected?: string[]
+  // the country's network (kept on the country record): how the facilities connect, and the regions they form
+  story?: string; zones?: Zone[]; flows?: Flow[]; netAt?: number; netSources?: MSource[]
 }
+// one end of a connection: a facility of the atlas, or a named place with coordinates (an export terminal abroad, a power plant)
+export type End = { id?: string; name: string; lat?: number; lon?: number }
+export const FLOW_WHAT = ['crude', 'gas', 'ngl', 'condensate', 'water', 'products', 'lng', 'power'] as const
+export type FlowWhat = (typeof FLOW_WHAT)[number]
+export type Flow = { from: End; to: End; what: FlowWhat; status: 'existing' | 'construction' | 'planned'; route: string; capacity: string; src: string }
+export type Zone = { name: string; what: string; ids: string[] }
 // The in-depth chapter of one project (doc id = the project id): how it improves the field or stream, set in the
 // stream's history, what exists there, who the biggest contributor is, the government plan with its partners.
 export type Chapter = {
@@ -170,7 +178,25 @@ export function cleanAtlas(id: string, d: Record<string, unknown>): Atlas {
     plan: { text: S(pl.text, 3000), horizon: S(pl.horizon, 80), targets: strs(pl.targets, 300, 10), partners: arr(pl.partners, x => { const o = (x ?? {}) as Record<string, unknown>; return S(o.n, 2) ? { n: S(o.n, 160), role: S(o.role, 300) } : null }, 16) },
     facilities: arr(d.facilities, x => { const f = cleanFacility(x, stream === 'all' ? 'up' : stream); return f && f.id ? f : null }, 30),
     sources: arr(d.sources, cleanSource, 16), verifiedAt: N(d.verifiedAt), hunt: S(d.hunt, 40) || undefined, rejected: Array.isArray(d.rejected) ? strs(d.rejected, 300, 20) : undefined,
+    story: S(d.story, 5000) || undefined, zones: Array.isArray(d.zones) ? arr(d.zones, cleanZone, 14) : undefined, flows: Array.isArray(d.flows) ? arr(d.flows, cleanFlow, 70) : undefined,
+    netAt: N(d.netAt) || undefined, netSources: Array.isArray(d.netSources) ? arr(d.netSources, cleanSource, 16) : undefined,
   }
+}
+export function cleanEnd(x: unknown): End | null {
+  const o = (x ?? {}) as Record<string, unknown>
+  const id = S(o.id, 60).trim(), name = S(o.name, 160).trim()
+  if (!id && !name) return null
+  return { id: id || undefined, name: name || id, lat: lat(o.lat), lon: lon(o.lon) }
+}
+export function cleanFlow(x: unknown): Flow | null {
+  const o = (x ?? {}) as Record<string, unknown>
+  const from = cleanEnd(o.from), to = cleanEnd(o.to)
+  if (!from || !to) return null
+  return { from, to, what: one(String(o.what ?? '').toLowerCase(), FLOW_WHAT, 'crude'), status: one(o.status, ['existing', 'construction', 'planned'] as const, 'existing'), route: S(o.route, 160), capacity: S(o.capacity, 120), src: httpsUrl(o.src) }
+}
+export function cleanZone(x: unknown): Zone | null {
+  const o = (x ?? {}) as Record<string, unknown>
+  return S(o.name, 2) ? { name: S(o.name, 80), what: S(o.what, 300), ids: strs(o.ids, 60, 30) } : null
 }
 export function cleanChapter(id: string, d: Record<string, unknown>): Chapter {
   return {

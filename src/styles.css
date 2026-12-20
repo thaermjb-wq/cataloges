@@ -1926,3 +1926,36 @@ details.st-set[open]>summary{margin-bottom:10px}
 .mi-chap{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 12px;background:var(--card,#fff)}
 .mi-atl{margin:4px 0}
 .mi-chk{color:#0a8a5a;font-weight:600;align-self:center}
+/* Section 4: the network on a country map */
+.mi-zone path{fill:light-dark(rgba(120,110,90,.07),rgba(255,255,255,.05));stroke:light-dark(#8a7f6a,#9aa3ab)}
+.mi-zone text{fill:light-dark(#8a7f6a,#9aa3ab);opacity:.55;font-family:Arial,sans-serif;font-weight:800;pointer-events:none}
+.mi-fname{font-family:Arial,sans-serif;font-style:italic;font-weight:700;paint-order:stroke;stroke:var(--mi-land);stroke-width:3px;stroke-linejoin:round;pointer-events:none;opacity:.85}
+.mi-fname.dim{opacity:.4;font-weight:600}
+.mi-ext{fill:var(--ink);font-family:Arial,sans-serif;font-weight:700;paint-order:stroke;stroke:var(--mi-sea);stroke-width:3px;pointer-events:none}
+.mi-pname{cursor:pointer}
+.mi-flow path{transition:opacity .2s}
+.mi-flow-run{animation:miflow 2.4s linear infinite}
+@keyframes miflow{to{stroke-dashoffset:-12.4}}
+@media (prefers-reduced-motion:reduce){.mi-flow-run{animation:none}}
+.mi-netp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--card,#fff)}
+.mi-nett{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.mi-story p{margin:0 0 6px;line-height:1.5;overflow-wrap:anywhere}
+.mi-story p.on{background:light-dark(#fff6e0,#3a3220);border-radius:6px;padding:4px 6px}
+.mi-flows{list-style:none;padding:0;margin:6px 0}
+.mi-flows li{padding:4px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
+.mi-flows li.on{background:light-dark(#fff6e0,#3a3220)}
+.mi-fsw{display:inline-block;width:18px;height:5px;border-radius:3px;vertical-align:middle;margin-inline-end:4px}
+.mi-zkey{display:inline-block;width:16px;height:10px;border:1.5px dotted #8a7f6a;border-radius:6px;vertical-align:middle}
+/* calmer network map: one clear name per place, cards for projects, lines with a light casing */
+.mi-case{stroke:light-dark(rgba(255,255,255,.85),rgba(20,24,28,.8))}
+.mi-fname{font-style:normal;font-weight:700;stroke:light-dark(#fff,#1b2024);stroke-width:3.2px;opacity:1}
+.mi-fname.dim{opacity:.45}
+.mi-zone text{opacity:.4;font-weight:700}
+.mi-zone path{stroke-opacity:.55}
+.mi-ext{font-weight:600;stroke:light-dark(#fff,#1b2024)}
+.mi-pname rect{fill:light-dark(#fff,#1e2429);stroke:#1d5fd1;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.18))}
+.mi-pname circle{fill:#1d5fd1}
+.mi-pname text{fill:light-dark(#0a2a6a,#cfe0ff);font-family:Arial,sans-serif;font-weight:700;stroke:none}
+.mi-pname.hot rect{stroke:#c8281a}.mi-pname.hot circle{fill:#c8281a}.mi-pname.hot text{fill:light-dark(#7a1408,#ffd0c8)}
+.mi-pname.on rect{stroke-width:2.4px}
+.mi-pname{cursor:pointer}
