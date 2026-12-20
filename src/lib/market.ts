@@ -11,7 +11,7 @@ import { checkPns, findPns } from './pncheck'
 import { saveMap, type MapNode } from './maps'
 import { COUNTRIES, CITIES } from '../content/geo'
 import { DIRECTORY, FIRST_ROUTES, SEQUENCE, routesFor } from '../content/radarSources'
-import { cleanAtlas, cleanBrief, cleanChapter, cleanEnd, cleanFacility, cleanFlow, cleanZone, type End, type Flow, type Zone, cleanLi, cleanProject, cleanSource, httpsUrl, type Atlas, type Brief, type Chapter, type Facility, type EvalPoint, type Hunt, type Lesson, type LessonKind, type MProject, type MSource, type Stream, type Tier, type Setting } from './marketTypes'
+import { cleanAtlas, cleanBrief, cleanChapter, cleanEnd, cleanFacility, cleanFlow, cleanZone, type End, type Flow, type Zone, cleanLi, cleanProject, cleanSource, httpsUrl, type Atlas, type Brief, type Chapter, type Facility, type EvalPoint, type Hunt, type Lesson, type LessonKind, type MProject, type MSource, type Stream, type Tier, type Setting, nm } from './marketTypes'
 
 const TIER = 'complex'
 const str = (x: unknown, n = 600) => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '').slice(0, n)
@@ -226,7 +226,7 @@ const RULES = `Rules you never break:
 - LinkedIn is corroboration or an early lead, never proof of an award. Aggregators and search snippets are discovery only: open and cite the official notice.`
 
 const PJSON = `{"id": "the register id if this updates a project already listed, else omit",
- "name": "exact official project title", "country": "ISO code", "region": "sub-region, e.g. Kurdistan Region, Abu Dhabi, Dhofar", "loc": "field, city, zone, port or facility",
+ "name": "exact official project title", "name_ar": "the project or site name in Arabic as an Arabic source writes it; '' if none seen", "country": "ISO code", "region": "sub-region, e.g. Kurdistan Region, Abu Dhabi, Dhofar", "loc": "field, city, zone, port or facility",
  "lat": 0, "lon": 0, "prec": "site | city | region (how precise the coordinates are; omit lat/lon if you do not know where it is)",
  "to": {"lat": 0, "lon": 0, "loc": "the other end, for a pipeline or line (omit otherwise)"},
  "stream": "up | mid | down | marine | power", "field": "green | brown", "kind": "project | asset",
@@ -592,7 +592,7 @@ ${registerLines(cc, [k]) || '(none yet)'}
 Reply as JSON only:
 {"overview": "", "history": "", "today": "",
  ${common},
- "facilities": [{"name": "official name", "kind": "e.g. oil field and production station, gas processing plant, refinery, export terminal, trunk pipeline, power plant", "loc": "", "lat": 0, "lon": 0, "prec": "site | city | region | none", "operator": "", "owners": "", "start": "", "capacity": "", "status": "operating | construction | planned | mothballed | unknown", "field": "field, block or concession", "setting": "onshore | offshore | both (only for a pipeline or cable that links offshore to shore)", "overview": "", "detail": "", "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}]}],
+ "facilities": [{"name": "official name", "name_ar": "the official Arabic name as the operator or government writes it in Arabic (from an Arabic source page); '' if you did not see one", "kind": "e.g. oil field and production station, gas processing plant, refinery, export terminal, trunk pipeline, power plant", "loc": "", "lat": 0, "lon": 0, "prec": "site | city | region | none", "operator": "", "owners": "", "start": "", "capacity": "", "status": "operating | construction | planned | mothballed | unknown", "field": "field, block or concession", "setting": "onshore | offshore | both (only for a pipeline or cable that links offshore to shore)", "overview": "", "detail": "", "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}]}],
  "links": [{"p": "register id", "f": "facility name exactly as you gave it"}],
 ${side}}`
 }
@@ -684,8 +684,8 @@ ${radarSources(cc)}
 
 Reply as JSON only:
 {"story": "Upstream: …\nMidstream: …\nDownstream: …\nPower: …",
- "zones": [{"name": "", "what": "", "ids": ["facility id"]}],
- "flows": [{"from": {"id": ""}, "to": {"name": "", "lat": 0, "lon": 0}, "what": "crude", "status": "existing", "route": "", "capacity": "", "src": "https://…"}],
+ "zones": [{"name": "", "name_ar": "the region's name in Arabic", "what": "", "ids": ["facility id"]}],
+ "flows": [{"from": {"id": ""}, "to": {"name": "", "name_ar": "", "lat": 0, "lon": 0}, "what": "crude", "status": "existing", "route": "", "capacity": "", "src": "https://…"}],
  "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}],
 ${SIDE}}`
 }
@@ -1112,7 +1112,7 @@ function bySetting(xs: (MapNode & { set: Setting })[], id: string, ar: boolean):
 export function marketMap(ar: boolean, only?: string): MapNode {
   const ps = live(only)
   const ccs = [...new Set([...ps.map(p => p.country), ...memory().ma.map(a => a.country)])].filter(c => !only || c === only).sort((a, b) => (PRIORITY.indexOf(a) + 1 || 99) - (PRIORITY.indexOf(b) + 1 || 99) || a.localeCompare(b))
-  const pNode = (p: MProject): MapNode => ({ id: 'mi.p.' + p.id, t: (p.lead === 'hot' ? '● ' : '') + p.name, d: `${p.field === 'green' ? 'Greenfield' : 'Brownfield'} · ${STATUS_N[p.status][ar ? 1 : 0]} · ${ar ? 'المستخدم النهائي' : 'End user'}: ${p.endUser} · EPC: ${p.epc} · ${p.value.text} · ${p.latest}${p.action ? ' · APEX: ' + p.action.slice(0, 300) : ''}`, link: `#mi/learn?c=${p.country}&s=${p.stream}&p=${p.id}`, src: p.sources.find(x => x.url)?.url })
+  const pNode = (p: MProject): MapNode => ({ id: 'mi.p.' + p.id, t: (p.lead === 'hot' ? '● ' : '') + nm(p, ar), d: `${p.field === 'green' ? 'Greenfield' : 'Brownfield'} · ${STATUS_N[p.status][ar ? 1 : 0]} · ${ar ? 'المستخدم النهائي' : 'End user'}: ${p.endUser} · EPC: ${p.epc} · ${p.value.text} · ${p.latest}${p.action ? ' · APEX: ' + p.action.slice(0, 300) : ''}`, link: `#mi/learn?c=${p.country}&s=${p.stream}&p=${p.id}`, src: p.sources.find(x => x.url)?.url })
   return {
     id: 'r', t: only ? `${cname(only, ar)} · ${ar ? 'استخبارات السوق' : 'Market Intelligence'}` : ar ? 'استخبارات السوق' : 'Market Intelligence', d: `${ps.length} ${ar ? 'مشروع وفرصة' : 'projects and leads'} · ${day(Date.now())}`, link: '#mi/learn',
     kids: ccs.map(cc => {
@@ -1125,7 +1125,7 @@ export function marketMap(ar: boolean, only?: string): MapNode {
         return {
           id: `mi.${cc}.${s}`, t: STREAM_N[s][ar ? 1 : 0], link: `#mi/learn?c=${cc}&s=${s}`, d: at?.overview.slice(0, 300) || undefined,
           kids: [
-            ...bySetting(facs.map(({ f, kids }) => ({ id: `mi.f.${f.id}`, t: f.name, link: `#mi/learn?c=${cc}&s=${s}&f=${f.id}`, d: `${f.kind} · ${f.loc} · ${ar ? 'المشغّل' : 'Operator'}: ${f.operator} · ${f.capacity}${f.overview ? ' · ' + f.overview : ''}`.slice(0, 500), src: f.sources[0]?.url, kids: kids.map(pNode), set: settingOf(f) })), `mi.${cc}.${s}`, ar),
+            ...bySetting(facs.map(({ f, kids }) => ({ id: `mi.f.${f.id}`, t: nm(f, ar), link: `#mi/learn?c=${cc}&s=${s}&f=${f.id}`, d: `${f.kind} · ${f.loc} · ${ar ? 'المشغّل' : 'Operator'}: ${f.operator} · ${f.capacity}${f.overview ? ' · ' + f.overview : ''}`.slice(0, 500), src: f.sources[0]?.url, kids: kids.map(pNode), set: settingOf(f) })), `mi.${cc}.${s}`, ar),
             ...(free.length ? [{ id: `mi.${cc}.${s}.other`, t: facs.length ? (ar ? 'مشاريع غير مربوطة بمنشأة' : 'Projects not linked to a facility') : (ar ? 'المشاريع' : 'Projects'), kids: free.map(pNode) }] : []),
           ],
         }

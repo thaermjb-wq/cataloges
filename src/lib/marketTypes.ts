@@ -13,7 +13,7 @@ export type LiSignal = { page: string; date: string; signal: string; project: st
 export type MChange = { at: number; by: 'radar' | 'manager' | 'user'; what: string }
 export type MValue = { amt?: number; cur?: string; basis: 'total' | 'package' | 'undisclosed'; text: string }
 export type MProject = {
-  id: string; name: string; country: string; region?: string; loc: string; lat?: number; lon?: number; prec: 'site' | 'city' | 'region' | 'none'
+  id: string; name: string; nameAr?: string; country: string; region?: string; loc: string; lat?: number; lon?: number; prec: 'site' | 'city' | 'region' | 'none'
   to?: { lat: number; lon: number; loc: string } // the other end of a pipeline or line
   stream: Stream; field: Field; types: PType[]; kind: 'project' | 'asset'; work: string
   endUser: string; owner: string; epc: string; subs: string[]; oem: string
@@ -49,7 +49,7 @@ export type Lesson = { id: string; at: number; kind: LessonKind; text: string; c
 // for every facility, no people's names). Layer 4, the projects, stays in the register and is the dynamic one.
 export type FacStatus = 'operating' | 'construction' | 'planned' | 'mothballed' | 'unknown'
 export type Facility = {
-  id: string; name: string; kind: string; stream: Stream; loc: string; lat?: number; lon?: number; prec: 'site' | 'city' | 'region' | 'none'
+  id: string; name: string; nameAr?: string; kind: string; stream: Stream; loc: string; lat?: number; lon?: number; prec: 'site' | 'city' | 'region' | 'none'
   operator: string; owners: string; start: string; capacity: string; status: FacStatus; field: string
   overview: string; detail: string; sources: MSource[]
   setting?: Setting  // onshore, offshore, or both (a link from offshore to shore), as RADAR records it from its sources
@@ -66,11 +66,11 @@ export type Atlas = {
   story?: string; zones?: Zone[]; flows?: Flow[]; netAt?: number; netSources?: MSource[]
 }
 // one end of a connection: a facility of the atlas, or a named place with coordinates (an export terminal abroad, a power plant)
-export type End = { id?: string; name: string; lat?: number; lon?: number }
+export type End = { id?: string; name: string; nameAr?: string; lat?: number; lon?: number }
 export const FLOW_WHAT = ['crude', 'gas', 'ngl', 'condensate', 'water', 'products', 'lng', 'power'] as const
 export type FlowWhat = (typeof FLOW_WHAT)[number]
 export type Flow = { from: End; to: End; what: FlowWhat; status: 'existing' | 'construction' | 'planned'; route: string; capacity: string; src: string }
-export type Zone = { name: string; what: string; ids: string[] }
+export type Zone = { name: string; nameAr?: string; what: string; ids: string[] }
 // The in-depth chapter of one project (doc id = the project id): how it improves the field or stream, set in the
 // stream's history, what exists there, who the biggest contributor is, the government plan with its partners.
 export type Chapter = {
@@ -111,7 +111,7 @@ export function cleanProject(id: string, d: Record<string, unknown>): MProject {
   const dd = (d.drydock ?? null) as Record<string, unknown> | null
   const tl = to ? lat(to.lat) : undefined, tn = to ? lon(to.lon) : undefined
   return {
-    id, name: S(d.name, 240), country: S(d.country, 8).toUpperCase(), region: S(d.region, 60) || undefined, loc: S(d.loc, 240),
+    id, name: S(d.name, 240), nameAr: S(d.nameAr ?? d.name_ar, 240).trim() || undefined, country: S(d.country, 8).toUpperCase(), region: S(d.region, 60) || undefined, loc: S(d.loc, 240),
     lat: lat(d.lat), lon: lon(d.lon), prec: one(d.prec, ['site', 'city', 'region', 'none'] as const, 'none'),
     to: to && tl != null && tn != null ? { lat: tl, lon: tn, loc: S(to.loc, 200) } : undefined,
     stream: one(d.stream, ['up', 'mid', 'down', 'marine', 'power'] as const, 'up'), field: one(d.field, ['green', 'brown'] as const, 'brown'),
@@ -164,7 +164,7 @@ export function cleanFacility(x: unknown, st: Stream): Facility | null {
   const o = (x ?? {}) as Record<string, unknown>
   const name = S(o.name, 200).trim(); if (!name) return null
   return {
-    id: S(o.id, 40) || '', name, kind: S(o.kind, 80), stream: one(o.stream, STREAMS_, st), loc: S(o.loc, 240), lat: lat(o.lat), lon: lon(o.lon),
+    id: S(o.id, 40) || '', name, nameAr: S(o.nameAr ?? o.name_ar, 200).trim() || undefined, kind: S(o.kind, 80), stream: one(o.stream, STREAMS_, st), loc: S(o.loc, 240), lat: lat(o.lat), lon: lon(o.lon),
     prec: one(o.prec, ['site', 'city', 'region', 'none'] as const, 'none'), operator: S(o.operator, 200), owners: S(o.owners, 300), start: S(o.start, 60),
     capacity: S(o.capacity, 200), status: one(o.status, ['operating', 'construction', 'planned', 'mothballed', 'unknown'] as const, 'unknown'), field: S(o.field, 160),
     overview: S(o.overview, 800), detail: S(o.detail, 3000), sources: arr(o.sources, cleanSource, 6),
@@ -189,7 +189,7 @@ export function cleanEnd(x: unknown): End | null {
   const o = (x ?? {}) as Record<string, unknown>
   const id = S(o.id, 60).trim(), name = S(o.name, 160).trim()
   if (!id && !name) return null
-  return { id: id || undefined, name: name || id, lat: lat(o.lat), lon: lon(o.lon) }
+  return { id: id || undefined, name: name || id, nameAr: S(o.nameAr ?? o.name_ar, 160).trim() || undefined, lat: lat(o.lat), lon: lon(o.lon) }
 }
 export function cleanFlow(x: unknown): Flow | null {
   const o = (x ?? {}) as Record<string, unknown>
@@ -199,7 +199,7 @@ export function cleanFlow(x: unknown): Flow | null {
 }
 export function cleanZone(x: unknown): Zone | null {
   const o = (x ?? {}) as Record<string, unknown>
-  return S(o.name, 2) ? { name: S(o.name, 80), what: S(o.what, 300), ids: strs(o.ids, 60, 30) } : null
+  return S(o.name, 2) ? { name: S(o.name, 80), nameAr: S(o.nameAr ?? o.name_ar, 80).trim() || undefined, what: S(o.what, 300), ids: strs(o.ids, 60, 30) } : null
 }
 export function cleanChapter(id: string, d: Record<string, unknown>): Chapter {
   return {
@@ -208,3 +208,6 @@ export function cleanChapter(id: string, d: Record<string, unknown>): Chapter {
     sources: arr(d.sources, cleanSource, 12), conf: one(d.conf, ['high', 'medium', 'low'] as const, 'low'), hunt: S(d.hunt, 40) || undefined,
   }
 }
+
+// the name to show: the Arabic (official) name in Arabic when the record has one, otherwise the name as recorded
+export const nm = (x: { name: string; nameAr?: string } | undefined, ar: boolean) => (x ? (ar && x.nameAr ? x.nameAr : x.name) : '')

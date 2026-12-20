@@ -3,6 +3,7 @@
 // between connected projects. Zoom with the buttons; drag to pan once zoomed in.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { COUNTRIES, CITIES } from '../content/geo'
+import { nm } from '../lib/marketTypes'
 import type { MProject, Stream } from '../lib/marketTypes'
 
 export type BBox = [number, number, number, number] // lon0, lat0, lon1, lat1
@@ -103,7 +104,7 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
   const labelsOut: { p: MProject; on?: boolean; x: number; y: number; t: string; fs: number; b: number[] }[] = []
   const left: number[][] = [] // projects with no room for a card: counted as +N on the nearest card
   if (pinNames) for (const { p, on } of (pins ?? []).filter(x => pinXY(x.p)).sort((a, b) => Number(!!b.on) - Number(!!a.on) || Number(b.p.lead === 'hot') - Number(a.p.lead === 'hot'))) {
-    const [x, y] = pinXY(p)!; const fs = (on ? 11.5 : 10) * ps; const t = p.name.length > 26 ? p.name.slice(0, 25) + '…' : p.name; const w = t.length * fs * 0.56 + 12 * ps, h = fs + 7 * ps
+    const [x, y] = pinXY(p)!; const fs = (on ? 11.5 : 10) * ps; const pn = nm(p, !!ar); const t = pn.length > 26 ? pn.slice(0, 25) + '…' : pn; const w = t.length * fs * 0.56 + 12 * ps, h = fs + 7 * ps
     // a small card under the drop; if that place is taken, above it, then to the right or left
     const ov = (b: number[], c: number[]) => b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]
     const own = [x - 11 * ps, y - 18 * ps, x + 11 * ps, y + 12 * ps]
@@ -142,7 +143,7 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
         <circle r={r + 4 * ps} className="o" /><circle r={r} strokeWidth={2.6 * ps} /><text y={4.5 * ps} fontSize={13 * ps} textAnchor="middle">{c.n}</text>{c.hot > 0 && <text y={r + 13 * ps} fontSize={9.5 * ps} textAnchor="middle" className="h">{c.hot} {ar ? 'ساخن' : 'hot'}</text>}<title>{c.n} {ar ? 'مشاريع هنا: اضغط للتكبير' : 'projects here: tap to zoom in'}</title></g> })}
       {pins?.filter(x => pinXY(x.p)).sort((a, b) => Number(!!a.on) - Number(!!b.on) || (a.p.lat! < b.p.lat! ? 1 : -1)).map(({ p, on }) => { const [x, y] = pinXY(p)!; return <g key={p.id} className={'mi-pin' + (on ? ' on' : '')} transform={`translate(${x},${y})`} onClick={() => { if (!drag.current?.moved) onPin?.(p) }} role="button" aria-label={p.name}>
         <circle r={14 * ps} fill="transparent" />
-        <Drop hot={p.lead === 'hot'} letter={glyph(p)} rim={STREAM_C[p.stream]} size={(on ? 1.25 : 0.95) * ps} title={`${p.name} — ${p.loc}`} />
+        <Drop hot={p.lead === 'hot'} letter={glyph(p)} rim={STREAM_C[p.stream]} size={(on ? 1.25 : 0.95) * ps} title={`${nm(p, !!ar)} — ${p.loc}`} />
       </g> })}
       {labelsOut.map((l, i) => <g key={'pn' + l.p.id} className={'mi-pname' + (l.p.lead === 'hot' ? ' hot' : '') + (l.on ? ' on' : '')} onClick={() => { if (!drag.current?.moved) onPin?.(l.p) }}><rect x={l.b[0]} y={l.b[1]} width={l.b[2] - l.b[0]} height={l.b[3] - l.b[1]} rx={(l.b[3] - l.b[1]) / 2} strokeWidth={1.4 * ps} /><circle cx={l.b[0] + 6 * ps} cy={(l.b[1] + l.b[3]) / 2} r={2.6 * ps} /><text x={l.x + 3 * ps} y={l.b[3] - 4.2 * ps} fontSize={l.fs} textAnchor="middle">{l.t}</text>{more.get(i) ? <g className="mi-more"><circle cx={l.b[2]} cy={l.b[1]} r={8.5 * ps} /><text x={l.b[2]} y={l.b[1] + 3.3 * ps} fontSize={9 * ps} textAnchor="middle">+{more.get(i)}</text><title>{more.get(i)} more projects close by: zoom in to see their names</title></g> : null}</g>)}
       {children}

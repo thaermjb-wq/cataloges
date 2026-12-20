@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react'
 import type { Atlas, End, Facility, Flow, FlowWhat, Stream } from '../lib/marketTypes'
 import { STREAM_C } from './GeoMap'
 import { settingOf } from '../lib/market'
-import type { Setting } from '../lib/marketTypes'
+import { nm, type Setting } from '../lib/marketTypes'
 
 export const FLOW_C: Record<FlowWhat, string> = { crude: '#5b4330', gas: '#e08a00', ngl: '#b8569c', condensate: '#8a5a2b', water: '#1d7fd1', products: '#0a8a5a', lng: '#00a6b8', power: '#7a3fb0' }
 export const FLOW_N: Record<FlowWhat, [string, string]> = { crude: ['Crude oil', 'النفط الخام'], gas: ['Gas', 'الغاز'], ngl: ['NGL', 'سوائل الغاز'], condensate: ['Condensate', 'المكثفات'], water: ['Water', 'المياه'], products: ['Refined products', 'المشتقات'], lng: ['LNG', 'الغاز المسال'], power: ['Power', 'الكهرباء'] }
@@ -33,6 +33,7 @@ function blob(pts: [number, number][], r: number) {
 
 export type NetShow = { flows: boolean; zones: boolean; names: boolean }
 export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, show, hl, ar }: { a?: Atlas; facs: Facility[]; stream?: Stream | ''; facId?: string; P: P; ps: number; W: number; H: number; taken: number[][]; named?: number[][]; show: NetShow; hl: number; ar: boolean }) {
+  const endName = (e: End) => nm((e.id ? facs.find(f => f.id === e.id) : undefined) ?? e, ar)
   const xy = new Map<string, [number, number]>()
   for (const f of facs) if (f.lat != null && f.lon != null) xy.set(f.id, P(f.lon, f.lat))
   const endXY = (e: End): [number, number] | null => (e.id ? xy.get(e.id) ?? null : e.lat != null && e.lon != null ? P(e.lon, e.lat) : null)
@@ -49,12 +50,12 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
   // regions first, far in the background
   const zones = show.zones ? (a?.zones ?? []).map((z, i) => { const pts = z.ids.filter(id => !stream || inStream.has(id)).map(id => xy.get(id)).filter((q): q is [number, number] => !!q); if (!pts.length) return null
     const d = blob(pts, 26 * ps), cx = pts.reduce((s, q) => s + q[0], 0) / pts.length, top = Math.min(...pts.map(q => q[1])) - 30 * ps
-    const fs = 11 * ps, w = z.name.length * (fs * 0.72 + 1.5 * ps), bot = Math.max(...pts.map(q => q[1])) + 30 * ps + fs
+    const fs = 11 * ps, w = nm(z, ar).length * (fs * 0.72 + 1.5 * ps), bot = Math.max(...pts.map(q => q[1])) + 30 * ps + fs
     // above the region, below it, then nudged sideways; if nothing is free the name stays in the tooltip and the list
     const spots: [number, number][] = [[cx, top], [cx, bot], [cx - w / 3, top], [cx + w / 3, top], [cx - w / 3, bot], [cx + w / 3, bot], [cx, top - fs * 1.2], [cx, bot + fs * 1.2]]
     const at = spots.map(([x, y]): Box => [x - w / 2, y - fs, x + w / 2, y + 3 * ps]).find(bx => bx[0] >= 0 && bx[2] <= W && bx[1] >= 0 && bx[3] <= H && !boxes.some(b => hit(b, bx)))
     if (at) boxes.push(at)
-    return <g key={'z' + i} className="mi-zone"><path d={d} strokeWidth={1.3 * ps} strokeDasharray={`${2 * ps} ${4 * ps}`} />{at && <text x={(at[0] + at[2]) / 2} y={at[3] - 3 * ps} fontSize={fs} textAnchor="middle" letterSpacing={1.5 * ps}>{z.name.toUpperCase()}</text>}<title>{z.name}: {z.what}</title></g> }) : []
+    return <g key={'z' + i} className="mi-zone"><path d={d} strokeWidth={1.3 * ps} strokeDasharray={`${2 * ps} ${4 * ps}`} />{at && <text x={(at[0] + at[2]) / 2} y={at[3] - 3 * ps} fontSize={fs} textAnchor="middle" letterSpacing={1.5 * ps}>{nm(z, ar).toUpperCase()}</text>}<title>{nm(z, ar)}: {z.what}</title></g> }) : []
   const extAt = (x: number, y: number, name: string) => { const fs = 9.5 * ps, w = name.length * fs * 0.56
     const tries: Box[] = [6, 16, 26].flatMap(o => [[x + o * ps, y - fs + 3.5 * ps, x + o * ps + w, y + 4 * ps], [x - o * ps - w, y - fs + 3.5 * ps, x - o * ps, y + 4 * ps], [x - w / 2, y - (o + 1) * ps - fs, x + w / 2, y - o * ps], [x - w / 2, y + o * ps, x + w / 2, y + (o + 1) * ps + fs]] as Box[])
     const bx = tries.find(t => t[0] >= 0 && t[2] <= W && t[1] >= 0 && t[3] <= H && !boxes.some(b => hit(b, t)))
@@ -74,13 +75,13 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
     const on = touches(fl), lit = hl === i
     const op = hl >= 0 ? (lit ? 1 : 0.12) : on ? 0.85 : 0.14
     const c = FLOW_C[fl.what], sw = (lit ? 3.4 : fl.what === 'power' ? 1.4 : 2) * ps
-    const t = `${fl.from.name} → ${fl.to.name} · ${FLOW_N[fl.what][ar ? 1 : 0]} · ${STATUS_F[fl.status][ar ? 1 : 0]}${fl.route ? ' · ' + fl.route : ''}${fl.capacity ? ' · ' + fl.capacity : ''}`
+    const t = `${endName(fl.from)} → ${endName(fl.to)} · ${FLOW_N[fl.what][ar ? 1 : 0]} · ${STATUS_F[fl.status][ar ? 1 : 0]}${fl.route ? ' · ' + fl.route : ''}${fl.capacity ? ' · ' + fl.capacity : ''}`
     return <g key={'f' + i} className="mi-flow" opacity={op}>
       <path d={d} fill="none" className="mi-case" strokeWidth={sw + 2.6 * ps} strokeLinecap="round" />
       <path d={d} fill="none" stroke={c} strokeWidth={sw} strokeLinecap="round" strokeDasharray={fl.status === 'existing' ? undefined : fl.status === 'construction' ? `${6 * ps} ${3 * ps} ${1.5 * ps} ${3 * ps}` : `${5 * ps} ${4 * ps}`} markerEnd={`url(#fl-${fl.what})`}><title>{t}</title></path>
       {fl.status === 'existing' && on && <path d={d} fill="none" className="mi-flow-run" stroke="#fff" strokeWidth={sw * 0.45} pathLength={100} strokeDasharray="1.2 5" strokeLinecap="round" />}
-      {aOut && <text x={ax} y={ay - 5 * ps} fontSize={10 * ps} className="mi-ext" textAnchor="middle">{fl.from.name} →</text>}
-      {bOut && <text x={bx} y={by - 5 * ps} fontSize={10 * ps} className="mi-ext" textAnchor="middle">→ {fl.to.name}</text>}
+      {aOut && <text x={ax} y={ay - 5 * ps} fontSize={10 * ps} className="mi-ext" textAnchor="middle">{endName(fl.from)} →</text>}
+      {bOut && <text x={bx} y={by - 5 * ps} fontSize={10 * ps} className="mi-ext" textAnchor="middle">→ {endName(fl.to)}</text>}
       {!aOut && !fl.from.id && <circle cx={ax} cy={ay} r={3.5 * ps} fill={c} />}
       {!bOut && !fl.to.id && <><circle cx={bx} cy={by} r={3.5 * ps} fill={c} /></>}
       {lit && fl.route && <text x={cx} y={cy} fontSize={11 * ps} className="mi-ext" textAnchor="middle">{fl.route}</text>}
@@ -88,7 +89,7 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
   }) : []
   // names of outside places (ports, grids, straits), drawn over the lines, once each
   const seen = new Set<string>()
-  const exts = show.flows ? flows.map(fl => { if (fl.to.id || seen.has(fl.to.name)) return null; const b0 = endXY(fl.to); if (!b0) return null; const [bx, by, out] = clamp(b0); if (out) return null; seen.add(fl.to.name); const t = extAt(bx, by, fl.to.name); return t && <g key={'x' + fl.to.name} opacity={hl >= 0 || !touches(fl) ? 0.5 : 1}>{t}</g> }) : []
+  const exts = show.flows ? flows.map(fl => { if (fl.to.id || seen.has(fl.to.name)) return null; const b0 = endXY(fl.to); if (!b0) return null; const [bx, by, out] = clamp(b0); if (out) return null; seen.add(fl.to.name); const t = extAt(bx, by, endName(fl.to)); return t && <g key={'x' + fl.to.name} opacity={hl >= 0 || !touches(fl) ? 0.5 : 1}>{t}</g> }) : []
   // the facilities' names, in the background; the chosen stream's first, others only where there is room
   const order = [...facs].filter(f => xy.has(f.id) && (!stream || f.stream === stream || ends.has(f.id))).sort((x, y) => Number(y.id === facId) - Number(x.id === facId) || Number(!stream || y.stream === stream) - Number(!stream || x.stream === stream))
   const endDots = stream && !show.names ? order.filter(f => f.stream !== stream).map(f => { const [x, y] = xy.get(f.id)!; return <circle key={'e' + f.id} cx={x} cy={y} r={3.5 * ps} fill={STREAM_C[f.stream]} /> }) : []
@@ -96,12 +97,12 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
     const [x, y] = xy.get(f.id)!; const main = !stream || f.stream === stream
     // a project card already names the place: one name is enough
     if ((named ?? []).some(q => Math.hypot(q[0] - x, q[1] - y) < 16 * ps)) return null
-    const fs = (main ? 11 : 9.5) * ps, w = f.name.length * fs * 0.55
+    const fs = (main ? 11 : 9.5) * ps, w = nm(f, ar).length * fs * 0.55
     const tries: Box[] = [[x + 13 * ps, y - fs + 3 * ps, x + 13 * ps + w, y + 4 * ps], [x - 13 * ps - w, y - fs + 3 * ps, x - 13 * ps, y + 4 * ps], [x - w / 2, y - 13 * ps - fs, x + w / 2, y - 12.5 * ps], [x - w / 2, y + 12.5 * ps, x + w / 2, y + 13 * ps + fs]]
     const bx = tries.find(t => t[0] >= 0 && t[2] <= W && !boxes.some(b => hit(b, t)))
     if (!bx) return null
     boxes.push(bx)
-    return <g key={'n' + f.id}>{stream && !main && <circle cx={x} cy={y} r={3.5 * ps} fill={STREAM_C[f.stream]} />}<text x={bx[0]} y={bx[3] - 1.5 * ps} fontSize={fs} className={'mi-fname' + (main ? '' : ' dim')} fill={STREAM_C[f.stream]}>{f.name}</text></g>
+    return <g key={'n' + f.id}>{stream && !main && <circle cx={x} cy={y} r={3.5 * ps} fill={STREAM_C[f.stream]} />}<text x={bx[0]} y={bx[3] - 1.5 * ps} fontSize={fs} className={'mi-fname' + (main ? '' : ' dim')} fill={STREAM_C[f.stream]}>{nm(f, ar)}</text></g>
   }) : []
   return <g className="mi-net">
     <defs>{(Object.keys(FLOW_C) as FlowWhat[]).map(w => <marker key={w} id={'fl-' + w} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill={FLOW_C[w]} /></marker>)}</defs>
@@ -122,6 +123,7 @@ const FLOW_GN: Record<Setting, [string, string]> = { offshore: ['Offshore: betwe
 export function NetPanel({ a, facs = [], brief, stream, ar, hl, setHl, show, setShow, cta }: { facs?: Facility[]; cta?: ReactNode; place?: string; a?: Atlas; brief?: string; stream?: Stream | ''; ar: boolean; hl: number; setHl: (i: number) => void; show: NetShow; setShow: (s: NetShow) => void }) {
   const [all, setAll] = useState(false)
   const story = a?.story || brief || ''
+  const pEnd = (e: End) => nm((e.id ? facs.find(f => f.id === e.id) : undefined) ?? e, ar)
   const inS = new Set(facs.filter(f => !stream || f.stream === stream).map(f => f.id))
   const flows = (a?.flows ?? []).map((f, i) => ({ f, i })).filter(({ f }) => !stream || !facs.length || inS.has(f.from.id ?? '') || inS.has(f.to.id ?? ''))
   const SN: Record<string, RegExp> = { up: /^upstream/i, mid: /^midstream/i, down: /^downstream/i, power: /^power|gas-to-power/i, marine: /^marine|offshore/i }
@@ -145,11 +147,11 @@ export function NetPanel({ a, facs = [], brief, stream, ar, hl, setHl, show, set
     {flows.length > 0 && <>
       {facs.length > 0 && <p className="mi-netline">{ar ? `المنشآت: ${nOn} برّية · ${nOff} بحرية${nBoth ? ` · ${nBoth} روابط بحر-بر` : ''} · الروابط: ` : `Facilities: ${nOn} onshore · ${nOff} offshore${nBoth ? ` · ${nBoth} offshore-to-shore links` : ''} · Connections: `}{groups.map(g => `${g.xs.length} ${(ar ? { offshore: 'بحرية', both: 'من البحر إلى البر', onshore: 'برّية' } : { offshore: 'offshore', both: 'offshore to shore', onshore: 'onshore' })[g.st]}`).join(' · ')}</p>}
       {groups.map(g => <div key={g.st} className="mi-flowg">{groups.length > 1 && <h5>{FLOW_GN[g.st][ar ? 1 : 0]} ({g.xs.length})</h5>}
-      <ul className="mi-flows">{g.xs.slice(0, per).map(({ f, i }) => <li key={i} className={hl === i ? 'on' : ''}><button className="linkbtn" onClick={() => setHl(hl === i ? -1 : i)}><i className="mi-fsw" style={{ background: FLOW_C[f.what], opacity: f.status === 'existing' ? 1 : 0.55 }} /> <b>{f.from.name}</b> → <b>{f.to.name}</b></button> <small>{T(FLOW_N[f.what])} · {T(STATUS_F[f.status])}{f.route && ' · ' + f.route}{f.capacity && ' · ' + f.capacity}</small> {f.src && <a href={f.src} target="_blank" rel="noreferrer" aria-label={ar ? 'المصدر' : 'source'}>↗</a>}</li>)}</ul></div>)}
+      <ul className="mi-flows">{g.xs.slice(0, per).map(({ f, i }) => <li key={i} className={hl === i ? 'on' : ''}><button className="linkbtn" onClick={() => setHl(hl === i ? -1 : i)}><i className="mi-fsw" style={{ background: FLOW_C[f.what], opacity: f.status === 'existing' ? 1 : 0.55 }} /> <b>{pEnd(f.from)}</b> → <b>{pEnd(f.to)}</b></button> <small>{T(FLOW_N[f.what])} · {T(STATUS_F[f.status])}{f.route && ' · ' + f.route}{f.capacity && ' · ' + f.capacity}</small> {f.src && <a href={f.src} target="_blank" rel="noreferrer" aria-label={ar ? 'المصدر' : 'source'}>↗</a>}</li>)}</ul></div>)}
       {flows.length > (groups.length > 1 ? 4 : 8) && <button className="ghost agd-small" onClick={() => setAll(!all)}>{all ? (ar ? 'أقل' : 'Fewer') : (ar ? `كل الروابط (${flows.length})` : `All ${flows.length} connections`)}</button>}
       {hl >= 0 && <button className="ghost agd-small" onClick={() => setHl(-1)}>{ar ? 'إظهار الكل على الخريطة' : 'Show all on the map'}</button>}
     </>}
-    {a?.zones?.length ? <p className="note">{ar ? 'المناطق' : 'Regions'}: {a.zones.map(z => z.name).join(' · ')}</p> : null}
+    {a?.zones?.length ? <p className="note">{ar ? 'المناطق' : 'Regions'}: {a.zones.map(z => nm(z, ar)).join(' · ')}</p> : null}
     {a?.netAt && <small className="note">{ar ? 'شبكة RADAR بتاريخ' : 'RADAR network of'} {new Date(a.netAt).toLocaleDateString(ar ? 'ar' : 'en-GB')} · {(a.netSources ?? []).slice(0, 6).map((s, i) => <a key={i} href={s.url} target="_blank" rel="noreferrer">{(s.title || s.url).slice(0, 36)} </a>)}</small>}
   </div>
 }
