@@ -100,6 +100,7 @@ export function MarketMap() {
       {mem.err?.startsWith('read:mp') ? <p className="mi-load bad" role="status">{ar ? 'تعذّرت قراءة سجل المشاريع' : 'The project register could not be read'} <small>({mem.err.slice(8, 40)})</small> <button onClick={reread}>{ar ? 'أعد المحاولة' : 'Try again'}</button></p>
         : mem.mode === 'loading' || (mem.mode === 'shared' && !mem.got?.mp) ? <p className="mi-load" role="status"><i />{ar ? 'يقرأ سجل المشاريع…' : 'Reading the project register…'}</p>
         : cc && !pinList.length && mem.mp.some(p => p.country === cc) ? <p className="mi-load" role="status">{ar ? 'المرشحات تخفي كل مشاريع هذه الدولة' : 'The filters hide every project of this country'}</p> : null}
+      {cc && layer <= 2 && !net?.flows?.length && mem.mode !== 'loading' && !mem.err?.startsWith('read:mp') && !(mem.mode === 'shared' && !mem.got?.mp) && <div className="mi-netcta"><AtlasBtn ar={ar} cc={cc} compact draw /></div>}
       <p className="mi-layer">{[ar ? 'المنطقة' : 'Region', ar ? 'الطبقة 1 · الدولة' : 'Layer 1 · Country', ar ? 'الطبقة 2 · القطاع في الدولة' : 'Layer 2 · Stream in the country', ar ? 'الطبقة 3 · المنشأة' : 'Layer 3 · Facility', ar ? 'الطبقة 4 · المشروع' : 'Layer 4 · Project'][layer]}</p>
       <GeoMap key={cc + region} view={view} ar={ar} caption={ar ? 'خريطة السوق' : 'Market map'} focus={cc || undefined}
         countries={cc ? [cc] : scope} fill={fill} cities={cc || undefined} labels={cc ? undefined : scope.filter(c => !badges[c] && (PRIORITY.includes(c) || region === 'me'))}
@@ -224,7 +225,7 @@ function ExcelBtn({ ar, cc, hunt, label }: { ar: boolean; cc?: string; hunt?: st
 }
 
 /* ----- the atlas under the projects: who builds it, and its in-depth part (layers 1 and 2) ----- */
-function AtlasBtn({ ar, cc, compact }: { ar: boolean; cc: string; compact?: boolean }) {
+function AtlasBtn({ ar, cc, compact, draw }: { ar: boolean; cc: string; compact?: boolean; draw?: boolean }) {
   const mem = useMemory()
   const [sample, web] = useSample()
   const run = useRadar()
@@ -235,7 +236,7 @@ function AtlasBtn({ ar, cc, compact }: { ar: boolean; cc: string; compact?: bool
   const last = built.reduce((m, a) => Math.max(m, a.verifiedAt), 0)
   if (!huntable(cc)) return null
   return <p className="note mi-atl">{compact ? null : built.length ? <>{ar ? 'الأطلس' : 'Atlas'}: {built.length}/6 {ar ? 'طبقات' : 'parts'} · {facilitiesOf(cc).length} {ar ? 'منشأة' : 'facilities'} · {ar ? 'آخر تحقق' : 'verified'} {fmt(last, ar)}{due.length > 0 && <> · {ar ? `يحتاج تحديثًا (أقدم من ${ATLAS_DAYS} يومًا أو ناقص)` : `needs refreshing (missing or older than ${ATLAS_DAYS} days)`}</>}</> : ar ? 'لم يُبنَ أطلس هذه الدولة بعد: الدولة وقطاعاتها ومنشآتها الثابتة. يبنيه RADAR من مصادر يفتحها، قبل أول بحث وكل 90 يومًا.' : 'The atlas of this country is not built yet: the country, its streams and their fixed facilities. RADAR builds it from sources it opens, before the first hunt and every 90 days.'}
-    {' '}<button className="ghost agd-small" disabled={queued || !sample || !web} onClick={async () => { const n = await activateRadar(sample ?? null, cc, { mode: 'atlas' }); setMsg(n ? (ar ? 'أُضيف إلى قائمة RADAR' : 'Added to the RADAR queue') : '') }}>{queued ? (run ? (ar ? 'RADAR يبني الأطلس…' : 'RADAR is building the atlas…') : ar ? 'في الانتظار' : 'queued') : built.length ? (ar ? 'حدّث الأطلس' : 'Refresh the atlas') : ar ? 'ابنِ الأطلس' : 'Build the atlas'}</button>{msg && <small> {msg}</small>}</p>
+    {' '}<button className="ghost agd-small" disabled={queued || !sample || !web} onClick={async () => { const n = await activateRadar(sample ?? null, cc, { mode: 'atlas' }); setMsg(n ? (ar ? 'أُضيف إلى قائمة RADAR' : 'Added to the RADAR queue') : '') }}>{queued ? (run ? (ar ? 'RADAR يبني الأطلس…' : 'RADAR is building the atlas…') : ar ? 'في الانتظار' : 'queued') : draw ? (ar ? '✦ ارسم خطوط الترابط' : '✦ Draw the connections') : built.length ? (ar ? 'حدّث الأطلس' : 'Refresh the atlas') : ar ? 'ابنِ الأطلس' : 'Build the atlas'}</button>{msg && <small> {msg}</small>}</p>
 }
 function AtlasDeep({ a, ar, what, cc }: { a?: Atlas; ar: boolean; what: string; cc?: string }) {
   if (!a) return <div className="mi-nonet"><p>{ar ? `لا يوجد بعد شرح معمّق لـ${what}: يكتبه RADAR عند بناء الأطلس.` : `No in-depth account of ${what} yet: RADAR writes it (history, what exists today, the biggest contributors, the government plan and partners) when it builds the atlas.`}</p>{cc && <AtlasBtn ar={ar} cc={cc} compact />}</div>

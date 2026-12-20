@@ -1973,3 +1973,7 @@ details.st-set[open]>summary{margin-bottom:10px}
 .mi-load i{width:12px;height:12px;border-radius:50%;border:2px solid var(--acc);border-right-color:transparent;animation:mispin .8s linear infinite}
 .mi-load.bad{color:#b3261e;white-space:normal;max-width:92%}.mi-load button{font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:none;color:inherit}
 @keyframes mispin{to{transform:rotate(360deg)}}
+.mi-netcta{position:absolute;z-index:3;top:48px;right:10px;display:flex;justify-content:flex-end}
+.mi-netcta .mi-atl{margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mi-netcta button{background:var(--acc)!important;color:#1b0d03!important;border:0!important;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.mi-netcta small{background:light-dark(#fff,#1e2429);padding:3px 8px;border-radius:8px}
