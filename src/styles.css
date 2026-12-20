@@ -1959,3 +1959,13 @@ details.st-set[open]>summary{margin-bottom:10px}
 .mi-pname.hot rect{stroke:#c8281a}.mi-pname.hot circle{fill:#c8281a}.mi-pname.hot text{fill:light-dark(#7a1408,#ffd0c8)}
 .mi-pname.on rect{stroke-width:2.4px}
 .mi-pname{cursor:pointer}
+.mi-nonet{border:1.5px dashed var(--acc);background:light-dark(#fff8ec,#2c2418);border-radius:14px;padding:10px 12px;margin:8px 0}
+.mi-nonet b{display:block;font-size:15px;margin-bottom:4px}
+.mi-nonet p{margin:4px 0;font-size:13.5px}
+.mi-nonet .mi-atl{margin:6px 0 0}
+.mi-nonet .mi-atl button{background:var(--acc);color:#1b0d03;border-color:var(--acc);font-weight:700}
+.mi-more circle{fill:#1f2a33;stroke:#fff;stroke-width:1.2px}.mi-more text{fill:#fff;font-family:Arial,sans-serif;font-weight:800}
+.mi-hub circle{fill:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.25));stroke:light-dark(#6b625a,#aab)}.mi-hub circle.c{fill:light-dark(#3a332d,#dde);stroke:none}
+.mi-clu{cursor:pointer}.mi-clu circle{fill:light-dark(#fff,#1e2429);stroke:#1d5fd1}.mi-clu circle.o{fill:rgba(29,95,209,.14);stroke:none}
+.mi-clu.hot circle{stroke:#c8281a}.mi-clu.hot circle.o{fill:rgba(200,40,26,.15)}
+.mi-clu text{font-family:Arial,sans-serif;font-weight:800;fill:light-dark(#14202b,#eef)}.mi-clu text.h{fill:#c8281a;paint-order:stroke;stroke:#fff;stroke-width:3px}

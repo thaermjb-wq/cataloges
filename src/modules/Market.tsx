@@ -112,7 +112,7 @@ export function MarketMap() {
       </div>
       <Legend ar={ar} />
     </div>
-    {cc && layer <= 3 && <NetPanel a={net} brief={briefOf(cc)?.sectors} stream={q.s} ar={ar} hl={hl} setHl={setHl} show={show} setShow={setShow} />}
+    {cc && layer <= 3 && <NetPanel a={net} cta={<AtlasBtn ar={ar} cc={cc} compact />} place={cname(cc, ar)} brief={briefOf(cc)?.sectors} stream={q.s} ar={ar} hl={hl} setHl={setHl} show={show} setShow={setShow} />}
     {!all.length && !mem.ma.length && <Empty ar={ar} />}
     {layer === 0 && <Region ar={ar} region={region} go={go} />}
     {layer === 1 && <Country ar={ar} cc={cc} ps={shown} go={go} />}
@@ -221,7 +221,7 @@ function ExcelBtn({ ar, cc, hunt, label }: { ar: boolean; cc?: string; hunt?: st
 }
 
 /* ----- the atlas under the projects: who builds it, and its in-depth part (layers 1 and 2) ----- */
-function AtlasBtn({ ar, cc }: { ar: boolean; cc: string }) {
+function AtlasBtn({ ar, cc, compact }: { ar: boolean; cc: string; compact?: boolean }) {
   const mem = useMemory()
   const [sample, web] = useSample()
   const run = useRadar()
@@ -231,11 +231,11 @@ function AtlasBtn({ ar, cc }: { ar: boolean; cc: string }) {
   const queued = mem.mh.some(h => h.country === cc && h.mode === 'atlas' && (h.status === 'queued' || h.status === 'working'))
   const last = built.reduce((m, a) => Math.max(m, a.verifiedAt), 0)
   if (!huntable(cc)) return null
-  return <p className="note mi-atl">{built.length ? <>{ar ? 'الأطلس' : 'Atlas'}: {built.length}/6 {ar ? 'طبقات' : 'parts'} · {facilitiesOf(cc).length} {ar ? 'منشأة' : 'facilities'} · {ar ? 'آخر تحقق' : 'verified'} {fmt(last, ar)}{due.length > 0 && <> · {ar ? `يحتاج تحديثًا (أقدم من ${ATLAS_DAYS} يومًا أو ناقص)` : `needs refreshing (missing or older than ${ATLAS_DAYS} days)`}</>}</> : ar ? 'لم يُبنَ أطلس هذه الدولة بعد: الدولة وقطاعاتها ومنشآتها الثابتة. يبنيه RADAR من مصادر يفتحها، قبل أول بحث وكل 90 يومًا.' : 'The atlas of this country is not built yet: the country, its streams and their fixed facilities. RADAR builds it from sources it opens, before the first hunt and every 90 days.'}
+  return <p className="note mi-atl">{compact ? null : built.length ? <>{ar ? 'الأطلس' : 'Atlas'}: {built.length}/6 {ar ? 'طبقات' : 'parts'} · {facilitiesOf(cc).length} {ar ? 'منشأة' : 'facilities'} · {ar ? 'آخر تحقق' : 'verified'} {fmt(last, ar)}{due.length > 0 && <> · {ar ? `يحتاج تحديثًا (أقدم من ${ATLAS_DAYS} يومًا أو ناقص)` : `needs refreshing (missing or older than ${ATLAS_DAYS} days)`}</>}</> : ar ? 'لم يُبنَ أطلس هذه الدولة بعد: الدولة وقطاعاتها ومنشآتها الثابتة. يبنيه RADAR من مصادر يفتحها، قبل أول بحث وكل 90 يومًا.' : 'The atlas of this country is not built yet: the country, its streams and their fixed facilities. RADAR builds it from sources it opens, before the first hunt and every 90 days.'}
     {' '}<button className="ghost agd-small" disabled={queued || !sample || !web} onClick={async () => { const n = await activateRadar(sample ?? null, cc, { mode: 'atlas' }); setMsg(n ? (ar ? 'أُضيف إلى قائمة RADAR' : 'Added to the RADAR queue') : '') }}>{queued ? (run ? (ar ? 'RADAR يبني الأطلس…' : 'RADAR is building the atlas…') : ar ? 'في الانتظار' : 'queued') : built.length ? (ar ? 'حدّث الأطلس' : 'Refresh the atlas') : ar ? 'ابنِ الأطلس' : 'Build the atlas'}</button>{msg && <small> {msg}</small>}</p>
 }
-function AtlasDeep({ a, ar, what }: { a?: Atlas; ar: boolean; what: string }) {
-  if (!a) return <p className="note">{ar ? `لا يوجد بعد شرح معمّق لـ${what}: يكتبه RADAR عند بناء الأطلس.` : `No in-depth account of ${what} yet: RADAR writes it when it builds the atlas.`}</p>
+function AtlasDeep({ a, ar, what, cc }: { a?: Atlas; ar: boolean; what: string; cc?: string }) {
+  if (!a) return <div className="mi-nonet"><p>{ar ? `لا يوجد بعد شرح معمّق لـ${what}: يكتبه RADAR عند بناء الأطلس.` : `No in-depth account of ${what} yet: RADAR writes it (history, what exists today, the biggest contributors, the government plan and partners) when it builds the atlas.`}</p>{cc && <AtlasBtn ar={ar} cc={cc} compact />}</div>
   return <div className="mi-deep">
     {a.history && <><h4>{ar ? 'التاريخ' : 'History'}</h4><p>{a.history}</p></>}
     {a.today && <><h4>{ar ? 'ما هو قائم اليوم' : 'What exists today'}</h4><p>{a.today}</p></>}
@@ -307,7 +307,7 @@ function Country({ ar, cc, ps, go }: { ar: boolean; cc: string; ps: MProject[]; 
     <H n={2}>{ar ? `اسأل عن ${cname(cc, ar)}` : `Ask about ${cname(cc, ar)}`}</H>
     <AskBtn ar={ar} label={ar ? `اسأل Claude عن سوق ${cname(cc, ar)}` : `Ask Claude about the ${cname(cc, ar)} market`} f={{ key: 'mk:' + cc, title: cname(cc, ar), sec: 'mi', href: `#mi/learn?c=${cc}`, kind: 'country', text: [atlasText(a), ...ps.slice(0, 30).map(p => projectText(p, false))].filter(Boolean).join('\n\n').slice(0, 12000) }} />
     <H n={3}>{ar ? `بعمق: النفط والغاز في ${cname(cc, true)}` : `In depth: oil and gas in ${cname(cc, false)}`}</H>
-    <AtlasDeep a={a} ar={ar} what={cname(cc, ar)} />
+    <AtlasDeep a={a} ar={ar} what={cname(cc, ar)} cc={cc} />
     <h4>{ar ? 'السوق: الإجراءات وجهات الاتصال' : 'Market: actions and contacts'}</h4>
     <Actions ps={ps} ar={ar} go={go} />
     <NotLocated ps={ps} ar={ar} go={go} />
@@ -338,7 +338,7 @@ function Sector({ ar, cc, s, ps, go }: { ar: boolean; cc: string; s: Stream; ps:
     <H n={2}>{ar ? 'اسأل عن هذا القطاع' : 'Ask about this stream'}</H>
     <AskBtn ar={ar} label={ar ? `اسأل Claude عن ${what}` : `Ask Claude about ${what}`} f={{ key: 'mk:' + cc, title: `${cname(cc, ar)} · ${STREAM_N[s][ar ? 1 : 0]}`, sec: 'mi', href: `#mi/learn?c=${cc}&s=${s}`, kind: 'sector', text: [atlasText(a), ...ps.map(p => projectText(p, false))].filter(Boolean).join('\n\n').slice(0, 12000) }} />
     <H n={3}>{ar ? `بعمق: ${what}` : `In depth: ${what}`}</H>
-    <AtlasDeep a={a} ar={ar} what={what} />
+    <AtlasDeep a={a} ar={ar} what={what} cc={cc} />
     <h4>{ar ? 'السوق' : 'Market'}</h4>
     <Actions ps={ps} ar={ar} go={go} />
     <ChaptersBtn ar={ar} cc={cc} ps={ps} />

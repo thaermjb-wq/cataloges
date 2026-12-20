@@ -71,11 +71,28 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
   const ps = s * 0.9
   const setZ = (z: number) => { const nz = Math.max(1, Math.min(8, z)); setZoom(nz); if (nz === 1) setPan([0, 0]) }
   const toSvg = (dx: number, dy: number) => { const r = svg.current?.getBoundingClientRect(); return r ? [dx * (vw / r.width), dy * (vh / r.height)] : [0, 0] }
-  const pinXY = (p: MProject) => (p.lat != null && p.lon != null ? geo.P(p.lon, p.lat) : null)
+  const trueXY = (p: MProject) => (p.lat != null && p.lon != null ? geo.P(p.lon, p.lat) : null)
+  // dense places become one bubble with the count (tap: zoom in there); two or three drops on one spot fan out in a ring
+  const spread = new Map<string, [number, number]>(); const hubs: { x: number; y: number; r: number }[] = []
+  const clusters: { x: number; y: number; n: number; hot: number; ids: Set<string> }[] = []
+  {
+    const pts = (pins ?? []).map(x => ({ p: x.p, on: x.on, q: trueXY(x.p) })).filter((x): x is { p: MProject; on: boolean | undefined; q: [number, number] } => !!x.q)
+    const near = (R: number, xs: typeof pts) => { const gs: { x: number; y: number; m: typeof pts }[] = []
+      for (const it of xs) { const g = gs.find(g => Math.hypot(g.x - it.q[0], g.y - it.q[1]) < R); if (g) { g.m.push(it); g.x = g.m.reduce((s, k) => s + k.q[0], 0) / g.m.length; g.y = g.m.reduce((s, k) => s + k.q[1], 0) / g.m.length } else gs.push({ x: it.q[0], y: it.q[1], m: [it] }) }
+      return gs }
+    const rest: typeof pts = []
+    for (const g of near(30 * ps, pts.filter(x => !x.on))) { if (g.m.length >= 4 && zoom < 6) clusters.push({ x: g.x, y: g.y, n: g.m.length, hot: g.m.filter(k => k.p.lead === 'hot').length, ids: new Set(g.m.map(k => k.p.id)) }); else rest.push(...g.m) }
+    rest.push(...pts.filter(x => x.on))
+    for (const g of near(13 * ps, rest)) { if (g.m.length < 2) { spread.set(g.m[0].p.id, g.m[0].q); continue }
+      const r = (12 + 2.2 * g.m.length) * ps; hubs.push({ x: g.x, y: g.y, r })
+      g.m.forEach((it, i) => { const t = -Math.PI / 2 + (2 * Math.PI * i) / g.m.length; spread.set(it.p.id, [g.x + r * Math.cos(t), g.y + r * Math.sin(t)]) }) }
+  }
+  const inCluster = (p: MProject) => clusters.some(c => c.ids.has(p.id))
+  const pinXY = (p: MProject) => (inCluster(p) ? null : spread.get(p.id) ?? trueXY(p))
   const byId = new Map((pins ?? []).map(x => [x.p.id, x.p]))
   // where the project names go (hot ones and the chosen one first, none on top of another); the names of the
   // facilities and regions drawn under the pins keep clear of these and of the drops themselves
-  const pinBoxes = (pins ?? []).filter(x => pinXY(x.p)).map(({ p }) => { const [x, y] = pinXY(p)!; return [x - 11 * ps, y - 18 * ps, x + 11 * ps, y + 12 * ps] })
+  const pinBoxes = [...(pins ?? []).filter(x => pinXY(x.p)).map(({ p }) => { const [x, y] = pinXY(p)!; return [x - 11 * ps, y - 18 * ps, x + 11 * ps, y + 12 * ps] }), ...clusters.map(c => { const r = (15 + Math.min(10, c.n)) * ps; return [c.x - r, c.y - r, c.x + r, c.y + r] })]
   const cityRows = cities ? CITIES.filter(c => c[3] === cities).sort((a, b) => b[4] - a[4]).slice(0, 14) : []
   const facBoxes = (facs ?? []).filter(f => f.lat != null && f.lon != null).map(f => { const [x, y] = geo.P(f.lon!, f.lat!); return [x - 10 * ps, y - 10 * ps, x + 10 * ps, y + 10 * ps] })
   // a city name goes to the left of its dot when a facility square sits on its right
@@ -84,6 +101,7 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
     const l = [x - 5 * ps - w, y - fs, x + 4 * ps, y + 4 * ps, 1]
     return !busy(r) ? r : !busy(l) ? l : [x, y, x, y, 2] })
   const labelsOut: { p: MProject; on?: boolean; x: number; y: number; t: string; fs: number; b: number[] }[] = []
+  const left: number[][] = [] // projects with no room for a card: counted as +N on the nearest card
   if (pinNames) for (const { p, on } of (pins ?? []).filter(x => pinXY(x.p)).sort((a, b) => Number(!!b.on) - Number(!!a.on) || Number(b.p.lead === 'hot') - Number(a.p.lead === 'hot'))) {
     const [x, y] = pinXY(p)!; const fs = (on ? 11.5 : 10) * ps; const t = p.name.length > 26 ? p.name.slice(0, 25) + '…' : p.name; const w = t.length * fs * 0.56 + 12 * ps, h = fs + 7 * ps
     // a small card under the drop; if that place is taken, above it, then to the right or left
@@ -91,10 +109,12 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
     const own = [x - 11 * ps, y - 18 * ps, x + 11 * ps, y + 12 * ps]
     const tries = [0, 1, 2].flatMap(k => { const o = k * 14 * ps; return [[x - w / 2, y + 9 * ps + o, x + w / 2, y + 9 * ps + h + o], [x - w / 2, y - 21 * ps - h - o, x + w / 2, y - 21 * ps - o], [x + 13 * ps + o, y - h / 2 - 3 * ps, x + 13 * ps + w + o, y + h / 2 - 3 * ps], [x - 13 * ps - w - o, y - h / 2 - 3 * ps, x - 13 * ps - o, y + h / 2 - 3 * ps]] }).filter(b => b[0] >= cx && b[2] <= cx + vw && b[1] >= cy && b[3] <= cy + vh)
     const free = (b: number[]) => !labelsOut.some(l => ov(b, l.b)) && !pinBoxes.some(q => q.join() !== own.join() && ov(b, q)) && !facBoxes.some(q => ov(b, q)) && !cityBoxes.some(q => ov(b, q))
-    const b = tries.find(free) ?? (on || p.lead === 'hot' ? tries[0] : null)
-    if (!b) continue
+    const b = tries.find(free) ?? (on ? tries[0] : null)
+    if (!b) { left.push([x, y]); continue }
     labelsOut.push({ p, on, x: (b[0] + b[2]) / 2, y, t, fs, b })
   }
+  const more = new Map<number, number>()
+  for (const [x, y] of left) { let k = -1, d = 90 * ps; labelsOut.forEach((l, i) => { const q = pinXY(l.p)!; const e = Math.hypot(q[0] - x, q[1] - y); if (e < d) { d = e; k = i } }); if (k >= 0) more.set(k, (more.get(k) ?? 0) + 1) }
   return <div className={'mi-map' + (zoom > 1 ? ' zoomed' : '')} dir="ltr">
     <svg ref={svg} viewBox={`${cx.toFixed(1)} ${cy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`} role="img" aria-label={caption}
       onPointerDown={e => { if (zoom === 1) return; (e.target as Element).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: pan[0], py: pan[1], moved: false } }}
@@ -115,13 +135,16 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
       {pins?.flatMap(({ p }) => p.links.map(id => { const q = byId.get(id); if (!q || q.id < p.id) return null; const a = pinXY(p), b = pinXY(q); if (!a || !b) return null; return <line key={'k' + p.id + id} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className="mi-link" strokeWidth={1.4 * ps} strokeDasharray={`${5 * ps} ${4 * ps}`} /> }))}
       {badges && Object.entries(badges).map(([cc, b]) => { if (!b.n) return null; const [x, y] = labelAt(cc, geo.P); return <g key={'b' + cc} transform={`translate(${x},${y + 8 * ps})`} className="mi-badge" onClick={() => onCountry?.(cc)}>
         <circle r={12 * ps} /><text y={4 * ps} fontSize={11 * ps} textAnchor="middle">{b.n}</text>{b.hot > 0 && <g transform={`translate(${12 * ps},${-12 * ps})`}><Drop hot size={0.5 * ps} /></g>}</g> })}
+      {hubs.map((h, i) => <g key={'h' + i} className="mi-hub"><circle cx={h.x} cy={h.y} r={h.r} strokeWidth={1 * ps} strokeDasharray={`${2 * ps} ${3 * ps}`} /><circle cx={h.x} cy={h.y} r={2.4 * ps} className="c" /></g>)}
       {facs?.filter(f => f.lat != null && f.lon != null).map(f => { const [x, y] = geo.P(f.lon!, f.lat!); const r = (f.on ? 8 : 6) * ps; return <g key={'f' + f.id} className={'mi-fac' + (f.on ? ' on' : '')} transform={`translate(${x},${y})`} onClick={() => { if (!drag.current?.moved) onFac?.(f.id) }} role="button" aria-label={f.name}>
         <rect x={-r} y={-r} width={2 * r} height={2 * r} rx={2 * ps} fill="#fff" stroke={STREAM_C[f.stream]} strokeWidth={2.6 * ps} /><rect x={-r / 2.4} y={-r / 2.4} width={r / 1.2} height={r / 1.2} fill={STREAM_C[f.stream]} /><title>{f.name}</title></g> })}
+      {clusters.map((c, i) => { const r = (13 + Math.min(10, c.n)) * ps; return <g key={'c' + i} className={'mi-clu' + (c.hot ? ' hot' : '')} transform={`translate(${c.x},${c.y})`} role="button" aria-label={`${c.n} projects`} onClick={() => { if (drag.current?.moved) return; setZoom(z => Math.min(8, Math.max(z * 2.6, 3))); setPan([c.x - W / 2, c.y - geo.H / 2]) }}>
+        <circle r={r + 4 * ps} className="o" /><circle r={r} strokeWidth={2.6 * ps} /><text y={4.5 * ps} fontSize={13 * ps} textAnchor="middle">{c.n}</text>{c.hot > 0 && <text y={r + 13 * ps} fontSize={9.5 * ps} textAnchor="middle" className="h">{c.hot} {ar ? 'ساخن' : 'hot'}</text>}<title>{c.n} {ar ? 'مشاريع هنا: اضغط للتكبير' : 'projects here: tap to zoom in'}</title></g> })}
       {pins?.filter(x => pinXY(x.p)).sort((a, b) => Number(!!a.on) - Number(!!b.on) || (a.p.lat! < b.p.lat! ? 1 : -1)).map(({ p, on }) => { const [x, y] = pinXY(p)!; return <g key={p.id} className={'mi-pin' + (on ? ' on' : '')} transform={`translate(${x},${y})`} onClick={() => { if (!drag.current?.moved) onPin?.(p) }} role="button" aria-label={p.name}>
         <circle r={14 * ps} fill="transparent" />
         <Drop hot={p.lead === 'hot'} letter={glyph(p)} rim={STREAM_C[p.stream]} size={(on ? 1.25 : 0.95) * ps} title={`${p.name} — ${p.loc}`} />
       </g> })}
-      {labelsOut.map(l => <g key={'pn' + l.p.id} className={'mi-pname' + (l.p.lead === 'hot' ? ' hot' : '') + (l.on ? ' on' : '')} onClick={() => { if (!drag.current?.moved) onPin?.(l.p) }}><rect x={l.b[0]} y={l.b[1]} width={l.b[2] - l.b[0]} height={l.b[3] - l.b[1]} rx={(l.b[3] - l.b[1]) / 2} strokeWidth={1.4 * ps} /><circle cx={l.b[0] + 6 * ps} cy={(l.b[1] + l.b[3]) / 2} r={2.6 * ps} /><text x={l.x + 3 * ps} y={l.b[3] - 4.2 * ps} fontSize={l.fs} textAnchor="middle">{l.t}</text></g>)}
+      {labelsOut.map((l, i) => <g key={'pn' + l.p.id} className={'mi-pname' + (l.p.lead === 'hot' ? ' hot' : '') + (l.on ? ' on' : '')} onClick={() => { if (!drag.current?.moved) onPin?.(l.p) }}><rect x={l.b[0]} y={l.b[1]} width={l.b[2] - l.b[0]} height={l.b[3] - l.b[1]} rx={(l.b[3] - l.b[1]) / 2} strokeWidth={1.4 * ps} /><circle cx={l.b[0] + 6 * ps} cy={(l.b[1] + l.b[3]) / 2} r={2.6 * ps} /><text x={l.x + 3 * ps} y={l.b[3] - 4.2 * ps} fontSize={l.fs} textAnchor="middle">{l.t}</text>{more.get(i) ? <g className="mi-more"><circle cx={l.b[2]} cy={l.b[1]} r={8.5 * ps} /><text x={l.b[2]} y={l.b[1] + 3.3 * ps} fontSize={9 * ps} textAnchor="middle">+{more.get(i)}</text><title>{more.get(i)} more projects close by: zoom in to see their names</title></g> : null}</g>)}
       {children}
     </svg>
     <div className="mi-zoom"><button type="button" aria-label="Zoom in" onClick={() => setZ(zoom * 1.6)}>+</button><button type="button" aria-label="Zoom out" onClick={() => setZ(zoom / 1.6)} disabled={zoom === 1}>−</button>{zoom > 1 && <button type="button" aria-label="Reset" onClick={() => setZ(1)}>⟲</button>}</div>
