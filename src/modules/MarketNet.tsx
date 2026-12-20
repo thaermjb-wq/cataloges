@@ -39,12 +39,15 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
   const clamp = (q: [number, number]): [number, number, boolean] => { const m = 14 * ps; const x = Math.min(W - m, Math.max(m, q[0])), y = Math.min(H - m, Math.max(m, q[1])); return [x, y, x !== q[0] || y !== q[1]] }
   const inStream = new Set(facs.filter(f => !stream || f.stream === stream).map(f => f.id))
   const touches = (fl: Flow) => (facId ? fl.from.id === facId || fl.to.id === facId : stream ? inStream.has(fl.from.id ?? '') || inStream.has(fl.to.id ?? '') : true)
-  const flows = (a?.flows ?? [])
+  // one stream chosen: only its facilities, its own connections, and the regions that hold its facilities
+  const flows = (a?.flows ?? []).filter(fl => !stream || touches(fl) || (!!facId && (fl.from.id === facId || fl.to.id === facId)))
+  const ends = new Set(flows.flatMap(fl => [fl.from.id ?? '', fl.to.id ?? '']))
+  if (stream) for (const id of [...xy.keys()]) if (!inStream.has(id) && !ends.has(id)) xy.delete(id)
   const boxes: Box[] = taken.map(b => [b[0], b[1], b[2], b[3]])
   for (const q of xy.values()) boxes.push([q[0] - 12 * ps, q[1] - 12 * ps, q[0] + 12 * ps, q[1] + 12 * ps])
   const pairN = new Map<string, number>()
   // regions first, far in the background
-  const zones = show.zones ? (a?.zones ?? []).map((z, i) => { const pts = z.ids.map(id => xy.get(id)).filter((q): q is [number, number] => !!q); if (!pts.length) return null
+  const zones = show.zones ? (a?.zones ?? []).map((z, i) => { const pts = z.ids.filter(id => !stream || inStream.has(id)).map(id => xy.get(id)).filter((q): q is [number, number] => !!q); if (!pts.length) return null
     const d = blob(pts, 26 * ps), cx = pts.reduce((s, q) => s + q[0], 0) / pts.length, top = Math.min(...pts.map(q => q[1])) - 30 * ps
     const fs = 11 * ps, w = z.name.length * (fs * 0.72 + 1.5 * ps), bot = Math.max(...pts.map(q => q[1])) + 30 * ps + fs
     // above the region, below it, then nudged sideways; if nothing is free the name stays in the tooltip and the list
@@ -87,7 +90,8 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
   const seen = new Set<string>()
   const exts = show.flows ? flows.map(fl => { if (fl.to.id || seen.has(fl.to.name)) return null; const b0 = endXY(fl.to); if (!b0) return null; const [bx, by, out] = clamp(b0); if (out) return null; seen.add(fl.to.name); const t = extAt(bx, by, fl.to.name); return t && <g key={'x' + fl.to.name} opacity={hl >= 0 || !touches(fl) ? 0.5 : 1}>{t}</g> }) : []
   // the facilities' names, in the background; the chosen stream's first, others only where there is room
-  const order = [...facs].filter(f => xy.has(f.id)).sort((x, y) => Number(y.id === facId) - Number(x.id === facId) || Number(!stream || y.stream === stream) - Number(!stream || x.stream === stream))
+  const order = [...facs].filter(f => xy.has(f.id) && (!stream || f.stream === stream || ends.has(f.id))).sort((x, y) => Number(y.id === facId) - Number(x.id === facId) || Number(!stream || y.stream === stream) - Number(!stream || x.stream === stream))
+  const endDots = stream && !show.names ? order.filter(f => f.stream !== stream).map(f => { const [x, y] = xy.get(f.id)!; return <circle key={'e' + f.id} cx={x} cy={y} r={3.5 * ps} fill={STREAM_C[f.stream]} /> }) : []
   const names = show.names ? order.map(f => {
     const [x, y] = xy.get(f.id)!; const main = !stream || f.stream === stream
     // a project card already names the place: one name is enough
@@ -97,11 +101,11 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
     const bx = tries.find(t => t[0] >= 0 && t[2] <= W && !boxes.some(b => hit(b, t)))
     if (!bx) return null
     boxes.push(bx)
-    return <text key={'n' + f.id} x={bx[0]} y={bx[3] - 1.5 * ps} fontSize={fs} className={'mi-fname' + (main ? '' : ' dim')} fill={STREAM_C[f.stream]}>{f.name}</text>
+    return <g key={'n' + f.id}>{stream && !main && <circle cx={x} cy={y} r={3.5 * ps} fill={STREAM_C[f.stream]} />}<text x={bx[0]} y={bx[3] - 1.5 * ps} fontSize={fs} className={'mi-fname' + (main ? '' : ' dim')} fill={STREAM_C[f.stream]}>{f.name}</text></g>
   }) : []
   return <g className="mi-net">
     <defs>{(Object.keys(FLOW_C) as FlowWhat[]).map(w => <marker key={w} id={'fl-' + w} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill={FLOW_C[w]} /></marker>)}</defs>
-    {zones}{lines}{exts}{names}
+    {zones}{lines}{exts}{endDots}{names}
   </g>
 }
 
@@ -118,7 +122,8 @@ const FLOW_GN: Record<Setting, [string, string]> = { offshore: ['Offshore: betwe
 export function NetPanel({ a, facs = [], brief, stream, ar, hl, setHl, show, setShow, cta }: { facs?: Facility[]; cta?: ReactNode; place?: string; a?: Atlas; brief?: string; stream?: Stream | ''; ar: boolean; hl: number; setHl: (i: number) => void; show: NetShow; setShow: (s: NetShow) => void }) {
   const [all, setAll] = useState(false)
   const story = a?.story || brief || ''
-  const flows = (a?.flows ?? []).map((f, i) => ({ f, i }))
+  const inS = new Set(facs.filter(f => !stream || f.stream === stream).map(f => f.id))
+  const flows = (a?.flows ?? []).map((f, i) => ({ f, i })).filter(({ f }) => !stream || !facs.length || inS.has(f.from.id ?? '') || inS.has(f.to.id ?? ''))
   const SN: Record<string, RegExp> = { up: /^upstream/i, mid: /^midstream/i, down: /^downstream/i, power: /^power|gas-to-power/i, marine: /^marine|offshore/i }
   const paras = story.replace(/\s+(?=(Upstream|Midstream|Downstream|Gas-to-power|Power|Marine|Offshore|Exports?)\b[^:.]{0,24}:)/g, '\n').split(/\n+/).map(t => t.trim()).filter(Boolean)
   const groups = FLOW_G.map(st => ({ st, xs: flows.filter(x => flowSetting(x.f, facs) === st) })).filter(g => g.xs.length)
