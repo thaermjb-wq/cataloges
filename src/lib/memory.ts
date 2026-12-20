@@ -11,7 +11,7 @@ import { cleanBrief, cleanHunt, cleanLesson, cleanProject, type Brief, type Hunt
 type Snap = { exists: boolean; id: string; data(): Record<string, unknown> | undefined }
 type QSnap = { docs: Snap[]; metadata: { fromCache: boolean } }
 type Query = {
-  orderBy(f: string, d?: 'asc' | 'desc'): Query; limit(n: number): Query
+  orderBy(f: string, d?: 'asc' | 'desc'): Query; limit(n: number): Query; where(f: string, op: string, v: unknown): Query
   get(): Promise<QSnap>; onSnapshot(n: (s: QSnap) => void, e?: (e: { code: string }) => void): () => void
 }
 type DocRef = { get(): Promise<Snap>; set(d: object): Promise<void>; delete(): Promise<void>; collection(p: string): ColRef }
@@ -164,7 +164,48 @@ function subscribe() {
     if (k === 'res') loadPages(rows as Resource[]).then(rebuild); else if (k === 'qa' || k === 'ag' || k === 'up' || k === 'xp' || k === 'mp') rebuild()
   }, e => { clearTimeout(stale); emit({ err: e.code }) })
   const c = (k: Kind) => db!.collection(COL[k]).orderBy('at', 'desc')
-  watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200)); watch('ag', c('ag').limit(800)); watch('rh', c('rh').limit(400)); watch('ar', c('ar').limit(200)); watch('xp', c('xp').limit(300)); watch('up', c('up').limit(600)); watch('mp', c('mp').limit(1500)); watch('mh', c('mh').limit(300)); watch('ml', c('ml').limit(600)); watch('mb', c('mb').limit(120))
+  watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200)); watch('ag', c('ag').limit(800)); watch('rh', c('rh').limit(400)); watch('ar', c('ar').limit(200)); watch('xp', c('xp').limit(300)); watch('up', c('up').limit(600)); watch('ml', c('ml').limit(600)); watch('mb', c('mb').limit(120))
+  // the market register and the hunts hold large records: one answer with all of them grows past what a single
+  // read can carry, so they are read page by page (and read again when something new is written or the app returns)
+  paged('mp', 20, stale); paged('mh', 8, stale)
+}
+
+// one read of a query: waits for the server's answer (a cached answer can be incomplete), at most 10 s
+const once = (q: Query) => new Promise<QSnap>((ok, no) => {
+  let done = false, cached: QSnap | null = null
+  const fin = (s: QSnap) => { if (done) return; done = true; clearTimeout(t); ok(s); setTimeout(() => un(), 0) }
+  const t = setTimeout(() => { if (cached) fin(cached); else if (!done) { done = true; no({ code: 'timeout' }); un() } }, 10000)
+  const un = q.onSnapshot(s => { if (!s.metadata.fromCache) fin(s); else cached = s }, e => { if (!done) { done = true; clearTimeout(t); no(e) } })
+})
+function paged(k: 'mp' | 'mh', size: number, stale: ReturnType<typeof setTimeout>) {
+  let busy = false, again = false, timer: ReturnType<typeof setTimeout> | null = null
+  const load = async () => {
+    if (busy) { again = true; return }
+    busy = true
+    try {
+      const seen = new Map<string, unknown>()
+      let last = Infinity
+      for (let page = 0; page < 200; page++) {
+        let q = db!.collection(COL[k]).orderBy('at', 'desc')
+        if (last !== Infinity) q = q.where('at', '<=', last)
+        const s = await once(q.limit(size))
+        let fresh = 0
+        for (const d of s.docs) { if (!d.exists || seen.has(d.id)) continue; seen.set(d.id, clean[k](d.id, d.data() ?? {})); fresh++ }
+        if (s.docs.length < size || !fresh) break
+        last = Math.min(...s.docs.map(d => N((d.data() ?? {}).at)))
+      }
+      clearTimeout(stale); if (st.stale) emit({ stale: false })
+      emit({ [k]: [...seen.values()].sort((a, b) => N((b as { at?: number }).at) - N((a as { at?: number }).at)), ...(st.err === 'read:' + k ? { err: undefined } : {}) } as Partial<MemState>)
+      if (k === 'mp') rebuild()
+    } catch (e) { emit({ err: 'read:' + k + ' ' + ((e as { code?: string })?.code ?? String(e)).slice(0, 80) }) }
+    busy = false
+    if (again) { again = false; load() }
+  }
+  const soon = () => { if (timer) clearTimeout(timer); timer = setTimeout(load, 1500) }
+  load()
+  // something new written (by RADAR, the Manager or another device): read again
+  db!.collection(COL[k]).orderBy('at', 'desc').limit(3).onSnapshot(() => soon(), () => soon())
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') soon() })
 }
 
 async function loadPages(rs: Resource[]) {

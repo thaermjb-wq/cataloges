@@ -120,6 +120,8 @@ function Legend({ ar }: { ar: boolean }) {
 function Empty({ ar }: { ar: boolean }) {
   const mem = useMemory()
   if (mem.mode === 'loading') return <p className="note mi-empty">{ar ? 'يجري تحميل سجلك المحفوظ…' : 'Loading your saved register…'}</p>
+  if (mem.err) return <p className="note mi-empty">{ar ? 'تعذّرت قراءة السجل المحفوظ الآن، وهو ليس فارغًا بالضرورة' : 'The saved register could not be read just now; it is not necessarily empty'} ({mem.err}). <button className="ghost agd-small" onClick={() => location.reload()}>{ar ? 'أعد التحميل' : 'Reload'}</button></p>
+  if (mem.mode === 'local' && (globalThis as { claude?: unknown }).claude === undefined && window.self !== window.top) return <p className="note mi-empty">{ar ? 'يجري الاتصال بسجلك المحفوظ في Claude…' : 'Connecting to your saved register in Claude…'}</p>
   return <p className="note mi-empty">{ar ? 'السجل فارغ: لا توجد مشاريع على الخريطة بعد. لا تُدرج أي بيانات مفترضة؛ تظهر الدبابيس فقط بعد أن يبحث RADAR في الويب أو تضيف أدلتك من «اسأل».' : 'The register is empty: no projects on the map yet. Nothing is pre-filled; pins appear only after RADAR hunts the web or you add your evidence from Ask.'} <a href="#mi/practice">{ar ? 'فعّل RADAR' : 'Activate RADAR'} →</a></p>
 }
 const H = ({ n, children }: { n: number; children: React.ReactNode }) => <h3 className="fx-step"><span>{n}</span>{children}</h3>
