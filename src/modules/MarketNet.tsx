@@ -55,7 +55,7 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
     const spots: [number, number][] = [[cx, top], [cx, bot], [cx - w / 3, top], [cx + w / 3, top], [cx - w / 3, bot], [cx + w / 3, bot], [cx, top - fs * 1.2], [cx, bot + fs * 1.2]]
     const at = spots.map(([x, y]): Box => [x - w / 2, y - fs, x + w / 2, y + 3 * ps]).find(bx => bx[0] >= 0 && bx[2] <= W && bx[1] >= 0 && bx[3] <= H && !boxes.some(b => hit(b, bx)))
     if (at) boxes.push(at)
-    return <g key={'z' + i} className="mi-zone"><path d={d} strokeWidth={1.3 * ps} strokeDasharray={`${2 * ps} ${4 * ps}`} />{at && <text x={(at[0] + at[2]) / 2} y={at[3] - 3 * ps} fontSize={fs} textAnchor="middle" letterSpacing={1.5 * ps}>{nm(z, ar).toUpperCase()}</text>}<title>{nm(z, ar)}: {z.what}</title></g> }) : []
+    return <g key={'z' + i} className="mi-zone"><path d={d} strokeWidth={1.3 * ps} strokeDasharray={`${2 * ps} ${4 * ps}`} />{at && <text x={(at[0] + at[2]) / 2} y={at[3] - 3 * ps} fontSize={fs} textAnchor="middle" letterSpacing={ar ? 0 : 1.5 * ps}>{nm(z, ar).toUpperCase()}</text>}<title>{nm(z, ar)}: {z.what}</title></g> }) : []
   const extAt = (x: number, y: number, name: string) => { const fs = 9.5 * ps, w = name.length * fs * 0.56
     const tries: Box[] = [6, 16, 26].flatMap(o => [[x + o * ps, y - fs + 3.5 * ps, x + o * ps + w, y + 4 * ps], [x - o * ps - w, y - fs + 3.5 * ps, x - o * ps, y + 4 * ps], [x - w / 2, y - (o + 1) * ps - fs, x + w / 2, y - o * ps], [x - w / 2, y + o * ps, x + w / 2, y + (o + 1) * ps + fs]] as Box[])
     const bx = tries.find(t => t[0] >= 0 && t[2] <= W && t[1] >= 0 && t[3] <= H && !boxes.some(b => hit(b, t)))

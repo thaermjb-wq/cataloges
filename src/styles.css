@@ -1985,3 +1985,6 @@ details.st-set[open]>summary{margin-bottom:10px}
 .mi-netcta .mi-atl>span:not(.mi-state){display:none}
 .mi-story p{margin:6px 0}
 .mi-setg h5,.mi-flowg h5{margin:.8rem 0 .3rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:#c2410c}
+
+/* Arabic letters must stay joined: no added letter spacing anywhere in Arabic mode */
+[dir=rtl] *,[dir=rtl] svg text{letter-spacing:0!important}
