@@ -1121,11 +1121,13 @@ export function marketMap(ar: boolean, only?: string): MapNode {
         const sp = ps.filter(p => p.country === cc && p.stream === s)
         const at = atlasOf(cc, s)
         const facs = (at?.facilities ?? []).map(f => ({ f, kids: sp.filter(p => facFor(p)?.f.id === f.id) }))
+        // the same numbers as the squares on the market map: onshore, offshore, then links, each in record order
+        const facNos = new Map(SETTINGS.flatMap(st => facs.filter(x => settingOf(x.f) === st)).map((x, i) => [x.f.id, i + 1]))
         const free = sp.filter(p => !facs.some(x => x.kids.includes(p)))
         return {
           id: `mi.${cc}.${s}`, t: STREAM_N[s][ar ? 1 : 0], link: `#mi/learn?c=${cc}&s=${s}`, d: at?.overview.slice(0, 300) || undefined,
           kids: [
-            ...bySetting(facs.map(({ f, kids }) => ({ id: `mi.f.${f.id}`, t: nm(f, ar) + (f.own ? ` · ${f.own}` : ""), link: `#mi/learn?c=${cc}&s=${s}&f=${f.id}`, d: `${f.kind} · ${f.loc} · ${ar ? 'المشغّل' : 'Operator'}: ${f.operator}${f.owners ? ` · ${ar ? 'الملّاك' : 'Owners'}: ${f.owners}` : ''} · ${f.capacity}${f.overview ? ' · ' + f.overview : ''}`.slice(0, 500), src: f.sources[0]?.url, kids: kids.map(pNode), set: settingOf(f) })), `mi.${cc}.${s}`, ar),
+            ...bySetting(facs.map(({ f, kids }) => ({ id: `mi.f.${f.id}`, t: `${(facNos.get(f.id) ?? 0)}. ` + nm(f, ar) + (f.own ? ` · ${f.own}` : ""), link: `#mi/learn?c=${cc}&s=${s}&f=${f.id}`, d: `${f.kind} · ${f.loc} · ${ar ? 'المشغّل' : 'Operator'}: ${f.operator}${f.owners ? ` · ${ar ? 'الملّاك' : 'Owners'}: ${f.owners}` : ''} · ${f.capacity}${f.overview ? ' · ' + f.overview : ''}`.slice(0, 500), src: f.sources[0]?.url, kids: kids.map(pNode), set: settingOf(f) })), `mi.${cc}.${s}`, ar),
             ...(free.length ? [{ id: `mi.${cc}.${s}.other`, t: facs.length ? (ar ? 'مشاريع غير مربوطة بمنشأة' : 'Projects not linked to a facility') : (ar ? 'المشاريع' : 'Projects'), kids: free.map(pNode) }] : []),
           ],
         }

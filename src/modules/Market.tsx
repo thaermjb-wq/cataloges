@@ -93,16 +93,19 @@ export function MarketMap() {
   const net = cc ? atlasOf(cc, 'all') : undefined
   const cfacs = cc ? facilitiesOf(cc) : []
   // the facilities: all of the country's on its own layer, the stream's below it (the others stay as faint names)
-  const facPins: FacPin[] = cc ? (q.s ? facilitiesOf(cc, q.s) : cfacs).map(f => ({ id: f.id, name: nm(f, ar), lat: f.lat, lon: f.lon, stream: f.stream, own: f.own, on: f.id === (fac?.id ?? (sel ? facFor(sel)?.f.id : '')) })) : []
-  // facilities whose site is not confirmed yet: named under the map so the count matches the lists
-  const approx = cc ? (q.s ? facilitiesOf(cc, q.s) : cfacs).filter(f => f.lat != null && f.lon != null && f.prec !== 'site').length : 0
-  const unplaced = cc ? (q.s ? facilitiesOf(cc, q.s) : cfacs).filter(f => f.lat == null || f.lon == null) : []
+  // the facilities of this view, numbered in the same order as the summary mind map (stream, then onshore / offshore / links)
+  const SO = Object.keys(STREAM_N) as Stream[]
+  const vfacs = cc ? (q.s ? facilitiesOf(cc, q.s) : cfacs).map((f, i) => ({ f, i })).sort((a, b) => SO.indexOf(a.f.stream) - SO.indexOf(b.f.stream) || SETTINGS.indexOf(settingOf(a.f)) - SETTINGS.indexOf(settingOf(b.f)) || a.i - b.i).map(x => x.f) : []
+  const facNo = new Map<string, number>(); { const k: Record<string, number> = {}; for (const f of vfacs) facNo.set(f.id, (k[f.stream] = (k[f.stream] ?? 0) + 1)) }
+  const facPins: FacPin[] = vfacs.map(f => ({ id: f.id, name: nm(f, ar), lat: f.lat, lon: f.lon, stream: f.stream, own: f.own, no: facNo.get(f.id), on: f.id === (fac?.id ?? (sel ? facFor(sel)?.f.id : '')) }))
+  const approx = vfacs.filter(f => f.lat != null && f.lon != null && f.prec !== 'site').length
+  const unplaced = vfacs.filter(f => f.lat == null || f.lon == null)
   return <div className="mi">
     <div className="mi-win">
       {crumbs}
       {mem.err?.startsWith('read:mp') ? <p className="mi-load bad" role="status">{ar ? 'تعذّرت قراءة سجل المشاريع' : 'The project register could not be read'} <small>({mem.err.slice(8, 40)})</small> <button onClick={reread}>{ar ? 'أعد المحاولة' : 'Try again'}</button></p>
         : mem.mode === 'loading' || (mem.mode === 'shared' && !mem.got?.mp) ? <p className="mi-load" role="status"><i />{ar ? 'يقرأ سجل المشاريع…' : 'Reading the project register…'}</p>
-        : cc && !pinList.length && mem.mp.some(p => p.country === cc) ? <p className="mi-load" role="status">{ar ? 'المرشحات تخفي كل مشاريع هذه الدولة' : 'The filters hide every project of this country'}</p> : null}
+        : cc && !pinList.length && all.some(p => p.country === cc && (!q.s || p.stream === q.s) && (!fac || facFor(p)?.f.id === fac.id)) ? <p className="mi-load" role="status">{ar ? 'المرشحات تخفي كل المشاريع هنا' : 'The filters hide every project here'}</p> : null}
       {cc && layer <= 2 && !net?.flows?.length && mem.mode !== 'loading' && !mem.err?.startsWith('read:mp') && !(mem.mode === 'shared' && !mem.got?.mp) && <div className="mi-netcta"><AtlasBtn ar={ar} cc={cc} compact draw /></div>}
       <p className="mi-layer">{[ar ? 'المنطقة' : 'Region', ar ? 'الطبقة 1 · الدولة' : 'Layer 1 · Country', ar ? 'الطبقة 2 · القطاع في الدولة' : 'Layer 2 · Stream in the country', ar ? 'الطبقة 3 · المنشأة' : 'Layer 3 · Facility', ar ? 'الطبقة 4 · المشروع' : 'Layer 4 · Project'][layer]}</p>
       <GeoMap key={cc + region} view={view} ar={ar} caption={ar ? 'خريطة السوق' : 'Market map'} focus={cc || undefined}
@@ -117,7 +120,9 @@ export function MarketMap() {
         {(['green', 'brown', 'mro', 'tender', 'awarded'] as const).map(t => <button key={t} className={types.includes(t) ? 'on' : ''} onClick={() => setTypes(types.includes(t) ? types.filter(x => x !== t) : [...types, t])}>{T(FILT[t])}</button>)}
         <button className={hotOnly ? 'on' : ''} onClick={() => setHotOnly(!hotOnly)}><DropIcon hot px={12} /> {ar ? 'الساخنة فقط' : 'Hot only'}</button>
       </div>
-      {cc && facPins.length > 0 && <p className="mi-unplaced">{ar ? `${facPins.length} منشأة · ${facPins.length - unplaced.length} على الخريطة` : `${facPins.length} facilities · ${facPins.length - unplaced.length} on the map`}{approx > 0 && (ar ? ` (${approx} منها عند موقع المدينة أو المنطقة فقط، تقريبي)` : ` (${approx} of them at the town or area only, approximate)`)}{unplaced.length > 0 && <>{ar ? ` · ${unplaced.length} لم يُؤكَّد موقعها بعد في المصادر المفتوحة:` : ` · ${unplaced.length} without a confirmed site in the sources yet:`} {unplaced.map(f => <button key={f.id} className="ghost" onClick={() => go({ s: f.stream, f: f.id, p: '' })}>{shortNm(nm(f, ar), 34)}{f.own && <small> · {f.own}</small>}</button>)}</>}</p>}
+      {cc && shown.length > 0 && (() => { const nl = shown.filter(p => p.lat == null || p.lon == null); return <p className="mi-pindex">{ar ? `${shown.length} مشروع في هذا العرض · ${shown.length - nl.length} على الخريطة` : `${shown.length} projects in this view · ${shown.length - nl.length} on the map`}{nl.length > 0 && <>{ar ? ` · ${nl.length} بلا موقع في المصادر بعد:` : ` · ${nl.length} without a location in the sources yet:`} {nl.map(p => <button key={p.id} className="ghost" onClick={() => go({ c: p.country, s: p.stream, f: facFor(p)?.f.id ?? '', p: p.id })}>{shortNm(nm(p, ar), 40)}</button>)}</>}</p> })()}
+      {cc && vfacs.length > 0 && <div className="mi-findex"><p>{ar ? `${vfacs.length} منشأة في هذا العرض (كما في الملخص) · ${vfacs.length - unplaced.length} على الخريطة` : `${vfacs.length} facilities in this view (as in the summary) · ${vfacs.length - unplaced.length} on the map`}{approx > 0 && (ar ? ` · ≈ ${approx} عند موقع المدينة أو المنطقة فقط` : ` · ≈ ${approx} at the town or area only`)}{unplaced.length > 0 && (ar ? ` · ${unplaced.length} بلا موقع مؤكد في المصادر بعد` : ` · ${unplaced.length} without a confirmed site in the sources yet`)}</p>
+        <ol>{vfacs.map(f => { const off = f.lat == null || f.lon == null; return <li key={f.id} data-id={f.id} className={(off ? 'off' : '') + (f.id === fac?.id ? ' on' : '')}><button className="linkbtn" onClick={() => go({ s: f.stream, f: f.id, p: '' })}><b style={{ borderColor: STREAM_C[f.stream], color: STREAM_C[f.stream] }}>{facNo.get(f.id)}</b>{shortNm(nm(f, ar), 40)}</button>{f.own && <small> {f.own}</small>}{off ? <em>{ar ? ' · غير موضوعة على الخريطة' : ' · not on the map'}</em> : f.prec !== 'site' ? <em> ≈</em> : null}</li> })}</ol></div>}
       <Legend ar={ar} />
     </div>
     {cc && layer <= 3 && <NetPanel a={net} facs={cfacs} cta={<AtlasBtn ar={ar} cc={cc} compact />} place={cname(cc, ar)} brief={briefOf(cc)?.sectors} stream={q.s} ar={ar} hl={hl} setHl={setHl} show={show} setShow={setShow} />}

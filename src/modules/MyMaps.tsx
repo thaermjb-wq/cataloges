@@ -115,7 +115,7 @@ export function MapSvg({ root, o, sel, onPick, onToggle, svgRef, lang }: { root:
     {all.map(p => {
       const star = o.star.includes(p.n.id), on = sel === p.n.id, icon = hasIcon(p.n.icon)
       const tx = p.x + (icon ? 34 : 10), ax = rtl ? p.x + p.w - 10 : p.x + 10  // Arabic lines start at the box's right edge
-      return <g key={p.n.id} className="mnode" onClick={() => { onPick?.(p.n); if (o.revision) return; onToggle(p.n.id, p.depth, !!p.n.kids?.length) }} style={{ cursor: 'pointer' }}>
+      return <g key={p.n.id} className="mnode" data-id={p.n.id} onClick={() => { onPick?.(p.n); if (o.revision) return; onToggle(p.n.id, p.depth, !!p.n.kids?.length) }} style={{ cursor: 'pointer' }}>
         <rect x={p.x} y={p.y} width={p.w} height={p.h} rx={p.depth === 0 ? 12 : 8} fill={p.depth === 0 ? '#212529' : p.depth === 1 ? p.color : '#fff'} stroke={on ? '#ff6a13' : p.color} strokeWidth={on ? 3.5 : p.depth === 1 ? 0 : 2} />
         {o.fresh?.has(p.n.id) && <g><rect x={p.x + p.w - 40} y={p.y - 9} width={36} height={16} rx={8} fill="#1e8e4a" /><text x={p.x + p.w - 22} y={p.y + 3} fontSize="10" fontWeight={800} fill="#fff" textAnchor="middle">{lang === 'ar' ? 'جديد' : 'NEW'}</text></g>}
         {star && <text x={p.x + p.w - 16} y={p.y + 18} fontSize="15" fill="#f59f00">★</text>}
