@@ -53,6 +53,7 @@ export type Facility = {
   operator: string; owners: string; start: string; capacity: string; status: FacStatus; field: string
   overview: string; detail: string; sources: MSource[]
   setting?: Setting  // onshore, offshore, or both (a link from offshore to shore), as RADAR records it from its sources
+  own?: string       // short owner tag for the map, e.g. "BOC · BP · CNPC", taken from operator and owners
 }
 export type Setting = 'onshore' | 'offshore' | 'both'
 export type Contributor = { n: string; role: string; share: string }
@@ -169,6 +170,7 @@ export function cleanFacility(x: unknown, st: Stream): Facility | null {
     capacity: S(o.capacity, 200), status: one(o.status, ['operating', 'construction', 'planned', 'mothballed', 'unknown'] as const, 'unknown'), field: S(o.field, 160),
     overview: S(o.overview, 800), detail: S(o.detail, 3000), sources: arr(o.sources, cleanSource, 6),
     setting: o.setting === 'onshore' || o.setting === 'offshore' || o.setting === 'both' ? o.setting : undefined,
+    own: S(o.own ?? o.owner_short, 60).trim() || undefined,
   }
 }
 export function cleanAtlas(id: string, d: Record<string, unknown>): Atlas {
@@ -210,4 +212,6 @@ export function cleanChapter(id: string, d: Record<string, unknown>): Chapter {
 }
 
 // the name to show: the Arabic (official) name in Arabic when the record has one, otherwise the name as recorded
+// a map label: the name without its bracketed aside or 'with …' tail, cut to a readable length
+export const shortNm = (t: string, max = 30) => { const a = t.replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+(with|and its)\s.*$/i, '').trim() || t; if (a.length <= max) return a; const cut = a.slice(0, max); const sp = cut.lastIndexOf(' '); return (sp > max * 0.5 ? cut.slice(0, sp) : cut).trimEnd() + '…' }
 export const nm = (x: { name: string; nameAr?: string } | undefined, ar: boolean) => (x ? (ar && x.nameAr ? x.nameAr : x.name) : '')

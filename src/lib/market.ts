@@ -592,7 +592,7 @@ ${registerLines(cc, [k]) || '(none yet)'}
 Reply as JSON only:
 {"overview": "", "history": "", "today": "",
  ${common},
- "facilities": [{"name": "official name", "name_ar": "the official Arabic name as the operator or government writes it in Arabic (from an Arabic source page); '' if you did not see one", "kind": "e.g. oil field and production station, gas processing plant, refinery, export terminal, trunk pipeline, power plant", "loc": "", "lat": 0, "lon": 0, "prec": "site | city | region | none", "operator": "", "owners": "", "start": "", "capacity": "", "status": "operating | construction | planned | mothballed | unknown", "field": "field, block or concession", "setting": "onshore | offshore | both (only for a pipeline or cable that links offshore to shore)", "overview": "", "detail": "", "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}]}],
+ "facilities": [{"name": "official name", "name_ar": "the official Arabic name as the operator or government writes it in Arabic (from an Arabic source page); '' if you did not see one", "kind": "e.g. oil field and production station, gas processing plant, refinery, export terminal, trunk pipeline, power plant", "loc": "", "lat": 0, "lon": 0, "prec": "site | city | region | none", "operator": "", "owners": "", "owner_short": "who runs and owns it today in a short tag from the operator and owners above, operator first, e.g. BOC · BP · CNPC (common short names: ADNOC, Aramco, BP, Shell, Total, Exxon, CNPC, Eni, PDO, OQ ...)", "start": "", "capacity": "", "status": "operating | construction | planned | mothballed | unknown", "field": "field, block or concession", "setting": "onshore | offshore | both (only for a pipeline or cable that links offshore to shore)", "overview": "", "detail": "", "sources": [{"url": "https://…", "title": "", "tier": 1, "kind": "primary"}]}],
  "links": [{"p": "register id", "f": "facility name exactly as you gave it"}],
 ${side}}`
 }
@@ -1125,7 +1125,7 @@ export function marketMap(ar: boolean, only?: string): MapNode {
         return {
           id: `mi.${cc}.${s}`, t: STREAM_N[s][ar ? 1 : 0], link: `#mi/learn?c=${cc}&s=${s}`, d: at?.overview.slice(0, 300) || undefined,
           kids: [
-            ...bySetting(facs.map(({ f, kids }) => ({ id: `mi.f.${f.id}`, t: nm(f, ar), link: `#mi/learn?c=${cc}&s=${s}&f=${f.id}`, d: `${f.kind} · ${f.loc} · ${ar ? 'المشغّل' : 'Operator'}: ${f.operator} · ${f.capacity}${f.overview ? ' · ' + f.overview : ''}`.slice(0, 500), src: f.sources[0]?.url, kids: kids.map(pNode), set: settingOf(f) })), `mi.${cc}.${s}`, ar),
+            ...bySetting(facs.map(({ f, kids }) => ({ id: `mi.f.${f.id}`, t: nm(f, ar) + (f.own ? ` · ${f.own}` : ""), link: `#mi/learn?c=${cc}&s=${s}&f=${f.id}`, d: `${f.kind} · ${f.loc} · ${ar ? 'المشغّل' : 'Operator'}: ${f.operator}${f.owners ? ` · ${ar ? 'الملّاك' : 'Owners'}: ${f.owners}` : ''} · ${f.capacity}${f.overview ? ' · ' + f.overview : ''}`.slice(0, 500), src: f.sources[0]?.url, kids: kids.map(pNode), set: settingOf(f) })), `mi.${cc}.${s}`, ar),
             ...(free.length ? [{ id: `mi.${cc}.${s}.other`, t: facs.length ? (ar ? 'مشاريع غير مربوطة بمنشأة' : 'Projects not linked to a facility') : (ar ? 'المشاريع' : 'Projects'), kids: free.map(pNode) }] : []),
           ],
         }

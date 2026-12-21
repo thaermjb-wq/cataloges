@@ -38,8 +38,8 @@ export function DropIcon({ hot, letter, rim, px = 22 }: { hot: boolean; letter?:
 
 type Pin = { p: MProject; on?: boolean }
 // a fixed facility of the atlas (layer 3): a square marker in the stream's colour
-export type FacPin = { id: string; name: string; lat?: number; lon?: number; stream: Stream; on?: boolean }
-export type Under = (g: { P: (lon: number, lat: number) => [number, number]; ps: number; W: number; H: number; taken: number[][]; named: number[][] }) => ReactNode
+export type FacPin = { id: string; name: string; lat?: number; lon?: number; stream: Stream; on?: boolean; own?: string }
+export type Under = (g: { P: (lon: number, lat: number) => [number, number]; ps: number; W: number; H: number; taken: number[][]; named: number[][]; fxy: Map<string, [number, number]> }) => ReactNode
 export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, facs, onFac, under, pinNames, badges, labels, cities, focus, children, ar, caption }: {
   view: BBox; countries?: string[]; fill?: (cc: string) => string | undefined; onCountry?: (cc: string) => void
   pins?: Pin[]; onPin?: (p: MProject) => void; facs?: FacPin[]; onFac?: (id: string) => void; under?: Under; pinNames?: boolean; badges?: Record<string, { n: number; hot: number }>; labels?: string[]; cities?: string; focus?: string; children?: ReactNode; ar?: boolean; caption?: string
@@ -95,7 +95,17 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
   // facilities and regions drawn under the pins keep clear of these and of the drops themselves
   const pinBoxes = [...(pins ?? []).filter(x => pinXY(x.p)).map(({ p }) => { const [x, y] = pinXY(p)!; return [x - 11 * ps, y - 18 * ps, x + 11 * ps, y + 12 * ps] }), ...clusters.map(c => { const r = (15 + Math.min(10, c.n)) * ps; return [c.x - r, c.y - r, c.x + r, c.y + r] })]
   const cityRows = cities ? CITIES.filter(c => c[3] === cities).sort((a, b) => b[4] - a[4]).slice(0, 14) : []
-  const facBoxes = (facs ?? []).filter(f => f.lat != null && f.lon != null).map(f => { const [x, y] = geo.P(f.lon!, f.lat!); return [x - 10 * ps, y - 10 * ps, x + 10 * ps, y + 10 * ps] })
+  // facilities recorded at the same point (often only the town is known) are fanned out round it, so every one shows
+  const fxy = new Map<string, [number, number]>(), fhubs: { x: number; y: number; r: number }[] = [], fclu: { x: number; y: number; n: number; stream: Stream }[] = []
+  { const placed = (facs ?? []).filter(f => f.lat != null && f.lon != null).map(f => ({ f, q: geo.P(f.lon!, f.lat!) }))
+    const groups: { x: number; y: number; m: typeof placed }[] = []
+    for (const it of placed) { const g = groups.find(g => Math.hypot(g.x - it.q[0], g.y - it.q[1]) < 15 * ps); if (g) g.m.push(it); else groups.push({ x: it.q[0], y: it.q[1], m: [it] }) }
+    for (const g of groups) { if (g.m.length < 2) { fxy.set(g.m[0].f.id, g.m[0].q); continue }
+      // five or more on one spot (usually only the town is known): one numbered square until zoomed in
+      if (g.m.length >= 5 && zoom < 3) { fclu.push({ x: g.x, y: g.y, n: g.m.length, stream: g.m[0].f.stream }); for (const it of g.m) fxy.set(it.f.id, [g.x, g.y]); continue }
+      const r = (11 + 3 * g.m.length) * ps; fhubs.push({ x: g.x, y: g.y, r })
+      g.m.sort((a, b) => (a.f.id < b.f.id ? -1 : 1)).forEach((it, i) => { const t = -Math.PI / 2 + (2 * Math.PI * i) / g.m.length; fxy.set(it.f.id, [g.x + r * Math.cos(t), g.y + r * Math.sin(t)]) }) } }
+  const facBoxes = [...fxy.values()].map(([x, y]) => [x - 10 * ps, y - 10 * ps, x + 10 * ps, y + 10 * ps])
   // a city name goes to the left of its dot when a facility square sits on its right
   const cityBoxes = cityRows.map(c => { const [x, y] = geo.P(c[2], c[1]); const fs = (c[4] ? 11 : 9.5) * ps, w = (ar && c[5] ? c[5] : c[0]).length * fs * 0.58; const r = [x - 4 * ps, y - fs, x + 5 * ps + w, y + 4 * ps]
     const busy = (b: number[]) => facBoxes.some(q => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3])
@@ -130,15 +140,18 @@ export default function GeoMap({ view, countries, fill, onCountry, pins, onPin, 
       })}
       {labels?.map(cc => { const c = COUNTRIES[cc]; if (!c) return null; const [lx, ly] = labelAt(cc, geo.P); return <text key={cc} x={lx} y={ly - 10 * ps} className="mi-cl" fontSize={11 * ps} textAnchor="middle">{ar ? c.ar || c.n : c.n}</text> })}
       {cityRows.map((c, i) => { const [x, y] = geo.P(c[2], c[1]); const left = cityBoxes[i][4] === 1; if (cityBoxes[i][4] === 2) return <g key={c[0]} className="mi-city"><circle cx={x} cy={y} r={(c[4] ? 3.2 : 2.2) * ps} /></g>; return <g key={c[0]} className="mi-city"><circle cx={x} cy={y} r={(c[4] ? 3.2 : 2.2) * ps} /><text x={left ? x - 5 * ps : x + 5 * ps} y={y + 3.5 * ps} textAnchor={left ? 'end' : undefined} fontSize={(c[4] ? 11 : 9.5) * ps} fontWeight={c[4] ? 700 : 500}>{ar && c[5] ? c[5] : c[0]}</text></g> })}
-      {under?.({ P: geo.P, ps, W, H: geo.H, named: labelsOut.map(l => { const q = pinXY(l.p)!; return [q[0], q[1]] }), taken: [...pinBoxes, ...labelsOut.map(l => l.b), ...cityBoxes] })}
+      {under?.({ P: geo.P, ps, W, H: geo.H, named: labelsOut.map(l => { const q = pinXY(l.p)!; return [q[0], q[1]] }), taken: [...pinBoxes, ...labelsOut.map(l => l.b), ...cityBoxes], fxy })}
       {/* pipelines and lines, then the links between connected projects */}
       {pins?.map(({ p }) => { const a = pinXY(p); if (!a || !p.to) return null; const b = geo.P(p.to.lon, p.to.lat); return <line key={'l' + p.id} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={STREAM_C[p.stream]} strokeWidth={2.4 * ps} strokeLinecap="round" opacity=".8" /> })}
       {pins?.flatMap(({ p }) => p.links.map(id => { const q = byId.get(id); if (!q || q.id < p.id) return null; const a = pinXY(p), b = pinXY(q); if (!a || !b) return null; return <line key={'k' + p.id + id} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className="mi-link" strokeWidth={1.4 * ps} strokeDasharray={`${5 * ps} ${4 * ps}`} /> }))}
       {badges && Object.entries(badges).map(([cc, b]) => { if (!b.n) return null; const [x, y] = labelAt(cc, geo.P); return <g key={'b' + cc} transform={`translate(${x},${y + 8 * ps})`} className="mi-badge" onClick={() => onCountry?.(cc)}>
         <circle r={12 * ps} /><text y={4 * ps} fontSize={11 * ps} textAnchor="middle">{b.n}</text>{b.hot > 0 && <g transform={`translate(${12 * ps},${-12 * ps})`}><Drop hot size={0.5 * ps} /></g>}</g> })}
       {hubs.map((h, i) => <g key={'h' + i} className="mi-hub"><circle cx={h.x} cy={h.y} r={h.r} strokeWidth={1 * ps} strokeDasharray={`${2 * ps} ${3 * ps}`} /><circle cx={h.x} cy={h.y} r={2.4 * ps} className="c" /></g>)}
-      {facs?.filter(f => f.lat != null && f.lon != null).map(f => { const [x, y] = geo.P(f.lon!, f.lat!); const r = (f.on ? 8 : 6) * ps; return <g key={'f' + f.id} className={'mi-fac' + (f.on ? ' on' : '')} transform={`translate(${x},${y})`} onClick={() => { if (!drag.current?.moved) onFac?.(f.id) }} role="button" aria-label={f.name}>
-        <rect x={-r} y={-r} width={2 * r} height={2 * r} rx={2 * ps} fill="#fff" stroke={STREAM_C[f.stream]} strokeWidth={2.6 * ps} /><rect x={-r / 2.4} y={-r / 2.4} width={r / 1.2} height={r / 1.2} fill={STREAM_C[f.stream]} /><title>{f.name}</title></g> })}
+      {fhubs.map((h, i) => <g key={'fh' + i} className="mi-hub"><circle cx={h.x} cy={h.y} r={h.r} strokeWidth={1 * ps} strokeDasharray={`${2 * ps} ${3 * ps}`} /><circle cx={h.x} cy={h.y} r={2.4 * ps} className="c" /></g>)}
+      {facs?.filter(f => fxy.has(f.id) && !fclu.some(c => c.x === fxy.get(f.id)![0] && c.y === fxy.get(f.id)![1])).map(f => { const [x, y] = fxy.get(f.id)!; const r = (f.on ? 8 : 6) * ps; return <g key={'f' + f.id} className={'mi-fac' + (f.on ? ' on' : '')} transform={`translate(${x},${y})`} onClick={() => { if (!drag.current?.moved) onFac?.(f.id) }} role="button" aria-label={f.name}>
+        <rect x={-r} y={-r} width={2 * r} height={2 * r} rx={2 * ps} fill="#fff" stroke={STREAM_C[f.stream]} strokeWidth={2.6 * ps} /><rect x={-r / 2.4} y={-r / 2.4} width={r / 1.2} height={r / 1.2} fill={STREAM_C[f.stream]} /><title>{f.name}{f.own ? ` — ${f.own}` : ''}</title></g> })}
+      {fclu.map((c, i) => { const r = 11 * ps; return <g key={'fc' + i} className="mi-fac mi-facclu" transform={`translate(${c.x},${c.y})`} role="button" aria-label={`${c.n} facilities`} onClick={() => { if (drag.current?.moved) return; setZoom(3.2); setPan([c.x - W / 2, c.y - geo.H / 2]) }}>
+        <rect x={-r - 3 * ps} y={-r - 3 * ps} width={2 * r} height={2 * r} rx={2 * ps} fill="#fff" stroke={STREAM_C[c.stream]} strokeWidth={2 * ps} opacity=".6" /><rect x={-r} y={-r} width={2 * r} height={2 * r} rx={2 * ps} fill="#fff" stroke={STREAM_C[c.stream]} strokeWidth={2.6 * ps} /><text y={4.5 * ps} fontSize={12 * ps} fontWeight={800} textAnchor="middle" fill={STREAM_C[c.stream]}>{c.n}</text><title>{ar ? `${c.n} منشآت مسجلة عند موقع المدينة نفسه: اضغط للتكبير` : `${c.n} facilities recorded at the same town position: tap to zoom in`}</title></g> })}
       {clusters.map((c, i) => { const r = (13 + Math.min(10, c.n)) * ps; return <g key={'c' + i} className={'mi-clu' + (c.hot ? ' hot' : '')} transform={`translate(${c.x},${c.y})`} role="button" aria-label={`${c.n} projects`} onClick={() => { if (drag.current?.moved) return; setZoom(z => Math.min(8, Math.max(z * 2.6, 3))); setPan([c.x - W / 2, c.y - geo.H / 2]) }}>
         <circle r={r + 4 * ps} className="o" /><circle r={r} strokeWidth={2.6 * ps} /><text y={4.5 * ps} fontSize={13 * ps} textAnchor="middle">{c.n}</text>{c.hot > 0 && <text y={r + 13 * ps} fontSize={9.5 * ps} textAnchor="middle" className="h">{c.hot} {ar ? 'ساخن' : 'hot'}</text>}<title>{c.n} {ar ? 'مشاريع هنا: اضغط للتكبير' : 'projects here: tap to zoom in'}</title></g> })}
       {pins?.filter(x => pinXY(x.p)).sort((a, b) => Number(!!a.on) - Number(!!b.on) || (a.p.lat! < b.p.lat! ? 1 : -1)).map(({ p, on }) => { const [x, y] = pinXY(p)!; return <g key={p.id} className={'mi-pin' + (on ? ' on' : '')} transform={`translate(${x},${y})`} onClick={() => { if (!drag.current?.moved) onPin?.(p) }} role="button" aria-label={p.name}>

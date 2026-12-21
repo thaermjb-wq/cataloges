@@ -12,7 +12,7 @@ import { runQueue } from '../lib/claude'
 import { COUNTRIES } from '../content/geo'
 import { DIRECTORY, CROSS_FEED, SEQUENCE, type DirEntry } from '../content/radarSources'
 import type { MProject, Stream, Hunt, Atlas, Facility, Chapter } from '../lib/marketTypes'
-import { nm } from '../lib/marketTypes'
+import { nm, shortNm } from '../lib/marketTypes'
 import {
   AFRICA, DUE_DAYS, EVAL_Q, ME_REST, PRIORITY, RISK_N, SANCTIONED, STATUS_N, STREAM_N, TIMING_N, TYPE_N, activateRadar, retrySkipped, addInternal, archiveProject, briefOf, cancelQueued, cname, deleteProject,
   forgetHunt, forgetLesson, huntDue, huntable, lastHunt, onRadar, projectText, radarRunning, runRadar, marketMap, stopRadar, wakeLock,
@@ -93,7 +93,10 @@ export function MarketMap() {
   const net = cc ? atlasOf(cc, 'all') : undefined
   const cfacs = cc ? facilitiesOf(cc) : []
   // the facilities: all of the country's on its own layer, the stream's below it (the others stay as faint names)
-  const facPins: FacPin[] = cc ? (q.s ? facilitiesOf(cc, q.s) : cfacs).map(f => ({ id: f.id, name: nm(f, ar), lat: f.lat, lon: f.lon, stream: f.stream, on: f.id === (fac?.id ?? (sel ? facFor(sel)?.f.id : '')) })) : []
+  const facPins: FacPin[] = cc ? (q.s ? facilitiesOf(cc, q.s) : cfacs).map(f => ({ id: f.id, name: nm(f, ar), lat: f.lat, lon: f.lon, stream: f.stream, own: f.own, on: f.id === (fac?.id ?? (sel ? facFor(sel)?.f.id : '')) })) : []
+  // facilities whose site is not confirmed yet: named under the map so the count matches the lists
+  const approx = cc ? (q.s ? facilitiesOf(cc, q.s) : cfacs).filter(f => f.lat != null && f.lon != null && f.prec !== 'site').length : 0
+  const unplaced = cc ? (q.s ? facilitiesOf(cc, q.s) : cfacs).filter(f => f.lat == null || f.lon == null) : []
   return <div className="mi">
     <div className="mi-win">
       {crumbs}
@@ -114,6 +117,7 @@ export function MarketMap() {
         {(['green', 'brown', 'mro', 'tender', 'awarded'] as const).map(t => <button key={t} className={types.includes(t) ? 'on' : ''} onClick={() => setTypes(types.includes(t) ? types.filter(x => x !== t) : [...types, t])}>{T(FILT[t])}</button>)}
         <button className={hotOnly ? 'on' : ''} onClick={() => setHotOnly(!hotOnly)}><DropIcon hot px={12} /> {ar ? 'الساخنة فقط' : 'Hot only'}</button>
       </div>
+      {cc && facPins.length > 0 && <p className="mi-unplaced">{ar ? `${facPins.length} منشأة · ${facPins.length - unplaced.length} على الخريطة` : `${facPins.length} facilities · ${facPins.length - unplaced.length} on the map`}{approx > 0 && (ar ? ` (${approx} منها عند موقع المدينة أو المنطقة فقط، تقريبي)` : ` (${approx} of them at the town or area only, approximate)`)}{unplaced.length > 0 && <>{ar ? ` · ${unplaced.length} لم يُؤكَّد موقعها بعد في المصادر المفتوحة:` : ` · ${unplaced.length} without a confirmed site in the sources yet:`} {unplaced.map(f => <button key={f.id} className="ghost" onClick={() => go({ s: f.stream, f: f.id, p: '' })}>{shortNm(nm(f, ar), 34)}{f.own && <small> · {f.own}</small>}</button>)}</>}</p>}
       <Legend ar={ar} />
     </div>
     {cc && layer <= 3 && <NetPanel a={net} facs={cfacs} cta={<AtlasBtn ar={ar} cc={cc} compact />} place={cname(cc, ar)} brief={briefOf(cc)?.sectors} stream={q.s} ar={ar} hl={hl} setHl={setHl} show={show} setShow={setShow} />}
@@ -270,9 +274,9 @@ const FST: Record<string, L> = { operating: ['Operating', 'عاملة'], constru
 function FacCards({ ar, fs, ps, go }: { ar: boolean; fs: Facility[]; ps: MProject[]; go: Go }) {
   const [open, setOpen] = useState('')
   return <div className="mi-plist">{fs.map(f => { const n = ps.filter(p => facFor(p)?.f.id === f.id).length; return <article key={f.id} className="mi-pc mi-fc" style={{ borderInlineStartColor: STREAM_C[f.stream] }}>
-    <header><i className="mi-fsq" style={{ borderColor: STREAM_C[f.stream] }} /><div><b>{nm(f, ar)}</b><small>{f.kind} · {f.loc} · {FST[f.status][ar ? 1 : 0]}</small></div></header>
+    <header><i className="mi-fsq" style={{ borderColor: STREAM_C[f.stream] }} /><div><b>{nm(f, ar)}</b>{f.own && <> <span className="mi-own" title={ar ? 'المشغّل والملّاك' : 'Operator and owners'}>{f.own}</span></>}<small>{f.kind} · {f.loc} · {FST[f.status][ar ? 1 : 0]}</small></div></header>
     <p>{f.overview}</p>
-    <small>{ar ? 'المشغّل' : 'Operator'}: {f.operator} · {ar ? 'الطاقة' : 'Capacity'}: {f.capacity}{f.start && ` · ${ar ? 'منذ' : 'since'} ${f.start}`} · <b>{n}</b> {ar ? 'مشروع' : n === 1 ? 'project' : 'projects'}</small>
+    <small>{ar ? 'المشغّل' : 'Operator'}: {f.operator}{f.owners && <> · {ar ? 'الملّاك' : 'Owners'}: {f.owners}</>} · {ar ? 'الطاقة' : 'Capacity'}: {f.capacity}{f.start && ` · ${ar ? 'منذ' : 'since'} ${f.start}`} · <b>{n}</b> {ar ? 'مشروع' : n === 1 ? 'project' : 'projects'}</small>
     <div className="agd-btns"><button className="ghost agd-small" onClick={() => setOpen(open === f.id ? '' : f.id)}>{open === f.id ? (ar ? 'إخفاء' : 'Hide') : ar ? 'نظرة سريعة' : 'Overview'}</button><button className="agd-small" onClick={() => go({ f: f.id, p: '' })}>{ar ? 'المنشأة ومشاريعها' : 'Facility and its projects'} →</button></div>
     {open === f.id && <pre className="mi-pre">{facText(f)}</pre>}
   </article> })}</div>
@@ -372,7 +376,7 @@ function FacilityView({ ar, cc, f, ps, go }: { ar: boolean; cc: string; f: Facil
   return <section className="mi-proj">
     <H n={1}>{ar ? 'نظرة عامة' : 'Overview'}</H>
     <header className="mi-ph"><i className="mi-fsq big" style={{ borderColor: STREAM_C[f.stream] }} /><div><h3>{nm(f, ar)}</h3>
-      <p><span className="chip">{STREAM_N[f.stream][ar ? 1 : 0]}</span> <span className="chip">{f.kind}</span> <span className="chip">{T(FST[f.status])}</span></p>
+      <p><span className="chip">{STREAM_N[f.stream][ar ? 1 : 0]}</span> <span className="chip">{f.kind}</span> <span className="chip">{T(FST[f.status])}</span>{f.own && <> <span className="mi-own">{f.own}</span></>}</p>
       <small>{cname(cc, ar)} · {f.loc}{f.prec !== 'site' && ` (${f.prec === 'none' ? (ar ? 'غير محدد على الخريطة' : 'not placed on the map') : ar ? 'موقع تقريبي' : 'approximate location'})`}</small></div></header>
     {f.overview && <p className="mi-ov">{f.overview}</p>}
     <div className="scroll-x"><table className="md-t mi-kv"><tbody>

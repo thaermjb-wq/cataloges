@@ -6,13 +6,17 @@ import { useState, type ReactNode } from 'react'
 import type { Atlas, End, Facility, Flow, FlowWhat, Stream } from '../lib/marketTypes'
 import { STREAM_C } from './GeoMap'
 import { settingOf } from '../lib/market'
-import { nm, type Setting } from '../lib/marketTypes'
+import { nm, shortNm, type Setting } from '../lib/marketTypes'
 
 export const FLOW_C: Record<FlowWhat, string> = { crude: '#5b4330', gas: '#e08a00', ngl: '#b8569c', condensate: '#8a5a2b', water: '#1d7fd1', products: '#0a8a5a', lng: '#00a6b8', power: '#7a3fb0' }
 export const FLOW_N: Record<FlowWhat, [string, string]> = { crude: ['Crude oil', 'النفط الخام'], gas: ['Gas', 'الغاز'], ngl: ['NGL', 'سوائل الغاز'], condensate: ['Condensate', 'المكثفات'], water: ['Water', 'المياه'], products: ['Refined products', 'المشتقات'], lng: ['LNG', 'الغاز المسال'], power: ['Power', 'الكهرباء'] }
 export const STATUS_F: Record<Flow['status'], [string, string]> = { existing: ['existing', 'قائم'], construction: ['under construction', 'قيد الإنشاء'], planned: ['planned', 'مخطط'] }
 type P = (lon: number, lat: number) => [number, number]
 type Box = [number, number, number, number]
+// the real width of a label (Arabic runs much narrower than a Latin estimate), in map units
+let ctx2d: CanvasRenderingContext2D | null | undefined
+const textW = (t: string, fs: number) => { if (ctx2d === undefined) ctx2d = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
+  if (!ctx2d) return t.length * fs * 0.55; ctx2d.font = `700 100px Arial, sans-serif`; return (ctx2d.measureText(t).width / 100) * fs * 1.04 }
 const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 
 function hull(pts: [number, number][]) {
@@ -32,10 +36,10 @@ function blob(pts: [number, number][], r: number) {
 }
 
 export type NetShow = { flows: boolean; zones: boolean; names: boolean }
-export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, show, hl, ar }: { a?: Atlas; facs: Facility[]; stream?: Stream | ''; facId?: string; P: P; ps: number; W: number; H: number; taken: number[][]; named?: number[][]; show: NetShow; hl: number; ar: boolean }) {
+export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, fxy, show, hl, ar }: { a?: Atlas; facs: Facility[]; stream?: Stream | ''; facId?: string; P: P; ps: number; W: number; H: number; taken: number[][]; named?: number[][]; fxy?: Map<string, [number, number]>; show: NetShow; hl: number; ar: boolean }) {
   const endName = (e: End) => nm((e.id ? facs.find(f => f.id === e.id) : undefined) ?? e, ar)
   const xy = new Map<string, [number, number]>()
-  for (const f of facs) if (f.lat != null && f.lon != null) xy.set(f.id, P(f.lon, f.lat))
+  for (const f of facs) if (f.lat != null && f.lon != null) xy.set(f.id, fxy?.get(f.id) ?? P(f.lon, f.lat))
   const endXY = (e: End): [number, number] | null => (e.id ? xy.get(e.id) ?? null : e.lat != null && e.lon != null ? P(e.lon, e.lat) : null)
   const clamp = (q: [number, number]): [number, number, boolean] => { const m = 14 * ps; const x = Math.min(W - m, Math.max(m, q[0])), y = Math.min(H - m, Math.max(m, q[1])); return [x, y, x !== q[0] || y !== q[1]] }
   const inStream = new Set(facs.filter(f => !stream || f.stream === stream).map(f => f.id))
@@ -56,7 +60,7 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
     const at = spots.map(([x, y]): Box => [x - w / 2, y - fs, x + w / 2, y + 3 * ps]).find(bx => bx[0] >= 0 && bx[2] <= W && bx[1] >= 0 && bx[3] <= H && !boxes.some(b => hit(b, bx)))
     if (at) boxes.push(at)
     return <g key={'z' + i} className="mi-zone"><path d={d} strokeWidth={1.3 * ps} strokeDasharray={`${2 * ps} ${4 * ps}`} />{at && <text x={(at[0] + at[2]) / 2} y={at[3] - 3 * ps} fontSize={fs} textAnchor="middle" letterSpacing={ar ? 0 : 1.5 * ps}>{nm(z, ar).toUpperCase()}</text>}<title>{nm(z, ar)}: {z.what}</title></g> }) : []
-  const extAt = (x: number, y: number, name: string) => { const fs = 9.5 * ps, w = name.length * fs * 0.56
+  const extAt = (x: number, y: number, name: string) => { const fs = 9.5 * ps, w = textW(name, fs)
     const tries: Box[] = [6, 16, 26].flatMap(o => [[x + o * ps, y - fs + 3.5 * ps, x + o * ps + w, y + 4 * ps], [x - o * ps - w, y - fs + 3.5 * ps, x - o * ps, y + 4 * ps], [x - w / 2, y - (o + 1) * ps - fs, x + w / 2, y - o * ps], [x - w / 2, y + o * ps, x + w / 2, y + (o + 1) * ps + fs]] as Box[])
     const bx = tries.find(t => t[0] >= 0 && t[2] <= W && t[1] >= 0 && t[3] <= H && !boxes.some(b => hit(b, t)))
     if (!bx) return null // no free room: the name stays in the tooltip and the list of connections
@@ -93,16 +97,23 @@ export function NetLayer({ a, facs, stream, facId, P, ps, W, H, taken, named, sh
   // the facilities' names, in the background; the chosen stream's first, others only where there is room
   const order = [...facs].filter(f => xy.has(f.id) && (!stream || f.stream === stream || ends.has(f.id))).sort((x, y) => Number(y.id === facId) - Number(x.id === facId) || Number(!stream || y.stream === stream) - Number(!stream || x.stream === stream))
   const endDots = stream && !show.names ? order.filter(f => f.stream !== stream).map(f => { const [x, y] = xy.get(f.id)!; return <circle key={'e' + f.id} cx={x} cy={y} r={3.5 * ps} fill={STREAM_C[f.stream]} /> }) : []
+  // a numbered group square stands for five or more facilities on one spot: no single name beside it
+  const sameSpot = new Map<string, number>(); for (const q of xy.values()) { const k = q.join(); sameSpot.set(k, (sameSpot.get(k) ?? 0) + 1) }
   const names = show.names ? order.map(f => {
     const [x, y] = xy.get(f.id)!; const main = !stream || f.stream === stream
+    if ((sameSpot.get([x, y].join()) ?? 0) >= 5) return null
     // a project card already names the place: one name is enough
     if ((named ?? []).some(q => Math.hypot(q[0] - x, q[1] - y) < 16 * ps)) return null
-    const fs = (main ? 11 : 9.5) * ps, w = nm(f, ar).length * fs * 0.55
-    const tries: Box[] = [[x + 13 * ps, y - fs + 3 * ps, x + 13 * ps + w, y + 4 * ps], [x - 13 * ps - w, y - fs + 3 * ps, x - 13 * ps, y + 4 * ps], [x - w / 2, y - 13 * ps - fs, x + w / 2, y - 12.5 * ps], [x - w / 2, y + 12.5 * ps, x + w / 2, y + 13 * ps + fs]]
-    const bx = tries.find(t => t[0] >= 0 && t[2] <= W && !boxes.some(b => hit(b, t)))
+    // the short name, and beside it in small grey the owner tag (dropped first when there is no room)
+    const fs = (main ? 11 : 9.5) * ps, t = shortNm(nm(f, ar), ar ? 26 : 30), wn = textW(t, fs), os = 8.5 * ps
+    const at = (w: number): Box[] => [[x + 13 * ps, y - fs + 3 * ps, x + 13 * ps + w, y + 4 * ps], [x - 13 * ps - w, y - fs + 3 * ps, x - 13 * ps, y + 4 * ps], [x - w / 2, y - 13 * ps - fs, x + w / 2, y - 12.5 * ps], [x - w / 2, y + 12.5 * ps, x + w / 2, y + 13 * ps + fs]]
+    const ok = (b: Box) => b[0] >= 0 && b[2] <= W && !boxes.some(q => hit(q, b))
+    const tag = main && f.own ? f.own : '', wt = tag ? textW(tag, os) + 4 * ps : 0
+    let bx = tag ? at(wn + wt).find(ok) : undefined; const withTag = !!bx
+    if (!bx) bx = at(wn).find(ok)
     if (!bx) return null
     boxes.push(bx)
-    return <g key={'n' + f.id}>{stream && !main && <circle cx={x} cy={y} r={3.5 * ps} fill={STREAM_C[f.stream]} />}<text x={bx[0]} y={bx[3] - 1.5 * ps} fontSize={fs} className={'mi-fname' + (main ? '' : ' dim')} fill={STREAM_C[f.stream]}>{nm(f, ar)}</text></g>
+    return <g key={'n' + f.id}>{stream && !main && <circle cx={x} cy={y} r={3.5 * ps} fill={STREAM_C[f.stream]} />}<text x={bx[0]} y={bx[3] - 1.5 * ps} fontSize={fs} className={'mi-fname' + (main ? '' : ' dim')} fill={STREAM_C[f.stream]}>{t}<title>{nm(f, ar)}{f.own ? ` — ${f.own}` : ''}</title></text>{withTag && <text x={bx[0] + wn + 4 * ps} y={bx[3] - 1.5 * ps} fontSize={os} className="mi-fown">{tag}</text>}</g>
   }) : []
   return <g className="mi-net">
     <defs>{(Object.keys(FLOW_C) as FlowWhat[]).map(w => <marker key={w} id={'fl-' + w} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill={FLOW_C[w]} /></marker>)}</defs>
