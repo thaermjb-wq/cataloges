@@ -61,6 +61,8 @@ export function MarketMap() {
   const fac = q.f && cc ? facilityOf(q.f, cc) : undefined
   const [types, setTypes] = useState<string[]>([])
   const [hotOnly, setHotOnly] = useState(false)
+  const [pcs, setPcs] = useState<string[]>([])
+  const [pss, setPss] = useState<Stream[]>([])
   const [show, setShow] = useState<NetShow>({ flows: true, zones: true, names: true })
   const [hl, setHl] = useState(-1)
   useEffect(() => setHl(-1), [cc])
@@ -88,7 +90,7 @@ export function MarketMap() {
     {fac && <><span>›</span><button className={layer === 3 ? 'on' : ''} onClick={() => go({ p: '' })}>{fac.name.slice(0, 36)}</button></>}
     {sel && <><span>›</span><button className="on">{nm(sel, ar).slice(0, 40)}</button></>}
   </nav>
-  const pinList = (cc ? shown : all.filter(keep).filter(p => scope.includes(p.country))).map(p => ({ p, on: p.id === sel?.id }))
+  const pinList = (cc ? shown : all.filter(keep).filter(p => scope.includes(p.country) && (!pcs.length || pcs.includes(p.country)) && (!pss.length || pss.includes(p.stream)))).map(p => ({ p, on: p.id === sel?.id }))
   // the facilities of the stream (layer 2 and below) are drawn as squares under the project drops
   const net = cc ? atlasOf(cc, 'all') : undefined
   const cfacs = cc ? facilitiesOf(cc) : []
@@ -119,6 +121,13 @@ export function MarketMap() {
           {STREAMS.map(s => <button key={s} className={q.s === s ? 'on' : ''} onClick={() => go({ s, f: '', p: '' })}><i className="mi-sw" style={{ background: STREAM_C[s] }} />{T(STREAM_N[s])}</button>)}<i className="mi-sep" /></>}
         {(['green', 'brown', 'mro', 'tender', 'awarded'] as const).map(t => <button key={t} className={types.includes(t) ? 'on' : ''} onClick={() => setTypes(types.includes(t) ? types.filter(x => x !== t) : [...types, t])}>{T(FILT[t])}</button>)}
         <button className={hotOnly ? 'on' : ''} onClick={() => setHotOnly(!hotOnly)}><DropIcon hot px={12} /> {ar ? 'الساخنة فقط' : 'Hot only'}</button>
+        {!cc && <div className="mi-pick" role="group" aria-label={ar ? 'اختر الدول والقطاعات' : 'Choose countries and streams'}>
+          <small>{ar ? 'الدول:' : 'Countries:'}</small>
+          {scope.filter(c => badges[c]).map(c => <button key={c} aria-pressed={pcs.includes(c)} className={pcs.includes(c) ? 'on' : ''} onClick={() => setPcs(pcs.includes(c) ? pcs.filter(x => x !== c) : [...pcs, c])}>{cname(c, ar)} <small>{badges[c].n}</small></button>)}
+          <small>{ar ? 'القطاعات:' : 'Streams:'}</small>
+          {STREAMS.map(s => <button key={s} aria-pressed={pss.includes(s)} className={pss.includes(s) ? 'on' : ''} onClick={() => setPss(pss.includes(s) ? pss.filter(x => x !== s) : [...pss, s])}><i className="mi-sw" style={{ background: STREAM_C[s] }} />{T(STREAM_N[s])}</button>)}
+          {(pcs.length > 0 || pss.length > 0 || types.length > 0 || hotOnly) && <button className="mi-pick-x" onClick={() => { setPcs([]); setPss([]); setTypes([]); setHotOnly(false) }}>✕ {ar ? 'امسح الاختيارات' : 'Clear choices'}</button>}
+        </div>}
       </div>
       {cc && shown.length > 0 && (() => { const nl = shown.filter(p => p.lat == null || p.lon == null); return <p className="mi-pindex">{ar ? `${shown.length} مشروع في هذا العرض · ${shown.length - nl.length} على الخريطة` : `${shown.length} projects in this view · ${shown.length - nl.length} on the map`}{nl.length > 0 && <>{ar ? ` · ${nl.length} بلا موقع في المصادر بعد:` : ` · ${nl.length} without a location in the sources yet:`} {nl.map(p => <button key={p.id} className="ghost" onClick={() => go({ c: p.country, s: p.stream, f: facFor(p)?.f.id ?? '', p: p.id })}>{shortNm(nm(p, ar), 40)}</button>)}</>}</p> })()}
       {cc && vfacs.length > 0 && <div className="mi-findex"><p>{ar ? `${vfacs.length} منشأة في هذا العرض (كما في الملخص) · ${vfacs.length - unplaced.length} على الخريطة` : `${vfacs.length} facilities in this view (as in the summary) · ${vfacs.length - unplaced.length} on the map`}{approx > 0 && (ar ? ` · ≈ ${approx} عند موقع المدينة أو المنطقة فقط` : ` · ≈ ${approx} at the town or area only`)}{unplaced.length > 0 && (ar ? ` · ${unplaced.length} بلا موقع مؤكد في المصادر بعد` : ` · ${unplaced.length} without a confirmed site in the sources yet`)}</p>
@@ -127,6 +136,7 @@ export function MarketMap() {
     </div>
     {cc && layer <= 3 && <NetPanel a={net} facs={cfacs} cta={<AtlasBtn ar={ar} cc={cc} compact />} place={cname(cc, ar)} brief={briefOf(cc)?.sectors} stream={q.s} ar={ar} hl={hl} setHl={setHl} show={show} setShow={setShow} />}
     {!all.length && !mem.ma.length && <Empty ar={ar} />}
+    {layer === 0 && <Picker ar={ar} ps={pcs.length || pss.length || types.length || hotOnly ? pinList.map(x => x.p) : []} go={go} />}
     {layer === 0 && <Region ar={ar} region={region} go={go} />}
     {layer === 1 && <Country ar={ar} cc={cc} ps={shown} go={go} />}
     {layer === 2 && <Sector ar={ar} cc={cc} s={q.s as Stream} ps={shown} go={go} />}
@@ -621,5 +631,60 @@ function Directory({ ar }: { ar: boolean }) {
     <Added ar={ar} />
     <p className="note">{CROSS_FEED}</p>
     <p className="note">{ar ? 'RADAR ليس: ملخص أخبار، ولا قائمة مواقع، ولا قاعدة بيانات غير متحقق منها، ولا مشاريع مستقبلية فقط، ولا منشورات LinkedIn غير مؤكدة، ولا تقرير مجمّعات، ولا خريطة بلا جهات اتصال تجارية، ولا تقرير يتوقف عند ترسية المقاول الرئيسي.' : 'RADAR is not: a news summary, a website list, an unverified database, future projects only, unconfirmed LinkedIn posts, an aggregator report, a map without commercial contacts, or a report that stops at the EPC award.'}</p>
+  </>
+}
+
+/* ===== Region: the chosen opportunities, selected into the action box (email, WhatsApp, Excel) ===== */
+const SEL_KEY = 'exmem:misel'
+const readSel = (): string[] => { try { const v = JSON.parse(localStorage.getItem(SEL_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
+// the text that leaves the app: register facts and the public source only; internal notes and contacts are never included
+function shareText(ps: MProject[], ar: boolean) {
+  const H = (en: string, a: string) => (ar ? a : en)
+  return [H(`Selected opportunities (${ps.length})`, `الفرص المختارة (${ps.length})`), '',
+    ...ps.map((p, i) => [
+      `${i + 1}. ${p.lead === 'hot' ? H('[HOT] ', '[ساخنة] ') : ''}${nm(p, ar)} — ${cname(p.country, ar)} · ${STREAM_N[p.stream][ar ? 1 : 0]}`,
+      `   ${H('Status', 'الحالة')}: ${STATUS_N[p.status][ar ? 1 : 0]}${p.value.text ? ` · ${H('Value', 'القيمة')}: ${p.value.text}` : ''}`,
+      (p.owner || p.epc) && `   ${H('Owner', 'المالك')}: ${p.owner || '—'} · EPC: ${p.epc || '—'}`,
+      p.latest && `   ${H('Latest', 'آخر تطور')}: ${p.latest.slice(0, 220)}${p.latestDate ? ` (${p.latestDate})` : ''}`,
+      p.sources[0]?.url && `   ${H('Source', 'المصدر')}: ${p.sources[0].url}`,
+    ].filter(Boolean).join('\n')),
+    '', H('From Ex Academy · Market Intelligence. Figures are approximate; check the sources.', 'من Ex Academy · استخبارات السوق. الأرقام تقريبية؛ راجع المصادر.')].join('\n')
+}
+function Picker({ ar, ps, go }: { ar: boolean; ps: MProject[]; go: Go }) {
+  const mem = useMemory()
+  const [sel, setSelRaw] = useState<string[]>(readSel)
+  const setSel = (v: string[]) => { setSelRaw(v); try { localStorage.setItem(SEL_KEY, JSON.stringify(v)) } catch { /* private mode */ } }
+  const [st, setSt] = useState('')
+  const flash = (t: string) => { setSt(t); setTimeout(() => setSt(''), 5000) }
+  const list = [...ps].sort((a, b) => Number(b.lead === 'hot') - Number(a.lead === 'hot') || a.country.localeCompare(b.country) || STREAMS.indexOf(a.stream) - STREAMS.indexOf(b.stream))
+  const picked = sel.map(id => mem.mp.find(p => p.id === id)).filter((p): p is MProject => !!p)
+  const allOn = list.length > 0 && list.every(p => sel.includes(p.id))
+  const text = shareText(picked, ar)
+  const cut = (t: string, n: number) => (t.length > n ? t.slice(0, n) + (ar ? '\n… القائمة كاملة في Excel' : '\n… full list in the Excel file') : t)
+  const subj = (ar ? 'فرص مختارة' : 'Selected opportunities') + ` (${picked.length})`
+  return <>
+    {list.length > 0 && <section className="mi-opps" aria-label={ar ? 'الفرص المطابقة' : 'Matching opportunities'}>
+      <div className="mi-opps-h"><b>{ar ? `${list.length} فرصة تطابق اختياراتك` : `${list.length} opportunities match your choices`}</b>
+        <button className="linkbtn" onClick={() => setSel(allOn ? sel.filter(id => !list.some(p => p.id === id)) : [...new Set([...sel, ...list.map(p => p.id)])])}>{allOn ? (ar ? 'ألغِ تحديد الكل' : 'Unselect all') : (ar ? 'حدّد الكل' : 'Select all')}</button></div>
+      <ul>{list.map(p => { const on = sel.includes(p.id); return <li key={p.id} className={on ? 'on' : ''}>
+        <label><input type="checkbox" checked={on} onChange={() => setSel(on ? sel.filter(x => x !== p.id) : [...sel, p.id])} aria-label={nm(p, ar)} />
+          <DropIcon hot={p.lead === 'hot'} px={16} /></label>
+        <div><button className="linkbtn" onClick={() => go({ c: p.country, s: p.stream, f: facFor(p)?.f.id ?? '', p: p.id })}>{nm(p, ar)}</button>
+          <small>{cname(p.country, ar)} · <i className="mi-sw" style={{ background: STREAM_C[p.stream] }} />{STREAM_N[p.stream][ar ? 1 : 0]} · {STATUS_N[p.status][ar ? 1 : 0]}{p.value.text ? ' · ' + p.value.text : ''}</small>
+          {(p.owner || p.epc) && <small>{ar ? 'المالك' : 'Owner'}: {p.owner || '—'} · EPC: {p.epc || '—'}</small>}</div>
+      </li> })}</ul>
+    </section>}
+    {picked.length > 0 && <section className="mi-abox" aria-label={ar ? 'صندوق الإجراءات' : 'Action box'}>
+      <div className="mi-opps-h"><b>{ar ? `صندوق الإجراءات · ${picked.length} مختارة` : `Action box · ${picked.length} selected`}</b><button className="linkbtn" onClick={() => setSel([])}>{ar ? 'أفرغ الصندوق' : 'Empty the box'}</button></div>
+      <ul className="mi-abox-l">{picked.map(p => <li key={p.id}>{p.lead === 'hot' && <DropIcon hot px={12} />} {shortNm(nm(p, ar), 40)} <small>{cname(p.country, ar)}</small><button aria-label={ar ? 'أزل' : 'Remove'} onClick={() => setSel(sel.filter(x => x !== p.id))}>✕</button></li>)}</ul>
+      <div className="mi-abox-b">
+        <a className="btn" href={`mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(cut(text, 1800))}`}>✉ {ar ? 'أرسل بالبريد' : 'Send by email'}</a>
+        <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(cut(text, 3500))}`} target="_blank" rel="noreferrer">{ar ? 'أرسل عبر واتساب' : 'Send by WhatsApp'}</a>
+        <button disabled={st === '…'} onClick={async () => { setSt('…'); const { saveMarketXlsx } = await import('../lib/marketXlsx'); const r = await saveMarketXlsx(ar, { ids: picked.map(p => p.id) }); flash(r.ok ? (ar ? '✓ جاهز' : '✓ Ready') : saveMsg(r.code, ar)) }}>⬇ {ar ? 'صدّر المختارة إلى Excel' : 'Export selected to Excel'}</button>
+        <button onClick={async () => { try { await navigator.clipboard.writeText(text); flash(ar ? '✓ نُسخ' : '✓ Copied') } catch { flash(ar ? 'تعذّر النسخ' : 'Copy was refused') } }}>⧉ {ar ? 'انسخ النص' : 'Copy text'}</button>
+        {st && st !== '…' && <span role="status">{st}</span>}
+      </div>
+      <small className="note">{ar ? 'البريد وواتساب يفتحان تطبيقك والرسالة جاهزة؛ أنت تختار المستلم وتضغط إرسال. إن لم يفتح شيء فاستخدم «انسخ النص». لا تُضمَّن ملاحظاتك الداخلية ولا جهات الاتصال.' : 'Email and WhatsApp open your own app with the message ready; you choose who gets it and press send. If nothing opens, use Copy text. Your internal notes and contacts are never included.'}</small>
+    </section>}
   </>
 }

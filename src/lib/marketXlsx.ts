@@ -8,10 +8,10 @@ import { saveFile, type SaveResult } from './save'
 const d = (t?: number) => (t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : '')
 const j = (xs?: string[], sep = '\n') => (xs ?? []).filter(Boolean).join(sep)
 
-export async function marketWorkbook(ar: boolean, o: { cc?: string; hunt?: string; internal?: boolean } = {}): Promise<Blob> {
+export async function marketWorkbook(ar: boolean, o: { cc?: string; hunt?: string; internal?: boolean; ids?: string[] } = {}): Promise<Blob> {
   const m = memory()
   const L = (x: readonly [string, string] | [string, string] | undefined, raw = '') => (x ? x[ar ? 1 : 0] : raw)
-  const ps = m.mp.filter(p => (!o.cc || p.country === o.cc) && (!o.hunt || p.hunt === o.hunt))
+  const ps = m.mp.filter(p => (!o.cc || p.country === o.cc) && (!o.hunt || p.hunt === o.hunt) && (!o.ids || o.ids.includes(p.id)))
   const H = (en: string, a: string) => (ar ? a : en)
   const reg: Sheet = {
     name: H('Register', 'السجل'), rtl: ar,
@@ -85,11 +85,12 @@ export async function marketWorkbook(ar: boolean, o: { cc?: string; hunt?: strin
     head: [H('Project', 'المشروع'), H('Country', 'الدولة'), H('Stream', 'القطاع'), H('How it improves performance', 'كيف يحسّن الأداء'), H('History of the stream there', 'تاريخ القطاع هناك'), H('What exists there', 'ما هو قائم'), H('Biggest contributor', 'أكبر مساهم'), H('Government plan', 'خطة الحكومة'), H('Partners', 'الشركاء'), H('Contribution to the plan', 'المساهمة في الخطة'), H('Confidence', 'الثقة'), H('Sources', 'المصادر'), H('Written', 'كُتب')],
     rows: m.mc.filter(c => (!o.cc || c.country === o.cc) && ps.some(p => p.id === c.id)).map(c => [ps.find(p => p.id === c.id)?.name, cname(c.country, ar), L(STREAM_N[c.stream]), c.improve, c.history, c.exists, c.contributors, c.plan, c.partners, c.contribution, c.conf, src(c.sources), d(c.at)]),
   }
+  if (o.ids) return buildXlsx([reg, changes])
   return buildXlsx([reg, changes, hunts, ev, li, lessons, briefs, ...(o.hunt ? [] : [atlas, facs]), chs])
 }
 
-export async function saveMarketXlsx(ar: boolean, o: { cc?: string; hunt?: string; internal?: boolean } = {}): Promise<SaveResult> {
+export async function saveMarketXlsx(ar: boolean, o: { cc?: string; hunt?: string; internal?: boolean; ids?: string[] } = {}): Promise<SaveResult> {
   const b = await marketWorkbook(ar, o)
-  const name = `Market-Intelligence${o.cc ? '-' + o.cc : ''}-${new Date().toISOString().slice(0, 10)}.xlsx`
+  const name = `Market-Intelligence${o.ids ? '-selected' : o.cc ? '-' + o.cc : ''}-${new Date().toISOString().slice(0, 10)}.xlsx`
   return saveFile(b, name)
 }
