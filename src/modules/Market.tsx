@@ -138,6 +138,7 @@ export function MarketMap() {
     {!all.length && !mem.ma.length && <Empty ar={ar} />}
     {layer === 0 && <Picker ar={ar} ps={pcs.length || pss.length || types.length || hotOnly ? pinList.map(x => x.p) : []} go={go} />}
     {layer === 0 && <Region ar={ar} region={region} go={go} />}
+    {(layer === 1 || layer === 2) && <Picker ar={ar} ps={shown} go={go} />}
     {layer === 1 && <Country ar={ar} cc={cc} ps={shown} go={go} />}
     {layer === 2 && <Sector ar={ar} cc={cc} s={q.s as Stream} ps={shown} go={go} />}
     {layer === 3 && fac && <FacilityView ar={ar} cc={cc} f={fac} ps={shown} go={go} />}
@@ -664,7 +665,7 @@ function Picker({ ar, ps, go }: { ar: boolean; ps: MProject[]; go: Go }) {
   const subj = (ar ? 'فرص مختارة' : 'Selected opportunities') + ` (${picked.length})`
   return <>
     {list.length > 0 && <section className="mi-opps" aria-label={ar ? 'الفرص المطابقة' : 'Matching opportunities'}>
-      <div className="mi-opps-h"><b>{ar ? `${list.length} فرصة تطابق اختياراتك` : `${list.length} opportunities match your choices`}</b>
+      <div className="mi-opps-h"><b>{ar ? `${list.length} فرصة في هذا العرض` : `${list.length} opportunities in this view`}</b>
         <button className="linkbtn" onClick={() => setSel(allOn ? sel.filter(id => !list.some(p => p.id === id)) : [...new Set([...sel, ...list.map(p => p.id)])])}>{allOn ? (ar ? 'ألغِ تحديد الكل' : 'Unselect all') : (ar ? 'حدّد الكل' : 'Select all')}</button></div>
       <ul>{list.map(p => { const on = sel.includes(p.id); return <li key={p.id} className={on ? 'on' : ''}>
         <label><input type="checkbox" checked={on} onChange={() => setSel(on ? sel.filter(x => x !== p.id) : [...sel, p.id])} aria-label={nm(p, ar)} />
