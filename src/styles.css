@@ -2029,3 +2029,24 @@ details.st-set[open]>summary{margin-bottom:10px}
 .mi-abox-b .btn,.mi-abox-b button{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:10px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:inherit;text-decoration:none;font:inherit}
 .scroll-x{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
 .mi-hist,.mi-hist li,.mi-opps li,.mi-abox{overflow-wrap:anywhere;min-width:0}
+.mi-clist{display:grid;gap:10px;margin:12px 0}
+.mi-crow{display:grid;gap:8px;width:100%;text-align:start;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card,light-dark(#fff,#211e1b));color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.mi-crow:hover,.mi-crow:focus-visible{border-color:var(--accent,#c87533);box-shadow:0 4px 18px light-dark(#0000000f,#0004)}
+.mi-crow.pri{border-inline-start:4px solid var(--accent,#c87533)}
+.mi-crow-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mi-crow-h b{font-size:18px;line-height:1.2}
+.mi-prio{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent,#c87533) 16%,transparent);color:var(--accent,#c87533)}
+.mi-crow-n{margin-inline-start:auto;display:flex;align-items:baseline;gap:4px}
+.mi-crow-n strong{font-size:26px;line-height:1}.mi-crow-n small{color:var(--mut)}
+.mi-cbar{display:flex;height:8px;border-radius:999px;overflow:hidden;gap:2px;background:var(--line)}
+.mi-cbar i{display:block;min-width:6px}
+.mi-cst{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mut)}
+.mi-cst b{color:var(--ink,inherit);font-weight:700}
+.mi-crow-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.mi-chot{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#c0392b;background:light-dark(#fdecea,#3a1d1a);padding:3px 10px;border-radius:999px}
+.mi-crow-go{margin-inline-start:auto;font-size:22px;line-height:1;color:var(--accent,#c87533)}
+.mi-cnone{padding:12px 14px;border:1px dashed var(--line);border-radius:16px}
+.mi-cnone small{color:var(--mut)}
+.mi-cnone>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mi-cnone button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.mi-cnone .mi-prio{padding:0 6px}

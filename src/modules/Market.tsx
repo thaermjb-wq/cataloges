@@ -207,11 +207,7 @@ function Region({ ar, region, go }: { ar: boolean; region: 'me' | 'af'; go: Go }
   return <>
     <H n={1}>{ar ? 'نظرة عامة على المنطقة' : 'Regional overview'}</H>
     <Stats ps={ps} ar={ar} />
-    <div className="mi-ctab scroll-x"><table className="md-t"><thead><tr><th>{ar ? 'الدولة' : 'Country'}</th>{(['up', 'mid', 'down', 'marine', 'power'] as Stream[]).map(s => <th key={s}>{STREAM_N[s][ar ? 1 : 0]}</th>)}<th>{ar ? 'ساخنة' : 'Hot'}</th><th>{ar ? 'آخر بحث' : 'Last hunt'}</th></tr></thead>
-      <tbody>{list.filter(c => region === 'me' || mem.mp.some(p => p.country === c) || AFRICA.indexOf(c) < 16).map(c => { const cp = ps.filter(p => p.country === c); const h = lastHunt(c); return <tr key={c} className={PRIORITY.includes(c) ? 'pri' : ''}>
-        <td><button className="linkbtn" onClick={() => go({ c })}>{cname(c, ar)}</button>{PRIORITY.includes(c) && <small> · {ar ? 'أولوية' : 'priority'} {PRIORITY.indexOf(c) + 1}</small>}</td>
-        {(['up', 'mid', 'down', 'marine', 'power'] as Stream[]).map(s => <td key={s}>{count(cp, p => p.stream === s) || ''}</td>)}
-        <td>{count(cp, p => p.lead === 'hot') || ''}</td><td>{h ? fmt(h.doneAt ?? 0, ar) : <small>{ar ? 'لم يُبحث' : 'not hunted'}</small>}{huntable(c) && huntDue(c) && h && <small className="mi-due"> · {ar ? 'مستحق' : 'due'}</small>}</td></tr> })}</tbody></table></div>
+    <CountryList ar={ar} region={region} ps={ps} go={go} />
     {recent.length > 0 && <><h4>{ar ? 'تغييرات آخر 7 أيام' : 'Changes in the last 7 days'}</h4><ul className="mi-hist">{recent.map(({ p, h }, i) => <li key={i}><small>{fmt(h.at, ar)} · {h.by === 'radar' ? 'RADAR' : h.by === 'user' ? (ar ? 'أنت' : 'you') : 'HAZEL'}</small> <b>{nm(p, ar)}</b> — {h.what}</li>)}</ul></>}
     <H n={2}>{ar ? 'اسأل عن المنطقة' : 'Ask about the region'}</H>
     <AskBtn ar={ar} label={ar ? 'اسأل Claude عن السوق الإقليمي' : 'Ask Claude about the regional market'} f={{ key: 'mk:all', title: ar ? 'خريطة السوق الإقليمية' : 'Regional market map', sec: 'mi', href: '#mi/learn', kind: 'region' }} />
@@ -688,4 +684,25 @@ function Picker({ ar, ps, go }: { ar: boolean; ps: MProject[]; go: Go }) {
       <small className="note">{ar ? 'البريد وواتساب يفتحان تطبيقك والرسالة جاهزة؛ أنت تختار المستلم وتضغط إرسال. إن لم يفتح شيء فاستخدم «انسخ النص». لا تُضمَّن ملاحظاتك الداخلية ولا جهات الاتصال.' : 'Email and WhatsApp open your own app with the message ready; you choose who gets it and press send. If nothing opens, use Copy text. Your internal notes and contacts are never included.'}</small>
     </section>}
   </>
+}
+
+// the region's countries as an elegant list: each with its projects by stream (bar + counts), hot leads and the last hunt
+const RS: Stream[] = ['up', 'mid', 'down', 'marine', 'power']
+function CountryList({ ar, region, ps, go }: { ar: boolean; region: 'me' | 'af'; ps: MProject[]; go: Go }) {
+  const mem = useMemory()
+  const list = (region === 'af' ? AFRICA : [...PRIORITY, ...ME_REST]).filter(c => region === 'me' || mem.mp.some(p => p.country === c) || AFRICA.indexOf(c) < 16)
+  const withP = list.filter(c => ps.some(p => p.country === c))
+  const without = list.filter(c => !withP.includes(c))
+  const hunt = (c: string) => { const h = lastHunt(c); return h ? `${ar ? 'آخر بحث' : 'Last hunt'} ${fmt(h.doneAt ?? 0, ar)}${huntable(c) && huntDue(c) ? (ar ? ' · مستحق' : ' · due') : ''}` : (ar ? 'لم يُبحث بعد' : 'Not hunted yet') }
+  return <div className="mi-clist">
+    {withP.map(c => { const cp = ps.filter(p => p.country === c), hot = count(cp, p => p.lead === 'hot'), pr = PRIORITY.indexOf(c)
+      return <button key={c} className={'mi-crow' + (pr >= 0 ? ' pri' : '')} onClick={() => go({ c })}>
+        <span className="mi-crow-h"><b>{cname(c, ar)}</b>{pr >= 0 && <i className="mi-prio">{ar ? 'أولوية' : 'Priority'} {pr + 1}</i>}<span className="mi-crow-n"><strong>{cp.length}</strong><small>{ar ? 'مشروع' : 'projects'}</small></span></span>
+        <span className="mi-cbar" aria-hidden="true">{RS.map(s => { const n = count(cp, p => p.stream === s); return n ? <i key={s} style={{ flexGrow: n, background: STREAM_C[s] }} /> : null })}</span>
+        <span className="mi-cst">{RS.map(s => { const n = count(cp, p => p.stream === s); return n ? <span key={s}><i className="mi-sw" style={{ background: STREAM_C[s] }} />{STREAM_N[s][ar ? 1 : 0]} <b>{n}</b></span> : null })}</span>
+        <span className="mi-crow-f">{hot > 0 && <span className="mi-chot"><DropIcon hot px={12} /> {hot} {ar ? 'ساخنة' : 'hot'}</span>}<small>{hunt(c)}</small><span className="mi-crow-go" aria-hidden="true">{ar ? '‹' : '›'}</span></span>
+      </button> })}
+    {without.length > 0 && <div className="mi-cnone"><small>{ar ? 'لا مشاريع مسجلة بعد — اضغط دولة لفتحها أو للبحث فيها:' : 'No projects recorded yet — tap a country to open it or hunt it:'}</small>
+      <div>{without.map(c => <button key={c} onClick={() => go({ c })} title={hunt(c)}>{cname(c, ar)}{PRIORITY.includes(c) && <i className="mi-prio">{PRIORITY.indexOf(c) + 1}</i>}</button>)}</div></div>}
+  </div>
 }
