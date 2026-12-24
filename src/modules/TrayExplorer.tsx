@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, Html, Line, OrbitControls } from '@react-three/drei'
@@ -17,8 +17,11 @@ import { sysTurns, TOUR } from '../lib/trayPrompt'
 import AddBS from './AddBS'
 import Teacher from './Teacher'
 import TrayOptions, { type Pick } from './TrayOptions'
+import { SAMPLE } from '../lib/trayLayout'
+const ChannelRoute = lazy(() => import('./ChannelRoute'))
 
 const MM = 0.001
+const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const PNTAIL = /[,،]\s*[0-9A-Z][\w./ +-]*\d[\w./-]*\)?$/
 const GCOL = Object.fromEntries(GROUPS.map(g => [g.id, g.c])) as Record<Grp, string>
@@ -254,7 +257,8 @@ const TT = {
     tapHint: 'Tap any part of the route to open it.', back: 'Back', explode: 'Lift layers', apart: 'Take apart', rules: 'Rule check', labels: 'Labels', layers: 'Show', reset: 'Reset view',
     width: 'Width', mat: 'Material', mats: { G: 'Steel, HDG after fabrication (G)', P: 'Steel, pre-galvanized (P)', AL: 'Aluminium', SS: 'Stainless steel', FG: 'GRP (glass-reinforced plastic)', KR: 'KwikRail aluminium' } as Record<string, string>, sysN: { ST: 'Series 2-5 steel', S1: 'Series 1 steel', AL: 'Series 2-5 aluminium', SS: 'Series 3 & 4 stainless steel', FG: 'GRP', KR: 'KwikRail aluminium' } as Record<string, string>,
     noDraw: (n: string) => `${n} is not drawn in this route window: the 3D and its numbers stay on the last ladder system. Its parts and catalogue numbers are in the B-Line options below.`,
-    why: { FX: 'Flextray wire basket cannot carry this route: its load chart (catalogue page D-3) stops at an 8 ft (2.4 m) support span, and this rack has supports 3.0 m apart. The 3D stays on the last ladder system; Flextray parts and catalogue numbers are in the B-Line options below.',
+    fxNote: 'Flextray wire basket drawn as its own route: its load chart (catalogue page D-3) stops at an 8 ft (2.4 m) support span, so supports are every 2.4 m here, not 3.0 m as on the ladder rack. Bends, tees and reducers are cut and formed on site from straight sections. Catalogue numbers are in the B-Line options below.',
+    why: { FX: '',
       KS: 'KwikSplice cable channel is made 2, 4 and 6 in wide (page E-2) for a few small cables; it cannot replace this 24 in power ladder. The 3D stays on the last ladder system; its parts and numbers are in the B-Line options below.',
       CC: 'Cable channel is made 3, 4 and 6 in wide (pages E-23 to E-32) for a few small cables; it cannot replace this 24 in power ladder. The 3D stays on the last ladder system; its parts and numbers are in the B-Line options below.' } as Record<string, string>, other: 'Other system (see B-Line options)', bottom: 'Bottom', bots: { lad: 'Ladder (rungs)', vb: 'Ventilated trough', sb: 'Solid bottom trough' } as Record<string, string>, series: 'Series (rail)', rung: 'Rungs', finish: 'Finish', cover: 'Cover (power tier)', radius: 'Fitting radius', hdg: 'HDG after fabrication (G)', pre: 'Pre-galvanized (P)',
     none: 'None', solid: 'Solid', vent: 'Ventilated', facts: 'Facts', rulesH: 'Rules and why', kids: 'Inside this part: tap to go deeper', ask: 'Ask the teacher about this', askQ: (n: string) => `Explain the ${n} on this route: what it does, how it is specified and installed, and what goes wrong if it is missing.`,
@@ -267,7 +271,8 @@ const TT = {
     tapHint: 'انقر أي جزء من المسار لفتحه.', back: 'رجوع', explode: 'رفع الطبقات', apart: 'فكّ القطعة', rules: 'فحص القواعد', labels: 'التسميات', layers: 'إظهار', reset: 'إعادة العرض',
     width: 'العرض', mat: 'المادة', mats: { G: 'فولاذ مجلفن بالغمس بعد التصنيع (G)', P: 'فولاذ مجلفن مسبقًا (P)', AL: 'ألمنيوم', SS: 'فولاذ مقاوم للصدأ', FG: 'GRP (بلاستيك مقوّى بالألياف الزجاجية)', KR: 'ألمنيوم KwikRail' } as Record<string, string>, sysN: { ST: 'فولاذ السلسلة 2-5', S1: 'فولاذ السلسلة 1', AL: 'ألمنيوم السلسلة 2-5', SS: 'فولاذ مقاوم للصدأ السلسلة 3 و4', FG: 'GRP', KR: 'ألمنيوم KwikRail' } as Record<string, string>,
     noDraw: (n: string) => `${n} غير مرسوم في نافذة المسار: يبقى المجسم وأرقامه على آخر نظام سلّم. أجزاؤه وأرقام كتالوجه في خيارات B-Line أدناه.`,
-    why: { FX: 'سلال Flextray السلكية لا تحمل هذا المسار: جدول أحمالها (صفحة الكتالوج D-3) يتوقف عند بحر 8 أقدام (2.4 م)، ودعامات هذا الحامل كل 3.0 م. يبقى المجسم على آخر نظام سلّم؛ أجزاء Flextray وأرقامها في خيارات B-Line أدناه.',
+    fxNote: 'سلال Flextray السلكية مرسومة كمسار خاص بها: جدول أحمالها (صفحة الكتالوج D-3) يتوقف عند بحر 8 أقدام (2.4 م)، لذلك الدعامات هنا كل 2.4 م وليس 3.0 م كما في حامل السلالم. الانحناءات والتفرعات والمخفضات تُقص وتُشكّل في الموقع من المقاطع المستقيمة. أرقام الكتالوج في خيارات B-Line أدناه.',
+    why: { FX0: 'سلال Flextray السلكية لا تحمل هذا المسار: جدول أحمالها (صفحة الكتالوج D-3) يتوقف عند بحر 8 أقدام (2.4 م)، ودعامات هذا الحامل كل 3.0 م. يبقى المجسم على آخر نظام سلّم؛ أجزاء Flextray وأرقامها في خيارات B-Line أدناه.',
       KS: 'قناة KwikSplice تُصنع بعرض 2 و4 و6 بوصات (صفحة E-2) لعدد قليل من الكابلات الصغيرة؛ لا تحل محل سلّم القوى هذا بعرض 24 بوصة. يبقى المجسم على آخر نظام سلّم؛ أجزاؤها وأرقامها في خيارات B-Line أدناه.',
       CC: 'قناة الكابلات تُصنع بعرض 3 و4 و6 بوصات (الصفحات E-23 إلى E-32) لعدد قليل من الكابلات الصغيرة؛ لا تحل محل سلّم القوى هذا بعرض 24 بوصة. يبقى المجسم على آخر نظام سلّم؛ أجزاؤها وأرقامها في خيارات B-Line أدناه.' } as Record<string, string>, other: 'منظومة أخرى (انظر خيارات B-Line)', bottom: 'القاع', bots: { lad: 'سلّم (درجات)', vb: 'حوض مهوّى', sb: 'حوض مصمت القاع' } as Record<string, string>, series: 'السلسلة (القضيب)', rung: 'الدرجات', finish: 'التشطيب', cover: 'الغطاء (طابق القوى)', radius: 'نصف قطر القطع', hdg: 'غمس ساخن بعد التصنيع (G)', pre: 'مجلفن مسبقاً (P)',
     none: 'بلا', solid: 'مصمت', vent: 'مهوّى', facts: 'معلومات', rulesH: 'القواعد وأسبابها', kids: 'داخل هذه القطعة: انقر للتعمق', ask: 'اسأل المعلم عن هذا', askQ: (n: string) => `اشرح ${n} في هذا المسار: ماذا يفعل، وكيف يُحدَّد ويُركَّب، وما الذي يحدث إن غاب.`,
@@ -287,6 +292,8 @@ export default function TrayExplorer() {
   const sys = useMemo(() => buildSystem(spec), [spec])
   const SYS_NAME: Record<string, string> = { FX: 'Flextray wire basket', KS: 'KwikSplice cable channel', CC: 'Cable channel (ACC/PCC)' }
   const sy: TraySys = spec.sys ?? 'ST', drawn = (SYS_DRAWN as string[]).includes(bsys)
+  // Flextray: the wire basket route from the line builder, supports at its 8 ft (2.4 m) chart limit
+  const fxSys = useMemo(() => [{ n: [SYS_NAME.FX, SYS_NAME.FX] as Tx, spec: { ...SAMPLE, mtl: 'wm' as const, widthIn: Math.min(spec.w, 24), spanM: 2.4, levels: 1, cover: 'none' as const, runM: 14, hb90: 1, hb45: 0, vo90: 0, vi90: 0, vo45: 0, vi45: 0, ht: 1, hx: 0, sr: 0 } }], [spec.w]) // eslint-disable-line react-hooks/exhaustive-deps
   // a tray system chosen from the tiles or the material list: the route is rebuilt in it, with its own numbers
   const chooseSys = (x: string) => {
     setBsys(x); setAlts({}); setQuote(null)
@@ -404,7 +411,11 @@ export default function TrayExplorer() {
             <label className="pb-sel"><span>{t.radius}</span><select value={spec.rad} onChange={e => set('rad', +e.target.value)}>{SYS_RAD[sy].map(x => <option key={x} value={x}>{x} in ({Math.round(x * 25.4)} mm)</option>)}</select></label>
           </div>
         </details>
-        <div className="stagewrap">
+        {bsys === 'FX' && <div className="stagewrap"><div className="v3d tw3-on tx-fx">
+          <Suspense fallback={<p className="note">…</p>}><ProjectWin systems={fxSys} lang={lang} title={SYS_NAME.FX} /></Suspense>
+        </div><p className="note">{t.fxNote}</p></div>}
+        {(bsys === 'KS' || bsys === 'CC') && <div className="stagewrap"><Suspense fallback={<p className="note">…</p>}><ChannelRoute key={bsys} sys={bsys} lang={lang} /></Suspense></div>}
+        <div className="stagewrap" hidden={bsys === 'FX' || bsys === 'KS' || bsys === 'CC'}>
           <div className="v3d tx-v3d" ref={v3d}>
             <Canvas camera={{ fov: 36, position: [8, 7, 12] }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true, antialias: true }} onPointerMissed={e => { if (!(e.target as HTMLElement)?.closest?.('.lb,.chkb')) { if (st.drill) back() } }}>
               <hemisphereLight args={['#ffffff', theme === 'light' ? '#8b949c' : '#3a4046', theme === 'light' ? 0.75 : 0.55]} />
@@ -423,7 +434,7 @@ export default function TrayExplorer() {
               {K && <><span>›</span><button className="on">{L(K.n)}</button></>}
               {D && (K?.pn ?? pnOf(D.id)) && <code className="crumb-pn">{K?.pn ?? pnOf(D.id)}</code>}{D && <small className="crumb-mat">{t.sysN[sy]}</small>}
             </nav>
-            {!drawn && <div className="tx-nodraw" role="status">{t.why[bsys] ?? t.noDraw(SYS_NAME[bsys] ?? bsys)}</div>}
+            {!drawn && !['FX', 'KS', 'CC'].includes(bsys) && <div className="tx-nodraw" role="status">{t.why[bsys] ?? t.noDraw(SYS_NAME[bsys] ?? bsys)}</div>}
             {subtitle ? <div className="subtitle">{subtitle}</div> : !D && <div className="tx-hint">{t.tapHint}</div>}
           </div>
           <div className="tbar" ref={setBarHost} />

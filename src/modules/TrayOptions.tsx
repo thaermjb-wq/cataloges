@@ -47,13 +47,13 @@ const TT = {
     none: 'The register has no catalogue numbers for this part.', key: 'Straight section: build the number', series: 'Series', mat: 'Finish', type: 'Type', width: 'Width', len: 'Length',
     route: 'The route draws steel, aluminium and stainless sections 12–36 in wide, as ladder (rungs) or solid bottom; other choices change the number only.', tap: 'Tap a part in the window above, or in Parts of the route, to see its B-Line options with catalogue numbers.', opts0: 'B-Line options',
     all: 'All rows', fits: 'For this route', sys: 'Tray system', comps: 'Components of', fam: 'families', nos: 'catalogue numbers', noRows: 'numbered on the catalogue page (no number list in the register)',
-    other: 'The route is drawn as a ladder tray; its own numbers are Series 2-5 steel. Choose each part\'s number for this system: the shape stays the ladder, the number changes.', parts: 'Parts of the route' },
+    other: 'The 3D window above shows a run of this cable channel with its own catalogue numbers; all its parts and numbers are listed below.', fx: 'The 3D window above shows a Flextray wire basket route, with supports every 2.4 m (its 8 ft load-chart limit). Its parts and catalogue numbers are listed below.', parts: 'Parts of the route' },
   ar: { h: 'خيارات B-Line', now: 'في المسار الآن', pick: 'اختر', chosen: 'مختار', page: 'صفحة', ours: 'رقمنا', open: 'ما زال مفتوحًا في نمط الكتالوج: أكمله من صفحة الكتالوج',
     drawn: 'أُعيد بناء المسار بهذا الخيار.', kept: 'تغيّر الرقم؛ يبقى الشكل ثلاثي الأبعاد هو الشكل القياسي لهذه القطعة: أكّد الملاءمة من صفحة الكتالوج.', reset: 'العودة إلى رقم المسار',
     none: 'لا أرقام كتالوج لهذه القطعة في السجل.', key: 'المقطع المستقيم: ركّب الرقم', series: 'السلسلة', mat: 'التشطيب', type: 'النوع', width: 'العرض', len: 'الطول',
     route: 'المسار يرسم مقاطع الفولاذ والألمنيوم والفولاذ المقاوم للصدأ بعروض 12–36 بوصة، سلّمًا (درجات) أو حوضًا مصمت القاع؛ الخيارات الأخرى تغيّر الرقم فقط.', tap: 'انقر قطعة في النافذة أعلاه أو في قطع المسار لترى خيارات B-Line لها بأرقام الكتالوج.', opts0: 'خيارات B-Line',
     all: 'كل الصفوف', fits: 'لهذا المسار', sys: 'منظومة الحامل', comps: 'مكونات', fam: 'عائلة', nos: 'رقم كتالوج', noRows: 'مرقّمة في صفحة الكتالوج (لا قائمة أرقام في السجل)',
-    other: 'المسار مرسوم كحامل سلمي؛ أرقامه الأصلية من الفولاذ 2-5. اختر رقم كل قطعة لهذه المنظومة: يبقى الشكل سلميًا ويتغيّر الرقم.', parts: 'قطع المسار' },
+    other: 'تعرض النافذة أعلاه مسارًا لقناة الكابلات هذه بأرقام كتالوجها الخاصة؛ كل أجزائها وأرقامها مدرجة أدناه.', fx: 'تعرض النافذة أعلاه مسار سلال Flextray السلكية، بدعامات كل 2.4 م (حد جدول أحمالها 8 أقدام). أجزاؤها وأرقام كتالوجها مدرجة أدناه.', parts: 'قطع المسار' },
 }
 
 export type Pick = { pn: string; fam: string; page: string; ours: string }
@@ -114,7 +114,7 @@ export default function TrayOptions({ part, name, pnNow, spec, lang, chosen, onC
   if (!part) return <section className="dcard tro">
     <h3>{t.opts0}</h3>
     {head}
-    {!steel && <p className="note">{t.other}</p>}
+    {(sys === 'KS' || sys === 'CC') && <p className="note">{t.other}</p>}{sys === 'FX' && <p className="note">{t.fx}</p>}
     {comps}
     <p className="note">{t.tap}</p>
   </section>
