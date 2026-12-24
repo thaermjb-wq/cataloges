@@ -2065,3 +2065,8 @@ details.st-set[open]>summary{margin-bottom:10px}
 .tx-fx{position:relative;height:min(560px,125vw)}
 .stagewrap[hidden]{display:none!important}
 .tx-fx{height:min(560px,130vw)}
+.tx-bot{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tx-bot>span{font-size:13px;font-weight:600}
+.tx-bot button{min-height:34px;padding:4px 12px;font-size:13px;border-radius:999px;border:1px solid var(--line);background:var(--s1,var(--bg))}
+.tx-bot button.on{background:var(--acc);border-color:var(--acc);color:#1b0d03;font-weight:600}
+.tx-bot small{flex-basis:100%;font-size:12px;opacity:.8}
