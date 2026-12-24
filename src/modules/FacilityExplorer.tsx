@@ -19,6 +19,7 @@ import PageAI from './PageAI'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { FAC_CH, FAC_PARTS } from '../content/deep/fac'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
+const CadWin = lazy(() => import('./CadWin'))
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -550,6 +551,8 @@ export default function FacilityExplorer() {
           <h3><Icon k={s.shape} size={26} /> {T(s.n)}</h3>
           <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
           <p>{T(s.d)}</p>
+          {s.id === 'tree' && <Suspense fallback={<p className="note">…</p>}><CadWin url="models/wellhead.glb.json" title={lang === 'ar' ? 'نموذج تفصيلي: رأس البئر وشجرة الميلاد' : 'Detailed model: wellhead and christmas tree'} view={[0.9, 0.55, 1.2]}
+            note={lang === 'ar' ? 'بُني في Claude 3D Builds: رأس التغليف ورأس الأنابيب، صماما الرئيسي السفلي والعلوي، صمام المسح، الصمام الجانبي مع مشغّل صمام الأمان السطحي، الخانق وخط التدفق، مع المسامير والعجلات. أحجام نموذجية لبئر بري من فئة 5000 psi وليست من مصنّع محدد؛ للتوضيح فقط. اسحب للتدوير.' : 'Built in Claude 3D Builds: casing head and tubing head, lower and upper master valves, swab valve, wing valve with surface safety valve actuator, choke and flowline, with studs and handwheels. Typical sizes for an onshore 5,000 psi well, not from any maker; for illustration only. Drag to turn.'} /></Suspense>}
           <table className="facts"><tbody>
             <tr><th>{t.where}</th><td>{T(LOC_TX[s.loc])}</td></tr>
             <tr><th>{t.zone}</th><td>{T(ZONE_TX[s.zone])}{s.zone !== 'safe' ? ` · ${s.gas ?? f.gas} ${s.t ?? f.t}` : ''}</td></tr>

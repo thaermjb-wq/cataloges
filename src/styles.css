@@ -2070,3 +2070,9 @@ details.st-set[open]>summary{margin-bottom:10px}
 .tx-bot button{min-height:34px;padding:4px 12px;font-size:13px;border-radius:999px;border:1px solid var(--line);background:var(--s1,var(--bg))}
 .tx-bot button.on{background:var(--acc);border-color:var(--acc);color:#1b0d03;font-weight:600}
 .tx-bot small{flex-basis:100%;font-size:12px;opacity:.8}
+.cadw{margin:10px 0}
+.cadw-v{position:relative;height:min(380px,90vw);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.cadw-t{position:absolute;top:8px;inset-inline-start:8px;background:var(--lbb);color:var(--lbi);border:1px solid var(--sl);border-radius:8px;padding:3px 9px;font-size:13px}
+.cadw-load{position:absolute;inset:0;display:grid;place-items:center;margin:0}
+.cadw figcaption{margin-top:6px}
+@media (max-width:700px){.szlines,.szverd{display:block;max-width:100%;overflow-x:auto}}

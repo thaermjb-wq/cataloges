@@ -34,6 +34,7 @@ const OrderCode = lazy(() => import('./OrderCode'))
 import EngOverview from './EngOverview'
 import ThreeBoard, { type Three } from './ThreeBoard'
 import AddBS from './AddBS'
+const CadWin = lazy(() => import('./CadWin'))
 const PartsView3D = lazy(() => import('./PartsView3D'))
 
 const ExConfig = lazy(() => import('./ExConfig'))
@@ -478,6 +479,8 @@ export default function ProductExplorer() {
         {layer === 3 && P && pStage && G && <div className="vc px-sib"><div className="vc-col vc-grp"><h5>{T(pStage.n)} › {T(G.n)}</h5><div className="vc-row">{G.refs.map(r => prodCard(pStage, r))}</div></div></div>}
       </div>
 {layer < 3 && <section className="dcard px-rfq px-rfqlink">{rfqLink}</section>}
+      {layer === 3 && P && sf === 'gbox' && <section className="dcard px-cad"><Suspense fallback={<p className="note">…</p>}><CadWin url="models/cad/gbox-261609.glb.json" title={ar ? 'نموذج تفصيلي: \u2066GboX 260 × 160 × 90 mm\u2069' : 'Detailed model: GboX 260 × 160 × 90 mm'}
+        note={ar ? 'بُني في Claude 3D Builds بالمقاس الخارجي من الكتالوج (\u2066GBX 261609: 260 × 160 × 90 mm\u2069، مراكز التثبيت \u2066240 × 110 mm\u2069، قضيب \u2066214 mm\u2069). سماكة الجدران والزوايا والأطراف والغدد تقديرية للتوضيح. اسحب للتدوير.' : 'Built in Claude 3D Builds at the catalogue outside size (GBX 261609: 260 × 160 × 90 mm, fixing centres 240 × 110 mm, 214 mm rail). Wall thickness, corners, terminals and glands are approximate, for illustration. Drag to turn.'} /></Suspense></section>}
       {layer === 3 && P && prodRfq(P)}
     </div>
     <aside className="tx-side">
