@@ -71,7 +71,8 @@ export function forMaterial(d: K.ItemDef, m: Mtl, ks: K.Spec): K.ItemDef {
   const o = code(d, m, ks)
   const col: K.Mat = m === 'al' ? 'alu' : m === 'ss' ? 'ss' : m === 'frp' ? 'frp' : 'gal'
   const hwCol: K.Mat = m === 'ss' ? 'ss' : m === 'al' ? 'alu' : 'hw'
-  const mn = MTL_NAME[m]
+  // B-Line stainless codes: SS4 = type 304, SS6 = type 316
+  const mn: K.Tx = m === 'ss' && ks.ss === 'SS4' ? ['Stainless steel 304', 'ستانلس ستيل 304'] : MTL_NAME[m]
   return {
     ...d, pn: o.pn, src: o.src, page: o.page ?? d.page,
     n: [`${d.n[0]} (${mn[0].toLowerCase()})`, `${d.n[1]} (${mn[1]})`],

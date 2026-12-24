@@ -100,7 +100,7 @@ const TT = {
     fits: 'Fits the inquiry', nofit: 'Does not fit the inquiry', unk: 'Pages do not say: confirm', setReq: 'Set the material and width above: every card then shows whether the catalogue lists it.',
     fromDraw: 'No catalogue-number table for this family in the register (it is shown as a drawing or a key on the page): quote it from the catalogue page and confirm.', size: 'Size / row', fin: 'Finish codes', src: 'Source',
     tokH: 'Fill the code letters the catalogue leaves open', tokPre: 'prefix (series and material): defined on the catalogue\'s prefix page, confirm', tokOpt: 'option code: see the catalogue page', matches: 'matches the catalogue pattern', notMatch: 'not yet a full catalogue number',
-    series: 'Series', type: 'Type', len: 'Length', keyN: 'Part-numbering key', example: 'Catalogue example', drawN: 'Drawing from the 3D library (steel series only)', inRfq: 'in the project RFQ', fromRfq: 'From the project RFQ',
+    series: 'Series', type: 'Type', len: 'Length', keyN: 'Part-numbering key', example: 'Catalogue example', drawN: 'Drawing from the 3D model (follows the options)', inRfq: 'in the project RFQ', fromRfq: 'From the project RFQ',
     stdP: 'Standard project', stdBack: 'Back to the standard project', rfqP: 'Project from the RFQ', v3: '3D', v2: 'B-Line catalogue', cover: 'Cover', cNone: 'none', cSolid: 'solid', cVent: 'ventilated', lv: 'Levels', rad: 'Radius',
     stdNote: 'A standard project from the 3D library, changed by the options; numbers show only where the B-Line register lists them. Build a project on the RFQ page and this window shows that project.',
     lineN: 'This line\'s material on the standard project: the chips light up each component kind.', no3d: 'No 3D model for this line yet: its families are shown from the catalogue.', no3dF: 'No 3D model for this family yet: shown from the catalogue page.',
@@ -112,7 +112,7 @@ const TT = {
     fits: 'يناسب الطلب', nofit: 'لا يناسب الطلب', unk: 'الصفحات لا تذكر: للتأكيد', setReq: 'حدّد المادة والعرض بالأعلى: تُظهر كل بطاقة عندها هل يدرجها الكتالوج.',
     fromDraw: 'لا جدول أرقام كتالوج لهذه العائلة في السجل (تظهر في الصفحة رسمًا أو مفتاحًا): سعّرها من صفحة الكتالوج وأكّدها.', size: 'المقاس / السطر', fin: 'رموز التشطيب', src: 'المصدر',
     tokH: 'املأ رموز الحروف التي يتركها الكتالوج مفتوحة', tokPre: 'البادئة (السلسلة والمادة): معرّفة في صفحة البادئة في الكتالوج، للتأكيد', tokOpt: 'رمز خيار: راجع صفحة الكتالوج', matches: 'يطابق نمط الكتالوج', notMatch: 'ليس رقم كتالوج كاملًا بعد',
-    series: 'السلسلة', type: 'النوع', len: 'الطول', keyN: 'مفتاح ترقيم القطع', example: 'مثال الكتالوج', drawN: 'رسم من مكتبة النماذج (سلاسل الفولاذ فقط)', inRfq: 'في طلب المشروع', fromRfq: 'من طلب المشروع',
+    series: 'السلسلة', type: 'النوع', len: 'الطول', keyN: 'مفتاح ترقيم القطع', example: 'مثال الكتالوج', drawN: 'رسم من النموذج ثلاثي الأبعاد (يتبع الخيارات)', inRfq: 'في طلب المشروع', fromRfq: 'من طلب المشروع',
     stdP: 'المشروع القياسي', stdBack: 'العودة إلى المشروع القياسي', rfqP: 'المشروع من طلب العرض', v3: 'ثلاثي الأبعاد', v2: 'كتالوج B-Line', cover: 'الغطاء', cNone: 'بدون', cSolid: 'مصمت', cVent: 'مهوّى', lv: 'المستويات', rad: 'نصف القطر',
     stdNote: 'مشروع قياسي من مكتبة النماذج تغيّره الخيارات؛ تظهر الأرقام فقط حيث يذكرها سجل B-Line. أنشئ مشروعًا في صفحة طلب العرض فتعرض هذه النافذة ذلك المشروع.',
     lineN: 'مادة هذا الخط على المشروع القياسي: تضيء الشارات كل نوع من المكونات.', no3d: 'لا نموذج ثلاثي الأبعاد لهذا الخط بعد: تُعرض عائلاته من الكتالوج.', no3dF: 'لا نموذج ثلاثي الأبعاد لهذه العائلة بعد: تُعرض من صفحة الكتالوج.',
@@ -134,7 +134,6 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
   const [rows] = useState<Record<string, Row[]>>({}) // lines now live in the one RFQ section
   const [ksel, setKsel] = useState<Record<string, KSel>>({})
   const [rsel, setRsel] = useState<Record<string, RSel>>({})
-  const [pieces, setPieces] = useState<Piece[] | null>(null)
   // the project window: the standard project (options flip it) until a project RFQ hands over its systems
   const [std, setStd] = useState<StdOpt>({ m: 'hdg', w: 24, cover: 'ventilated', lv: 2, r: 24 })
   const [fromRfq, setFromRfq] = useState(() => !!peekTrayHandoff())
@@ -187,15 +186,6 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
   const setK = (p: Partial<KSel>) => { if (!F || !K || !kv) return; const n = { ...kv, ...p }; if (p.series) n.len = K.series[p.series][0]; setKsel(o => ({ ...o, [F.x]: n })) }
   const setR = (p: Partial<RSel>) => { if (!F || !rv) return; setRsel(o => ({ ...o, [F.x]: { ...rv, ...p } })) }
 
-  // the drawing follows the inputs where the 3D library has the series (steel ladder, not solid bottom)
-  const drawSpec = kv && K && K.mat.some(m => m[0] === 'G') && /^\d{3}$/.test(kv.series) && kv.type !== 'SB' ? `${kv.series}|${kv.mat}|${kv.type}|${kv.width}|${kv.len}` : ''
-  useEffect(() => {
-    if (!drawSpec) { setPieces(null); return }
-    let on = true
-    const [series, fin, rung, w, len] = drawSpec.split('|')
-    import('../lib/trayKit').then(k => { if (on) setPieces(k.straight({ series, fin: fin as 'G' | 'P', rung: +rung, w: +w, rad: 24 }, +len).pieces) }).catch(() => {})
-    return () => { on = false }
-  }, [drawSpec])
 
   // ---- the 3D window: whole project (layer 1), the line's material on it (layer 2), one item (layer 3)
   const projSys = useMemo<TraySys[]>(() => { const h = fromRfq ? peekTrayHandoff() : null
@@ -210,6 +200,8 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
     try { setB3(itemFor(F, pn, kv)) } catch { setB3(null) }
   }, [itemKey]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { b3?.def.pieces.forEach(p => p.geo.dispose()) }, [b3])
+  // the drawing and the live model come from the same 3D item, so series, material, type, width and length all show in both
+  const pieces: Piece[] | null = kv && b3 && F?.k === 'STR' ? b3.def.pieces : null
   const openPn = (p: string) => { const h = lookup(p); if (h) go(h.fam.s, h.fam.x) }
 
   // ---- catalogue context for the teacher
@@ -362,6 +354,7 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
         {sel(t.w, kv.width, K.width.map(w => [w, `${+w}"`]), v => setK({ width: v }))}
         {sel(t.len, kv.len, K.series[kv.series].map(l => [l, K.len[l] ?? l]), v => setK({ len: v }))}
       </div>
+      {b3 && F?.x === f.x && <div className="tpx-live"><Suspense fallback={<p className="note">…</p>}><ItemWin def={b3.def} fin={kv.mat.startsWith('P') ? 'P' : 'G'} lang={lang} title="" note={(b3.def.facts.find(x => /^Material/.test(x[0]))?.[2] ?? '') + (b3.approx ? ' · ' + t.approx : '')} pn={ok ? pn : ''} /></Suspense></div>}
       {K.note && <p className="note">{K.note}</p>}
     </div>}
     {rv && <div className="tpx-cfg">

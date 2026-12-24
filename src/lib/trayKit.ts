@@ -11,7 +11,7 @@ export type V3 = [number, number, number]
 export type Tx = [string, string]
 export type Mat = 'gal' | 'pre' | 'ss' | 'alu' | 'frp' | 'hw' | 'dark' | 'rack' | 'conc' | 'cu' | 'gy' | 'equip' | 'lcs' | 'red' | 'grn' | 'chan' | 'cover'
 export const KMATS: Record<Mat, { c: string; m: number; r: number }> = {
-  gal: { c: '#a7b0b5', m: 0.6, r: 0.5 }, pre: { c: '#ccd3d7', m: 0.7, r: 0.32 }, ss: { c: '#d5d9dc', m: 0.8, r: 0.25 }, alu: { c: '#dfe3e6', m: 0.55, r: 0.42 }, frp: { c: '#8d9399', m: 0, r: 0.7 }, hw: { c: '#8a9196', m: 0.8, r: 0.35 },
+  gal: { c: '#9aa1a0', m: 0.45, r: 0.68 }, pre: { c: '#cfd6da', m: 0.75, r: 0.3 }, ss: { c: '#e2e5e7', m: 0.92, r: 0.16 }, alu: { c: '#e9e6df', m: 0.55, r: 0.38 }, frp: { c: '#b4b8b2', m: 0, r: 0.62 }, hw: { c: '#8a9196', m: 0.8, r: 0.35 },
   dark: { c: '#2b3036', m: 0.1, r: 0.8 }, rack: { c: '#5d6b79', m: 0.3, r: 0.6 }, conc: { c: '#bdb7ab', m: 0, r: 0.95 }, cu: { c: '#c8763a', m: 0.85, r: 0.3 },
   gy: { c: '#4f9a3c', m: 0.1, r: 0.5 }, equip: { c: '#4c6c8c', m: 0.3, r: 0.5 }, lcs: { c: '#34373b', m: 0.1, r: 0.55 }, red: { c: '#c93c35', m: 0.1, r: 0.4 },
   grn: { c: '#2f9e4f', m: 0.1, r: 0.4 }, chan: { c: '#b9c0c4', m: 0.65, r: 0.38 }, cover: { c: '#b8c0c4', m: 0.55, r: 0.45 },
@@ -158,9 +158,17 @@ const rungGeo = (f: F, W: number, r: Rail) => {
   const leg = (dx: number) => obox(f.p.clone().add(f.N.clone().multiplyScalar(yt - 12)).add(f.T.clone().multiplyScalar(dx)), f.T, f.N, [2, 22, W])
   return [obox(c, f.T, f.N, [38, 2.4, W]), leg(-18), leg(18)]
 }
-function ladder(fs: F[], W: number, r: Rail, pitch: number) {
+function ladder(fs: F[], W: number, r: Rail, pitch: number, sb = false) {
   const rails = [sweep(railProfile(r), off(fs, 0, W / 2), 1), sweep(railProfile(r), off(fs, 0, -W / 2), -1)]
   const rungs: THREE.BufferGeometry[] = []
+  // solid bottom: a continuous sheet resting on the lower flanges, with shallow longitudinal stiffening ribs, in place of rungs
+  if (sb) {
+    const t = Math.max(1.2, r.C), z = r.C
+    rungs.push(sweep([[0, z], [W, z], [W, z + t], [0, z + t]], off(fs, 0, -W / 2), 1))
+    const nr = Math.max(2, Math.round(W / 150))
+    for (let i = 1; i < nr; i++) { const c = (i * W) / nr; rungs.push(sweep([[c - 10, z + t], [c + 10, z + t], [c + 6, z + t + 5], [c - 6, z + t + 5]], off(fs, 0, -W / 2), 1)) }
+    return { rails, rungs }
+  }
   let acc = 0, next = pitch / 2
   for (let i = 0; i < fs.length - 1; i++) {
     const d = fs[i].p.distanceTo(fs[i + 1].p)
@@ -179,7 +187,7 @@ function lerpF(a: F, b: F, u: number): F {
 }
 
 /* ---------- catalog items ---------- */
-export type Spec = { series: string; fin: 'G' | 'P'; rung: number; w: number; rad: number; m?: 'al' | 'ss' | 'frp' | 'wm' }
+export type Spec = { series: string; fin: 'G' | 'P'; rung: number; w: number; rad: number; m?: 'al' | 'ss' | 'frp' | 'wm'; sb?: boolean; ss?: 'SS4' | 'SS6' }
 // Wire mesh basket along any centreline: 4.5 mm (0.177 in) wires (D-6), mesh about 50 × 100 mm, T-welded top wire.
 // Returns the longitudinal wires as `rails` and the U-shaped cross wires as `rungs`, so callers treat it like a ladder.
 const WIRE = 4.5
@@ -204,10 +212,12 @@ function basket(fs: F[], W: number, H: number) {
   }
   return { rails, rungs }
 }
-const tray = (fs: F[], W: number, r: Rail, pitch: number, s: Spec) => (s.m === 'wm' ? basket(fs, W, r.A) : ladder(fs, W, r, pitch))
+const tray = (fs: F[], W: number, r: Rail, pitch: number, s: Spec) => (s.m === 'wm' ? basket(fs, W, r.A) : ladder(fs, W, r, pitch, s.sb))
 const pad2 = (n: number) => String(n).padStart(2, '0')
 const finName = (f: string): Tx => (f === 'G' ? ['hot-dip galvanized after fabrication (HDGAF)', 'مجلفن بالغمس الساخن بعد التصنيع'] : ['pre-galvanized', 'مجلفن مسبقًا'])
-const mat = (fin: string): Mat => (fin === 'G' ? 'gal' : 'pre')
+// the material the model is drawn in follows the line (aluminium, stainless, GRP) and, for steel, the finish code
+const matOf = (s: Spec): Mat => (s.m === 'al' ? 'alu' : s.m === 'ss' ? 'ss' : s.m === 'frp' ? 'frp' : s.fin === 'G' ? 'gal' : 'pre')
+const matName = (s: Spec): Tx => (s.m === 'al' ? ['aluminium', 'ألومنيوم'] : s.m === 'ss' ? [`stainless steel${s.ss ? ' (' + s.ss + ')' : ''}`, `فولاذ مقاوم للصدأ${s.ss ? ' (' + s.ss + ')' : ''}`] : s.m === 'frp' ? ['GRP (glass-reinforced plastic)', 'بلاستيك مقوى بالألياف الزجاجية (GRP)'] : finName(s.fin))
 const rmm = (s: Spec) => s.rad * IN
 const TAN = 3 * IN // fittings have 3 in tangents (L-3)
 const prefix = (s: Spec) => `${Math.round(railOf(s.series).A / IN - 0.188)}${s.fin}`
@@ -216,21 +226,21 @@ export function straight(s: Spec, lenIn: number, cut?: number): ItemDef {
   const r = railOf(s.series), W = s.w * IN, L = (cut ?? lenIn) * IN
   const fs = walk(F0(), [{ L }])
   const { rails, rungs } = tray(fs, W, r, s.rung * IN, s)
-  const pn = `${s.series}${s.fin}${pad2(s.rung)}-${pad2(s.w)}-${lenIn}`
+  const pn = `${s.series}${s.m === 'al' ? 'A' : s.m === 'ss' ? (s.ss ?? 'SS6') : s.fin}${s.sb ? 'SB' : pad2(s.rung)}-${pad2(s.w)}-${lenIn}`
   return {
     key: `str|${pn}|${cut ?? ''}`, pn, kind: 'str', src: 'cat', page: `J-${r.A < 120 ? 3 : r.A < 145 ? 5 : r.A < 170 ? 7 : 9}`, len: L,
-    n: cut ? [`Ladder straight section, field cut to ${(L / 1000).toFixed(2)} m`, `مقطع سلمي مستقيم مقصوص في الموقع إلى ${(L / 1000).toFixed(2)} م`] : ['Ladder straight section', 'مقطع سلمي مستقيم'],
-    pieces: [P('rails', ['Side rails', 'الحافتان الجانبيتان'], 'item', mat(s.fin), rails, [0, 0, 0]), P('rungs', ['Rungs', 'الدرجات'], 'item', mat(s.fin), rungs, [0, 120, 0])],
+    n: cut ? [`Ladder straight section, field cut to ${(L / 1000).toFixed(2)} m`, `مقطع سلمي مستقيم مقصوص في الموقع إلى ${(L / 1000).toFixed(2)} م`] : s.sb ? ['Solid bottom straight section', 'مقطع مستقيم بقاع مصمت'] : ['Ladder straight section', 'مقطع سلمي مستقيم'],
+    pieces: [P('rails', ['Side rails', 'الحافتان الجانبيتان'], 'item', matOf(s), rails, [0, 0, 0]), P('rungs', s.sb ? ['Solid bottom', 'القاع المصمت'] : ['Rungs', 'الدرجات'], 'item', matOf(s), rungs, [0, 120, 0])],
     ends: { end: new THREE.Matrix4().makeTranslation(L, 0, 0) },
-    facts: [['Series', 'السلسلة', `${s.series}: ${Math.round(r.A / IN)} in rail, ${(r.B / IN).toFixed(2)} in loading depth`], ['Width', 'العرض', `${s.w} in (${Math.round(W)} mm) inside`], ['Rungs', 'الدرجات', `${s.rung} in (${Math.round(s.rung * IN)} mm) spacing`],
-      ['Length', 'الطول', `${lenIn / 12} ft (${(lenIn * IN / 1000).toFixed(2)} m)${cut ? `, cut to ${(L / 1000).toFixed(2)} m` : ''}`], ['Finish', 'التشطيب', finName(s.fin)[0]], ['Splice plates', 'ألواح الوصل', 'one pair with hardware included (J-11)']],
+    facts: [['Series', 'السلسلة', `${s.series}: ${Math.round(r.A / IN)} in rail, ${(r.B / IN).toFixed(2)} in loading depth`], ['Width', 'العرض', `${s.w} in (${Math.round(W)} mm) inside`], s.sb ? ['Bottom', 'القاع', 'solid bottom (no rungs)'] : ['Rungs', 'الدرجات', `${s.rung} in (${Math.round(s.rung * IN)} mm) spacing`],
+      ['Length', 'الطول', `${lenIn / 12} ft (${(lenIn * IN / 1000).toFixed(2)} m)${cut ? `, cut to ${(L / 1000).toFixed(2)} m` : ''}`], ['Material / finish', 'المادة / التشطيب', matName(s)[0]], ['Splice plates', 'ألواح الوصل', 'one pair with hardware included (J-11)']],
   }
 }
 
 type FitT = 'hb' | 'vo' | 'vi' | 'ht' | 'hx' | 'sr'
 const FIT_N: Record<FitT, Tx> = { hb: ['Horizontal bend', 'كوع أفقي'], vo: ['Vertical outside bend', 'كوع رأسي خارجي'], vi: ['Vertical inside bend', 'كوع رأسي داخلي'], ht: ['Horizontal tee', 'تفريعة أفقية'], hx: ['Horizontal cross', 'تقاطع أفقي'], sr: ['Straight reducer', 'مخفض مستقيم'] }
 export function fitting(t: FitT, s: Spec, ang = 90, dir = 1, toW = 12): ItemDef {
-  const r = railOf(s.series), W = s.w * IN, R = rmm(s), pre = prefix(s), mt = mat(s.fin), pitch = 9 * IN
+  const r = railOf(s.series), W = s.w * IN, R = rmm(s), pre = prefix(s), mt = matOf(s), pitch = 9 * IN
   const pieces: Piece[] = [], gs: THREE.BufferGeometry[] = [], rg: THREE.BufferGeometry[] = []
   let ends: Ends, pn = '', len = 0, page = 'L-4'
   const path: THREE.Vector3[] = []
@@ -328,8 +338,8 @@ export function splice(s: Spec, expansion: boolean): ItemDef {
     key: `${expansion ? 'exp' : 'spl'}|${pn}|${s.w}`, pn, kind: expansion ? 'exp' : 'spl', src: 'approx', page: 'J-11', len: 0,
     n: expansion ? ['Expansion splice plates (pair)', 'ألواح وصلة التمدد (زوج)'] : ['Splice plates (pair)', 'ألواح الوصل (زوج)'],
     pieces: [
-      P('plateL', ['Splice plate, near side', 'لوح الوصل، الجهة القريبة'], 'item', mat(s.fin), [...plates[0], ...slots.filter((_, j) => j < slots.length / 2)], [0, 0, 70]),
-      P('plateR', ['Splice plate, far side', 'لوح الوصل، الجهة البعيدة'], 'item', mat(s.fin), [...plates[1], ...slots.filter((_, j) => j >= slots.length / 2)], [0, 0, -70]),
+      P('plateL', ['Splice plate, near side', 'لوح الوصل، الجهة القريبة'], 'item', matOf(s), [...plates[0], ...slots.filter((_, j) => j < slots.length / 2)], [0, 0, 70]),
+      P('plateR', ['Splice plate, far side', 'لوح الوصل، الجهة البعيدة'], 'item', matOf(s), [...plates[1], ...slots.filter((_, j) => j >= slots.length / 2)], [0, 0, -70]),
       P('boltL', IDENTS.rncb.n, 'rncb', 'hw', bolts[0], [0, 0, -40], 8), P('boltR', IDENTS.rncb.n, 'rncb', 'hw', bolts[1], [0, 0, 40], 8),
       P('nutL', IDENTS.sfhn.n, 'sfhn', 'hw', nuts[0], [0, 0, 130], 8), P('nutR', IDENTS.sfhn.n, 'sfhn', 'hw', nuts[1], [0, 0, -130], 8),
     ],
@@ -494,7 +504,7 @@ export function dropOut(s: Spec): ItemDef {
     g.push(obox(m, b.clone().sub(a), v(0, 0, 1).cross(b.clone().sub(a)).normalize().multiplyScalar(-1), [a.distanceTo(b) + 1, 2, W - 8]))
   }
   return { key: `drop|${s.w}`, pn: `9${s.fin}-1104-${pad2(s.w)}`, kind: 'drop', n: ['Ladder drop-out', 'مخرج الكابلات السلمي'], src: 'cat', page: 'J-14', len: 0,
-    pieces: [P('plate', ['Rounded drop-out plate', 'لوح المخرج المستدير'], 'item', mat(s.fin), g, [80, 40, 0])], ends: { end: new THREE.Matrix4() },
+    pieces: [P('plate', ['Rounded drop-out plate', 'لوح المخرج المستدير'], 'item', matOf(s), g, [80, 40, 0])], ends: { end: new THREE.Matrix4() },
     facts: [['Radius', 'نصف القطر', '4 in (101 mm) rounded surface protects cable insulation where it leaves the tray'], ['Fixing', 'التثبيت', 'attaches to any rung']] }
 }
 export function equipment(kind: 'motor' | 'lcs'): ItemDef {

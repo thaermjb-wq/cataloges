@@ -27,10 +27,10 @@ export function itemFor(f: RFam, pn: string, kin: KIn | null): Built3D | null {
   const w = kin ? +kin.width : wSeg ? +wSeg[1] : 24
   const radM = /(?:HB|HT|HX|VO|VI|\))(\d{2})$/.exec(raw)
   const series = seriesOf(kin?.series)
-  const s: K.Spec = { series, fin: kin?.mat === 'P' ? 'P' : 'G', rung: kin && /^\d+$/.test(kin.type) ? +kin.type : 9, w: w || 24, rad: radM ? +radM[1] : 24, ...(m !== 'st' ? { m: m === 'frp' ? 'frp' : m } : {}) } as K.Spec
+  const s: K.Spec = { series, fin: kin?.mat === 'P' ? 'P' : 'G', rung: kin && /^\d+$/.test(kin.type) ? +kin.type : 9, w: w || 24, rad: radM ? +radM[1] : 24, sb: kin?.type === 'SB', ...(kin?.mat === 'SS4' || kin?.mat === 'SS6' ? { ss: kin.mat } : {}), ...(m !== 'st' ? { m: m === 'frp' ? 'frp' : m } : {}) } as K.Spec
   const n = f.n
   let d: K.ItemDef | null = null
-  if (f.k === 'STR' && kin) { if (kin.type === 'SB') return null; d = K.straight(s, +kin.len) }
+  if (f.k === 'STR' && kin) d = K.straight(s, +kin.len)
   else if (f.k === 'FIT') {
     const ang = +((/(\d{2})(?:HB|\(\*\)|VO|VI)/.exec(raw) ?? /(\d{2})°|(\d{2})˚/.exec(n) ?? [])[1] ?? 90)
     if (/^Horizontal Bend/.test(n)) d = K.fitting('hb', s, ang)

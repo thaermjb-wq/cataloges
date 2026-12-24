@@ -2050,3 +2050,8 @@ details.st-set[open]>summary{margin-bottom:10px}
 .mi-cnone>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .mi-cnone button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .mi-cnone .mi-prio{padding:0 6px}
+.tpx-live{margin:10px 0;position:relative;height:min(460px,110vw);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:light-dark(#eef1f3,#1d2125)}
+.tpx-live .tw3-list{display:none}
+.tpx-live .tw3-item>div:first-child{bottom:0!important}
+.tpx-live .tw3-item .tw3-ctl{bottom:8px}
+.tpx-live .tw3-top{top:8px}
