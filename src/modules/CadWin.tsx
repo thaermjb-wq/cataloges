@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { useTheme } from '../lib/theme'
 import { useLang } from '../i18n'
@@ -16,7 +17,7 @@ function load(url: string) {
   let p = cache.get(url)
   if (!p) {
     p = fetch(import.meta.env.BASE_URL + url).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
-      .then((j: { glb: string }) => new Promise<THREE.Object3D>((ok, err) => new GLTFLoader().parse(Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer, '', g => ok(g.scene), err)))
+      .then((j: { glb: string }) => new Promise<THREE.Object3D>((ok, err) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer, '', g => ok(g.scene), err)))
     cache.set(url, p)
   }
   return p

@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, Grid, Html, OrbitControls } from '@react-three/drei'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { GLTFLoader, type OrbitControls as OrbitImpl } from 'three-stdlib'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { suspend } from 'suspend-react'
 import { PRODUCTS, labelAnchor, partsBounds, type Material, type Part, type Product } from '../content/products3d'
 import { buildPart, prepare, refinish, setLook } from '../lib/buildObject'
@@ -60,7 +61,7 @@ function useModel(url: string): THREE.Object3D {
     const buf = url.endsWith('.json')
       ? Uint8Array.from(atob((await res.json()).glb as string), c => c.charCodeAt(0)).buffer
       : await res.arrayBuffer()
-    return new Promise<THREE.Object3D>((ok, err) => new GLTFLoader().parse(buf, '', g => ok(g.scene), err))
+    return new Promise<THREE.Object3D>((ok, err) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder as never).parse(buf, '', g => ok(g.scene), err))
   }, [url])
 }
 
