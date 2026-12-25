@@ -1,6 +1,7 @@
 import Logo from './modules/Logo'
 import { setTheme, useTheme } from './lib/theme'
 import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from 'react'
+import { canGoBack, goBack, onTrail } from './lib/nav'
 import { BrainstormLayer } from './modules/AddBS'
 import type { Card } from './modules/Studio'
 const Studio = lazy(() => import('./modules/Studio'))
@@ -74,6 +75,15 @@ const fromHash = (): [string, string] => {
 
 const Search = lazy(() => import('./modules/Search'))
 const ClaudeHub = lazy(() => import('./modules/ClaudeChat'))
+// Back, on every page: walks back through the pages and layers visited, or up one level
+function BackBtn({ lang }: { lang: string }) {
+  const [, bump] = useState(0)
+  useEffect(() => onTrail(() => bump(x => x + 1)), [])
+  const ok = canGoBack(), lb = lang === 'ar' ? 'رجوع' : 'Back'
+  return <button className="ib back-btn" aria-label={lb} title={lb} disabled={!ok} onClick={goBack}>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={lang === 'ar' ? { transform: 'scaleX(-1)' } : undefined}><path d="M15 5l-7 7 7 7" /></svg></button>
+}
+
 export default function App() {
   const { p, visit, reset } = useProgress()
   const { lang, setLang, t } = useLang()
@@ -109,6 +119,7 @@ export default function App() {
       <a className="skip" href="#main">{lang === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to content'}</a>
       {find && <Suspense fallback={null}><Search onClose={() => setFind(false)} /></Suspense>}
       <header className="top">
+        <BackBtn lang={lang} />
         <a className="brand" href="#og/learn" aria-label={t.brand}><Logo tag={t.logoTag} /></a>
         <div className="topr">
           <div className="prog" title={t.progressTitle}><Ring v={total} /><span><b>{total}%</b><small>{lang === 'ar' ? 'من الدورة' : 'of the course'}</small></span></div>
