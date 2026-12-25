@@ -27,7 +27,7 @@ export const PIPELINE: DeepChapter[] = [
     ex: ['The pipe itself needs almost no Ex equipment; the stations do. A long pipeline is a chain of many small remote sites plus a few large stations.', 'الأنبوب نفسه لا يحتاج تقريبًا معدات Ex، أما المحطات فتحتاج. والخط الطويل سلسلة من مواقع بعيدة صغيرة كثيرة مع بضع محطات كبيرة.'],
   },
   {
-    id: 'pl-pump', track: 'og', src: S,
+    id: 'pl-pump', confirm: true, track: 'og', src: S,
     t: ['Pump stations: how liquids are pushed', 'محطات الضخ: كيف تُدفع السوائل'],
     lead: ['Large centrifugal pumps in series or parallel, driven by electric motors (often with VSDs) or engines, with booster pumps, filters, surge relief and tankage.', 'مضخات طاردة مركزية كبيرة على التوالي أو التوازي، تديرها محركات كهربائية (غالبًا بمحولات سرعة) أو محركات احتراق، مع مضخات تعزيز ومرشحات وتخفيف اندفاع وخزانات.'],
     p: [
@@ -41,7 +41,7 @@ export const PIPELINE: DeepChapter[] = [
     ex: ['Per main pump: local control station, stations for lube and seal auxiliaries, MOV stations, instrument JBs; plus pump hall lighting, ESD at doors, sockets.', 'لكل مضخة رئيسية: محطة تحكم محلية ومحطات لمساعدات التزييت والإحكام ومحطات الصمامات الكهربائية وصناديق أجهزة، إضافة إلى إنارة صالة المضخات وإيقاف عند الأبواب ومقابس.'],
   },
   {
-    id: 'pl-comp', track: 'og', src: S,
+    id: 'pl-comp', confirm: true, track: 'og', src: S,
     t: ['Compressor stations: how gas is pushed', 'محطات الضغط: كيف يُدفع الغاز'],
     lead: ['Gas loses pressure over distance; compressor units in buildings raise it again, cooled before it re-enters the line.', 'يفقد الغاز الضغط مع المسافة، فترفعه وحدات ضغط داخل مبانٍ مجددًا، ويُبرد قبل دخوله الخط من جديد.'],
     p: [
@@ -55,7 +55,7 @@ export const PIPELINE: DeepChapter[] = [
     ex: ['Compressor buildings need dense indoor Ex lighting, emergency lighting, ESD at doors, control stations for auxiliaries (lube pumps, coolers\' fans, ventilation fans) and large instrument JBs per unit.', 'تحتاج مباني الضواغط إنارة Ex داخلية كثيفة وإنارة طوارئ وإيقافًا عند الأبواب ومحطات تحكم للمساعدات (مضخات التزييت ومراوح المبردات ومراوح التهوية) وصناديق أجهزة كبيرة لكل وحدة.'],
   },
   {
-    id: 'pl-bvs', track: 'og', src: S,
+    id: 'pl-bvs', confirm: true, track: 'og', src: S,
     t: ['Block valve stations, pigging and metering', 'محطات صمامات العزل والكشط والقياس'],
     lead: ['Small remote sites along the line isolate sections, launch and receive pigs, and measure what is bought and sold.', 'مواقع بعيدة صغيرة على طول الخط تعزل المقاطع وتطلق الكاشطات وتستقبلها وتقيس ما يُشترى ويُباع.'],
     p: [
@@ -82,7 +82,7 @@ export const PIPELINE: DeepChapter[] = [
   },
   // ── Part 2
   {
-    id: 'pl-areas', track: 'og', src: S,
+    id: 'pl-areas', confirm: true, track: 'og', src: S,
     t: ['What sits where in a station, indoors and outdoors, and why', 'ما الذي يقع أين في المحطة، داخلًا وخارجًا، ولماذا'],
     lead: ['Pipework, scrubbers, pig traps and coolers outdoors; pumps and compressors outdoors, in shelters or in buildings; electrical and control indoors, separated by distance.', 'الأنابيب والمرشحات ومصائد الكاشطات والمبردات في الخارج، والمضخات والضواغط في الخارج أو تحت مآوٍ أو في مبانٍ، والكهرباء والتحكم في الداخل مفصولة بالمسافة.'],
     p: [
@@ -153,7 +153,7 @@ export const PIPELINE: DeepChapter[] = [
     ex: ['Offer a standard block valve station kit with a fixed bill of materials: it fits how pipeline owners buy.', 'قدّم طقمًا قياسيًا لمحطة صمام العزل بقائمة مواد ثابتة: فهذا يناسب طريقة شراء مالكي الأنابيب.'],
   },
   {
-    id: 'pl-new', track: 'og', src: [...S, 'newtech'],
+    id: 'pl-new', confirm: true, track: 'og', src: [...S, 'newtech'],
     t: ['New technology on pipelines and the needs it creates', 'التقنيات الجديدة في الأنابيب والاحتياجات التي تولدها'],
     lead: ['Electric drives replacing turbines, hydrogen and CO₂ pipelines, fibre-optic leak detection and drones change station design.', 'المحركات الكهربائية بدل التوربينات وأنابيب الهيدروجين وثاني أكسيد الكربون وكشف التسرب بالألياف الضوئية والطائرات المسيرة تغير تصميم المحطات.'],
     p: [

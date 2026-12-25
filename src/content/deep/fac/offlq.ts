@@ -35,7 +35,7 @@ export const OFFLQ: DeepChapter[] = [
     ex: ['The indoor split matters for a quote: normal lights and sockets indoors, Ex only for the emergency and escape items the owner names. To confirm against the owner\'s safety philosophy.', 'التقسيم الداخلي مهم للتسعير: مصابيح ومقابس عادية في الداخل، وEx فقط لبنود الطوارئ والهروب التي يسميها المالك. ويُراجع مع فلسفة السلامة لدى المالك.'],
   },
   {
-    id: 'oq-util', track: 'og', src: S,
+    id: 'oq-util', confirm: true, track: 'og', src: S,
     t: ['Utilities: fire water, air, nitrogen and water, and why each is needed', 'المرافق: ماء الحريق والهواء والنيتروجين والماء، ولماذا يُحتاج كل منها'],
     lead: ['A complex at sea has to make its own utilities: there is no town supply.', 'على المجمع في البحر أن ينتج مرافقه بنفسه: لا توجد إمدادات من مدينة.'],
     p: [
@@ -78,7 +78,7 @@ export const OFFLQ: DeepChapter[] = [
   },
   // ── Part 2
   {
-    id: 'oq-areas', track: 'og', src: S,
+    id: 'oq-areas', confirm: true, track: 'og', src: S,
     t: ['What is where on the quarters platform, indoors and outdoors, and why', 'ماذا يوجد وأين على منصة السكن، داخلًا وخارجًا، ولماذا'],
     lead: ['The building is indoors and safe; the decks around it are outdoors and usually Zone 2.', 'المبنى داخلي وآمن، والأسطح حوله خارجية وغالبًا منطقة 2.'],
     p: [

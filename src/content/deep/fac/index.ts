@@ -47,6 +47,6 @@ export const FAC_PARTS: Record<string, FacPart[]> = {
   lng: parts(['ln-why', 'ln-treat', 'ln-liq', 'ln-tank', 'ln-safe'], ['ln-areas', 'ln-serve'], ['ln-zones', 'ln-ex', 'ln-spec', 'ln-new', 'ln-size']),
   refinery: parts(['rf-why', 'rf-cdu', 'rf-conv', 'rf-treat', 'rf-off', 'rf-safe'], ['rf-areas', 'rf-serve'], ['rf-zones', 'rf-ex', 'rf-spec', 'rf-new', 'rf-size']),
   petchem: parts(['pc-why', 'pc-crack', 'pc-poly', 'pc-safe'], ['pc-areas', 'pc-serve'], ['pc-zones', 'pc-ex', 'pc-spec', 'pc-new', 'pc-size']),
-  power: parts(['pw-why', 'pw-gen', 'pw-sub', 'pw-batt'], ['pw-areas', 'pw-serve'], ['pw-zones', 'pw-ex', 'pw-new', 'pw-size']),
+  power: parts(['pw-why', 'pw-gen', 'pw-sub', 'pw-batt'], ['pw-areas', 'pw-serve'], ['pw-zones', 'pw-ex', 'pw-spec', 'pw-new', 'pw-size']),
 }
 export const FAC_CH: Record<string, string[]> = Object.fromEntries(Object.entries(FAC_PARTS).map(([k, v]) => [k, v.flatMap(p => p.ids)]))

@@ -3,7 +3,7 @@ import type { DeepChapter } from './types'
 // Oil and gas in depth: from the wellhead to the export jetty and the refinery.
 export const DEEP_OG: DeepChapter[] = [
   {
-    id: 'og-tree', track: 'og', fig: 'tree', src: ['dalvi', 'warren', 'devold'],
+    id: 'og-tree', confirm: true, track: 'og', fig: 'tree', src: ['dalvi', 'warren', 'devold'],
     t: ['Wellhead and christmas tree, part by part', 'رأس البئر وشجرة الميلاد، جزءًا جزءًا'],
     lead: ['The wellhead holds the well; the tree on top of it controls the flow. They are two different pieces of equipment.', 'رأس البئر يحمل البئر، والشجرة فوقه تتحكم بالتدفق. وهما قطعتان مختلفتان من المعدات.'],
     p: [
@@ -31,7 +31,7 @@ export const DEEP_OG: DeepChapter[] = [
     ex: ['Each tree carries pressure and temperature transmitters and valve-position switches wired to an instrument JB, usually Ex e or Ex i, within about 1.5 m of the tree, which is Zone 1. The actuated master and wing valves are part of the ESD system, so their solenoids and limit switches need certified Ex equipment and certified glands. Pole-mounted Ex floodlights light the pad.', 'تحمل كل شجرة مرسلات ضغط وحرارة ومفاتيح موضع الصمامات موصولة بصندوق أجهزة، Ex e أو Ex i عادة، ضمن نحو 1.5 م من الشجرة وهي منطقة 1. والصمامات الرئيسية والجانبية المشغَّلة جزء من نظام الإيقاف الطارئ، فتحتاج ملفاتها ومفاتيح نهاياتها معدات Ex معتمدة وجلبات معتمدة. وتنير كشافات Ex على أعمدة المنصة.'],
   },
   {
-    id: 'og-sep', track: 'og', fig: 'sep3', src: ['dalvi', 'devold', 'warren'],
+    id: 'og-sep', confirm: true, track: 'og', fig: 'sep3', src: ['dalvi', 'devold', 'warren'],
     t: ['Separation: how a separator works inside', 'الفصل: كيف يعمل الفاصل من الداخل'],
     lead: ['A separator gives the well stream time to settle: gas rises, water sinks, oil sits in the middle.', 'الفاصل يمنح تيار البئر وقتًا ليستقر: الغاز يصعد والماء يهبط والنفط في الوسط.'],
     p: [
@@ -57,7 +57,7 @@ export const DEEP_OG: DeepChapter[] = [
     ex: ['Separators are classic Zone 1 around nozzles, level bridles, sample points and relief-valve outlets, with Zone 2 for the rest of the skid. Each vessel carries several Ex instrument JBs (level, pressure, temperature), and the desalter adds a transformer and high-voltage entrance bushing that need Ex d or Ex p protection. Pumps on the oil and water outlets each get a local control station.', 'الفواصل حالة نموذجية للمنطقة 1 حول الفوهات ومقاييس المستوى ونقاط العينات ومخارج صمامات التنفيس، والمنطقة 2 لبقية الوحدة. ويحمل كل وعاء عدة صناديق أجهزة Ex (مستوى، ضغط، حرارة)، ويضيف مزيل الملح محولًا ومدخل جهد عالٍ يحتاجان حماية Ex d أو Ex p. ولكل مضخة على مخارج النفط والماء محطة تحكم محلية.'],
   },
   {
-    id: 'og-gas', track: 'og', fig: 'gasplant', src: ['dalvi', 'warren', 'devold'],
+    id: 'og-gas', confirm: true, track: 'og', fig: 'gasplant', src: ['dalvi', 'warren', 'devold'],
     t: ['Gas processing: from raw gas to sales gas and NGL', 'معالجة الغاز: من الغاز الخام إلى غاز البيع وسوائل الغاز'],
     lead: ['A gas plant removes what would damage a pipeline or a customer, then recovers the valuable heavier parts.', 'معمل الغاز يزيل ما قد يضر الأنبوب أو الزبون، ثم يستعيد الأجزاء الأثقل القيّمة.'],
     p: [
@@ -84,7 +84,7 @@ export const DEEP_OG: DeepChapter[] = [
     ex: ['Gas plants are IIA/IIB, T3 for most units, but watch the gas analysis: hydrogen in some streams pushes equipment to IIC. Column platforms at every level need Ex lighting, the many control valves and transmitters need Ex JBs, and every pump and compressor auxiliary needs a local control station. The cold box and expander areas add low-temperature ratings (often −40 °C or lower ambient for equipment on cold surfaces).', 'معامل الغاز IIA/IIB وT3 لمعظم الوحدات، لكن انتبه لتحليل الغاز: الهيدروجين في بعض التيارات يرفع المعدات إلى IIC. وتحتاج منصات الأعمدة في كل مستوى إنارة Ex، وتحتاج صمامات التحكم والمرسلات الكثيرة صناديق Ex، وكل مضخة ومساعد ضاغط يحتاج محطة تحكم محلية. وتضيف مناطق الصندوق البارد والموسّع متطلبات حرارة منخفضة.'],
   },
   {
-    id: 'og-pipe', track: 'og', fig: 'stages', src: ['dalvi', 'warren', 'newtech'],
+    id: 'og-pipe', confirm: true, track: 'og', fig: 'stages', src: ['dalvi', 'warren', 'newtech'],
     t: ['Pipelines, compression, pigging and export', 'خطوط الأنابيب والضغط والتنظيف والتصدير'],
     lead: ['Midstream moves the product: pipelines, compressor and pump stations, pig traps, terminals and jetties.', 'القطاع الأوسط ينقل المنتج: خطوط أنابيب ومحطات ضغط وضخ ومصائد كاشط ومحطات وأرصفة.'],
     p: [
@@ -100,7 +100,7 @@ export const DEEP_OG: DeepChapter[] = [
     ex: ['Compressor and pump stations are dense with Ex motors, LCS, lighting and heat tracing. Pig traps, metering skids, loading arms and jetty heads are Zone 1 at the point of release. Jetties add marine corrosion: specify 316L stainless or GRP enclosures and stainless glands.', 'محطات الضغط والضخ كثيفة بمحركات Ex ومحطات التحكم والإنارة والتتبع الحراري. ومصائد الكاشط ووحدات القياس وأذرع التحميل ورؤوس الأرصفة منطقة 1 عند نقطة الانطلاق. وتضيف الأرصفة تآكلًا بحريًا: حدّد أغلفة فولاذ 316L أو GRP وجلبات من الفولاذ المقاوم.'],
   },
   {
-    id: 'og-tanks', track: 'og', fig: 'tanks', src: ['dalvi', 'devold'],
+    id: 'og-tanks', confirm: true, track: 'og', fig: 'tanks', src: ['dalvi', 'devold'],
     t: ['Tank farms: tank types, bunds and what goes where', 'مزارع الخزانات: أنواعها والحواجز وما يوضع أين'],
     lead: ['The tank type follows the product: how volatile it is and whether the vapour must be kept in.', 'نوع الخزان يتبع المنتج: مدى تطايره وهل يجب احتجاز أبخرته.'],
     p: [
@@ -123,7 +123,7 @@ export const DEEP_OG: DeepChapter[] = [
     ex: ['Tank farms buy Ex floodlights on masts and along stairs, Ex JBs at the tank foot and on the roof for radar gauges, LCS at every transfer pump, Ex sockets for maintenance, and long runs of cable tray between bunds. Heavy vapour collects inside bunds, so equipment at low level there must suit Zone 1 or 2.', 'تشتري مزارع الخزانات كشافات Ex على الصواري وعلى السلالم، وصناديق Ex عند قاعدة الخزان وعلى السقف لمقاييس الرادار، ومحطات تحكم لكل مضخة نقل، ومقابس Ex للصيانة، ومسارات طويلة من حوامل الكابلات بين الحواجز. ويتجمع البخار الثقيل داخل الحواجز، لذا يجب أن تناسب المعدات المنخفضة هناك المنطقة 1 أو 2.'],
   },
   {
-    id: 'og-refine', track: 'og', fig: 'refinery', src: ['warren', 'hp', 'devold'],
+    id: 'og-refine', confirm: true, track: 'og', fig: 'refinery', src: ['warren', 'hp', 'devold'],
     t: ['Refining: separation, conversion and treating', 'التكرير: الفصل والتحويل والمعالجة'],
     lead: ['A refinery first splits crude by boiling point, then breaks and rebuilds molecules, then cleans the products.', 'المصفاة تفصل الخام أولًا حسب درجة الغليان، ثم تكسر الجزيئات وتعيد بناءها، ثم تنظف المنتجات.'],
     p: [
@@ -148,7 +148,7 @@ export const DEEP_OG: DeepChapter[] = [
     ex: ['The key point for an Ex supplier: hydrogen units (hydrocracker, hydrotreaters, reformer, hydrogen plant) need IIC equipment, or IIB + H2 where the certificate allows it. Most of the rest is IIA/IIB, T3. Refineries buy the most of everything: pump-row LCS on posts, fin-fan motor isolators and JBs, platform lighting on every column, Ex DBs and heat-tracing panels.', 'النقطة الأساسية لمورد Ex: وحدات الهيدروجين (التكسير والمعالجة الهيدروجينية والمُصلح ومصنع الهيدروجين) تحتاج معدات IIC، أو IIB + H2 حيث تسمح الشهادة. ومعظم الباقي IIA/IIB وT3. والمصافي تشتري أكثر من كل شيء: محطات تحكم صفوف المضخات على أعمدة، وعوازل وصناديق محركات المراوح، وإنارة المنصات على كل عمود، ولوحات Ex ولوحات التتبع الحراري.'],
   },
   {
-    id: 'og-offshore', track: 'og', fig: 'offshore', src: ['dalvi', 'warren', 'exbasic'],
+    id: 'og-offshore', confirm: true, track: 'og', fig: 'offshore', src: ['dalvi', 'warren', 'exbasic'],
     t: ['Offshore: which platform for which water depth', 'البحر: أي منصة لأي عمق مياه'],
     lead: ['Water depth decides: fixed structures in shallow water, floating ones in deep water.', 'عمق المياه يقرر: منشآت ثابتة في المياه الضحلة، وعائمة في المياه العميقة.'],
     p: [

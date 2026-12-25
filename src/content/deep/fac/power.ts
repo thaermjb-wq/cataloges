@@ -21,7 +21,7 @@ export const POWER: DeepChapter[] = [
     ex: ['Most power equipment sits in safe areas and is not Ex. The Ex scope here is at the boundary: generators in hazardous areas, battery rooms, outdoor equipment near the process, and the emergency systems that must work during a gas release.', 'معظم معدات الكهرباء في مناطق آمنة وليست Ex. ونطاق Ex هنا عند الحدود: المولدات في المناطق الخطرة وغرف البطاريات والمعدات الخارجية قرب العملية وأنظمة الطوارئ التي يجب أن تعمل أثناء تسرب الغاز.'],
   },
   {
-    id: 'pw-gen', track: 'og', src: S,
+    id: 'pw-gen', confirm: true, track: 'og', src: S,
     t: ['Gas turbine generators and their hazardous areas', 'مولدات التوربينات الغازية ومناطقها الخطرة'],
     lead: ['The turbine burns fuel gas inside an acoustic enclosure; the fuel gas system and the enclosure are hazardous areas.', 'يحرق التوربين غاز الوقود داخل حاوية صوتية، ونظام غاز الوقود والحاوية مناطق خطرة.'],
     p: [
@@ -91,7 +91,7 @@ export const POWER: DeepChapter[] = [
     ex: ['Ask which loads stay live after gas detection at a building\'s HVAC intake: those are Ex items even inside a "safe" building.', 'اسأل عن الأحمال التي تبقى مكهربة بعد كشف الغاز عند مدخل تكييف المبنى: فهي بنود Ex حتى داخل مبنى "آمن".'],
   },
   {
-    id: 'pw-ex', track: 'ex', src: X,
+    id: 'pw-ex', confirm: true, track: 'ex', src: X,
     t: ['Ex products around power systems: what, why and where', 'منتجات Ex حول أنظمة الكهرباء: ماذا ولماذا وأين'],
     lead: ['Generator area lighting and controls, battery room fittings and fans, emergency fittings at building exits facing the process, and boundary junction boxes.', 'إنارة وتحكمات منطقة المولدات، ومصابيح ومراوح غرف البطاريات، ومصابيح الطوارئ عند مخارج المباني المواجهة للعملية، وصناديق التوصيل عند الحدود.'],
     p: [
@@ -107,6 +107,20 @@ export const POWER: DeepChapter[] = [
     ex: ['The bulk of lighting in substations and buildings is non-Ex; only count Ex where the classification or the owner\'s essential-equipment rule requires it.', 'معظم الإنارة في المحطات الفرعية والمباني غير Ex، فلا تعدّ Ex إلا حيث يتطلبه التصنيف أو قاعدة المالك للمعدات الأساسية.'],
   },
   {
+    id: 'pw-spec', track: 'ex', src: X, confirm: true,
+    t: ['Specifications that decide selection in a power plant', 'المواصفات التي تحدد الاختيار في محطة الكهرباء'],
+    lead: ['Most of the plant is a safe area; the Ex items sit at the fuel gas skid, inside turbine enclosures, at diesel tanks and in battery rooms.', 'معظم المحطة منطقة آمنة؛ وتوجد معدات Ex عند هيكل غاز الوقود وداخل أغلفة التوربينات وعند خزانات الديزل وفي غرف البطاريات.'],
+    p: [
+      ['Fuel gas skid and turbine enclosure: the area classification drawing sets the zone and gas group, usually around natural gas (IIA). Inside the enclosure, lighting, junction boxes and detectors must suit the zone, and the temperature class must stay below the gas ignition temperature even with hot turbine surfaces nearby.',
+        'هيكل غاز الوقود وغلاف التوربين: يحدد مخطط تصنيف المناطق المنطقة ومجموعة الغاز، وغالبًا حول الغاز الطبيعي (IIA). وداخل الغلاف يجب أن تناسب الإنارة وصناديق التوصيل والكواشف المنطقة، وأن تبقى فئة الحرارة دون درجة اشتعال الغاز حتى مع قرب أسطح التوربين الساخنة.'],
+      ['Battery rooms with vented lead-acid or nickel-cadmium cells can release hydrogen while charging. Where the ventilation design does not make the room safe, the lights and fans are chosen for hydrogen (gas group IIC). Valve-regulated batteries release much less, and the owner\'s study decides.',
+        'غرف البطاريات ذات الخلايا الرصاصية أو النيكل-كادميوم المفتوحة قد تطلق الهيدروجين أثناء الشحن. وحيث لا يجعل تصميم التهوية الغرفة آمنة، تُختار الإنارة والمراوح للهيدروجين (مجموعة الغاز IIC). وتطلق البطاريات المنظمة بالصمام كمية أقل بكثير، ودراسة المالك هي التي تقرر.'],
+      ['Diesel tanks and day tanks: diesel has a high flash point, so the area is often unclassified or a small zone at vents and fill points; the owner\'s classification decides. Outdoors: IP66, UV-stable materials, corrosion protection by the site atmosphere, and emergency lighting duration as per the owner.',
+        'خزانات الديزل والخزانات اليومية: للديزل نقطة وميض عالية، لذا تكون المنطقة غالبًا غير مصنفة أو منطقة صغيرة عند فتحات التنفيس ونقاط التعبئة؛ وتصنيف المالك هو الذي يقرر. وفي الخارج: IP66 ومواد مستقرة تحت الأشعة وحماية من التآكل بحسب جو الموقع ومدة إنارة الطوارئ بحسب المالك.'],
+    ],
+    ex: ['Ask for the area classification drawing of the fuel gas skid, turbine enclosure and battery room: they set the Ex scope of a power plant, and battery rooms are where IIC items are most often needed.', 'اطلب مخطط تصنيف المناطق لهيكل غاز الوقود وغلاف التوربين وغرفة البطاريات؛ فهي تحدد نطاق Ex في محطة الكهرباء، وغرف البطاريات هي أكثر مكان تُطلب فيه معدات IIC.'],
+  },
+  {
     id: 'pw-new', track: 'og', src: [...S, 'newtech'],
     t: ['New technology in site power and the needs it creates', 'التقنيات الجديدة في كهرباء المواقع والاحتياجات التي تولدها'],
     lead: ['Grid electrification, solar plus storage, larger VSDs and digital substations.', 'الكهربة من الشبكة والطاقة الشمسية مع التخزين ومحولات سرعة أكبر والمحطات الفرعية الرقمية.'],
@@ -117,7 +131,7 @@ export const POWER: DeepChapter[] = [
     ex: ['Electrification increases motor and VSD counts in the zones (motor auxiliaries, local stations) even while removing turbine packages.', 'تزيد الكهربة عدد المحركات ومحولات السرعة في المناطق (مساعدات المحركات والمحطات المحلية) حتى وهي تلغي حزم التوربينات.'],
   },
   {
-    id: 'pw-size', track: 'ex', src: S,
+    id: 'pw-size', confirm: true, track: 'ex', src: S,
     t: ['Sizing the power-system opportunity: method', 'تقدير فرصة أنظمة الكهرباء: الطريقة'],
     lead: ['Count generator packages, battery rooms and buildings facing the process; apply a small kit to each. Numbers are stated assumptions.', 'عُدّ حزم المولدات وغرف البطاريات والمباني المواجهة للعملية، وطبّق طقمًا صغيرًا على كل منها. الأرقام افتراضات مذكورة.'],
     p: [

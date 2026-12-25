@@ -7,7 +7,7 @@ const X: DeepChapter['src'] = [...S, 'singh', 'exbasic']
 export const PETCHEM: DeepChapter[] = [
   // ── Part 1
   {
-    id: 'pc-why', track: 'og', src: S,
+    id: 'pc-why', confirm: true, track: 'og', src: S,
     t: ['Why petrochemical complexes exist', 'لماذا توجد مجمعات البتروكيماويات'],
     lead: ['Plastics, fibres, rubbers, detergents and solvents start as ethane, propane or naphtha. A petrochemical complex cracks them into ethylene and propylene, then polymerises or converts them into products.', 'تبدأ البلاستيكات والألياف والمطاط والمنظفات والمذيبات كإيثان أو بروبان أو نافثا. ويكسرها مجمع البتروكيماويات إلى إيثيلين وبروبيلين ثم يبلمرها أو يحولها إلى منتجات.'],
     p: [
@@ -21,7 +21,7 @@ export const PETCHEM: DeepChapter[] = [
     ex: ['Petrochemicals combine gas zones (IIB for ethylene, IIC for hydrogen and acetylene) with dust zones in polymer handling: two certification worlds on one site.', 'تجمع البتروكيماويات بين مناطق الغاز (IIB للإيثيلين وIIC للهيدروجين والأسيتيلين) ومناطق الغبار في مناولة البوليمرات: عالمان من الشهادات في موقع واحد.'],
   },
   {
-    id: 'pc-crack', track: 'og', src: S,
+    id: 'pc-crack', confirm: true, track: 'og', src: S,
     t: ['The cracker: furnaces, compressors and the cold section', 'فرن التكسير: الأفران والضواغط والقسم البارد'],
     lead: ['Furnaces crack, the cracked-gas compressor lifts the gas, chilling and distillation at down to about -100 °C and below separate the products.', 'تكسر الأفران، ويرفع ضاغط الغاز المكسر الغاز، ويفصل التبريد والتقطير حتى نحو -100 درجة وأقل المنتجات.'],
     p: [

@@ -45,7 +45,7 @@ export const GOSP: DeepChapter[] = [
     ex: ['Follow the process route on the plot plan and you follow the motor list: every pump, compressor, fan and mixer along it needs a local control station, and every vessel carries a cluster of instruments into a junction box.', 'تتبّع مسار العملية على مخطط الموقع وستتبع قائمة المحركات: كل مضخة وضاغط ومروحة وخلاط على المسار تحتاج محطة تحكم محلية، وكل وعاء يحمل مجموعة أجهزة إلى صندوق توصيل.'],
   },
   {
-    id: 'go-sep', track: 'og', src: S, fig: 'sep3',
+    id: 'go-sep', confirm: true, track: 'og', src: S, fig: 'sep3',
     t: ['Inside a three-phase separator', 'داخل الفاصل ثلاثي الأطوار'],
     lead: ['Gravity and time: the flow slows down, gas rises, water sinks, oil floats between, and each leaves through its own outlet under level and pressure control.', 'الجاذبية والزمن: يبطؤ التدفق فيرتفع الغاز ويهبط الماء ويطفو النفط بينهما، ويخرج كلٌ من مخرجه تحت تحكم المستوى والضغط.'],
     p: [
@@ -59,7 +59,7 @@ export const GOSP: DeepChapter[] = [
     ex: ['Separator platforms are where instrument junction boxes, platform lighting and a maintenance socket concentrate. Vents, sample points and level bridles make local Zone 1 pockets on the platform.', 'منصات الفواصل هي حيث تتركز صناديق توصيل الأجهزة وإنارة المنصات ومقبس الصيانة، وتصنع فتحات التنفيس ونقاط العينات وجسور المستوى جيوب منطقة 1 على المنصة.'],
   },
   {
-    id: 'go-desalt', track: 'og', src: S,
+    id: 'go-desalt', confirm: true, track: 'og', src: S,
     t: ['Dehydration and the electrostatic desalter', 'التجفيف ومزيل الملح الكهروستاتيكي'],
     lead: ['Water that will not settle on its own is broken out by heat, chemicals and a high-voltage electric field.', 'الماء الذي لا يترسب وحده يُفصل بالحرارة والكيماويات وحقل كهربائي عالي الجهد.'],
     p: [
@@ -73,7 +73,7 @@ export const GOSP: DeepChapter[] = [
     ex: ['The desalter area is often Zone 1. Around the vessel: power junction boxes for the transformer feeds, instrument JBs, a control station for the mixing and recycle pumps, lighting on the top platform where the transformers are.', 'منطقة مزيل الملح غالبًا منطقة 1. وحول الوعاء: صناديق توصيل قدرة لتغذية المحولات، وصناديق أجهزة، ومحطة تحكم لمضخات الخلط وإعادة التدوير، وإنارة على المنصة العليا حيث المحولات.'],
   },
   {
-    id: 'go-comp', track: 'og', src: S,
+    id: 'go-comp', confirm: true, track: 'og', src: S,
     t: ['Gas compression: the electrical heart of the plant', 'ضغط الغاز: القلب الكهربائي للمعمل'],
     lead: ['Gas from the low-pressure stages must be lifted back to high pressure. Compressors and their drivers are the biggest power users and the densest Ex area on site.', 'يجب رفع الغاز من مراحل الضغط المنخفض إلى ضغط عالٍ مجددًا. والضواغط ومحركاتها أكبر مستهلكي الطاقة وأكثف منطقة Ex في الموقع.'],
     p: [
@@ -87,7 +87,7 @@ export const GOSP: DeepChapter[] = [
     ex: ['Compressor shelters combine Zone 1, dense equipment and indoor lighting: many linear Ex fittings, emergency fittings, ESD stations at each door, control stations for every auxiliary motor and large instrument junction boxes.', 'تجمع مآوي الضواغط بين المنطقة 1 والمعدات الكثيفة والإنارة الداخلية: مصابيح Ex خطية كثيرة، ومصابيح طوارئ، ومحطات إيقاف عند كل باب، ومحطات تحكم لكل محرك مساعد، وصناديق أجهزة كبيرة.'],
   },
   {
-    id: 'go-water', track: 'og', src: S,
+    id: 'go-water', confirm: true, track: 'og', src: S,
     t: ['Produced water treatment and injection', 'معالجة الماء المنتج وحقنه'],
     lead: ['In older fields water can be most of what flows: it must be cleaned of oil and solids, then pumped back underground for pressure support or disposal.', 'في الحقول القديمة قد يكون الماء معظم ما يتدفق: يجب تنظيفه من النفط والمواد الصلبة ثم ضخه تحت الأرض لدعم الضغط أو للتخلص.'],
     p: [
@@ -101,7 +101,7 @@ export const GOSP: DeepChapter[] = [
     ex: ['Check the area classification before assuming water equipment is safe area: flotation units and skim tanks hold oil and vent gas, so they are Zone 2 or Zone 1 near the vents.', 'راجع تصنيف المناطق قبل افتراض أن معدات الماء منطقة آمنة: وحدات التعويم وخزانات القشط تحمل نفطًا وتنفّس غازًا، فهي منطقة 2 أو منطقة 1 قرب فتحات التنفيس.'],
   },
   {
-    id: 'go-store', track: 'og', src: S, fig: 'tanks',
+    id: 'go-store', confirm: true, track: 'og', src: S, fig: 'tanks',
     t: ['Storage, metering, export and the flare', 'التخزين والقياس والتصدير والشعلة'],
     lead: ['Tanks buffer production against the pipeline, the meter decides how much is sold, the export pumps push it out, and the flare protects the whole plant.', 'تعمل الخزانات كمخزن مؤقت بين الإنتاج والأنبوب، ويحدد العداد كمية البيع، وتدفعه مضخات التصدير، وتحمي الشعلة المعمل كله.'],
     p: [
@@ -130,7 +130,7 @@ export const GOSP: DeepChapter[] = [
   },
   // ── Part 2
   {
-    id: 'go-areas', track: 'og', src: S,
+    id: 'go-areas', confirm: true, track: 'og', src: S,
     t: ['Plot plan: what sits in each area, indoors and outdoors, and why', 'مخطط الموقع: ما الذي يقع في كل منطقة، داخلًا وخارجًا، ولماذا'],
     lead: ['Process outdoors in the middle, hazardous units downwind and apart, buildings upwind and at a distance, the flare furthest away.', 'العملية في الخارج في الوسط، والوحدات الخطرة باتجاه الريح ومتباعدة، والمباني عكس الريح وعلى مسافة، والشعلة في أبعد مكان.'],
     p: [

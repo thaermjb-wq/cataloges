@@ -39,7 +39,7 @@ export const LNG: DeepChapter[] = [
     ex: ['Treating units are motor-dense (amine pumps, air cooler fans): control stations and JBs dominate here.', 'وحدات المعالجة كثيفة المحركات (مضخات الأمين ومراوح المبردات الهوائية): محطات التحكم والصناديق تهيمن هنا.'],
   },
   {
-    id: 'ln-liq', track: 'og', src: S,
+    id: 'ln-liq', confirm: true, track: 'og', src: S,
     t: ['Liquefaction: refrigerant cycles and the main exchanger', 'التسييل: دورات المبرد والمبادل الرئيسي'],
     lead: ['Gas is cooled in steps by refrigerants that are themselves compressed, condensed and expanded in closed loops; the main cryogenic heat exchanger does the final cooling.', 'يُبرد الغاز على مراحل بمبردات تُضغط وتُكثف وتتمدد في حلقات مغلقة، ويقوم المبادل الحراري المبرد الرئيسي بالتبريد النهائي.'],
     p: [
@@ -53,7 +53,7 @@ export const LNG: DeepChapter[] = [
     ex: ['The main exchanger structure carries many instruments on many levels but few motors: instrument JBs, platform lighting and stairs lighting dominate there. Compressor strings carry dense controls and indoor lighting.', 'يحمل هيكل المبادل الرئيسي أجهزة كثيرة على مستويات كثيرة ومحركات قليلة: تهيمن هناك صناديق الأجهزة وإنارة المنصات والسلالم. وتحمل سلاسل الضواغط تحكمات كثيفة وإنارة داخلية.'],
   },
   {
-    id: 'ln-tank', track: 'og', src: S,
+    id: 'ln-tank', confirm: true, track: 'og', src: S,
     t: ['LNG storage, boil-off and loading', 'تخزين الغاز المسال والغاز المتبخر والتحميل'],
     lead: ['Full-containment tanks hold LNG at -162 °C; heat leak makes some boil off, which compressors return to fuel or reliquefaction; pumps and arms load carriers.', 'تحفظ خزانات الاحتواء الكامل الغاز المسال عند -162 درجة، ويسبب تسرب الحرارة تبخر بعضه، فتعيده الضواغط إلى الوقود أو إعادة التسييل، وتحمّل المضخات والأذرع الناقلات.'],
     p: [

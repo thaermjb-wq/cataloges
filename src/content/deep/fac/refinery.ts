@@ -7,7 +7,7 @@ const X: DeepChapter['src'] = [...S, 'singh', 'exbasic']
 export const REFINERY: DeepChapter[] = [
   // ── Part 1
   {
-    id: 'rf-why', track: 'og', src: S, fig: 'refinery',
+    id: 'rf-why', confirm: true, track: 'og', src: S, fig: 'refinery',
     t: ['Why refineries exist and how they evolved', 'لماذا توجد المصافي وكيف تطورت'],
     lead: ['Crude oil is a mixture of thousands of hydrocarbons that nobody can use as it is. A refinery separates it, converts heavy parts into light ones, and cleans the products to fuel and petrochemical specifications.', 'النفط الخام خليط من آلاف الهيدروكربونات لا يمكن لأحد استخدامه كما هو. والمصفاة تفصله وتحوّل الأجزاء الثقيلة إلى خفيفة وتنظف المنتجات وفق مواصفات الوقود والبتروكيماويات.'],
     p: [
@@ -28,7 +28,7 @@ export const REFINERY: DeepChapter[] = [
     ex: ['A refinery is the largest Ex buyer in the industry: thousands of motors, tens of thousands of light points, and IIC zones wherever hydrogen flows. Turnarounds every four to six years renew large parts of it.', 'المصفاة أكبر مشترٍ لمعدات Ex في الصناعة: آلاف المحركات وعشرات آلاف نقاط الإنارة ومناطق IIC حيثما يتدفق الهيدروجين. وتجدد الصيانات الشاملة كل 4 إلى 6 سنوات أجزاء كبيرة منها.'],
   },
   {
-    id: 'rf-cdu', track: 'og', src: S,
+    id: 'rf-cdu', confirm: true, track: 'og', src: S,
     t: ['Crude and vacuum distillation: the front of the refinery', 'التقطير الجوي والفراغي: مقدمة المصفاة'],
     lead: ['Desalted crude is heated in a furnace and split in a tall column; the heavy bottom is split again under vacuum.', 'يُسخن الخام منزوع الملح في فرن ويُقسم في عمود طويل، ثم يُقسم القاع الثقيل مرة أخرى تحت التفريغ.'],
     p: [
@@ -42,7 +42,7 @@ export const REFINERY: DeepChapter[] = [
     ex: ['CDU/VDU in the representative model carry about 70 motors and local stations, 250 fittings and 30 instrument JBs; a real large CDU can be larger. IIA T3 is typical here, but owners often standardise on IIC.', 'تحمل وحدتا التقطير في النموذج نحو 70 محركًا ومحطة محلية و250 مصباحًا و30 صندوق أجهزة، وقد تكون وحدة تقطير كبيرة حقيقية أكبر. وIIA T3 نموذجية هنا، لكن المالكين كثيرًا ما يوحّدون على IIC.'],
   },
   {
-    id: 'rf-conv', track: 'og', src: S,
+    id: 'rf-conv', confirm: true, track: 'og', src: S,
     t: ['Conversion: FCC, hydrocracker, reformer, coker', 'التحويل: التكسير الحفزي والهيدروجيني والتهذيب والفحم'],
     lead: ['These units turn low-value heavy oil into gasoline, diesel and jet fuel, and they define a refinery\'s complexity and profitability.', 'تحوّل هذه الوحدات الزيت الثقيل منخفض القيمة إلى جازولين وديزل ووقود طائرات، وتحدد تعقيد المصفاة وربحيتها.'],
     p: [
@@ -56,7 +56,7 @@ export const REFINERY: DeepChapter[] = [
     ex: ['Hydrogen units (hydrocracker, hydrotreaters, reformer, hydrogen plant) are IIC: every control station, junction box, fitting and gland there must be IIC-rated. This is the biggest specification driver in a refinery.', 'وحدات الهيدروجين (التكسير الهيدروجيني والمعالجات والمهذب ووحدة الهيدروجين) من فئة IIC: يجب أن تكون كل محطة تحكم وصندوق توصيل ومصباح وجلند فيها مصنفة IIC. وهذا أكبر محرك للمواصفات في المصفاة.'],
   },
   {
-    id: 'rf-treat', track: 'og', src: S,
+    id: 'rf-treat', confirm: true, track: 'og', src: S,
     t: ['Treating, hydrogen and sulfur: the clean-fuel chain', 'المعالجة والهيدروجين والكبريت: سلسلة الوقود النظيف'],
     lead: ['Hydrotreaters take sulfur out of fuels as H₂S using hydrogen; amine units capture the H₂S; sulfur recovery turns it into sulfur; the hydrogen plant supplies the hydrogen.', 'تزيل المعالجات الهيدروجينية الكبريت من الوقود على شكل كبريتيد الهيدروجين باستخدام الهيدروجين، وتلتقطه وحدات الأمين، ويحوله استخلاص الكبريت إلى كبريت، وتورد وحدة الهيدروجين الهيدروجين.'],
     p: [
@@ -93,7 +93,7 @@ export const REFINERY: DeepChapter[] = [
   },
   // ── Part 2
   {
-    id: 'rf-areas', track: 'og', src: S,
+    id: 'rf-areas', confirm: true, track: 'og', src: S,
     t: ['Plot plan: process blocks, offsites, buildings', 'مخطط الموقع: كتل العمليات والمرافق الخارجية والمباني'],
     lead: ['Process units in blocks along main racks, tank farms and loading at the edges, buildings upwind and outside the zones, flares far away.', 'وحدات العمليات في كتل على طول الحوامل الرئيسية، ومزارع الخزانات والتحميل على الأطراف، والمباني عكس الريح وخارج المناطق، والشعلات بعيدة.'],
     p: [
@@ -164,7 +164,7 @@ export const REFINERY: DeepChapter[] = [
     ex: ['In brownfield refinery work, "like-for-like" replacement is common; know the installed brands and series to propose equivalents with the same mounting and entries.', 'في أعمال المصافي القائمة يشيع الاستبدال "المثيل بالمثيل"، فاعرف العلامات والسلاسل المركبة لتقترح بدائل بالتثبيت والمداخل نفسها.'],
   },
   {
-    id: 'rf-new', track: 'og', src: [...S, 'newtech'],
+    id: 'rf-new', confirm: true, track: 'og', src: [...S, 'newtech'],
     t: ['New technology in refining and the needs it creates', 'التقنيات الجديدة في التكرير والاحتياجات التي تولدها'],
     lead: ['Renewable fuels, more hydrogen, carbon capture, crude-to-chemicals and digital maintenance.', 'الوقود المتجدد ومزيد من الهيدروجين واحتجاز الكربون وتحويل الخام إلى كيماويات والصيانة الرقمية.'],
     p: [
@@ -176,7 +176,7 @@ export const REFINERY: DeepChapter[] = [
     ex: ['Hydrogen growth in refineries means more IIC demand every year; IIC-certified ranges are a strategic product line.', 'نمو الهيدروجين في المصافي يعني طلبًا أكبر على IIC كل عام، والمجموعات المعتمدة IIC خط منتجات استراتيجي.'],
   },
   {
-    id: 'rf-size', track: 'ex', src: S,
+    id: 'rf-size', confirm: true, track: 'ex', src: S,
     t: ['Sizing the refinery opportunity: method and worked example', 'تقدير فرصة المصفاة: الطريقة ومثال محسوب'],
     lead: ['Three streams: new units, turnaround replacement and LED retrofit. Each has its own logic; numbers below are stated assumptions.', 'ثلاثة مسارات: الوحدات الجديدة واستبدال الصيانات الشاملة وتحديث LED. لكل منها منطقه، والأرقام أدناه افتراضات مذكورة.'],
     p: [

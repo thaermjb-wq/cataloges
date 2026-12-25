@@ -7,7 +7,7 @@ const X: DeepChapter['src'] = [...S, 'singh', 'exbasic']
 export const JETTY: DeepChapter[] = [
   // ── Part 1
   {
-    id: 'jt-why', track: 'og', src: S,
+    id: 'jt-why', confirm: true, track: 'og', src: S,
     t: ['Why marine terminals exist and their types', 'لماذا توجد المحطات البحرية وأنواعها'],
     lead: ['Most internationally traded crude and products travel by ship. The marine terminal is where shore tanks and pipelines meet the tanker, safely and fast.', 'معظم الخام والمنتجات المتداولة دوليًا تنتقل بالسفن. والمحطة البحرية هي حيث تلتقي خزانات البر وأنابيبه بالناقلة، بأمان وسرعة.'],
     p: [
@@ -131,7 +131,7 @@ export const JETTY: DeepChapter[] = [
     ex: ['Ask for the port\'s lighting restrictions early; they can rule out standard floodlight optics.', 'اطلب قيود الإنارة لدى الميناء مبكرًا، فقد تستبعد بصريات الكشافات القياسية.'],
   },
   {
-    id: 'jt-new', track: 'og', src: [...S, 'newtech'],
+    id: 'jt-new', confirm: true, track: 'og', src: [...S, 'newtech'],
     t: ['New technology at marine terminals and the needs it creates', 'التقنيات الجديدة في المحطات البحرية والاحتياجات التي تولدها'],
     lead: ['Shore power for ships, vapour recovery at the berth, automated mooring and new cargoes (ammonia, hydrogen carriers, CO₂).', 'كهرباء الشاطئ للسفن واسترجاع الأبخرة عند المرسى والربط الآلي وحمولات جديدة (الأمونيا وناقلات الهيدروجين وثاني أكسيد الكربون).'],
     p: [

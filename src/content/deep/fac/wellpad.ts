@@ -28,7 +28,7 @@ export const WELLPAD: DeepChapter[] = [
     ex: ['The layout decides the Ex scope: the row of trees and chokes is the hazardous side, the drive shelter is the safe side. Every pad of a field repeats the same layout, so the electrical kit for one pad is sold again and again.', 'التخطيط يحدد نطاق Ex: صف الأشجار والخوانق هو الجانب الخطر، وملجأ المحوّلات هو الجانب الآمن. وكل منصات الحقل تكرر التخطيط نفسه، فتُباع حزمة المنصة الكهربائية مرة بعد مرة.'],
   },
   {
-    id: 'wp-3', track: 'og', src: S,
+    id: 'wp-3', confirm: true, track: 'og', src: S,
     t: ['Artificial lift: the four methods and their electrical needs', 'الرفع الصناعي: الطرق الأربع واحتياجاتها الكهربائية'],
     lead: ['The lift method is the biggest single decision for the pad\'s electrical design: it sets the power, the drives and where the Ex equipment goes.', 'طريقة الرفع أكبر قرار منفرد في التصميم الكهربائي للمنصة: تحدد القدرة والمحوّلات وأماكن معدات Ex.'],
     p: [
@@ -70,7 +70,7 @@ export const WELLPAD: DeepChapter[] = [
     ex: ['Each ESD push button is an Ex emergency stop station, usually at the pad gate and near the trees. The WHCP solenoids, pressure switches and the RTU field wiring all meet in Ex instrument JBs. On sour fields, add detector JBs and Ex sounders and beacons.', 'كل زر إيقاف طارئ هو محطة إيقاف طارئ Ex، عادة عند بوابة المنصة وقرب الأشجار. وتلتقي ملفات لوحة WHCP ومفاتيح الضغط وأسلاك RTU الميدانية في صناديق أجهزة Ex. وفي الحقول الحامضة تُضاف صناديق للكواشف وصفارات ومنارات Ex.'],
   },
   {
-    id: 'wp-5', track: 'og', src: S,
+    id: 'wp-5', confirm: true, track: 'og', src: S,
     t: ['Power on the pad: from the line to the last light', 'الطاقة في المنصة: من الخط إلى آخر مصباح'],
     lead: ['Power arrives by an overhead line or a local generator, is transformed and distributed in a small safe-area shelter, and fans out to motors, drives, instruments, lighting and sockets.', 'تصل الطاقة بخط هوائي أو مولد محلي، وتُحوَّل وتُوزَّع في ملجأ صغير في منطقة آمنة، ثم تتفرع إلى المحركات والمحوّلات والأجهزة والإنارة والمقابس.'],
     p: [

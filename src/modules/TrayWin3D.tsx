@@ -138,7 +138,7 @@ function Fit({ box, k }: { box: THREE.Box3; k: string }) {
   }, [k, controls]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
-function Parts({ def, ex, sel, onSel, labels, lang }: { def: ItemDef; ex: number; sel: string | null; onSel: (id: string) => void; labels: boolean; lang: 'en' | 'ar' }) {
+function Parts({ def, ex, sel, onSel, labels, lang, vis }: { def: ItemDef; ex: number; sel: string | null; onSel: (id: string) => void; labels: boolean; lang: 'en' | 'ar'; vis: (id: string) => boolean }) {
   const cur = useRef(ex), g = useRef<THREE.Group>(null)
   const pcs = useMemo(() => def.pieces.filter(p => p.geo.getAttribute('position')?.count), [def])
   const mats = useMemo(() => pcs.map(p => new THREE.MeshStandardMaterial({ color: KMATS[p.mat].c, metalness: KMATS[p.mat].m, roughness: KMATS[p.mat].r, side: THREE.DoubleSide })), [pcs])
@@ -150,15 +150,34 @@ function Parts({ def, ex, sel, onSel, labels, lang }: { def: ItemDef; ex: number
   })
   const L = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
   return <group scale={MM}>
-    <group ref={g}>{pcs.map((p, i) => <mesh key={p.id} geometry={p.geo} material={mats[i]} onClick={e => { e.stopPropagation(); onSel(p.id) }} />)}</group>
-    {labels && pcs.map(p => { p.geo.computeBoundingBox(); const c = p.geo.boundingBox!.getCenter(new THREE.Vector3()); const e = p.ex
+    <group ref={g}>{pcs.map((p, i) => <mesh key={p.id} visible={vis(p.id)} geometry={p.geo} material={mats[i]} onClick={e => { e.stopPropagation(); onSel(p.id) }} />)}</group>
+    {labels && pcs.filter(p => vis(p.id)).map(p => { p.geo.computeBoundingBox(); const c = p.geo.boundingBox!.getCenter(new THREE.Vector3()); const e = p.ex
       return <Html key={p.id + 'l'} position={[c.x + e[0] * 2.2 * ex, c.y + e[1] * 2.2 * ex + 25, c.z + e[2] * 2.2 * ex]} center zIndexRange={[20, 0]}>
         <button className={'lb tp-lb' + (sel === p.id ? ' on' : '')} onClick={() => onSel(p.id)}>{L(p.n)}{p.q > 1 ? ` ×${p.q}` : ''}</button></Html> })}
   </group>
 }
+// what each piece of a catalogue item does; hardware pieces take their role from the register (IDENTS)
+const ROLE: Record<string, Tx> = {
+  rails: ['The two side rails carry the load between supports and keep the cables in. Splices bolt to them.', 'الحافتان الجانبيتان تحملان الحمل بين الدعامات وتبقيان الكابلات داخلها، وتُثبت عليهما ألواح الوصل.'],
+  rungs: ['Cross members the cables lie on; they tie the rails together and let air reach the cables.', 'عوارض عرضية تستقر عليها الكابلات، تربط الحافتين وتسمح بوصول الهواء إليها.'],
+  sb: ['Solid bottom: a continuous floor that supports small cables everywhere and shields them.', 'القاع المصمت: أرضية متصلة تسند الكابلات الصغيرة في كل مكان وتحميها.'],
+  plateL: ['Splice plate on the near rail: joins two lengths, carries the bending load and the earth path.', 'لوح الوصل على الحافة القريبة: يصل طولين ويحمل الانحناء ومسار التأريض.'],
+  plateR: ['Splice plate on the far rail: joins two lengths, carries the bending load and the earth path.', 'لوح الوصل على الحافة البعيدة: يصل طولين ويحمل الانحناء ومسار التأريض.'],
+  plate: ['Rounded plate that lets cables leave the tray without bending over a sharp edge.', 'لوح مستدير يسمح للكابلات بالخروج من الحامل دون الانحناء على حافة حادة.'],
+  braid: ['Flexible copper conductor that keeps the earth path across a joint that is not bolted rigidly (expansion splice, hinge).', 'موصل نحاسي مرن يحافظ على مسار التأريض عبر وصلة غير مثبتة بإحكام (وصلة تمدد أو مفصل).'],
+  lugs: ['Lugs and bolts that fix the jumper to each rail.', 'أطراف ومسامير تثبت الموصل على كل حافة.'],
+  chan: ['Strut channel of the trapeze: the tray sits on it between the two hanger rods.', 'قناة الحامل المعلق: يستقر عليها الحامل بين قضيبي التعليق.'],
+  br: ['Bracket that holds the tray down on the support against wind and cable pulling.', 'كتيفة تثبت الحامل على الدعامة ضد الرياح وسحب الكابلات.'],
+  body: ['Clamp body: grips the rail or the conductor when its screw is tightened.', 'جسم المشبك: يمسك الحافة أو الموصل عند شد البرغي.'],
+  screw: ['Set screw that tightens the clamp.', 'برغي يشد المشبك.'], bolt: ['Bolt that tightens the clamp.', 'مسمار يشد المشبك.'],
+  sheet: ['Cover: keeps sun, dropped objects and debris off the cables.', 'الغطاء: يحمي الكابلات من الشمس والأجسام الساقطة والأوساخ.'],
+  louv: ['Louvres let heat out of a covered tray.', 'فتحات تهوية تُخرج الحرارة من الحامل المغطى.'],
+  strap: ['Strap that wraps round the tray and holds the cover on.', 'شريط يلتف حول الحامل ويثبت الغطاء.'],
+}
+const roleOf = (p: Piece): Tx | null => p.ident !== 'item' ? IDENTS[p.ident]?.d ?? null : p.id === 'rungs' && /Solid/.test(p.n[0]) ? ROLE.sb : ROLE[p.id] ?? null
 const ITX = {
-  en: { asm: 'Assemble', dis: 'Take apart', ex: 'Apart', labels: 'Labels', piece: 'Piece', pn: 'B-Line no.', qty: 'Qty', item: 'part of this catalogue number', none: 'confirm from the B-Line catalogue' },
-  ar: { asm: 'التجميع', dis: 'التفكيك', ex: 'التفكيك', labels: 'التسميات', piece: 'القطعة', pn: 'رقم B-Line', qty: 'العدد', item: 'جزء من رقم الكتالوج هذا', none: 'يُؤكَّد من كتالوج B-Line' },
+  en: { asm: 'Assemble', dis: 'Take apart', ex: 'Apart', labels: 'Labels', piece: 'Piece', pn: 'B-Line no.', qty: 'Qty', item: 'part of this catalogue number', none: 'confirm from the B-Line catalogue', steps: 'Assemble step by step', end: 'End steps', step: 'Step', only: 'Only this piece', all: 'Show all pieces', prev: 'Previous', next: 'Next' },
+  ar: { asm: 'التجميع', dis: 'التفكيك', ex: 'التفكيك', labels: 'التسميات', piece: 'القطعة', pn: 'رقم B-Line', qty: 'العدد', item: 'جزء من رقم الكتالوج هذا', none: 'يُؤكَّد من كتالوج B-Line', steps: 'التجميع خطوة بخطوة', end: 'إنهاء الخطوات', step: 'الخطوة', only: 'هذه القطعة فقط', all: 'أظهر كل القطع', prev: 'السابق', next: 'التالي' },
 }
 export function ItemWin({ def, fin, lang, title, note, pn, extra }: { def: ItemDef; fin: string; lang: 'en' | 'ar'; title: string; note?: string; pn: string; extra?: ReactNode }) {
   const t = ITX[lang], L = (x: Tx) => (lang === 'ar' ? x[1] : x[0])
@@ -166,10 +185,18 @@ export function ItemWin({ def, fin, lang, title, note, pn, extra }: { def: ItemD
   const [ex, setEx] = useState(0.6)
   const [labels, setLabels] = useState(true)
   const [sel, setSel] = useState<string | null>(null)
+  const [step, setStep] = useState(0)
+  const [only, setOnly] = useState(false)
   const box = useMemo(() => { const b = new THREE.Box3(); def.pieces.forEach((p: Piece) => { p.geo.computeBoundingBox(); if (p.geo.boundingBox) b.union(p.geo.boundingBox) }); return b.expandByScalar(b.getSize(new THREE.Vector3()).length() * 0.04) }, [def])
   const pcs = def.pieces.filter(p => p.geo.getAttribute('position')?.count)
   // B-Line numbers only: the item carries the number built from the catalogue key; hardware shows its number only when the register lists it
   const pnOf = (p: Piece) => { if (p.ident === 'item') return pn; const n = IDENTS[p.ident]?.pn(fin) ?? ''; return n && lookup(n) ? n : '' }
+  // steps follow the order the pieces go together: the item first, then its hardware
+  const order = pcs.map(p => p.id)
+  const cur = step ? order[step - 1] : sel
+  const vis = (id: string) => step ? order.indexOf(id) < step : only && sel ? id === sel : true
+  const cp = pcs.find(p => p.id === cur) ?? null, role = cp ? roleOf(cp) : null
+  useEffect(() => { setStep(0); setOnly(false); setSel(null) }, [def.key])
   const anim = (to: number) => { const from = ex, t0 = performance.now(); const f = () => { const u = Math.min(1, (performance.now() - t0) / 1200); setEx(from + (to - from) * u); if (u < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }
   return <div className="tw3 tw3-item">
     <Canvas camera={{ fov: 36, position: [1, 0.8, 1.4] }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true, antialias: true }} onPointerMissed={() => setSel(null)}>
@@ -178,18 +205,26 @@ export function ItemWin({ def, fin, lang, title, note, pn, extra }: { def: ItemD
       <directionalLight position={[3, 6, 4]} intensity={1.3} />
       <directionalLight position={[-3, 2, -2]} intensity={0.5} color="#ffe2c4" />
       <Env />
-      <Parts def={def} ex={ex} sel={sel} onSel={setSel} labels={labels} lang={lang} />
+      <Parts def={def} ex={ex} sel={cur} onSel={id => { if (!step) setSel(id) }} labels={labels} lang={lang} vis={vis} />
       <OrbitControls makeDefault enableDamping />
       <Fit box={box} k={def.key} />
     </Canvas>
     <div className="tw3-top">{title && <b>{title}</b>}{extra ?? (pn && <code>{pn}</code>)}{note && <small className="tw3-note">{note}</small>}</div>
     <div className="tw3-info tw3-ctl">
+      {cp && <div className="cadw-info tw3-pinfo"><b>{L(cp.n)}{cp.q > 1 ? ` ×${cp.q}` : ''}</b>{role && <span>{L(role)}</span>}
+      {!step && <button onClick={() => setOnly(!only)}>{only ? t.all : t.only}</button>}</div>}
       <button onClick={() => anim(0)}>{t.asm}</button><button onClick={() => anim(1)}>{t.dis}</button>
       <label>{t.ex}<input type="range" min={0} max={100} value={Math.round(ex * 100)} onChange={e => setEx(+e.target.value / 100)} /></label>
       <button className={labels ? 'on' : ''} aria-pressed={labels} onClick={() => setLabels(!labels)}>{t.labels}</button>
+          <span className="cadw-steps tw3-steps">{step ? <>
+      <button aria-label={t.prev} disabled={step <= 1} onClick={() => setStep(step - 1)}>{lang === 'ar' ? '→' : '←'}</button>
+      <span>{t.step} {step} / {order.length}</span>
+      <button aria-label={t.next} disabled={step >= order.length} onClick={() => setStep(step + 1)}>{lang === 'ar' ? '←' : '→'}</button>
+      <button onClick={() => setStep(0)}>{t.end}</button></> : <button onClick={() => { setOnly(false); setEx(0.35); setStep(1) }}>{t.steps}</button>}</span>
     </div>
+
     <table className="facts tw3-list"><thead><tr><th>{t.piece}</th><th>{t.qty}</th><th>{t.pn}</th></tr></thead><tbody>
-      {pcs.map(p => <tr key={p.id} className={sel === p.id ? 'on' : ''} onClick={() => setSel(p.id)}><td>{L(p.n)}</td><td>{p.q}</td><td><code>{pnOf(p) || t.none}</code>{p.ident === 'item' && pnOf(p) ? <small> ({t.item})</small> : null}</td></tr>)}
+      {pcs.map(p => <tr key={p.id} className={cur === p.id ? 'on' : ''} onClick={() => { if (!step) setSel(p.id) }}><td>{L(p.n)}</td><td>{p.q}</td><td><code>{pnOf(p) || t.none}</code>{p.ident === 'item' && pnOf(p) ? <small> ({t.item})</small> : null}</td></tr>)}
     </tbody></table>
   </div>
 }

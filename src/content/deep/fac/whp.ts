@@ -29,7 +29,7 @@ export const WHP: DeepChapter[] = [
     ex: ['A WHP is small, but a field has many of them, all alike. One well-chosen 316L kit is repeated platform after platform.', 'منصة رؤوس الآبار صغيرة، لكن الحقل فيه كثير منها وكلها متشابهة. وطقم 316L واحد مختار جيدًا يتكرر من منصة إلى أخرى.'],
   },
   {
-    id: 'wh-header', track: 'og', src: S, fig: 'stages',
+    id: 'wh-header', confirm: true, track: 'og', src: S, fig: 'stages',
     t: ['Headers, well testing and the pig launcher: how the flow leaves', 'المجمعات واختبار الآبار ومطلق الكاشطات: كيف يخرج التدفق'],
     lead: ['Every well\'s flow joins a header, one well at a time is measured, and everything leaves by one pipeline to the host.', 'يلتقي تدفق كل بئر في مجمع، وتُقاس بئر واحدة في كل مرة، ويخرج كل شيء بخط واحد إلى المنصة المضيفة.'],
     p: [
@@ -76,7 +76,7 @@ export const WHP: DeepChapter[] = [
   },
   // ── Part 2
   {
-    id: 'wh-areas', track: 'og', src: S,
+    id: 'wh-areas', confirm: true, track: 'og', src: S,
     t: ['What is where on a WHP, indoors and outdoors, and why', 'ماذا يوجد وأين على منصة رؤوس الآبار، داخلًا وخارجًا، ولماذا'],
     lead: ['Almost everything on a WHP is outdoors on open decks. The only room is the small instrument and battery room.', 'يكاد كل شيء على منصة رؤوس الآبار يكون خارجًا على أسطح مفتوحة، والغرفة الوحيدة هي غرفة الأجهزة والبطاريات الصغيرة.'],
     p: [

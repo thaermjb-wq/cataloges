@@ -67,7 +67,7 @@ export const TANKFARM: DeepChapter[] = [
     ex: ['Per loading bay: ESD station, control stations for the bay pumps/valves, a JB or two, canopy lighting (Zone 1 under the canopy is common), sockets. Earth verification and overfill systems are often bought as packages; check your scope.', 'لكل خليج تحميل: محطة إيقاف ومحطات تحكم لمضخات وصمامات الخليج وصندوق أو اثنان وإنارة السقف (المنطقة 1 تحت السقف شائعة) ومقابس. وأنظمة التحقق من التأريض والفيضان تُشترى غالبًا كحزم، فتحقق من نطاقك.'],
   },
   {
-    id: 'tf-vru', track: 'og', src: S,
+    id: 'tf-vru', confirm: true, track: 'og', src: S,
     t: ['Vapour recovery and emissions control', 'استرجاع الأبخرة والتحكم بالانبعاثات'],
     lead: ['Vapour pushed out of tankers and tanks is collected and turned back into liquid instead of being released.', 'البخار المدفوع من الصهاريج والخزانات يُجمع ويُعاد إلى سائل بدل إطلاقه.'],
     p: [
@@ -160,7 +160,7 @@ export const TANKFARM: DeepChapter[] = [
     ex: ['Ask for the lighting design basis (lux levels per area, mast heights): it decides floodlight type and quantity more than anything else.', 'اطلب أساس تصميم الإنارة (مستويات اللوكس لكل منطقة وارتفاعات الصواري): فهو يحدد نوع الكشافات وكميتها أكثر من أي شيء آخر.'],
   },
   {
-    id: 'tf-new', track: 'og', src: [...S, 'newtech'],
+    id: 'tf-new', confirm: true, track: 'og', src: [...S, 'newtech'],
     t: ['New technology at terminals and the needs it creates', 'التقنيات الجديدة في المحطات والاحتياجات التي تولدها'],
     lead: ['Automation of loading, biofuel blending, stricter vapour rules and LED retrofits.', 'أتمتة التحميل وخلط الوقود الحيوي وقواعد أبخرة أشد وتحديث الإنارة إلى LED.'],
     p: [

@@ -60,7 +60,7 @@ export const MANIFOLD: DeepChapter[] = [
     ex: ['Per MOV: one Ex local control station (open/stop/close plus local/remote, padlockable), a power cable and a control cable, two to four Ex glands, and a share of a marshalling junction box. The actuator itself is normally free-issued with the valve.', 'لكل صمام كهربائي: محطة تحكم محلية Ex (فتح/إيقاف/إغلاق ومحلي/بعيد، قابلة للقفل)، وكابل تغذية وكابل تحكم، ومن 2 إلى 4 جلندات Ex، وحصة من صندوق تجميع. أما المشغل نفسه فيُورَّد عادة مع الصمام.'],
   },
   {
-    id: 'mf-test', track: 'og', src: S,
+    id: 'mf-test', confirm: true, track: 'og', src: S,
     t: ['How a well test runs, step by step', 'كيف يجري اختبار البئر خطوة بخطوة'],
     lead: ['The control room picks a well, opens its test valve, closes its production valve, waits for the flow to settle, records rates for hours, then switches it back.', 'تختار غرفة التحكم بئرًا، فتفتح صمام اختبارها وتغلق صمام إنتاجها، وتنتظر استقرار التدفق، وتسجل المعدلات لساعات، ثم تعيدها.'],
     p: [
@@ -105,7 +105,7 @@ export const MANIFOLD: DeepChapter[] = [
   },
   // ── Part 2: facilities and infrastructure
   {
-    id: 'mf-areas', track: 'og', src: S,
+    id: 'mf-areas', confirm: true, track: 'og', src: S,
     t: ['What sits where on the station, indoors and outdoors, and why', 'ما الذي يقع أين في المحطة، داخلًا وخارجًا، ولماذا'],
     lead: ['The process stays outdoors, where any leak disperses in open air; the electronics stay indoors in a shelter set back from the process, where heat and gas cannot reach them.', 'تبقى العملية في الخارج حيث يتبدد أي تسرب في الهواء الطلق، وتبقى الإلكترونيات في الداخل في مأوى بعيد عن العملية حيث لا تصلها الحرارة ولا الغاز.'],
     p: [
@@ -196,7 +196,7 @@ export const MANIFOLD: DeepChapter[] = [
     ex: ['Before quoting, collect: zone, gas group, T class, ambient range, IP, material, entries and thread, certificate scheme, and the owner\'s approved vendor list.', 'قبل التسعير اجمع: المنطقة ومجموعة الغاز وفئة الحرارة ومدى الحرارة المحيطة ودرجة IP والمادة والمداخل والسن ونظام الشهادات وقائمة الموردين المعتمدين لدى المالك.'],
   },
   {
-    id: 'mf-new', track: 'og', src: [...S, 'newtech'],
+    id: 'mf-new', confirm: true, track: 'og', src: [...S, 'newtech'],
     t: ['New technology at the manifold and the needs it creates', 'التقنيات الجديدة في المجمع والاحتياجات التي تولدها'],
     lead: ['Multiphase meters, smart actuators on a bus, solar power and wireless instruments are changing what the station needs.', 'العدادات متعددة الأطوار والمشغلات الذكية على ناقل والطاقة الشمسية والأجهزة اللاسلكية تغير احتياجات المحطة.'],
     p: [

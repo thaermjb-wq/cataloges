@@ -7,7 +7,7 @@ const X: DeepChapter['src'] = [...S, 'singh', 'exbasic']
 export const OFFSHORE: DeepChapter[] = [
   // ── Part 1
   {
-    id: 'os-why', track: 'og', src: S, fig: 'offshore',
+    id: 'os-why', confirm: true, track: 'og', src: S, fig: 'offshore',
     t: ['Why offshore platforms exist and the main types', 'لماذا توجد المنصات البحرية وأنواعها الرئيسية'],
     lead: ['A large share of the world\'s oil and gas lies under the sea. A platform puts the wells, the processing and the people on a steel structure above the water, with everything a land plant has squeezed into a few thousand square metres.', 'جزء كبير من نفط العالم وغازه يقع تحت البحر. والمنصة تضع الآبار والمعالجة والأشخاص على هيكل فولاذي فوق الماء، مع كل ما في المعمل البري مضغوطًا في بضعة آلاف من الأمتار المربعة.'],
     p: [
@@ -43,7 +43,7 @@ export const OFFSHORE: DeepChapter[] = [
     ex: ['Every deck has its own lighting, escape lighting, sockets and junction boxes, and the stacking means more stairs and walkways to light per square metre of plot than on land.', 'لكل سطح إنارته وإنارة هروبه ومقابسه وصناديق توصيله، والتكديس يعني سلالم وممرات أكثر تحتاج إنارة لكل متر مربع مقارنة بالبر.'],
   },
   {
-    id: 'os-wellbay', track: 'og', src: S, fig: 'tree',
+    id: 'os-wellbay', confirm: true, track: 'og', src: S, fig: 'tree',
     t: ['The wellbay and wellhead control', 'حوض الآبار والتحكم برؤوس الآبار'],
     lead: ['Trees packed in rows, a wellhead control panel driving hydraulic safety valves, and a drilling or workover rig that may sit above them.', 'أشجار متراصة في صفوف، ولوحة تحكم برؤوس الآبار تدير صمامات السلامة الهيدروليكية، وحفار أو جهاز صيانة آبار قد يقف فوقها.'],
     p: [
@@ -57,7 +57,7 @@ export const OFFSHORE: DeepChapter[] = [
     ex: ['Wellbay scope: Zone 1 lighting and emergency lighting, ESD stations, control stations for hydraulic pumps, instrument JBs for tree and panel signals, and sockets for workover tools.', 'نطاق حوض الآبار: إنارة منطقة 1 وإنارة طوارئ ومحطات إيقاف ومحطات تحكم لمضخات الهيدروليك وصناديق أجهزة لإشارات الأشجار واللوحة ومقابس لأدوات الصيانة.'],
   },
   {
-    id: 'os-proc', track: 'og', src: S, fig: 'sep3',
+    id: 'os-proc', confirm: true, track: 'og', src: S, fig: 'sep3',
     t: ['Topsides process: compact separation, compression, water', 'عمليات السطح العلوي: فصل مدمج وضغط وماء'],
     lead: ['The same separation as a GOSP, built smaller and lighter, with gas compressed for export or reinjection and water cleaned to strict discharge limits.', 'الفصل نفسه كما في معمل الفصل، مبني أصغر وأخف، مع ضغط الغاز للتصدير أو إعادة الحقن وتنظيف الماء إلى حدود تصريف صارمة.'],
     p: [
@@ -100,7 +100,7 @@ export const OFFSHORE: DeepChapter[] = [
   },
   // ── Part 2
   {
-    id: 'os-areas', track: 'og', src: S,
+    id: 'os-areas', confirm: true, track: 'og', src: S,
     t: ['Hazardous and safe spaces, indoors and outdoors, and why', 'الأماكن الخطرة والآمنة، داخلًا وخارجًا، ولماذا'],
     lead: ['Process outdoors on open decks, people and switchgear indoors in protected rooms, with walls, distance and pressurisation separating them.', 'العملية في الخارج على أسطح مفتوحة، والأشخاص واللوحات في الداخل في غرف محمية، مع جدران ومسافة وضغط تفصل بينهما.'],
     p: [

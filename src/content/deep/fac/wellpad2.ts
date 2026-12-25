@@ -69,7 +69,7 @@ export const WELLPAD_PARTS: DeepChapter[] = [
     ex: ['Annulus pressure transmitters (often intrinsically safe) and their cables to an Ex i or Ex e instrument JB at the well are a standard line item per well.', 'مرسلات ضغط الحيز الحلقي (غالبًا آمنة ذاتيًا) وكابلاتها إلى صندوق أجهزة Ex i أو Ex e عند البئر بند قياسي لكل بئر.'],
   },
   {
-    id: 'wp-tree', track: 'og', src: S, fig: 'tree',
+    id: 'wp-tree', confirm: true, track: 'og', src: S, fig: 'tree',
     t: ['The christmas tree, valve by valve', 'شجرة الميلاد، صمامًا صمامًا'],
     lead: ['The tree is the well\'s set of taps: two valves in series to isolate it, one to send the flow out, one to pump in, and one on top for tools.', 'الشجرة هي مجموعة صنابير البئر: صمامان على التوالي لعزلها، وواحد لإرسال التدفق، وواحد للضخ إليها، وواحد في الأعلى للأدوات.'],
     p: [
@@ -92,7 +92,7 @@ export const WELLPAD_PARTS: DeepChapter[] = [
     ex: ['Per tree: limit switches on each actuated valve, a pressure and a temperature transmitter, sometimes a sand probe; all wired to one instrument JB within the Zone 1 radius. Solenoids are in the control panel, not on the tree, on most onshore pads.', 'لكل شجرة: مفاتيح نهاية على كل صمام مشغَّل، ومرسل ضغط وآخر للحرارة، وأحيانًا مجس رمل، كلها موصولة بصندوق أجهزة واحد ضمن نطاق منطقة 1. والملفات في لوحة التحكم لا على الشجرة في معظم المنصات البرية.'],
   },
   {
-    id: 'wp-flow', track: 'og', src: S,
+    id: 'wp-flow', confirm: true, track: 'og', src: S,
     t: ['The choke, flowline and pad header', 'الخانق وخط التدفق ومجمّع المنصة'],
     lead: ['The choke turns reservoir pressure into a controlled rate; the flowline and header carry that rate to the next facility without letting the wells fight each other.', 'الخانق يحوّل ضغط المكمن إلى معدل مضبوط، وخط التدفق والمجمّع ينقلان هذا المعدل إلى المنشأة التالية دون أن تتصارع الآبار.'],
     p: [
@@ -108,7 +108,7 @@ export const WELLPAD_PARTS: DeepChapter[] = [
     ex: ['Motorised chokes and header MOVs each bring an Ex actuator, an LCS or local open/close station, and a power JB. Flanges along the header add Zone 2 around them, which is why the header area lighting is Ex.', 'الخوانق الآلية والصمامات المحركة في المجمّع يجلب كل منها مشغّل Ex ومحطة تحكم محلية أو محطة فتح/إغلاق وصندوق قدرة. والشفاه على طول المجمّع تضيف منطقة 2 حولها، ولهذا تكون إنارة منطقة المجمّع Ex.'],
   },
   {
-    id: 'wp-beam', track: 'og', src: S,
+    id: 'wp-beam', confirm: true, track: 'og', src: S,
     t: ['The beam pump unit, from motor to plunger', 'وحدة المضخة ذات العارضة، من المحرك إلى المكبس'],
     lead: ['A beam pump turns a motor\'s rotation into a slow up-and-down stroke two kilometres long, and every part of the chain exists to do that reliably.', 'المضخة ذات العارضة تحوّل دوران المحرك إلى شوط صاعد وهابط بطيء بطول كيلومترين، وكل جزء من السلسلة موجود ليفعل ذلك بموثوقية.'],
     p: [
@@ -150,7 +150,7 @@ export const WELLPAD_PARTS: DeepChapter[] = [
     ex: ['Per ESP well: one vented Ex power JB (often Ex e with a breather), its cable glands for the medium-voltage armoured cable, and an Ex instrument JB for the gauge signal if it is not carried on the power cable. The VSD and transformer stay in the safe area.', 'لكل بئر ESP: صندوق قدرة Ex واحد بتنفيس (غالبًا Ex e مع صمام تنفيس)، وجلباته لكابل الجهد المتوسط المدرّع، وصندوق أجهزة Ex لإشارة المقياس إن لم تُحمل على كابل القدرة. ويبقى محوّل السرعة والمحوّل في المنطقة الآمنة.'],
   },
   {
-    id: 'wp-gl', track: 'og', src: S,
+    id: 'wp-gl', confirm: true, track: 'og', src: S,
     t: ['Gas lift: lifting oil with gas', 'الرفع بالغاز: رفع النفط بالغاز'],
     lead: ['Gas lift has no moving parts in the well: it lightens the oil column with injected gas, using compressors far away at the GOSP.', 'الرفع بالغاز بلا أجزاء متحركة في البئر: يخفف عمود النفط بالغاز المحقون، باستخدام ضواغط بعيدة في معمل فصل الغاز.'],
     p: [

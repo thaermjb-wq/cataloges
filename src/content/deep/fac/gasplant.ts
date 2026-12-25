@@ -7,7 +7,7 @@ const X: DeepChapter['src'] = [...S, 'singh', 'exbasic']
 export const GASPLANT: DeepChapter[] = [
   // ── Part 1
   {
-    id: 'gs-why', track: 'og', src: S, fig: 'gasplant',
+    id: 'gs-why', confirm: true, track: 'og', src: S, fig: 'gasplant',
     t: ['Why a gas plant exists and where it sits', 'لماذا يوجد معمل الغاز وأين يقع'],
     lead: ['Raw gas is wet, sour and full of valuable heavier components. The gas plant turns it into dry pipeline-quality sales gas plus ethane, LPG, condensate and sulfur.', 'الغاز الخام رطب وحامض ومليء بمكونات أثقل قيّمة. ويحوّله معمل الغاز إلى غاز مبيعات جاف بجودة الأنابيب، إضافة إلى الإيثان وغاز البترول المسال والمكثفات والكبريت.'],
     p: [
@@ -97,7 +97,7 @@ export const GASPLANT: DeepChapter[] = [
   },
   // ── Part 2
   {
-    id: 'gs-areas', track: 'og', src: S,
+    id: 'gs-areas', confirm: true, track: 'og', src: S,
     t: ['Plot plan: what sits where, indoors and outdoors, and why', 'مخطط الموقع: ما الذي يقع أين، داخلًا وخارجًا، ولماذا'],
     lead: ['Units in a row along the main rack in process order, sour units grouped and downwind, cold section compact, storage at the edge, buildings upwind.', 'الوحدات في صف على طول الحامل الرئيسي بترتيب العملية، والوحدات الحامضة مجمعة وباتجاه الريح، والقسم البارد مدمج، والتخزين على الحافة، والمباني عكس الريح.'],
     p: [

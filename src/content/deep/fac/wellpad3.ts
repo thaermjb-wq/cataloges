@@ -23,7 +23,7 @@ export const WELLPAD_MORE: DeepChapter[] = [
     ex: ['History explains the installed base: old pads still run HPS floodlights, old starters and Class/Division equipment, so retrofit and replacement are a real market alongside new pads.', 'التاريخ يفسر القاعدة المركّبة: فالمنصات القديمة ما زالت تعمل بكشافات صوديوم ومشغلات قديمة ومعدات فئة/قسم، لذا فالتحديث والاستبدال سوق حقيقي إلى جانب المنصات الجديدة.'],
   },
   {
-    id: 'wp-areas', track: 'og', src: S,
+    id: 'wp-areas', confirm: true, track: 'og', src: S,
     t: ['What sits in each area of the pad, indoors and outdoors, and why there', 'ماذا يوجد في كل منطقة من المنصة، داخليًا وخارجيًا، ولماذا هناك'],
     lead: ['The pad has four areas: the well row, the process side, the electrical side and the access side. Each item goes where its job and its hazard put it.', 'للمنصة أربع مناطق: صف الآبار، وجهة العملية، والجهة الكهربائية، وجهة الوصول. ويوضع كل بند حيث تضعه وظيفته وخطره.'],
     p: [

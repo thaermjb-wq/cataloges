@@ -1370,7 +1370,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .tw3-note{display:block;opacity:.8;font-size:12px;margin-top:2px}
 .tw3-top .tw3-note{flex-basis:100%;background:var(--lbb);border-radius:6px;padding:3px 7px;width:fit-content}
 .stagewrap .v3d.tw3-on{height:clamp(460px,72vh,780px)}
-.tpx .crumbs{flex-wrap:nowrap;inset-inline-end:118px}
+.tpx .crumbs{flex-wrap:nowrap;inset-inline-end:170px}
 .tpx .crumbs button{min-width:0;flex:0 1 auto}
 .tw3-chips button.on,.tw3-mode button.on,.tw3-ctl button.on{background:var(--acc);border-color:var(--acc);color:#1b0d03;font-weight:600}
 .tw3-chips button:disabled{opacity:.4}
@@ -1458,6 +1458,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acc) 5%,transparent)}
 /* the path pills stay on one line at every width, so they never cover the product title */
 .px .crumbs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;pointer-events:auto;max-width:calc(100% - 16px)}
 .px .crumbs button{flex:none;max-width:none}
+.tpx .crumbs{max-width:calc(100% - 186px)}
 /* agents' desk on the Ask pages */
 .agd{display:grid;gap:10px}
 .agd-who{display:flex;flex-wrap:wrap;gap:8px}
@@ -2097,3 +2098,4 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .px-cadt{margin:8px 0 4px}.px-cadh{margin:4px 0 6px;font-size:14px}
 .pxw3 .cadw-fill{flex:1;min-height:0}
 .tw3-mode.px-m3{top:auto;bottom:8px}
+.tw3-steps{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.tw3-pinfo{flex-basis:100%;margin:0;padding:6px 8px;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}

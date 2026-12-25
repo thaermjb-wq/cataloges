@@ -120,6 +120,9 @@ const TT = {
 }
 
 // win1: the window of the first layer (the guided tray route with its B-Line numbers); it brings its own Ask
+
+// on a phone the path can be wider than its space: show its end, the level the reader is on
+const crumbEnd = (el: HTMLElement | null) => { if (el) requestAnimationFrame(() => { el.scrollLeft = getComputedStyle(el).direction === 'rtl' ? -el.scrollWidth : el.scrollWidth }) }
 export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
   const { lang } = useLang()
   const ar = lang === 'ar', t = TT[lang], T = (x: Tx) => (ar ? x[1] : x[0])
@@ -390,7 +393,7 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
           {layer === 2 && S && (mode === '3d' && line3d ? <Suspense fallback={<p className="note">…</p>}><ProjectWin systems={lineSys} chips={chips} lang={lang} title="" onOpenPn={openPn} note={note3d} /></Suspense> : LineIll(S))}
           {layer === 3 && F && (mode === '3d' && b3 ? <Suspense fallback={<p className="note">…</p>}><ItemWin def={b3.def} fin={kv?.mat.startsWith('P') ? 'P' : 'G'} lang={lang} title="" note={note3d} pn={ok ? pn : ''} extra={plate(F)} /></Suspense> : FamIll(F))}
           <span className="tw3-mode" role="group"><button className={mode === '2d' ? 'on' : ''} aria-pressed={mode === '2d'} onClick={() => setMode('2d')}>{t.v2}</button><button className={mode === '3d' ? 'on' : ''} aria-pressed={mode === '3d'} onClick={() => setMode('3d')}>{t.v3}</button></span>
-          <nav className="crumbs" aria-label="breadcrumb">
+          <nav className="crumbs" aria-label="breadcrumb" ref={crumbEnd}>
             <button className={layer === 1 ? 'on' : ''} onClick={() => go(null)}>{t.sys}</button>
             {fS && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go(fS.id)}>{fS.title}</button></>}
             {F && <><span>›</span><button className="on">{F.n.slice(0, 40)}</button></>}
