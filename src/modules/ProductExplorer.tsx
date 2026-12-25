@@ -106,7 +106,7 @@ function Thumb({ e, alt, big }: { e?: Ent; alt: string; big?: boolean }) {
 const TT = {
   en: { sys: 'Electrical system', none: 'The private catalogue register is not part of this build, so the products explorer has nothing to show here.', req: 'Site', zone: 'Zone', gas: 'Gas', t: 'Temp.', any: 'any', back: 'Back',
     learnH: 'Read from the catalogue drawings and photos: how it is built', learnFrom: 'From', pg: 'p.', photoOf: 'Catalogue photo',
-    v3: '3D', v2: 'Map', stdP: 'Standard project', rfqP: 'Project from the RFQ', stdBack: 'Back to the standard project', openP: 'Open this product',
+    v3: '3D', v2: 'Map', vd: 'Drawing', stdP: 'Standard project', rfqP: 'Project from the RFQ', stdBack: 'Back to the standard project', openP: 'Open this product',
     n1: 'The standard project: one catalogue range per stage, each sized from its catalogue drawing. Tap a part, then open its product. Build a project on the RFQ page and this window shows the stages it covers.',
     n2: 'Every range of this stage that has a catalogue-sized model. Tap a part to see what it is and open its product.', no3: 'No catalogue-sized 3D model for this stage yet: shown as a map.',
     hint1: 'Follow the power from the supply to the field: tap a stage.', hint2: 'Tap a catalogue range to open it.', hint3: 'Try the sizes and options below: the code, picture and 3D follow. The RFQ itself is on the RFQ page.',
@@ -116,7 +116,7 @@ const TT = {
     end: 'End equipment: not an Ex product here; it sets what the feeder needs', open: 'Open →', setReq: 'Set the site zone, gas group and temperature class above: every card then shows whether its catalogue marking fits.', pick: '— pick —', rows: 'lines', cfm: 'confirm' },
   ar: { sys: 'المنظومة الكهربائية', none: 'سجل الكتالوج الخاص ليس جزءًا من هذه النسخة، فلا يعرض مستكشف المنتجات شيئًا هنا.', req: 'الموقع', zone: 'المنطقة', gas: 'الغاز', t: 'الحرارة', any: 'أي', back: 'رجوع',
     learnH: 'مقروء من رسومات الكتالوج وصوره: كيف يُبنى', learnFrom: 'من', pg: 'ص', photoOf: 'صورة الكتالوج',
-    v3: 'ثلاثي الأبعاد', v2: 'خريطة', stdP: 'المشروع القياسي', rfqP: 'المشروع من طلب العرض', stdBack: 'العودة إلى المشروع القياسي', openP: 'افتح هذا المنتج',
+    v3: 'ثلاثي الأبعاد', v2: 'خريطة', vd: 'رسم', stdP: 'المشروع القياسي', rfqP: 'المشروع من طلب العرض', stdBack: 'العودة إلى المشروع القياسي', openP: 'افتح هذا المنتج',
     n1: 'المشروع القياسي: مجموعة كتالوج واحدة لكل مرحلة، بمقاس من رسم الكتالوج. انقر جزءًا ثم افتح منتجه. أنشئ مشروعًا في صفحة طلب العرض فتعرض هذه النافذة المراحل التي يغطيها.',
     n2: 'كل مجموعة في هذه المرحلة لها نموذج بمقاس الكتالوج. انقر جزءًا لترى ما هو وافتح منتجه.', no3: 'لا نموذج ثلاثي الأبعاد بمقاس الكتالوج لهذه المرحلة بعد: تُعرض كخريطة.',
     hint1: 'تتبّع الطاقة من التغذية إلى الموقع: اختر مرحلة.', hint2: 'اختر مجموعة منتجات من الكتالوج لتفتحها.', hint3: 'جرّب المقاسات والخيارات بالأسفل: يتبعها الرمز والصورة والمجسم. أما طلب العرض نفسه ففي صفحة طلب العرض.',
@@ -193,6 +193,7 @@ export default function ProductExplorer() {
   useEffect(() => { let on = true; loadLd().then(x => { if (on) setLd(x) }); return () => { on = false } }, [])
   const dzs = useDesign()
   const [wmode, setWmode] = useState<'3d' | '2d'>('3d')
+  const [cadHost, setCadHost] = useState<HTMLDivElement | null>(null), [cadPick, setCadPick] = useState<string | null>(null)
   const [useRfq, setUseRfq] = useState(true)
   // a product's photo-read look: its own entry first, then its family's
   const lookOf = (p: Prod) => dzs[p.ref]?.look ?? (p.fam ? dzs[p.fam]?.look : undefined)
@@ -377,6 +378,9 @@ export default function ProductExplorer() {
     </div>)}
   </div>
   const sf = P ? sizeFam(P) : null
+  // the 3D Builds model(s) for this product: shown in the window, tools below it
+  const cadKeys = P ? (P.item === 'ghg60' ? ['ghg600', 'ghg600m'] : sf && P.fam === sf ? [sf] : !sf && P.fam ? [P.fam] : []).filter(k => FAM_CAD[k]) : []
+  const cad3 = cadPick && cadKeys.includes(cadPick) ? cadPick : cadKeys[0] ?? null
   const szv = P ? sz[P.ref] ?? null : null
   const szRow = sf && S && szv ? S[sf].sizes.find(r => r.id === szv.id) ?? null : null
   // the window shows the first catalogue size until the product RFQ picks one
@@ -455,7 +459,8 @@ export default function ProductExplorer() {
             <Suspense fallback={<p className="note">…</p>}><PartsView3D parts={projParts} fitKey={'p' + projParts.length} t={V3D_TX[lang]} list={false} onOpen={openNode} openLabel={t.openP} labelsOff /></Suspense></div> : SystemSvg())}
           {layer === 2 && stage && (wmode === '3d' && stageParts ? <div className="pxw3"><Suspense fallback={<p className="note">…</p>}><PartsView3D parts={stageParts} fitKey={'s' + stage.id + stageParts.length} t={V3D_TX[lang]} list={false} onOpen={openNode} openLabel={t.openP} labelsOff /></Suspense></div> : StageIll(stage))}
           {layer < 3 && <span className="tw3-mode" role="group"><button className={wmode === '3d' ? 'on' : ''} aria-pressed={wmode === '3d'} onClick={() => setWmode('3d')}>{t.v3}</button><button className={wmode === '2d' ? 'on' : ''} aria-pressed={wmode === '2d'} onClick={() => setWmode('2d')}>{t.v2}</button></span>}
-          {layer === 3 && P && ProdIll(P)}
+          {layer === 3 && P && (cad3 && wmode === '3d' ? <div className="pxw3"><Suspense fallback={<p className="note">…</p>}><CadWin key={cad3} url={FAM_CAD[cad3].url} title={T(FAM_CAD[cad3].t)} note={T(FAM_CAD[cad3].note)} view={FAM_CAD[cad3].view} toolsHost={cadHost} bare /></Suspense></div> : ProdIll(P))}
+          {layer === 3 && cad3 && <span className="tw3-mode px-m3" role="group"><button className={wmode === '3d' ? 'on' : ''} aria-pressed={wmode === '3d'} onClick={() => setWmode('3d')}>{t.v3}</button><button className={wmode === '2d' ? 'on' : ''} aria-pressed={wmode === '2d'} onClick={() => setWmode('2d')}>{t.vd}</button></span>}
           <nav className="crumbs" aria-label="breadcrumb">
             <button className={layer === 1 ? 'on' : ''} onClick={() => go(null)}>{t.sys}</button>
             {pStage && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go(pStage.id)}>{T(pStage.n)}</button></>}
@@ -463,6 +468,11 @@ export default function ProductExplorer() {
           </nav>
           {subtitle ? <div className="subtitle">{subtitle}</div> : layer === 3 || wmode === '3d' ? null : <div className="tx-hint">{layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
         </div>
+        {layer === 3 && cad3 && wmode === '3d' && <div className="px-cadt">
+          <h4 className="px-cadh">{T(FAM_CAD[cad3].t)}</h4>
+          {cadKeys.length > 1 && <div className="row" role="group">{cadKeys.map(k => <button key={k} className={'chip' + (k === cad3 ? ' on' : '')} aria-pressed={k === cad3} onClick={() => setCadPick(k)}>{T(FAM_CAD[k].t).replace(/^[^:]*:\s*/, '')}</button>)}</div>}
+          <div ref={setCadHost} />
+        </div>}
         {wmode === '3d' && layer < 3 && <p className="note px-3dnote">{layer === 1 ? (projParts ? t.n1 : t.no3) : stageParts ? t.n2 : t.no3}</p>}
         {wmode === '3d' && learned(layer === 3 && P ? dzs[sizeFam(P) ?? ''] ?? dzs[P.ref] ?? dzs[P.fam ?? ''] : (layer === 1 ? projParts : stageParts) ? dzs.rack : undefined)}
         {reqBar}
@@ -480,7 +490,6 @@ export default function ProductExplorer() {
         {layer === 3 && P && pStage && G && <div className="vc px-sib"><div className="vc-col vc-grp"><h5>{T(pStage.n)} › {T(G.n)}</h5><div className="vc-row">{G.refs.map(r => prodCard(pStage, r))}</div></div></div>}
       </div>
 {layer < 3 && <section className="dcard px-rfq px-rfqlink">{rfqLink}</section>}
-      {layer === 3 && P && (P.item === 'ghg60' ? ['ghg600', 'ghg600m'] : sf && P.fam === sf ? [sf] : !sf && P.fam ? [P.fam] : []).filter(k => FAM_CAD[k]).map(k => <section key={k} className="dcard px-cad"><Suspense fallback={<p className="note">…</p>}><CadWin key={k} url={FAM_CAD[k].url} title={T(FAM_CAD[k].t)} note={T(FAM_CAD[k].note)} view={FAM_CAD[k].view} /></Suspense></section>)}
       {layer === 3 && P && prodRfq(P)}
     </div>
     <aside className="tx-side">

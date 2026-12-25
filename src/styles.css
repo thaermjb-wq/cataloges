@@ -2085,3 +2085,15 @@ details.st-set[open]>summary{margin-bottom:10px}
 .cadw-pk{position:absolute;bottom:8px;inset-inline-start:8px;background:#d9822b;color:#fff;border-radius:8px;padding:2px 8px;font-size:12px}
 @media (max-width:700px){.szlines,.szverd{display:block;max-width:100%;overflow-x:auto}}
 code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.cadw-fill{margin:0;height:100%}.cadw-fill .cadw-v{height:100%;border:0;border-radius:0}
+.cadw-out{margin:8px 0 10px}
+.cadw-steps b{font-size:13px;min-width:88px;text-align:center}
+.cadw-info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;border:1px solid #d9822b;border-radius:10px;padding:7px 10px;background:var(--lbb);font-size:13px}
+.cadw-info b{color:#d9822b}.cadw-info span{flex:1 1 220px;opacity:.9}
+.cadw-parts summary{cursor:pointer;font-size:13px;font-weight:600}
+.cadw-parts ol{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.cadw-p{border:1px solid var(--line);background:var(--lbb);color:var(--lbi);border-radius:999px;padding:4px 10px;font-size:12.5px;cursor:pointer}
+.cadw-p.on{border-color:#d9822b;background:#d9822b;color:#fff}.cadw-p.off{opacity:.5}
+.px-cadt{margin:8px 0 4px}.px-cadh{margin:4px 0 6px;font-size:14px}
+.pxw3 .cadw-fill{flex:1;min-height:0}
+.tw3-mode.px-m3{top:auto;bottom:8px}
