@@ -4,7 +4,9 @@
 type Tx = [string, string]
 // match: when set, the model is shown only for skids whose English name matches (a shape can cover unlike buildings)
 export type CadModel = { url: string; t: Tx; note: Tx; view?: [number, number, number]; match?: RegExp }
-export const cadFor = (shape: string, name: string) => { const m = SHAPE_CAD[shape]; return m && (!m.match || m.match.test(name)) ? m : null }
+// ALT_CAD: extra models for units whose equipment type has a different look; each needs a match on the unit's English name and wins over SHAPE_CAD
+export const ALT_CAD: (CadModel & { shape: string; match: RegExp })[] = []
+export const cadFor = (shape: string, name: string) => { const a = ALT_CAD.find(x => x.shape === shape && x.match.test(name)); if (a) return a; const m = SHAPE_CAD[shape]; return m && (!m.match || m.match.test(name)) ? m : null }
 
 const B = 'Built in Claude 3D Builds. ', BA = 'بُني في Claude 3D Builds. '
 const TYP = ' Typical sizes, not from any maker; for illustration only. The same model is shown for every unit of this equipment type, so the real unit can differ in type and layout. Drag to turn.', TYPA = ' أحجام نموذجية وليست من مصنّع محدد؛ للتوضيح فقط. يظهر النموذج نفسه لكل وحدة من هذا النوع، لذا قد تختلف الوحدة الفعلية في نوعها وترتيبها. اسحب للتدوير.'
@@ -234,3 +236,39 @@ Object.assign(FAM_CAD, {
   ghg413: { url: 'models/cad/ghg413-41384.glb.json', t: ttl('GHG 413 84 control station, 120 × 122 × 81 mm'),
     note: MOD('GHG 413 84', '120 × 122 × 81 mm, fixing centres 82 × 106 mm, 2 mounting areas', '290', ['Light alloy. Shown with a double pushbutton and an emergency stop as in the catalogue photo; this row has many part numbers, so the model is not any one of them. Body and lid split, screws, operator sizes, glands and earth stud are approximate.', 'سبيكة خفيفة. معروض بزر ضغط مزدوج وزر طوارئ كما في صورة الكتالوج؛ لهذا الصف أرقام قطع كثيرة، لذا لا يمثل النموذج رقمًا بعينه. تقسيم الجسم والغطاء والبراغي ومقاسات المشغلات والجلندات ومسمار التأريض تقديرية.']) },
 } satisfies Record<string, CadModel>)
+
+ALT_CAD.push({
+  shape: 'reactor', match: /fcc|fluid catalytic/i, url: 'models/fcc.glb.json', view: [0.8, 0.45, 1.2],
+  t: ['Detailed model: FCC converter', 'نموذج تفصيلي: محوّل التكسير الحفزي المميع'],
+  note: [B + 'Regenerator about 12 m across and reactor-stripper in a braced structure about 54 m high, external riser, standpipes with slide valves and hydraulic actuators, flue gas line to a third-stage separator, power-recovery expander and CO boiler with a 62 m stack, main air blower, catalyst hoppers, stair tower, cable ladder and Ex junction boxes. Cyclones and refractory lining are not modelled.' + TYP,
+    BA + 'مُجدِّد بقطر نحو ' + ltr('12 m') + ' ومفاعل مع مُجرِّد في هيكل مدعّم بارتفاع نحو ' + ltr('54 m') + '، أنبوب صاعد خارجي، أنابيب نزول مع صمامات منزلقة ومشغلات هيدروليكية، خط غاز المداخن إلى فاصل المرحلة الثالثة، توربين استرجاع الطاقة وغلاية ' + ltr('CO') + ' مع مدخنة ' + ltr('62 m') + '، نافخ الهواء الرئيسي، صوامع المحفز، برج درج، سلم كابلات وصناديق توصيل ' + ltr('Ex') + '. السيكلونات والبطانة الحرارية غير مرسومة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'gt', match: /emergency generator/i, url: 'models/edg.glb.json', view: [0.8, 0.5, 1.1],
+  t: ['Detailed model: emergency diesel generator', 'نموذج تفصيلي: مولد الديزل للطوارئ'],
+  note: [B + 'Acoustic enclosure about 12 × 3 × 3.5 m on plinths with radiator and intake louvres, doors and steps, roof silencer and stack with spark arrestor, roof handrail and ladder, bunded day tank and transfer pump, separate bulk fuel tank, control and battery panels under a canopy, cable trench to an Ex junction box, earthing and lighting. The engine and alternator inside are not drawn.' + TYP,
+    BA + 'حاوية صوتية بنحو ' + ltr('12 × 3 × 3.5 m') + ' على قواعد مع فتحات المبرد والهواء، أبواب ودرجات، كاتم ومدخنة على السطح مع مانع الشرر، درابزين وسلم السطح، خزان يومي داخل حوض مع مضخة نقل، خزان وقود رئيسي منفصل، لوحتا التحكم والبطاريات تحت مظلة، خندق كابلات إلى صندوق توصيل ' + ltr('Ex') + '، تأريض وإنارة. المحرك والمولد في الداخل غير مرسومين.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'flare', match: /boom/i, url: 'models/flareboom.glb.json', view: [0.9, 0.45, 1.1],
+  t: ['Detailed model: offshore flare boom', 'نموذج تفصيلي: ذراع الشعلة البحري'],
+  note: [B + 'Lattice truss boom about 60 m long at 45° from a platform corner, pinned root pedestals, backstays and knee struts, HP and LP flare headers to two tips with windshields and pilots, tip platform with obstruction lights, inclined walkway, pilot gas and ignition lines, ignition panel, cable ladder and Ex junction boxes. The platform is shown as a small deck corner on legs.' + TYP,
+    BA + 'ذراع شبكي بطول نحو ' + ltr('60 m') + ' بزاوية ' + ltr('45°') + ' من ركن المنصة، قواعد تثبيت بمفصلات، شدادات ودعامات، مجمعا الشعلة للضغط العالي والمنخفض إلى رأسين مع واقيات الرياح والشعلات الدليلية، منصة الرأس مع أضواء التحذير، ممر مائل، خطوط غاز الإشعال، لوحة الإشعال، سلم كابلات وصناديق توصيل ' + ltr('Ex') + '. تظهر المنصة كركن سطح صغير على أرجل.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'furnace', match: /sulfur|claus/i, url: 'models/sru.glb.json', view: [0.8, 0.5, 1.1],
+  t: ['Detailed model: Claus sulfur recovery unit', 'نموذج تفصيلي: وحدة استرجاع الكبريت (كلاوس)'],
+  note: [B + 'Reaction furnace with burner and air blower, waste heat boiler and steam drum, three catalytic converters with reheaters and sulfur condensers, rundown lines and seal pots to a covered sulfur pit, tail gas incinerator with a 55 m stack, amine regenerator column, pipe rack with cable tier, cable ladder, Ex e junction boxes and H2S detectors. Refractory, tubes and catalyst beds are not drawn; jacketed lines are shown as plain lines.' + TYP,
+    BA + 'فرن التفاعل مع الحارق ونافخ الهواء، غلاية استرجاع الحرارة وأسطوانة البخار، ثلاثة محولات حفزية مع مسخنات ومكثفات الكبريت، خطوط التصريف وأوعية الختم إلى حفرة كبريت مغطاة، محرقة الغاز المتبقي مع مدخنة ' + ltr('55 m') + '، عمود تجديد الأمين، رف أنابيب مع طبقة كابلات، سلم كابلات، صناديق توصيل ' + ltr('Ex e') + ' وكواشف ' + ltr('H2S') + '. الحراريات والأنابيب الداخلية وطبقات المحفز غير مرسومة؛ والخطوط المغلفة معروضة كخطوط عادية.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'furnace', match: /hydrogen|smr|steam methane/i, url: 'models/smr.glb.json', view: [0.8, 0.5, 1.1],
+  t: ['Detailed model: steam methane reformer', 'نموذج تفصيلي: فرن إصلاح الميثان بالبخار'],
+  note: [B + 'Top-fired reformer box about 25 × 12 m with 160 catalyst tube ends, inlet and outlet pigtails and headers, 100 roof burners with air ducts and fuel gas, convection section with steam drum, process gas boiler, induced draft fan and 45 m stack, PSA unit with ten adsorbers and a valve skid, walkways, stair tower, cable tray and Ex e junction boxes. Refractory, convection coils and the tubes inside the box are not drawn.' + TYP,
+    BA + 'فرن إصلاح بإشعال علوي بنحو ' + ltr('25 × 12 m') + ' مع أطراف 160 أنبوب محفز، الأنابيب المرنة والمجمعات عند الدخول والخروج، 100 حارق على السطح مع مجاري الهواء وغاز الوقود، قسم الحمل الحراري مع أسطوانة البخار، غلاية الغاز، مروحة السحب ومدخنة ' + ltr('45 m') + '، وحدة ' + ltr('PSA') + ' بعشرة أوعية امتزاز ووحدة صمامات، ممرات، برج درج، مجرى كابلات وصناديق توصيل ' + ltr('Ex e') + '. الحراريات وملفات الحمل والأنابيب داخل الفرن غير مرسومة.' + TYPA],
+})
+

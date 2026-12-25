@@ -552,7 +552,7 @@ export default function FacilityExplorer() {
           <h3><Icon k={s.shape} size={26} /> {T(s.n)}</h3>
           <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
           <p>{T(s.d)}</p>
-          {(() => { const cm = cadFor(s.shape, s.n[0]); return cm && <Suspense fallback={<p className="note">…</p>}><CadWin key={s.shape} url={cm.url} title={T(cm.t)} note={T(cm.note)} view={cm.view} /></Suspense> })()}
+          {(() => { const cm = cadFor(s.shape, s.n[0]); return cm && <Suspense fallback={<p className="note">…</p>}><CadWin key={cm.url} url={cm.url} title={T(cm.t)} note={T(cm.note)} view={cm.view} /></Suspense> })()}
           <table className="facts"><tbody>
             <tr><th>{t.where}</th><td>{T(LOC_TX[s.loc])}</td></tr>
             <tr><th>{t.zone}</th><td>{T(ZONE_TX[s.zone])}{s.zone !== 'safe' ? ` · ${s.gas ?? f.gas} ${s.t ?? f.t}` : ''}</td></tr>

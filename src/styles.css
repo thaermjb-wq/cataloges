@@ -2075,4 +2075,12 @@ details.st-set[open]>summary{margin-bottom:10px}
 .cadw-t{position:absolute;top:8px;inset-inline-start:8px;background:var(--lbb);color:var(--lbi);border:1px solid var(--sl);border-radius:8px;padding:3px 9px;font-size:13px}
 .cadw-load{position:absolute;inset:0;display:grid;place-items:center;margin:0}
 .cadw figcaption{margin-top:6px}
+.cadw-tools{display:grid;gap:6px;margin-top:8px}
+.cadw-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cadw-row input[type=range]{flex:1;min-width:140px}
+.cadw-b{border:1px solid var(--line);background:var(--lbb);color:var(--lbi);border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer}
+.cadw-b.on{border-color:#d9822b;box-shadow:inset 0 0 0 1px #d9822b}
+.cadw-l{font-size:13px;opacity:.8}
+.cadw-h{margin:0;font-size:12px;opacity:.75}
+.cadw-pk{position:absolute;bottom:8px;inset-inline-start:8px;background:#d9822b;color:#fff;border-radius:8px;padding:2px 8px;font-size:12px}
 @media (max-width:700px){.szlines,.szverd{display:block;max-width:100%;overflow-x:auto}}
