@@ -35,7 +35,7 @@ import EngOverview from './EngOverview'
 import ThreeBoard, { type Three } from './ThreeBoard'
 import AddBS from './AddBS'
 const CadWin = lazy(() => import('./CadWin'))
-import { FAM_CAD } from '../content/cad3d'
+import { FAM_CAD, CAD_SET } from '../content/cad3d'
 const PartsView3D = lazy(() => import('./PartsView3D'))
 
 const ExConfig = lazy(() => import('./ExConfig'))
@@ -379,7 +379,8 @@ export default function ProductExplorer() {
   </div>
   const sf = P ? sizeFam(P) : null
   // the 3D Builds model(s) for this product: shown in the window, tools below it
-  const cadKeys = P ? (P.item === 'ghg60' ? ['ghg600', 'ghg600m'] : sf && P.fam === sf ? [sf] : !sf && P.fam ? [P.fam] : []).filter(k => FAM_CAD[k]) : []
+  // families with more than one catalogue model: the window offers each one
+  const cadKeys = P ? (P.item === 'ghg60' ? ['ghg600', 'ghg600m'] : P.fam && CAD_SET[P.fam] ? CAD_SET[P.fam] : sf && P.fam === sf ? [sf] : !sf && P.fam ? [P.fam] : []).filter(k => FAM_CAD[k]) : []
   const cad3 = cadPick && cadKeys.includes(cadPick) ? cadPick : cadKeys[0] ?? null
   const szv = P ? sz[P.ref] ?? null : null
   const szRow = sf && S && szv ? S[sf].sizes.find(r => r.id === szv.id) ?? null : null
