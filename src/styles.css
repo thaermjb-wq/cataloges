@@ -2084,3 +2084,4 @@ details.st-set[open]>summary{margin-bottom:10px}
 .cadw-h{margin:0;font-size:12px;opacity:.75}
 .cadw-pk{position:absolute;bottom:8px;inset-inline-start:8px;background:#d9822b;color:#fff;border-radius:8px;padding:2px 8px;font-size:12px}
 @media (max-width:700px){.szlines,.szverd{display:block;max-width:100%;overflow-x:auto}}
+code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}

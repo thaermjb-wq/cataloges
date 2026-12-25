@@ -272,3 +272,252 @@ ALT_CAD.push({
     BA + 'فرن إصلاح بإشعال علوي بنحو ' + ltr('25 × 12 m') + ' مع أطراف 160 أنبوب محفز، الأنابيب المرنة والمجمعات عند الدخول والخروج، 100 حارق على السطح مع مجاري الهواء وغاز الوقود، قسم الحمل الحراري مع أسطوانة البخار، غلاية الغاز، مروحة السحب ومدخنة ' + ltr('45 m') + '، وحدة ' + ltr('PSA') + ' بعشرة أوعية امتزاز ووحدة صمامات، ممرات، برج درج، مجرى كابلات وصناديق توصيل ' + ltr('Ex e') + '. الحراريات وملفات الحمل والأنابيب داخل الفرن غير مرسومة.' + TYPA],
 })
 
+ALT_CAD.push({
+  shape: 'furnace', match: /cracking|cracker|ethylene/i, url: 'models/cracker.glb.json', view: [0.9, 0.5, 1.1],
+  t: ['Detailed model: steam cracking furnace', 'نموذج تفصيلي: فرن التكسير بالبخار'],
+  note: [B + 'Radiant firebox about 20 × 4 × 15 m with floor and wall burners and peep doors, convection section with soot blowers, eight transfer line exchangers and a steam drum on the roof, induced draft fan and stack to 56 m, walkways at four levels, stair tower, feed, steam, cracked gas and fuel gas piping, burner management panel, cable tray and Ex e junction boxes. Refractory and radiant coils inside the box are not drawn.' + TYP,
+    BA + 'صندوق الإشعاع بنحو ' + ltr('20 × 4 × 15 m') + ' مع حوارق أرضية وجدارية وفتحات مراقبة، قسم الحمل مع منافخ السخام، ثمانية مبادلات خط النقل وأسطوانة بخار على السطح، مروحة السحب ومدخنة حتى ' + ltr('56 m') + '، ممرات على أربعة مستويات، برج درج، أنابيب التغذية والبخار والغاز المكسر وغاز الوقود، لوحة إدارة الحوارق، مجرى كابلات وصناديق توصيل ' + ltr('Ex e') + '. الحراريات والملفات داخل الصندوق غير مرسومة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'coldbox', match: /liquefaction|cryogenic heat|main cryogenic|mche|mchx/i, url: 'models/mchx.glb.json', view: [0.8, 0.5, 1.1],
+  t: ['Detailed model: main cryogenic heat exchanger', 'نموذج تفصيلي: المبادل الحراري المبرد الرئيسي'],
+  note: [B + 'Coil-wound exchanger shell about 50 m tall on a fireproofed skirt, inside a braced steel tower with eight deck levels, stair and caged ladders; insulated feed gas, mixed refrigerant and LNG rundown lines to a two-tier pipe rack, Joule-Thomson valve station at grade, cable ladder riser and Ex e junction boxes. The coil bundles inside the shell are not drawn.' + TYP,
+    BA + 'غلاف مبادل ملفوف بارتفاع نحو ' + ltr('50 m') + ' على تنورة مقاومة للحريق، داخل برج فولاذي مدعم بثمانية طوابق ودرج وسلالم بأقفاص؛ خطوط معزولة لغاز التغذية وسائل التبريد المختلط و' + ltr('LNG') + ' إلى رف أنابيب بطبقتين، محطة صمامات جول-طومسون على الأرض، صاعد سلم كابلات وصناديق توصيل ' + ltr('Ex e') + '. حزم الملفات داخل الغلاف غير مرسومة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /lifeboat|escape route/i, url: 'models/boats.glb.json', view: [0.9, 0.5, 1.1],
+  t: ['Detailed model: lifeboat station and escape route', 'نموذج تفصيلي: محطة قوارب النجاة ومسار الهروب'],
+  note: [B + 'Two enclosed lifeboats about 8.5 m long in gravity davits with winches, embarkation deck with yellow handrails, green escape route markings and muster point signs, life raft canisters on a cradle, escape stair to a lower deck, Ex emergency lights and an Ex e junction box. Boat interiors and propulsion are not drawn.' + TYP,
+    BA + 'قاربا نجاة مغلقان بطول نحو ' + ltr('8.5 m') + ' على روافع جاذبية مع ونشات، سطح الصعود مع درابزين أصفر، علامات مسار الهروب الخضراء ولافتات نقطة التجمع، حاويات طوافات النجاة على مهد، درج هروب إلى سطح سفلي، إنارة طوارئ ' + ltr('Ex') + ' وصندوق توصيل ' + ltr('Ex e') + '. التصميم الداخلي للقوارب والدفع غير مرسومين.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'reactor', match: /polymer|\bpe\b|\bpp\b/i, url: 'models/poly.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: polymer plant reactor section", "نموذج تفصيلي: قسم مفاعل مصنع البوليمر"],
+  note: [B + "Gas-phase fluidised-bed reactor with an expanded top in a braced steel structure with five decks, cycle gas cooler and compressor, product discharge vessels and purge bin, extruder building with two pellet silos, pipe rack with cable ladder and Ex e junction boxes. Vessel internals and the extruder inside the building are not drawn." + TYP,
+    BA + 'مفاعل طبقة مميعة بالطور الغازي بقمة متسعة داخل هيكل فولاذي مدعم بخمسة طوابق، مبرد وضاغط غاز الدورة، أوعية تفريغ المنتج وصومعة التطهير، مبنى البثق مع صومعتي حبيبات، رف أنابيب مع سلم كابلات وصناديق توصيل ' + ltr('Ex e') + '. الأجزاء الداخلية للأوعية والباثق داخل المبنى غير مرسومة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /crane/i, url: 'models/crane.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: offshore pedestal crane", "نموذج تفصيلي: رافعة القاعدة البحرية"],
+  note: [B + "Pedestal crane on a platform deck: 3 m pedestal with ring platform, slew bearing, machinery house with cab and counterweight, A-frame gantry, 36 m lattice boom with hoist ropes and hook block, boom rest, laydown area with yellow markings, Ex floodlights and an Ex e junction box. Winches inside the house are not drawn; ropes are straight rods." + TYP,
+    BA + 'رافعة قاعدة على سطح منصة: قاعدة ' + ltr('3 m') + ' مع منصة دائرية، محمل الدوران، غرفة الماكينات مع الكابينة والثقل الموازن، إطار ' + ltr('A') + '، ذراع شبكي ' + ltr('36 m') + ' مع حبال الرفع وكتلة الخطاف، مسند الذراع، منطقة تنزيل بعلامات صفراء، كشافات ' + ltr('Ex') + ' وصندوق توصيل ' + ltr('Ex e') + '. الونشات داخل الغرفة غير مرسومة؛ والحبال قضبان مستقيمة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /helideck/i, url: 'models/helideck.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: offshore helideck", "نموذج تفصيلي: مهبط الطائرات العمودية البحري"],
+  note: [B + "Octagonal helideck about 22 m across on columns and raking braces off the top of a living quarters block, perimeter safety net shelf, perimeter lights and floodlights, painted touchdown circle and H, two access stairs, foam and water fire monitors, windsock and Ex e junction boxes. Markings follow no regulator's dimensions; the net is shown as a flat plate." + TYP,
+    BA + 'مهبط مثمن بعرض نحو ' + ltr('22 m') + ' على أعمدة ودعامات مائلة فوق كتلة السكن، رف شبكة الأمان المحيطية، أضواء المحيط والكشافات، دائرة الهبوط وحرف ' + ltr('H') + ' مرسومة، درجان للوصول، مدفعا رغوة وماء، كم الرياح وصناديق توصيل ' + ltr('Ex e') + '. العلامات لا تتبع أبعاد أي جهة تنظيمية؛ والشبكة معروضة كلوح مسطح.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /floodlight|lighting/i, url: 'models/mast.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: area floodlight mast", "نموذج تفصيلي: صاري الإنارة الكاشفة"],
+  note: [B + "20 m tapered octagonal mast on a concrete plinth, head ring with six generic Ex LED floodlights, service platform with handrail, caged ladder, and at the base an Ex isolator, Ex socket box and Ex junction box with the incoming cable duct. A fixed-ladder mast is shown; lowering-winch masts are also used." + TYP,
+    BA + 'صاري مثمن مستدق بارتفاع ' + ltr('20 m') + ' على قاعدة خرسانية، حلقة علوية بستة كشافات ' + ltr('LED Ex') + ' عامة، منصة خدمة بدرابزين، سلم بقفص، وعند القاعدة عازل ' + ltr('Ex') + ' وعلبة مقبس ' + ltr('Ex') + ' وصندوق توصيل ' + ltr('Ex') + ' مع مجرى الكابل الداخل. يظهر صاري بسلم ثابت؛ وتُستخدم أيضاً صواري بونش إنزال.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /fire monitor|foam/i, url: 'models/firemon.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: fire monitor tower", "نموذج تفصيلي: برج مدفع الإطفاء"],
+  note: [B + "15 m braced steel tower on a jetty deck with a grated platform and caged ladder, remote-controlled water and foam monitor with Ex slew and elevation drives, red fire water riser from the ring main with valves, foam concentrate tank and proportioner, Ex local control station and Ex junction boxes. Foam pump, deluge valve and hose reels are not drawn." + TYP,
+    BA + 'برج فولاذي مدعم بارتفاع ' + ltr('15 m') + ' على سطح الرصيف مع منصة شبكية وسلم بقفص، مدفع ماء ورغوة يُتحكم به عن بعد بمحركات ' + ltr('Ex') + ' للدوران والارتفاع، صاعد مياه الإطفاء الأحمر من الحلقة الرئيسية مع الصمامات، خزان مركز الرغوة والمُناسِب، محطة تحكم محلية ' + ltr('Ex') + ' وصناديق توصيل ' + ltr('Ex') + '. مضخة الرغوة وصمام الغمر وبكرات الخراطيم غير مرسومة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /mooring hook/i, url: 'models/hooks.glb.json', view: [0.7, 0.55, 0.8],
+  t: ["Detailed model: quick-release mooring hooks", "نموذج تفصيلي: خطافات الربط سريعة الفك"],
+  note: [B + "Concrete mooring dolphin on piles with fenders, a triple quick-release hook unit on a slewing base with release lever and load-cell pins, electric capstan with Ex motor, bollard, grated catwalk with handrails, and Ex junction boxes for load monitoring and capstan supply. The release mechanism is shown as a closed housing." + TYP,
+    BA + 'دلفين ربط خرساني على ركائز مع مصدات، وحدة ثلاثية من خطافات الفك السريع على قاعدة دوارة مع ذراع الفك ومسامير خلايا الحمل، ونش كهربائي بمحرك ' + ltr('Ex') + '، عمود ربط، ممر شبكي بدرابزين، وصناديق توصيل ' + ltr('Ex') + ' لمراقبة الحمل وتغذية الونش. آلية الفك معروضة كغلاف مغلق.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /produced water/i, url: 'models/pwt.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: produced water treatment package", "نموذج تفصيلي: وحدة معالجة المياه المصاحبة"],
+  note: [B + "Three hydrocyclone vessels on a skid, degasser drum with platform and caged ladder, four-cell induced gas flotation tank with rotor drives, skimmer and walkway, transfer pumps, oil-in-water analyser cabinet, pipe rack stub with cable ladder and Ex e junction boxes. Hydrocyclone liners and flotation internals are not drawn." + TYP,
+    BA + 'ثلاثة أوعية فصل دوامي على قاعدة، أسطوانة نزع الغاز مع منصة وسلم بقفص، خزان تعويم بالغاز من أربع خلايا مع محركات الدوارات والقاشطة والممر، مضخات النقل، خزانة محلل الزيت في الماء، جزء من رف الأنابيب مع سلم كابلات وصناديق توصيل ' + ltr('Ex e') + '. البطانات الداخلية وأجزاء التعويم الداخلية غير مرسومة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /vapou?r recovery/i, url: 'models/vru.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: vapour recovery unit", "نموذج تفصيلي: وحدة استرجاع الأبخرة"],
+  note: [B + "Tank vent lines with flame arrestors to a vent header, suction scrubber, screw compressor skid with Ex d motor, lube oil separator and cooler, small air-cooled aftercooler, discharge separator with pressure control valve, control panel shelter, cable ladder and Ex e junction boxes. Compressor rotors and vessel internals are not drawn." + TYP,
+    BA + 'خطوط تنفيس الخزانات مع مانعات اللهب إلى مجمع التنفيس، وعاء غسل السحب، قاعدة ضاغط لولبي بمحرك ' + ltr('Ex d') + '، فاصل ومبرد زيت التزييت، مبرد لاحق صغير بالهواء، فاصل التصريف مع صمام التحكم بالضغط، غرفة لوحة التحكم، سلم كابلات وصناديق توصيل ' + ltr('Ex e') + '. دوارات الضاغط والأجزاء الداخلية للأوعية غير مرسومة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /wellhead control/i, url: 'models/whcp.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: wellhead control panel", "نموذج تفصيلي: لوحة التحكم برأس البئر"],
+  note: [B + "Stainless hydraulic panel cabinet on a skid with gauges, valve knobs and ESD button on the doors, hydraulic power unit with two Ex d motor pumps and reservoir, accumulator rack, stainless tubing to a grade tray, sunshade canopy and an Ex e junction box. The cabinet inside is not drawn; tubing stops short of the wellheads." + TYP,
+    BA + 'خزانة لوحة هيدروليكية من الفولاذ المقاوم للصدأ على قاعدة مع عدادات ومقابض صمامات وزر إيقاف طوارئ على الأبواب، وحدة قدرة هيدروليكية بمضختين بمحركات ' + ltr('Ex d') + ' وخزان، رف المراكم، أنابيب دقيقة إلى مجرى أرضي، مظلة وصندوق توصيل ' + ltr('Ex e') + '. داخل الخزانة غير مرسوم؛ والأنابيب تتوقف قبل رؤوس الآبار.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /chemical injection/i, url: 'models/chem.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: chemical injection skid", "نموذج تفصيلي: وحدة حقن المواد الكيميائية"],
+  note: [B + "Bunded skid with three stainless chemical day tanks, diaphragm dosing pumps with Ex d motors, calibration pots, discharge manifold with relief valve, sunshade canopy, Ex e junction box and an Ex local control station." + TYP,
+    BA + 'قاعدة محاطة بحاجز مع ثلاثة خزانات يومية للمواد الكيميائية من الفولاذ المقاوم للصدأ، مضخات جرعات غشائية بمحركات ' + ltr('Ex d') + '، أوعية المعايرة، مجمع التصريف مع صمام الأمان، مظلة، صندوق توصيل ' + ltr('Ex e') + ' ومحطة تحكم محلية ' + ltr('Ex') + '.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'skid', match: /utilit/i, url: 'models/util.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: utilities skid: air and nitrogen", "نموذج تفصيلي: وحدة المرافق: الهواء والنيتروجين"],
+  note: [B + "Instrument air compressor package, air receiver, twin-tower desiccant dryer with filters, nitrogen membrane rack and receiver, small fuel gas filter skid, single-line piping, cable ladder and Ex e junction boxes. Potable water and chemical systems named for this unit are not drawn." + TYP,
+    BA + 'وحدة ضاغط هواء الأجهزة، خزان الهواء، مجفف بالمادة المجففة ببرجين مع المرشحات، رف أغشية النيتروجين وخزانه، قاعدة صغيرة لمرشح غاز الوقود، أنابيب مبسطة، سلم كابلات وصناديق توصيل ' + ltr('Ex e') + '. أنظمة مياه الشرب والمواد الكيميائية المذكورة لهذه الوحدة غير مرسومة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'bldg', match: /accommodation|living quarters|temporary refuge/i, url: 'models/lq.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: offshore accommodation block", "نموذج تفصيلي: كتلة السكن البحرية"],
+  note: [B + "Five-storey living quarters module on a platform deck with a two-storey temporary refuge and airlock, two open stair towers, painted muster area, roof air-handling units, intake hoods and telecom mast, Ex bulkhead fittings, floodlights and Ex e junction boxes. The helideck and lifeboat station are separate models; the module has no interior." + TYP,
+    BA + 'وحدة سكن من خمسة طوابق على سطح المنصة مع ملجأ مؤقت من طابقين وغرفة عازلة، برجا درج مفتوحان، منطقة تجمع مرسومة، وحدات معالجة الهواء على السطح، فتحات السحب وصاري الاتصالات، وحدات إنارة ' + ltr('Ex') + '، كشافات وصناديق توصيل ' + ltr('Ex e') + '. المهبط ومحطة قوارب النجاة نموذجان منفصلان؛ والوحدة بلا تصميم داخلي.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'bldg', match: /workshop|warehouse|laborator/i, url: 'models/ws.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: workshop, warehouse and laboratory", "نموذج تفصيلي: الورشة والمستودع والمختبر"],
+  note: [B + "Portal-frame steel workshop about 36 × 20 m with roller shutters and an overhead crane seen through the open door, workbenches and machine tools, adjoining laboratory block with fume extract stacks, pallet racking in the yard and 10 m lighting poles. This is a safe area, so ordinary (not Ex) lighting is shown." + TYP,
+    BA + 'ورشة بهيكل فولاذي بنحو ' + ltr('36 × 20 m') + ' مع أبواب لفافة ورافعة علوية تظهر من الباب المفتوح، طاولات عمل وآلات، مبنى مختبر ملاصق مع مداخن سحب الأبخرة، رفوف منصات في الساحة وأعمدة إنارة ' + ltr('10 m') + '. هذه منطقة آمنة، لذا تظهر إنارة عادية وليست ' + ltr('Ex') + '.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'reactor', match: /catalytic reformer|ccr/i, url: 'models/ccr.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: CCR catalytic reformer", "نموذج تفصيلي: وحدة الإصلاح الحفزي المستمر (CCR)"],
+  note: [B + "Four reactors stacked in a braced frame with platforms, catalyst regenerator on a 26 m tower with lift pots and lift lines, four-cell interheater with floor burners and a 45 m stack, insulated transfer lines, feed/effluent exchanger, separator, recycle compressor, pipe rack with cable ladder and Ex e junction boxes. Catalyst beds, heater coils and the reactor-to-heater return lines are not drawn." + TYP,
+    BA + 'أربعة مفاعلات مكدسة في هيكل مدعم مع منصات، مجدد المحفز على برج ' + ltr('26 m') + ' مع أوعية ورفع وخطوط رفع المحفز، مسخن بيني من أربع خلايا بحوارق أرضية ومدخنة ' + ltr('45 m') + '، خطوط نقل معزولة، مبادل التغذية والمخرج، فاصل، ضاغط إعادة التدوير، رف أنابيب مع سلم كابلات وصناديق توصيل ' + ltr('Ex e') + '. طبقات المحفز وملفات المسخن وخطوط العودة غير مرسومة.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'bldg', match: /fire ?water pump/i, url: 'models/fwph.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: fire water pump house", "نموذج تفصيلي: غرفة مضخات مياه الإطفاء"],
+  note: [B + "Steel-clad pump house about 12 × 8 m with roll-up door, louvres and roof ventilators, open canopy over a diesel-driven and an electric main fire pump set and a jockey pump, red suction, discharge and test headers with valves, ring main stub, exhaust silencer, bunded diesel day tank, pump controllers, Ex LED floodlights and Ex e junction boxes. Pumps and engine are block shapes; the building has no interior." + TYP,
+    BA + 'غرفة مضخات مكسوة بالفولاذ بنحو ' + ltr('12 × 8 m') + ' مع باب لفاف وفتحات تهوية ومراوح سقف، مظلة مفتوحة فوق مجموعة مضخة إطفاء رئيسية بمحرك ديزل وأخرى كهربائية ومضخة تعويض، مجمعات السحب والتصريف والاختبار الحمراء مع الصمامات، بداية الحلقة الرئيسية، كاتم العادم، خزان ديزل يومي داخل حاجز، لوحات تحكم المضخات، كشافات ' + ltr('LED Ex') + ' وصناديق توصيل ' + ltr('Ex e') + '. المضخات والمحرك أشكال مبسطة؛ والمبنى بلا تصميم داخلي.' + TYPA],
+})
+
+ALT_CAD.push({
+  shape: 'bldg', match: /instrument|battery|telecom/i, url: 'models/ier.glb.json', view: [0.9, 0.5, 1.1],
+  t: ["Detailed model: instrument, battery and telecom room", "نموذج تفصيلي: غرفة الأجهزة والبطاريات والاتصالات"],
+  note: [B + "A60-style steel module about 9 × 4 × 3.5 m on a skid on a platform deck, airlock lobby and emergency door with steps, roof HVAC unit with fire dampers, battery room extract fan, 6 m telecom mast with antennas and dish, cable transit frames with a ladder-type cable tray, Ex LED floodlights and Ex e junction boxes. Insulation and interior are not drawn." + TYP,
+    BA + 'وحدة فولاذية بنمط ' + ltr('A60') + ' بنحو ' + ltr('9 × 4 × 3.5 m') + ' على قاعدة فوق سطح المنصة، غرفة عازلة وباب طوارئ مع درجات، وحدة تكييف على السطح مع مخمدات الحريق، مروحة سحب غرفة البطاريات، صاري اتصالات ' + ltr('6 m') + ' مع هوائيات وطبق، إطارات عبور الكابلات مع مجرى كابلات سلمي، كشافات ' + ltr('LED Ex') + ' وصناديق توصيل ' + ltr('Ex e') + '. العزل والتصميم الداخلي غير مرسومين.' + TYPA],
+})
+
+
+// product models with no catalogue size table: typical proportions only
+const PTYP = (x: [string, string]): Tx => [
+  `Built in Claude 3D Builds with typical proportions, not catalogue dimensions; no part number, rating or certification is shown. ${x[0]} Drag to turn.`,
+  `بُني في Claude 3D Builds بنسب نموذجية وليس بأبعاد الكتالوج؛ لا يظهر رقم قطعة أو تصنيف أو شهادة. ${x[1]} اسحب للتدوير.`]
+
+FAM_CAD["agp17"] = { url: 'models/cad/agp17-typ.glb.json', t: ttl("AGP17 Ex distribution board, typical"), note: PTYP(["Stainless body with gasket, hinged cover and handle, brass glands; inside a mounting plate, three DIN rails with generic breaker blocks, main switch, busbar and terminals, as separate parts for take-apart. No wiring.", "جسم من الفولاذ المقاوم للصدأ مع حشية وغطاء بمفصلات ومقبض وجلندات نحاسية؛ وفي الداخل لوح تركيب وثلاث قضبان DIN مع قواطع عامة ومفتاح رئيسي وقضيب توزيع وأطراف، كأجزاء منفصلة للتفكيك. بلا أسلاك."]) }
+
+FAM_CAD["ejba"] = { url: 'models/cad/ejba-typ.glb.json', t: ttl("EJBA flameproof enclosure, typical"), note: PTYP(["Cast body with a flame-path flange and a bolted cover, brass glands; inside two DIN rails with generic devices, busbar and terminals. Bolt count and flange width are typical, not measured.", "جسم مصبوب مع حافة مسار اللهب وغطاء مثبت بالبراغي وجلندات نحاسية؛ وفي الداخل قضيبا DIN مع أجهزة عامة وقضيب توزيع وأطراف. عدد البراغي وعرض الحافة نموذجيان وليسا مقاسين."]) }
+
+FAM_CAD["ghg619"] = { url: 'models/cad/ghg619-typ.glb.json', t: ttl("GHG 619 Ex e distribution board, typical"), note: PTYP(["Ribbed GRP body with a window cover, gasket, hinges and plastic glands; inside two DIN rails with generic breaker blocks, main switch, busbar and terminals.", "جسم GRP مضلع مع غطاء بنافذة وحشية ومفصلات وجلندات بلاستيكية؛ وفي الداخل قضيبا DIN مع قواطع عامة ومفتاح رئيسي وقضيب توزيع وأطراف."]) }
+
+FAM_CAD["powerplus"] = { url: 'models/cad/powerplus-typ.glb.json', t: ttl("PowerPlus explosionproof panelboard, typical"), note: PTYP(["Cast aluminium body with a flame-path flange, bolted cover, conduit hubs and external breaker operating handles; inside generic breaker blocks, busbar and terminals.", "جسم من الألمنيوم المصبوب مع حافة مسار اللهب وغطاء مثبت بالبراغي ومداخل أنابيب ومقابض تشغيل خارجية للقواطع؛ وفي الداخل قواطع عامة وقضيب توزيع وأطراف."]) }
+
+FAM_CAD["synergex"] = { url: 'models/cad/synergex-typ.glb.json', t: ttl("SynergEX Division 2 panelboard, typical"), note: PTYP(["Stainless body with a window door, gasket, hinges, handle and conduit hubs; inside generic breaker blocks, main switch, busbar and terminals.", "جسم من الفولاذ المقاوم للصدأ مع باب بنافذة وحشية ومفصلات ومقبض ومداخل أنابيب؛ وفي الداخل قواطع عامة ومفتاح رئيسي وقضيب توزيع وأطراف."]) }
+
+FAM_CAD["ea"] = { url: 'models/cad/ea-typ.glb.json', t: ttl("built-in switchgear components, typical"), note: PTYP(["A demonstration DIN rail rather than one product: a miniature circuit breaker, a motor-protective circuit breaker, and a contactor with an overload relay, plus terminals.", "قضيب DIN توضيحي وليس منتجاً واحداً: قاطع دارة مصغر وقاطع حماية محرك وملامس مع مرحل حمل زائد، إضافة إلى الأطراف."]) }
+
+FAM_CAD["ecd"] = { url: 'models/cad/ecd-typ.glb.json', t: ttl("breather and drain, typical"), note: PTYP(["Breather and drain fitted through a short piece of enclosure wall: threaded stem, hex body, locknut, sealing washer, vent element and drain flap.", "منفس وتصريف مركب عبر جزء قصير من جدار الحاوية: ساق ملولبة وجسم سداسي وصامولة قفل وحلقة إحكام وعنصر تنفيس وصمام تصريف."]) }
+
+FAM_CAD["exko"] = { url: 'models/cad/exko-typ.glb.json', t: ttl("Ex main circuit breaker, typical"), note: PTYP(["Switch housing with round bolted cover, operating handle and position indicator, blank label plate, terminal box with lid, gland plate and generic cable glands.", "غلاف المفتاح مع غطاء دائري مثبت بالبراغي ومقبض التشغيل ومؤشر الوضع ولوحة بيانات فارغة وصندوق أطراف بغطاء ولوح الجلندات وجلندات كابلات عامة."]) }
+
+FAM_CAD["eib"] = { url: 'models/cad/eib-typ.glb.json', t: ttl("compact explosionproof circuit breaker, typical"), note: PTYP(["Body with mounting lugs, bolted cover, side operating handle, conduit hubs top and bottom and a blank nameplate.", "جسم مع أذرع تثبيت وغطاء مثبت بالبراغي ومقبض تشغيل جانبي ومداخل أنابيب من الأعلى والأسفل ولوحة بيانات فارغة."]) }
+
+FAM_CAD["ebmb"] = { url: 'models/cad/ebmb-typ.glb.json', t: ttl("explosionproof circuit breaker enclosure, typical"), note: PTYP(["Body with flanged bolted cover, mounting feet, operating handle with padlock hasp, conduit hubs and a blank nameplate.", "جسم مع غطاء بحافة مثبت بالبراغي وأقدام تثبيت ومقبض تشغيل مع قفل ومداخل أنابيب ولوحة بيانات فارغة."]) }
+
+
+// product models whose overall size comes from one catalogue row; the rest is typical
+const PENV = (row: string, pg: string, x: [string, string]): Tx => [
+  `Built in Claude 3D Builds. Overall size from the catalogue row ${row} (page ${pg}); inner split, fins, brackets and entries are typical. No part number, rating or certification is shown. ${x[0]} Drag to turn.`,
+  `بُني في Claude 3D Builds. المقاس الكلي من صف الكتالوج ${ltr(row)} (صفحة ${pg})؛ والتقسيم الداخلي والزعانف والحوامل والمداخل نموذجية. لا يظهر رقم قطعة أو تصنيف أو شهادة. ${x[1]} اسحب للتدوير.`]
+
+FAM_CAD["ellk"] = { url: 'models/cad/ellk-typ.glb.json', t: ttl("eLLK 92 LED linear luminaire"), note: PENV("eLLK 92 LED 800A, 1360 \u00d7 188 \u00d7 130 mm", "32\u201333", ["Housing, diffuser, LED module, clips, mounting brackets, glands and a blank label as separate parts.", "الغلاف والناشر ووحدة LED والمشابك وحوامل التثبيت والجلندات ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["exlin"] = { url: 'models/cad/exlin-typ.glb.json', t: ttl("ExLin LED linear luminaire"), note: PENV("ExLin 3L-1 / 5L-1, 770 \u00d7 201 \u00d7 115 mm", "23", ["Housing, diffuser, LED module, clips, mounting brackets, glands and a blank label as separate parts. Same typical cross-section as the other linear fittings.", "الغلاف والناشر ووحدة LED والمشابك وحوامل التثبيت والجلندات ولوحة بيانات فارغة كأجزاء منفصلة. نفس المقطع النموذجي لوحدات الإنارة الخطية الأخرى."]) }
+
+FAM_CAD["hll"] = { url: 'models/cad/hll-typ.glb.json', t: ttl("HLL LED linear luminaire"), note: PENV("HLL / NHLL 2 series, 735 \u00d7 180 \u00d7 130 mm", "19, 75", ["Housing, diffuser, LED module, clips, mounting brackets, glands and a blank label as separate parts.", "الغلاف والناشر ووحدة LED والمشابك وحوامل التثبيت والجلندات ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["fmva"] = { url: 'models/cad/fmva-typ.glb.json', t: ttl("Champ FMVA LED floodlight"), note: PENV("FMVA 3L\u201325L, 393.7 \u00d7 304.8 \u00d7 177.8 mm", "69", ["Finned housing, bezel, glass, LED board, yoke, gland and blank label as separate parts.", "الغلاف المزعنف والإطار والزجاج ولوحة LED والحامل والجلندة ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["hfl"] = { url: 'models/cad/hfl-typ.glb.json', t: ttl("HFL LED floodlight"), note: PENV("HFL 20L with bracket, 398 \u00d7 539 \u00d7 97 mm", "64", ["Finned housing, bezel, glass, LED board, bracket, gland and blank label as separate parts.", "الغلاف المزعنف والإطار والزجاج ولوحة LED والحامل والجلندة ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["cpmv"] = { url: 'models/cad/cpmv-typ.glb.json', t: ttl("Champ CPMV LED luminaire"), note: PENV("Champ CPMV, 321.8 \u00d7 325.9 \u00d7 253.5 mm", "see library", ["Wall plate, housing, refractor, guard, LED board and gland as separate parts; the guard is a simplified cage.", "لوح الجدار والغلاف والعاكس والواقي ولوحة LED والجلندة كأجزاء منفصلة؛ والواقي قفص مبسط."]) }
+
+FAM_CAD["hpln"] = { url: 'models/cad/hpln-typ.glb.json', t: ttl("HPLN LED pendant luminaire"), note: PENV("HPLN 3L\u201311L pendant, \u00d8260 \u00d7 275 mm", "40", ["Finned housing, hub, reflector ring, lens, LED board and screws as separate parts.", "الغلاف المزعنف والمحور وحلقة العاكس والعدسة ولوحة LED والبراغي كأجزاء منفصلة."]) }
+
+FAM_CAD["gub"] = { url: 'models/cad/gub-typ.glb.json', t: ttl("GUB explosionproof junction box"), note: PENV("GUB01, \u00d8165.1 \u00d7 146.05 mm, lugs 177.8 mm", "1", ["Threaded body, cover with lugs and a plug as separate parts; hub sizes and the body/cover height split are typical, threads are not modelled.", "الجسم الملولب والغطاء بالأذرع والسدادة كأجزاء منفصلة؛ مقاسات المداخل وتقسيم ارتفاع الجسم والغطاء نموذجية، والقلاووظ غير مرسوم."]) }
+
+FAM_CAD["ltacc"] = { url: 'models/cad/ltacc-typ.glb.json', t: ttl("lighting accessories, typical set"), note: PTYP(["One representative set chosen for illustration (wall bracket, pole adaptor, wire guard and fixings), not taken from any catalogue row.", "مجموعة تمثيلية مختارة للتوضيح (حامل جداري ومحول عمود وواقٍ سلكي ومثبتات)، وليست من أي صف في الكتالوج."]) }
+
+FAM_CAD["jbexd"] = { url: 'models/cad/jbexd-typ.glb.json', t: ttl("C30 / C31 Ex d terminal box, typical"), note: PTYP(["Body with lug flange, round screwed cover, locking screw, mounting plate, terminals, gland and stopping plugs as separate parts. The cover thread is not modelled.", "الجسم بحافة التثبيت والغطاء الدائري الملولب وبرغي القفل ولوح التركيب والأطراف والجلندة والسدادات كأجزاء منفصلة. قلاووظ الغطاء غير مرسوم."]) }
+
+FAM_CAD["jbss"] = { url: 'models/cad/jbss-typ.glb.json', t: ttl("GHG 74x stainless Ex e terminal enclosure, typical"), note: PTYP(["Stainless body and lid, gasket, lid screws, DIN rail with terminals, brackets, glands and blank label as separate parts.", "جسم وغطاء من الفولاذ المقاوم للصدأ وحشية وبراغي الغطاء وقضيب DIN مع الأطراف والحوامل والجلندات ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["medc"] = { url: 'models/cad/medc-typ.glb.json', t: ttl("JB10 / JB11 GRP terminal box, typical"), note: PTYP(["GRP body and lid, gasket, lid screws, DIN rail with terminals, glands, stopping plug and blank label as separate parts.", "جسم وغطاء GRP وحشية وبراغي الغطاء وقضيب DIN مع الأطراف والجلندات والسدادة ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["njb"] = { url: 'models/cad/njb-typ.glb.json', t: ttl("NJB non-metallic enclosure, typical"), note: PTYP(["Body, hinged lid with latches, gasket, feet, back panel, DIN rail with terminals and hubs as separate parts.", "الجسم والغطاء بمفصلات ومزاليج وحشية وأقدام ولوح خلفي وقضيب DIN مع الأطراف والمداخل كأجزاء منفصلة."]) }
+
+FAM_CAD["nxt"] = { url: 'models/cad/nxt-typ.glb.json', t: ttl("NXT stainless terminal box, typical"), note: PTYP(["Stainless body and lid, gasket, lid screws, two DIN rails with terminals, brackets, gland plate, glands, earth stud and blank label as separate parts.", "جسم وغطاء من الفولاذ المقاوم للصدأ وحشية وبراغي الغطاء وقضيبا DIN مع الأطراف والحوامل ولوح الجلندات والجلندات ومسمار التأريض ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["abox"] = { url: 'models/cad/abox-typ.glb.json', t: ttl("AboX aluminium Ex e junction box, typical"), note: PTYP(["Aluminium body and lid, gasket, screws, DIN rail with terminals, glands, earth stud and blank label as separate parts.", "جسم وغطاء من الألمنيوم وحشية وبراغي وقضيب DIN مع الأطراف والجلندات ومسمار التأريض ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["gua"] = { url: 'models/cad/gua-typ.glb.json', t: ttl("GUA junction box with union hubs, typical"), note: PTYP(["Body, cover with lugs, union nuts and union ends as separate parts; threads and bores are not modelled.", "الجسم والغطاء بالأذرع وصواميل الوصل وأطراف الوصل كأجزاء منفصلة؛ القلاووظ والفتحات غير مرسومة."]) }
+
+FAM_CAD["gup"] = { url: 'models/cad/gup-typ.glb.json', t: ttl("GUP explosionproof junction box, typical"), note: PTYP(["Body, cover with lugs and a plug as separate parts; threads are not modelled.", "الجسم والغطاء بالأذرع والسدادة كأجزاء منفصلة؛ القلاووظ غير مرسوم."]) }
+
+FAM_CAD["eaj"] = { url: 'models/cad/eaj-typ.glb.json', t: ttl("EAJ conduit outlet box, typical"), note: PTYP(["T-shaped body, cover and cover lugs as separate parts.", "جسم على شكل T والغطاء وأذرع الغطاء كأجزاء منفصلة."]) }
+
+FAM_CAD["glands"] = { url: 'models/cad/glands-typ.glb.json', t: ttl("Ex cable gland, typical"), note: PTYP(["Entry thread with locknut, body, inner seal, armour cone, clamp ring, cap nut, outer seal and a cable stub as separate parts; M25 armoured sizing for illustration only.", "قلاووظ الدخول مع صامولة القفل والجسم والحشوة الداخلية ومخروط التسليح وحلقة الشد وصامولة الغطاء والحشوة الخارجية وجزء من الكابل كأجزاء منفصلة؛ مقاس M25 المسلح للتوضيح فقط."]) }
+
+FAM_CAD["ghg273"] = { url: 'models/cad/ghg273-typ.glb.json', t: ttl("GHG 273 Ex installation switch"), note: PENV("dimension drawing, 85 \u00d7 85 mm, 64 mm deep to the actuator, 115 mm with gland, fixing 75 \u00d7 52 mm", "2.4.7", ["Body, cover with guard and window, insert, rocker, screws, blank label and gland as separate parts; this drawing covers several part numbers, so the model is not any one of them.", "الجسم والغطاء مع الواقي والنافذة والحشوة والمفتاح المتأرجح والبراغي ولوحة بيانات فارغة والجلندة كأجزاء منفصلة؛ يغطي هذا الرسم عدة أرقام قطع، لذا لا يمثل النموذج رقماً بعينه."]) }
+
+FAM_CAD["emn"] = { url: 'models/cad/emn-typ.glb.json', t: ttl("EMN pushbutton manual starter enclosure"), note: PENV("dimension drawing, 201.6 \u00d7 233.4 mm, 192.9 mm deep, plate 265.1 mm", "334", ["Mounting plate, body, flanged cover with operator housing, bolts, manual motor starter, start and stop buttons and a blank rating plate as separate parts. Wall thickness, bosses and the starter block are typical.", "لوح التثبيت والجسم والغطاء بحافة مع غلاف المشغل والبراغي وبادئ المحرك اليدوي وزرا التشغيل والإيقاف ولوحة تصنيف فارغة كأجزاء منفصلة. سماكة الجدار والنتوءات وكتلة البادئ نموذجية."]) }
+
+FAM_CAD["ghg44"] = { url: 'models/cad/ghg44-typ.glb.json', t: ttl("GHG 44 custom-built control station, typical"), note: PTYP(["Body with two entries, cover, screws, top-hat rail, three modules, lamp, double pushbutton, emergency stop with guard, label and glands as separate parts.", "الجسم بمدخلين والغطاء والبراغي والقضيب وثلاث وحدات ومصباح وزر ضغط مزدوج وزر طوارئ مع واقٍ ولوحة بيانات وجلندات كأجزاء منفصلة."]) }
+
+FAM_CAD["n2s"] = { url: 'models/cad/n2s-typ.glb.json', t: ttl("N2S non-metallic control station, typical"), note: PTYP(["Body with hub boss, cover, screws, start and stop pushbuttons, blank plates and ground plate as separate parts.", "الجسم مع نتوء المدخل والغطاء والبراغي وزرا التشغيل والإيقاف وألواح فارغة ولوح التأريض كأجزاء منفصلة."]) }
+
+FAM_CAD["eds"] = { url: 'models/cad/eds-typ.glb.json', t: ttl("EDS explosionproof control station, typical"), note: PTYP(["Aluminium body with hubs, contact blocks, gasket, cover with bolts, label strips, a pilot light and a start/stop operator as separate parts.", "جسم من الألمنيوم مع المداخل ووحدات التلامس والحشية والغطاء مع البراغي وشرائط البيانات ومصباح بيان ومشغل تشغيل/إيقاف كأجزاء منفصلة."]) }
+
+FAM_CAD["efs"] = { url: 'models/cad/efs-typ.glb.json', t: ttl("EFS pushbutton station, typical"), note: PTYP(["Iron body with hub and mounting ears, contact blocks, gasket, cover with bolts, label strips and two guarded buttons as separate parts.", "جسم من الحديد مع المدخل وأذرع التثبيت ووحدات التلامس والحشية والغطاء مع البراغي وشرائط البيانات وزران محميان كأجزاء منفصلة."]) }
+
+FAM_CAD["dsd"] = { url: 'models/cad/dsd-typ.glb.json', t: ttl("DSD cover-and-device subassembly, typical"), note: PTYP(["Cover subassembly only, without the back box: gasket, cover with bolts, label strips, button in a bezel and the contact block behind it.", "مجموعة الغطاء فقط بدون الصندوق الخلفي: الحشية والغطاء مع البراغي وشرائط البيانات وزر داخل إطار ووحدة التلامس خلفه."]) }
+
+FAM_CAD["oac"] = { url: 'models/cad/oac-typ.glb.json', t: ttl("OAC operating-handle station, typical"), note: PTYP(["Cast upper body with hubs, flanged lower cover, flange bolts, handle boss, side lever and a blank nameplate. The internal switch is not drawn.", "الجسم العلوي المصبوب مع المداخل والغطاء السفلي بحافة وبراغي الحافة ونتوء المقبض والذراع الجانبية ولوحة بيانات فارغة. المفتاح الداخلي غير مرسوم."]) }
+
+FAM_CAD["emp"] = { url: 'models/cad/emp-typ.glb.json', t: ttl("EMP operator barrel assembly, typical"), note: PTYP(["Threaded barrel, locknut, bracket, operator head, lens, contact block and leads as separate parts; the thread is shown as rings.", "الأسطوانة الملولبة وصامولة القفل والحامل ورأس المشغل والعدسة ووحدة التلامس والأسلاك كأجزاء منفصلة؛ القلاووظ معروض كحلقات."]) }
+
+FAM_CAD["vll"] = { url: 'models/cad/vll-typ.glb.json', t: ttl("VLL LED linear luminaire"), note: PENV("VLL 5L / 7L, 1333 \u00d7 178 \u00d7 125 mm", "15", ["Housing, diffuser, clips, gear tray, end caps, entry, brackets and blank label as separate parts.", "الغلاف والناشر والمشابك وصينية التجهيزات والأغطية الطرفية والمدخل والحوامل ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["nllk"] = { url: 'models/cad/nllk-typ.glb.json', t: ttl("nLLK 15 LED linear luminaire"), note: PENV("nLLK 15 LED 1200, 1360 \u00d7 188 \u00d7 130 mm", "brochure", ["Housing, diffuser, clips, gear tray, end caps, entry, brackets and blank label as separate parts.", "الغلاف والناشر والمشابك وصينية التجهيزات والأغطية الطرفية والمدخل والحوامل ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["mll"] = { url: 'models/cad/mll-typ.glb.json', t: ttl("Champ MLL LED linear luminaire"), note: PENV("MLL4, 1329.1 \u00d7 157.9 \u00d7 68.6 mm", "brochure", ["Finned housing, lens, gear tray, end caps, entry, brackets and blank label as separate parts.", "الغلاف المزعنف والعدسة وصينية التجهيزات والأغطية الطرفية والمدخل والحوامل ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["nle"] = { url: 'models/cad/nle-typ.glb.json', t: ttl("NLE LED pendant luminaire"), note: PENV("NLE, \u00d8250 \u00d7 174 mm", "79", ["Finned body, hub, lens, guard ring, gear and blank label as separate parts.", "الجسم المزعنف والمحور والعدسة وحلقة الواقي والتجهيزات ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["vmvl"] = { url: 'models/cad/vmvl-typ.glb.json', t: ttl("Champ VMVL LED pendant luminaire"), note: PENV("VMVL 17-25 pendant, \u00d8360 \u00d7 301.5 mm", "59", ["LED housing, driver housing, mounting cone, hub, lens, latches and blank label as separate parts.", "غلاف LED وغلاف المشغل ومخروط التثبيت والمحور والعدسة والمزاليج ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["pxled"] = { url: 'models/cad/pxled-typ.glb.json', t: ttl("PXLED LED floodlight"), note: PENV("PXLED 10L, 502 \u00d7 303 \u00d7 197 mm", "6", ["Housing, front frame, two LED modules, electronics box, terminal cover, yoke, pivot bolts, entry and blank label as separate parts.", "الغلاف والإطار الأمامي ووحدتا LED وصندوق الإلكترونيات وغطاء الأطراف والحامل ومسامير المحور والمدخل ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["seb"] = { url: 'models/cad/seb-typ.glb.json', t: ttl("SEB portable Ex searchlight, typical"), note: PTYP(["Body, battery, reflector, lens, head ring, handle, switch and lugs as separate parts.", "الجسم والبطارية والعاكس والعدسة وحلقة الرأس والمقبض والمفتاح والأذرع كأجزاء منفصلة."]) }
+
+FAM_CAD["stabex"] = { url: 'models/cad/stabex-typ.glb.json', t: ttl("Stabex Ex torch, typical"), note: PTYP(["Barrel, cells, head, lens, bezel, tail cap, switch and clip as separate parts.", "الأسطوانة والبطاريات والرأس والعدسة والإطار والغطاء الخلفي والمفتاح والمشبك كأجزاء منفصلة."]) }
+
+FAM_CAD["ghg62"] = { url: 'models/cad/ghg62-typ.glb.json', t: ttl("GHG 62 encapsulated MCB, 3-pole, typical"), note: PTYP(["Encapsulated breaker body on a DIN rail with rail adapter, line and load terminals, terminal screws, handle and blank marking plate as separate parts.", "جسم القاطع المغلف على قضيب DIN مع محول القضيب وأطراف الدخل والخرج وبراغي الأطراف والمقبض ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["ghg61"] = { url: 'models/cad/ghg61-typ.glb.json', t: ttl("GHG 61 Ex d built-in component, typical"), note: PTYP(["Ex d module body on a DIN rail with front label, toggle, top and bottom terminals, terminal screws and blank marking plate as separate parts.", "جسم الوحدة Ex d على قضيب DIN مع الملصق الأمامي والمفتاح والأطراف العلوية والسفلية وبراغي الأطراف ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["ghg635"] = { url: 'models/cad/ghg635-typ.glb.json', t: ttl("GHG 635 motor protection switch, typical"), note: PTYP(["Housing base, cover, blank dial plate, rotary handle, mounting lugs, glands, cover screws and blank marking plate as separate parts.", "قاعدة الغلاف والغطاء ولوحة القرص الفارغة والمقبض الدوار وأذرع التثبيت والجلندات وبراغي الغطاء ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["necbrk"] = { url: 'models/cad/necbrk-typ.glb.json', t: ttl("NEC encapsulated breaker, 2-pole, typical"), note: PTYP(["Encapsulated breaker body on a DIN rail with rail adapter, terminals, terminal screws, handle, indicator and blank marking plate as separate parts.", "جسم القاطع المغلف على قضيب DIN مع محول القضيب والأطراف والبراغي والمقبض والمؤشر ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["ste"] = { url: 'models/cad/ste-typ.glb.json', t: ttl("STE encapsulated main breaker, typical"), note: PTYP(["Breaker body on base rails with line and load terminals, lug screws, rotary handle, indicator and blank marking plate as separate parts.", "جسم القاطع على قضبان القاعدة مع أطراف الدخل والخرج وبراغي الأطراف والمقبض الدوار والمؤشر ولوحة بيانات فارغة كأجزاء منفصلة."]) }
+
+FAM_CAD["raxton"] = { url: 'models/cad/raxton-typ.glb.json', t: ttl("Ex reducing ring, M25 to M20"), note: PENV("metal reducing ring M25 x 1.5 to M20 x 1.5 (CAP 740 294)", "master 261", ["Reducer shown fitted in a piece of enclosure wall with sealing washer and locknut, as separate parts; the hex size, length and bore are typical and threads are drawn plain.", "المخفض معروض مركباً في جزء من جدار الحاوية مع حلقة الإحكام وصامولة القفل كأجزاء منفصلة؛ مقاس السداسي والطول والفتحة نموذجية والقلاووظ مرسوم بدون أسنان."]) }
+
