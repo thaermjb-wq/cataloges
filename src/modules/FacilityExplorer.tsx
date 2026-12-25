@@ -20,7 +20,7 @@ import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { FAC_CH, FAC_PARTS } from '../content/deep/fac'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
 const CadWin = lazy(() => import('./CadWin'))
-import { SHAPE_CAD } from '../content/cad3d'
+import { cadFor } from '../content/cad3d'
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -552,7 +552,7 @@ export default function FacilityExplorer() {
           <h3><Icon k={s.shape} size={26} /> {T(s.n)}</h3>
           <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
           <p>{T(s.d)}</p>
-          {SHAPE_CAD[s.shape] && <Suspense fallback={<p className="note">…</p>}><CadWin key={s.shape} url={SHAPE_CAD[s.shape].url} title={T(SHAPE_CAD[s.shape].t)} note={T(SHAPE_CAD[s.shape].note)} view={SHAPE_CAD[s.shape].view} /></Suspense>}
+          {(() => { const cm = cadFor(s.shape, s.n[0]); return cm && <Suspense fallback={<p className="note">…</p>}><CadWin key={s.shape} url={cm.url} title={T(cm.t)} note={T(cm.note)} view={cm.view} /></Suspense> })()}
           <table className="facts"><tbody>
             <tr><th>{t.where}</th><td>{T(LOC_TX[s.loc])}</td></tr>
             <tr><th>{t.zone}</th><td>{T(ZONE_TX[s.zone])}{s.zone !== 'safe' ? ` · ${s.gas ?? f.gas} ${s.t ?? f.t}` : ''}</td></tr>

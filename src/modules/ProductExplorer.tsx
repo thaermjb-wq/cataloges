@@ -480,7 +480,7 @@ export default function ProductExplorer() {
         {layer === 3 && P && pStage && G && <div className="vc px-sib"><div className="vc-col vc-grp"><h5>{T(pStage.n)} › {T(G.n)}</h5><div className="vc-row">{G.refs.map(r => prodCard(pStage, r))}</div></div></div>}
       </div>
 {layer < 3 && <section className="dcard px-rfq px-rfqlink">{rfqLink}</section>}
-      {layer === 3 && P && sf && FAM_CAD[sf] && P.fam === sf && <section className="dcard px-cad"><Suspense fallback={<p className="note">…</p>}><CadWin key={sf} url={FAM_CAD[sf].url} title={T(FAM_CAD[sf].t)} note={T(FAM_CAD[sf].note)} view={FAM_CAD[sf].view} /></Suspense></section>}
+      {layer === 3 && P && (P.item === 'ghg60' ? ['ghg600', 'ghg600m'] : sf && P.fam === sf ? [sf] : []).filter(k => FAM_CAD[k]).map(k => <section key={k} className="dcard px-cad"><Suspense fallback={<p className="note">…</p>}><CadWin key={k} url={FAM_CAD[k].url} title={T(FAM_CAD[k].t)} note={T(FAM_CAD[k].note)} view={FAM_CAD[k].view} /></Suspense></section>)}
       {layer === 3 && P && prodRfq(P)}
     </div>
     <aside className="tx-side">

@@ -2,7 +2,9 @@
 // Facilities: one model per equipment shape, reused by every skid of that shape.
 // Products: one model per catalogue size family; the note says which catalogue row it is drawn at.
 type Tx = [string, string]
-export type CadModel = { url: string; t: Tx; note: Tx; view?: [number, number, number] }
+// match: when set, the model is shown only for skids whose English name matches (a shape can cover unlike buildings)
+export type CadModel = { url: string; t: Tx; note: Tx; view?: [number, number, number]; match?: RegExp }
+export const cadFor = (shape: string, name: string) => { const m = SHAPE_CAD[shape]; return m && (!m.match || m.match.test(name)) ? m : null }
 
 const B = 'Built in Claude 3D Builds. ', BA = 'بُني في Claude 3D Builds. '
 const TYP = ' Typical sizes, not from any maker; for illustration only. The same model is shown for every unit of this equipment type, so the real unit can differ in type and layout. Drag to turn.', TYPA = ' أحجام نموذجية وليست من مصنّع محدد؛ للتوضيح فقط. يظهر النموذج نفسه لكل وحدة من هذا النوع، لذا قد تختلف الوحدة الفعلية في نوعها وترتيبها. اسحب للتدوير.'
@@ -66,6 +68,131 @@ SHAPE_CAD.meter = {
     BA + 'مجمّعا الدخول والخروج، ثلاثة خطوط قياس (صمامات بوابة، مصفاة، مُعدِّل تدفق، عدّاد فوق صوتي، مرسلات ضغط وحرارة)، مُعايِر مدمج، جهاز أخذ عينات آلي، خزانة أجهزة، صناديق توصيل ' + ltr('Ex e') + ' وسلم كابلات. الأنابيب توضيحية وليست تصميمًا هيدروليكيًا.' + TYPA],
 }
 
+SHAPE_CAD.tank = {
+  url: 'models/tank.glb.json', view: [0.9, 0.7, 1.2],
+  t: ['Detailed model: storage tank', 'نموذج تفصيلي: خزان التخزين'],
+  note: [B + 'Cone-roof tank about 30 m × 15 m on a ring wall: shell courses, spiral stair, roof handrail, gauge hatch, radar level gauge, vents, foam chambers, shell manways, earthing bosses, inlet and outlet with motor-operated valves, part of the bund, a lighting mast with Ex floodlights and an Ex junction box.' + TYP,
+    BA + 'خزان بسقف مخروطي بنحو ' + ltr('30 m × 15 m') + ' على جدار حلقي: حلقات الجدار، سلم حلزوني، درابزين السقف، فتحة القياس، مقياس مستوى راداري، فتحات التهوية، غرف الرغوة، فتحات الدخول، نقاط التأريض، المدخل والمخرج بصمامات تعمل بمحرك، جزء من الحاجز الترابي، صارية إنارة بكشافات ' + ltr('Ex') + ' وصندوق توصيل ' + ltr('Ex') + '.' + TYPA],
+}
+
+SHAPE_CAD.column = {
+  url: 'models/column.glb.json', view: [0.9, 0.45, 1.3],
+  t: ['Detailed model: process column', 'نموذج تفصيلي: عمود المعالجة (برج التقطير)'],
+  note: [B + 'Insulated column about 2.8 m × 31 m on a skirt, nozzles and manways, four ring platforms with caged ladders, PSV and davit, overhead line to an air cooler and reflux drum, reflux pumps with Ex d motors, kettle reboiler, level bridle, vertical cable ladder with Ex e junction boxes. No internals; piping is illustrative.' + TYP,
+    BA + 'عمود معزول بنحو ' + ltr('2.8 m × 31 m') + ' على تنورة، الفوهات وفتحات الدخول، أربع منصات حلقية بسلالم ذات أقفاص، صمام الأمان والرافعة، خط علوي إلى مبرد هوائي وأسطوانة الارتجاع، مضخات الارتجاع بمحركات ' + ltr('Ex d') + '، مُعيد غلي، عمود المستوى، سلم كابلات رأسي مع صناديق توصيل ' + ltr('Ex e') + '. بلا مكونات داخلية؛ الأنابيب توضيحية.' + TYPA],
+}
+
+SHAPE_CAD.bldg = {
+  url: 'models/bldg.glb.json', view: [0.8, 0.7, 1.1], match: /substation|switch|mcc|e-house|control|ler\b|ups/i,
+  t: ['Detailed model: substation and MCC building', 'نموذج تفصيلي: مبنى المحطة الفرعية ومركز التحكم بالمحركات'],
+  note: [B + 'Single-storey building about 25 × 12 m on a cable cellar, blast-style walls, double and personnel doors, rooftop HVAC, two bunded transformer bays with fire walls, cable ladders through wall transits, earthing pits, lighting and a palisade fence.' + TYP,
+    BA + 'مبنى من طابق واحد بنحو ' + ltr('25 × 12 m') + ' فوق قبو كابلات، جدران مقاومة للانفجار، أبواب مزدوجة وأبواب أفراد، تكييف على السطح، حجرتا محولات بحواجز نار، سلالم كابلات عبر منافذ الجدران، حفر تأريض، إنارة وسياج.' + TYPA],
+}
+
+SHAPE_CAD.gt = {
+  url: 'models/gt.glb.json', view: [0.8, 0.6, 1.1], match: /gas turbine/i,
+  t: ['Detailed model: gas turbine generator package', 'نموذج تفصيلي: وحدة توليد بالتوربين الغازي'],
+  note: [B + 'Acoustic enclosures for turbine and generator on a 20 × 4.6 m base frame, air filter house with weather hoods and inlet duct, exhaust silencer and stack, roof extract fans, lube oil cooler, fuel gas skid, fire and gas cabinet, generator terminal box with cable ladder and trench, stairs and walkways. Enclosures are shown closed.' + TYP,
+    BA + 'حاويات صوتية للتوربين والمولد على إطار ' + ltr('20 × 4.6 m') + '، بيت مرشحات الهواء مع أغطية الطقس ومجرى الدخول، كاتم العادم والمدخنة، مراوح سحب على السطح، مبرد زيت التزييت، وحدة غاز الوقود، خزانة الحريق والغاز، صندوق أطراف المولد مع سلم وخندق الكابلات، سلالم وممرات. الحاويات مغلقة.' + TYPA],
+}
+
+SHAPE_CAD.flare = {
+  url: 'models/flare.glb.json', view: [0.7, 0.4, 1.2], match: /^(?!.*boom)/i,
+  t: ['Detailed model: onshore flare system', 'نموذج تفصيلي: نظام الشعلة البري'],
+  note: [B + 'Guyed flare stack about 40 m with tip, windshield and pilots, pilot gas lines and ignition panel, platforms with obstruction lights, flare header with knock-out drum and pump-out pump, liquid seal drum, Ex junction boxes and cable ladder.' + TYP,
+    BA + 'مدخنة شعلة مثبتة بأسلاك بارتفاع نحو ' + ltr('40 m') + ' مع الرأس وواقي الرياح والشعلات الدليلية، خطوط غاز الإشعال ولوحة الإشعال، منصات بأضواء تحذير، المجمّع الرئيسي مع أسطوانة فصل السوائل ومضخة التفريغ، أسطوانة الختم السائل، صناديق توصيل ' + ltr('Ex') + ' وسلم كابلات.' + TYPA],
+}
+
+SHAPE_CAD.shelter = {
+  url: 'models/shelter.glb.json', view: [0.8, 0.6, 1.1],
+  t: ['Detailed model: equipment shelter on a well pad', 'نموذج تفصيلي: ملجأ المعدات على منصة الآبار'],
+  note: [B + 'Prefabricated shelter about 6 × 3 × 3 m on plinths, door with canopy and steps, roof sun shade, wall HVAC units, cable transit frames, floodlights, earthing, step-up transformer in a fenced bund, telecom pole with antennas, cable ladder to an Ex junction box at the boundary.' + TYP,
+    BA + 'ملجأ مسبق الصنع بنحو ' + ltr('6 × 3 × 3 m') + ' على قواعد، باب بمظلة ودرج، مظلة شمسية للسطح، وحدات تكييف جدارية، إطارات عبور الكابلات، كشافات، تأريض، محول رافع داخل حوض مسوّر، صارية اتصالات بهوائيات، سلم كابلات إلى صندوق توصيل ' + ltr('Ex') + ' عند الحد.' + TYPA],
+}
+SHAPE_CAD.aircool = {
+  url: 'models/aircool.glb.json', view: [0.8, 0.6, 1.1],
+  t: ['Detailed model: air-cooled heat exchanger', 'نموذج تفصيلي: مبادل حراري مبرد بالهواء'],
+  note: [B + 'Two-bay forced-draft fin-fan on a pipe-rack structure about 12 × 6 m and 10 m high: finned tube bundles with plug headers, four fans with Ex motors, V-belt guards and vibration switches, inlet and outlet manifolds, header and drive walkways with caged ladders, cable tray and Ex junction boxes.' + TYP,
+    BA + 'مبرد بالمراوح من خليتين بدفع قسري على هيكل رف أنابيب بنحو ' + ltr('12 × 6 m') + ' وارتفاع ' + ltr('10 m') + ': حزم أنابيب مزعنفة برؤوس سدادات، أربع مراوح بمحركات ' + ltr('Ex') + ' وواقيات السيور ومفاتيح الاهتزاز، مجمّعا الدخول والخروج، ممرات الرؤوس والمحركات بسلالم ذات أقفاص، مجرى كابلات وصناديق توصيل ' + ltr('Ex') + '.' + TYPA],
+}
+
+SHAPE_CAD.pig = {
+  url: 'models/pig.glb.json', view: [0.8, 0.6, 1.1],
+  t: ['Detailed model: pig launcher', 'نموذج تفصيلي: قاذف الكشط (المكشطة)'],
+  note: [B + '16 in barrel on a 12 in line with a hinged quick-opening closure, barrel and mainline ball valves (gear operator and electric actuator), kicker line, pig signaller, pressure gauge and transmitter, vent and drain valves, pig handling tray, buried line with insulating joint shown in a trench cutaway, Ex e junction box and local panel. The offshore receivers differ in layout.' + TYP,
+    BA + 'أسطوانة ' + ltr('16 in') + ' على خط ' + ltr('12 in') + ' بباب سريع الفتح بمفصلة، صمامات كروية للأسطوانة والخط الرئيسي (مشغّل تروس ومشغّل كهربائي)، خط الدفع، كاشف مرور الكاشطة، مقياس ومرسل ضغط، صمامات التنفيس والتصريف، صينية مناولة الكاشطة، الخط المدفون مع وصلة عازلة في مقطع خندق، صندوق توصيل ' + ltr('Ex e') + ' ولوحة محلية. تختلف مستقبلات المنصات البحرية في ترتيبها.' + TYPA],
+}
+
+SHAPE_CAD.furnace = {
+  url: 'models/furnace.glb.json', view: [0.8, 0.5, 1.1], match: /^fired heater/i,
+  t: ['Detailed model: vertical cylindrical fired heater', 'نموذج تفصيلي: فرن تسخين أسطواني رأسي'],
+  note: [B + 'Radiant section about 7.6 m OD on columns with burner access underneath, six floor burners with fuel gas ring header and double shut-off valves, convection box with header boxes, stack with damper, four platform levels with caged ladders, inlet and outlet process passes, burner management panel and Ex e junction boxes. Coils and refractory are not drawn. Box-type cracking furnaces look different.' + TYP,
+    BA + 'قسم إشعاعي بقطر نحو ' + ltr('7.6 m') + ' على أعمدة مع وصول للحارقات من الأسفل، ست حارقات أرضية مع حلقة غاز الوقود وصمامي إغلاق مزدوجين، صندوق الحمل الحراري مع صناديق الرؤوس، المدخنة مع المخمد، أربع منصات بسلالم ذات أقفاص، ممرات الدخول والخروج، لوحة إدارة الحارقات وصناديق توصيل ' + ltr('Ex e') + '. الأنابيب الداخلية والحراريات غير مرسومة. أفران التكسير الصندوقية تختلف في الشكل.' + TYPA],
+}
+
+SHAPE_CAD.reactor = {
+  url: 'models/reactor.glb.json', view: [1, 0.6, 1.4], match: /hydrotreat|hydrocrack/i,
+  t: ['Detailed model: fixed-bed hydroprocessing reactor', 'نموذج تفصيلي: مفاعل المعالجة الهيدروجينية ذو الطبقة الثابتة'],
+  note: [B + 'Down-flow reactor about 3 m inside diameter on a fireproofed skirt with anchor chairs, top inlet with feed line, bottom outlet through the skirt, mid-bed quench nozzle, catalyst dump nozzles, thermocouple nozzles, two ring platforms with caged ladders, top davit and an Ex e junction box. The plant has more equipment around it than shown.' + TYP,
+    BA + 'مفاعل بتدفق هابط بقطر داخلي نحو ' + ltr('3 m') + ' على تنورة مقاومة للحريق مع كراسي التثبيت، مدخل علوي مع خط التغذية، مخرج سفلي عبر التنورة، فوهة التبريد بين الطبقات، فوهات تفريغ المحفز، فوهات المزدوجات الحرارية، منصتان حلقيتان بسلالم ذات أقفاص، رافعة علوية وصندوق توصيل ' + ltr('Ex e') + '. في الوحدة معدات أخرى حوله غير معروضة.' + TYPA],
+}
+
+SHAPE_CAD.sphere = {
+  url: 'models/sphere.glb.json', view: [0.8, 0.45, 1.2],
+  t: ['Detailed model: LPG storage sphere', 'نموذج تفصيلي: كرة تخزين الغاز المسال'],
+  note: [B + 'Sphere about 16 m across on 10 tubular legs with fireproofing and tie-rod bracing, spiral stair to a top platform, manway with davit, relief valves to a vent riser, radar level gauge, water spray rings, bottom liquid line with a shut-off valve. A real site has several spheres.' + TYP,
+    BA + 'كرة بقطر نحو ' + ltr('16 m') + ' على عشرة أرجل أنبوبية مع حماية من الحريق وأقطار تثبيت، درج حلزوني إلى منصة علوية، فتحة دخول مع رافعة، صمامات أمان إلى مدخنة تنفيس، مقياس مستوى راداري، حلقات رش المياه، خط السائل السفلي مع صمام إغلاق. في الموقع الحقيقي عدة كرات.' + TYPA],
+}
+
+SHAPE_CAD.lngtank = {
+  url: 'models/lngtank.glb.json', view: [0.8, 0.5, 1.1],
+  t: ['Detailed model: full-containment LNG storage tank', 'نموذج تفصيلي: خزان تخزين الغاز الطبيعي المسال كامل الاحتواء'],
+  note: [B + 'Prestressed concrete outer tank about 82 m across with a concrete dome, raised on a pile cap with an air gap, roof platform with in-tank pump columns and hoist gantry, relief and vacuum valves, boil-off, fill, rundown and pump discharge lines down a riser rack, stair tower, lighting, cable tray and Ex e junction boxes. The inner nickel-steel tank and insulation are not drawn.' + TYP,
+    BA + 'خزان خارجي من الخرسانة سابقة الإجهاد بقطر نحو ' + ltr('82 m') + ' بقبة خرسانية، مرفوع على قاعدة أوتاد مع فجوة هوائية، منصة سطح مع أعمدة المضخات الغاطسة ورافعة، صمامات الأمان والتفريغ، خطوط الغاز المتبخر والتعبئة والتصريف ومخرج المضخات على رف صاعد، برج درج، إنارة، مجرى كابلات وصناديق توصيل ' + ltr('Ex e') + '. الخزان الداخلي من فولاذ النيكل والعزل غير مرسومين.' + TYPA],
+}
+
+SHAPE_CAD.coldbox = {
+  url: 'models/coldbox.glb.json', view: [0.8, 0.5, 1.1], match: /ngl|turboexpander|cold box/i,
+  t: ['Detailed model: cold box and turboexpander', 'نموذج تفصيلي: الصندوق البارد والتوربين التمددي'],
+  note: [B + 'Insulated cold box casing about 4 × 4 × 20 m with stiffeners, perlite fill nozzles, nitrogen purge, platform and caged ladders; cold separator; turboexpander-compressor skid with inlet guide-vane actuator and trip valve; lube oil console with twin pumps and filters; insulated cold piping, Ex e junction boxes and cable ladder. The plate-fin exchangers inside the box are not drawn.' + TYP,
+    BA + 'غلاف صندوق بارد معزول بنحو ' + ltr('4 × 4 × 20 m') + ' مع دعامات وفوهات تعبئة البيرلايت وتطهير بالنيتروجين ومنصة وسلالم ذات أقفاص؛ فاصل بارد؛ وحدة توربين تمددي وضاغط مع مشغل ريش التوجيه وصمام الفصل؛ وحدة زيت التزييت بمضختين ومرشحين؛ أنابيب باردة معزولة، صناديق توصيل ' + ltr('Ex e') + ' وسلم كابلات. المبادلات ذات الزعانف داخل الصندوق غير مرسومة.' + TYPA],
+}
+
+SHAPE_CAD.jetty = {
+  url: 'models/jetty.glb.json', view: [0.8, 0.55, 1.1],
+  t: ['Detailed model: jetty head with marine loading arms', 'نموذج تفصيلي: رأس الرصيف مع أذرع التحميل البحرية'],
+  note: [B + 'Piled concrete jetty deck with three counterbalanced loading arms (one reaching out), emergency release and quick-connect couplers, product manifold, hydraulic power unit, gangway tower, fire monitor towers, fenders and quick-release mooring hooks, control and ESD shelter, ESD push-button stations, lighting masts, cable ladder and Ex junction boxes. No ship is shown.' + TYP,
+    BA + 'سطح رصيف خرساني على أوتاد مع ثلاثة أذرع تحميل موازنة (أحدها ممدود)، وصلات الفصل الطارئ والتوصيل السريع، مجمع المنتج، وحدة القدرة الهيدروليكية، برج الممر، أبراج مدافع الحريق، المصدات وخطافات الرسو سريعة الفك، غرفة التحكم والإيقاف الطارئ، محطات أزرار الإيقاف الطارئ، أعمدة إنارة، سلم كابلات وصناديق توصيل ' + ltr('Ex') + '. لا تظهر سفينة.' + TYPA],
+}
+
+SHAPE_CAD.loading = {
+  url: 'models/loading.glb.json', view: [0.9, 0.22, 1.1],
+  t: ['Detailed model: truck loading gantry', 'نموذج تفصيلي: منصة تحميل الشاحنات'],
+  note: [B + 'Two-bay canopy with Ex lighting, operator platform and stair, swing gangways with safety cages, top and bottom loading arms, meter skid per bay (strainer, flow meter, control valve) with an Ex d batch controller, earth verification unit, emergency stops, water deluge and foam headers, cable ladder, Ex junction boxes and a generic tanker in one bay. Drag down to look under the roof.' + TYP,
+    BA + 'مظلة بموقفين مع إنارة ' + ltr('Ex') + '، منصة المشغل والدرج، ممرات متأرجحة بأقفاص أمان، أذرع تحميل علوية وسفلية، وحدة عدّاد لكل موقف (مصفاة، عدّاد تدفق، صمام تحكم) مع وحدة تحكم بالدفعات ' + ltr('Ex d') + '، وحدة التحقق من التأريض، أزرار الطوارئ، رؤوس رش المياه والرغوة، سلم كابلات، صناديق توصيل ' + ltr('Ex') + ' وصهريج عام في أحد المواقف. اسحب للأسفل لرؤية ما تحت السقف.' + TYPA],
+}
+
+SHAPE_CAD.silo = {
+  url: 'models/silo.glb.json', view: [0.8, 0.45, 1.2],
+  t: ['Detailed model: polymer pellet silos', 'نموذج تفصيلي: صوامع حبيبات البوليمر'],
+  note: [B + 'Four aluminium silos about 5 m across on a steel table, roof walkway and stair tower, pneumatic conveying with blower and diverter valves, bin vent filters, rotary valves, bagging line with a pallet, bulk loading spouts, bonding straps, Ex lighting, cable ladder, Ex e junction boxes and local control stations (dust zone).' + TYP,
+    BA + 'أربع صوامع ألمنيوم بقطر نحو ' + ltr('5 m') + ' على هيكل فولاذي، ممر السطح وبرج الدرج، نقل هوائي مع نافخ وصمامات تحويل، مرشحات التنفيس، صمامات دوارة، خط تعبئة الأكياس مع منصة نقالة، فتحات التحميل السائب، أشرطة الربط، إنارة ' + ltr('Ex') + '، سلم كابلات، صناديق توصيل ' + ltr('Ex e') + ' ومحطات تحكم محلية (منطقة غبار).' + TYPA],
+}
+
+SHAPE_CAD.valve = {
+  url: 'models/valve.glb.json', view: [0.8, 0.5, 1.1],
+  t: ['Detailed model: pipeline block valve station', 'نموذج تفصيلي: محطة صمام عزل خط الأنابيب'],
+  note: [B + 'Fenced gravel compound with a 30 in mainline rising to a full-bore ball valve with a gas-over-oil actuator, 8 in bypass with two valves, blowdown valve and vent stack, pressure transmitters each side, solar-powered RTU with radio mast, equipment kiosk, cable ladder, Ex e junction box, earth pits and line markers. The buried pipe is shown under the gravel with no soil around it; many stations bury the valve too.' + TYP,
+    BA + 'ساحة حصوية مسوّرة يصعد فيها خط رئيسي ' + ltr('30 in') + ' إلى صمام كروي كامل الفتحة بمشغّل غاز فوق زيت، خط تجاوز ' + ltr('8 in') + ' بصمامين، صمام التنفيس ومدخنته، مرسلات ضغط على الجانبين، وحدة تحكم عن بعد بالطاقة الشمسية مع صارية راديو، كشك معدات، سلم كابلات، صندوق توصيل ' + ltr('Ex e') + '، حفر تأريض وعلامات الخط. يظهر الأنبوب المدفون تحت الحصى دون تربة؛ وفي محطات كثيرة يُدفن الصمام أيضًا.' + TYPA],
+}
+
+SHAPE_CAD.cooltower = {
+  url: 'models/cooltower.glb.json', view: [0.8, 0.5, 1.1],
+  t: ['Detailed model: mechanical-draft cooling tower', 'نموذج تفصيلي: برج تبريد بسحب ميكانيكي'],
+  note: [B + 'Three-cell induced-draft counterflow tower on a concrete basin: GRP casing, air inlet louvres with fill behind, fan stacks with fans, gearboxes, drive shafts and Ex motors, stair and fan-deck rails, three circulation pumps in a pit with valves, hot-water header, chemical dosing skid, cable ladder, Ex e junction boxes and local push-button stations. The pumps are drawn smaller than real cooling-water pumps.' + TYP,
+    BA + 'برج بثلاث خلايا بسحب مستحث وتدفق معاكس على حوض خرساني: غلاف ' + ltr('GRP') + '، فتحات دخول الهواء مع الحشوة خلفها، مداخن المراوح مع المراوح وصناديق التروس وأعمدة الإدارة ومحركات ' + ltr('Ex') + '، درج وحواجز سطح المراوح، ثلاث مضخات تدوير في حفرة مع صماماتها، مجمع المياه الساخنة، وحدة حقن المواد الكيميائية، سلم كابلات، صناديق توصيل ' + ltr('Ex e') + ' ومحطات أزرار محلية. المضخات مرسومة أصغر من مضخات مياه التبريد الحقيقية.' + TYPA],
+}
+
 export const FAM_CAD: Record<string, CadModel> = {
   gbox: {
     url: 'models/cad/gbox-261609.glb.json',
@@ -92,4 +219,18 @@ Object.assign(FAM_CAD, {
     note: MOD('N-TB 4, NXTS13030160', '306 × 306 × 160 mm', '212', ['Sheet thickness, bracket fixing centres, hinges, lock, rails, terminals and glands are approximate, for illustration.', 'سماكة الصاج ومراكز تثبيت الحوامل والمفصلات والقفل والقضبان والأطراف والغدد تقديرية للتوضيح.']) },
   stb: { url: 'models/cad/stb-4.glb.json', t: ttl('S-TB 4, 250 × 250 × 120 mm'),
     note: MOD('S-TB 4, STBS1252512', '250 × 250 × 120 mm', '222', ['Sheet thickness, lid depth, screws, rails, terminals, glands and lugs are approximate; entries are drilled to order.', 'سماكة الصاج وعمق الغطاء والبراغي والقضبان والأطراف والغدد والحوامل تقديرية؛ المداخل تُثقب حسب الطلب.']) },
+  ghg600: { url: 'models/cad/ghg600-size3.glb.json', t: ttl('GHG 600 size 3 (GRP), 271 × 544 × 136 mm'),
+    note: MOD('GHG 600 size 3', '271 × 544 × 136 mm, 285 mm over the lugs, fixing centres 247 × 520 mm, 2 mounting areas', '2', ['Shown empty with two 213 mm rails. Body and lid depth split, walls, screws, lugs and the mounting plate are approximate; sizes 1, 2 and 4 differ.', 'معروض فارغًا بقضيبين ' + ltr('213 mm') + '. تقسيم عمق الجسم والغطاء والجدران والبراغي والحوامل ولوحة التركيب تقديرية؛ المقاسات 1 و2 و4 مختلفة.']) },
+  ghg64: { url: 'models/cad/ghg64-size5.glb.json', t: ttl('GHG 64 size 5, 320 × 320 × 284 mm'),
+    note: MOD('GHG 64 size 5, GHG 640 1905 R02XX', '320 × 320 × 284 mm', '597', ['Flange, wall, rib and lug sizes, bolt size and positions, and the entries are approximate; entries are made to order and the model does not change for the IIB, H2, hinge or IP66 options.', 'مقاسات الشفة والجدران والأضلاع والحوامل ومقاس البراغي ومواضعها والمداخل تقديرية؛ المداخل حسب الطلب ولا يتغير النموذج لخيارات ' + ltr('IIB, H2') + ' أو المفصلة أو ' + ltr('IP66') + '.']) },
+  ghg600m: { url: 'models/cad/ghg600m-size2.glb.json', t: ttl('GHG 600 metal size 2, 312.5 × 312.5 × 153 mm'),
+    note: MOD('GHG 600 metal size 2', '312.5 × 312.5 × 153 mm, 392.5 mm over the lugs, fixing centres 362.5 × 247 mm', '4', ['Shown in the window version from the catalogue photo; this row has more than one part number, so the model is not any one of them. Body and lid depth split, sheet thickness, window, lugs, glands and earth stud position are approximate.', 'معروض بنسخة النافذة كما في صورة الكتالوج؛ لهذا الصف أكثر من رقم قطعة، لذا لا يمثل النموذج رقمًا بعينه. تقسيم عمق الجسم والغطاء وسماكة الصفيح والنافذة والحوامل والجلندات وموضع مسمار التأريض تقديرية.']) },
+  ghg66: { url: 'models/cad/ghg66-5.glb.json', t: ttl('GHG 66/67 size 5, 430 × 456 × 327 mm'),
+    note: MOD('GHG 66/67 size 5 (part number on request)', '430 × 456 × 327 mm, fixing centres 405 × 430 mm', '6', ['Shown empty with a blank round cover and blank entry plates. Frame depth, opening, walls, plates, screws and cover shape are approximate; other sizes differ.', 'معروض فارغًا بغطاء دائري مصمت وألواح مداخل مصمتة. عمق الإطار والفتحة والجدران والألواح والبراغي وشكل الغطاء تقديرية؛ المقاسات الأخرى مختلفة.']) },
+  ghg41: { url: 'models/cad/ghg41-41182.glb.json', t: ttl('GHG 411 82 control station, 85 × 125 × 77.5 mm'),
+    note: MOD('GHG 411 82', '85 × 125 × 77.5 mm, fixing centres 75 × 92 mm, 2 mounting areas', '277', ['Moulded plastic (polyamide). Shown with a pushbutton and a red pilot lamp as in the catalogue photo; this row has many part numbers, so the model is not any one of them. Body and lid split, screws, operator sizes, positions and the single gland are approximate; no contact blocks inside.', 'بلاستيك مصبوب (بولي أميد). معروض بزر ضغط ومصباح إشارة أحمر كما في صورة الكتالوج؛ لهذا الصف أرقام قطع كثيرة، لذا لا يمثل النموذج رقمًا بعينه. تقسيم الجسم والغطاء والبراغي ومقاسات المشغلات ومواضعها والجلند الواحد تقديرية؛ لا توجد وحدات تلامس بالداخل.']) },
+  ghg414: { url: 'models/cad/ghg414-41481.glb.json', t: ttl('GHG 414 81 control station, 140 × 166 × 76 mm'),
+    note: MOD('GHG 414 81', '140 × 166 × 76 mm, 148 mm over the fixing lugs, fixing centres 87.5 × 214 mm, 2 mounting areas, 3 × M20 entries', '296', ['Stainless steel. Shown with a double pushbutton and an emergency stop as in the catalogue photo; this row has many part numbers, so the model is not any one of them. Body and cover split, screws, operator sizes, brackets and glands are approximate; no earth stud or contacts shown.', 'فولاذ مقاوم للصدأ. معروض بزر ضغط مزدوج وزر طوارئ كما في صورة الكتالوج؛ لهذا الصف أرقام قطع كثيرة، لذا لا يمثل النموذج رقمًا بعينه. تقسيم الجسم والغطاء والبراغي ومقاسات المشغلات والحوامل والجلندات تقديرية؛ لا يظهر مسمار التأريض ولا وحدات التلامس.']) },
+  ghg413: { url: 'models/cad/ghg413-41384.glb.json', t: ttl('GHG 413 84 control station, 120 × 122 × 81 mm'),
+    note: MOD('GHG 413 84', '120 × 122 × 81 mm, fixing centres 82 × 106 mm, 2 mounting areas', '290', ['Light alloy. Shown with a double pushbutton and an emergency stop as in the catalogue photo; this row has many part numbers, so the model is not any one of them. Body and lid split, screws, operator sizes, glands and earth stud are approximate.', 'سبيكة خفيفة. معروض بزر ضغط مزدوج وزر طوارئ كما في صورة الكتالوج؛ لهذا الصف أرقام قطع كثيرة، لذا لا يمثل النموذج رقمًا بعينه. تقسيم الجسم والغطاء والبراغي ومقاسات المشغلات والجلندات ومسمار التأريض تقديرية.']) },
 } satisfies Record<string, CadModel>)
