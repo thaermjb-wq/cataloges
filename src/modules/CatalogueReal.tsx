@@ -8,7 +8,7 @@ import { useEnt, type Ent } from '../lib/eaton'
 type Img = { id: string; lab: string; doc: string; page: number; k: 'pho' | 'drw'; src: Ent; cut?: Ent }
 type Item = { id: string; name: string; models: string[]; imgs: Img[] }
 type LibJ = { sections: { id: string; items: Item[] }[] }
-type Kind = 'lcs' | 'db' | 'comp' | 'jb' | 'light'
+type Kind = 'lcs' | 'db' | 'comp' | 'jb' | 'light' | 'plug'
 const cache: Partial<Record<Kind, Promise<LibJ | null>>> = {}
 const load = (k: Kind) => (cache[k] ??= fetch(`eaton/${k}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null))
 

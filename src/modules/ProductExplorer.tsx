@@ -52,7 +52,7 @@ type Prod = { ref: string; name: string; std: string; models: string[]; pics: En
 type Req = { zone: string; gas: string; t: string }
 type Row = { ref: string; qty: number; pn: string }
 
-const KINDS: LibKind[] = ['light', 'jb', 'comp', 'db', 'lcs']
+const KINDS: LibKind[] = ['light', 'jb', 'comp', 'db', 'lcs', 'plug']
 let treeP: Promise<Tree | null> | null = null, marksP: Promise<Marks | null> | null = null
 const getJson = <T,>(u: string) => fetch(u).then(r => (r.ok ? r.json() as Promise<T> : null)).catch(() => null)
 function useData() {
@@ -349,7 +349,7 @@ export default function ProductExplorer() {
     const gN = (sid: string, gid: string) => { const g = S0(sid)?.g.find(x => x.id === gid); return g ? T(g.n) : '' }
     const cut = (s: string, n = 30) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
     const zr = (id: string) => { const s = S0(id); if (!s) return ''; const r = range(s.g.flatMap(g => g.refs)); return [r.zones.length ? (ar ? 'المنطقة ' : 'Zone ') + r.zones.join('/') : '', r.gas].filter(Boolean).join(' · ') }
-    const col = [{ id: 'motor', x: 40, g: ['prot', 'jb', 'lcsI', 'end'] }, { id: 'light', x: 360, g: ['prot', 'jb', 'lin', 'em'] }, { id: 'power', x: 680, g: ['prot', 'jb', 'sock', 'end'] }]
+    const col = [{ id: 'motor', x: 40, g: ['prot', 'jb', 'lcsI', 'end'] }, { id: 'light', x: 360, g: ['prot', 'jb', 'lin', 'em'] }, { id: 'power', x: 680, g: ['prot', 'jb', 'sock', 'sockn'] }]
     return <svg className="px-sys" viewBox="0 0 960 640" role="img" aria-label={t.sys}>
       <defs><marker id="pxa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" className="px-ah" /></marker></defs>
       {[[480, 76, 480, 104], [480, 160, 480, 188], [480, 244, 480, 262]].map((l, i) => <line key={i} x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} className="px-l" markerEnd="url(#pxa)" />)}

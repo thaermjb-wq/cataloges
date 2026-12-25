@@ -20,7 +20,7 @@ const BY_GROUP: Record<string, string> = {
   'db.empty': 'db', 'db.dbI': 'db', 'db.dbN': 'db', 'db.dbc': 'cprot',
   'motor.prot': 'cprot', 'motor.jb': 'jb', 'motor.lcsI': 'lcs', 'motor.lcsN': 'lcs', 'motor.lcsc': 'acc',
   'light.prot': 'cprot', 'light.jb': 'jb', 'light.lin': 'light', 'light.flood': 'light', 'light.bay': 'light', 'light.wall': 'light', 'light.em': 'light', 'light.spec': 'light', 'light.sp': 'acc', 'light.mnt': 'acc',
-  'power.prot': 'cprot', 'power.jb': 'jb', 'power.sock': 'plug',
+  'power.prot': 'cprot', 'power.jb': 'jb', 'power.sock': 'plug', 'power.sockn': 'plug', 'power.socka': 'acc',
   'inst.ijb': 'jb', 'inst.mar': 'jb', 'inst.fb': 'jb', 'inst.ic': 'acc',
   'acc.entry': 'gland', 'acc.mech': 'acc', 'acc.env': 'acc', 'acc.earth': 'acc',
 }
