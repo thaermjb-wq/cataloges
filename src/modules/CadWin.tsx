@@ -49,12 +49,15 @@ function Fit({ obj, view }: { obj: THREE.Object3D; view: [number, number, number
   return null
 }
 
+// oil & gas models sit in models/<name>.glb.json, Ex product models in models/cad/
+const facModel = (url: string) => (url.includes('/cad/') ? null : /([^/]+)\.glb\.json$/.exec(url)?.[1] ?? null)
+
 type Part = { o: THREE.Object3D; home: THREE.Vector3; off: THREE.Vector3; g: string; k: number }
 export type Cut = 'off' | 'x' | 'z' | 'y'
 export type Group = { g: string; n: number; s: number }
 
 // The parts are the children of the model's root node (one node per body in 3D Builds).
-function partsOf(root: THREE.Object3D) {
+function partsOf(root: THREE.Object3D, model: string | null) {
   root.updateMatrixWorld(true)
   let n = root
   while (n.children.length === 1 && !(n.children[0] as THREE.Mesh).isMesh) n = n.children[0]
@@ -71,14 +74,14 @@ function partsOf(root: THREE.Object3D) {
     v.multiplyScalar(0.55)
     // offset is worked out in world units; turn it into the part's parent units (the model root scales mm to m)
     if (o.parent) v.applyMatrix3(new THREE.Matrix3().setFromMatrix4(o.parent.matrixWorld).invert())
-    return { o, home: o.position.clone(), off: ground ? new THREE.Vector3() : v, g: partGroup(o.name || 'part'), k: 0 }
+    return { o, home: o.position.clone(), off: ground ? new THREE.Vector3() : v, g: partGroup(o.name || 'part', model), k: 0 }
   })
 }
 
 // groups in assembly order (step of the part kind, then the order the model lists them)
-function groupsOf(parts: Part[]): Group[] {
+function groupsOf(parts: Part[], model: string | null): Group[] {
   const m = new Map<string, Group & { i: number }>()
-  parts.forEach((p, i) => { const e = m.get(p.g); if (e) e.n++; else m.set(p.g, { g: p.g, n: 1, s: partInfo(p.g).s, i }) })
+  parts.forEach((p, i) => { const e = m.get(p.g); if (e) e.n++; else m.set(p.g, { g: p.g, n: 1, s: partInfo(p.g, model).s, i }) })
   return [...m.values()].sort((a, b) => a.s - b.s || a.i - b.i).map(({ g, n, s }) => ({ g, n, s }))
 }
 
@@ -88,6 +91,7 @@ function Model({ url, view, onBox, onGroups, ex, cut, cutAt, onPick, pick, only,
   step: number | null; order: string[]
 }) {
   const [obj, setObj] = useState<THREE.Object3D | null>(null)
+  const fam = facModel(url)
   const parts = useRef<Part[]>([]), box = useRef<THREE.Box3 | null>(null), shown = useRef(0)
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0), [])
   useEffect(() => {
@@ -97,11 +101,11 @@ function Model({ url, view, onBox, onGroups, ex, cut, cutAt, onPick, pick, only,
       const c = o.clone()
       // own materials, so a cut or highlight in this window does not change other windows showing the same model
       c.traverse(m => { const me = m as THREE.Mesh; if (me.isMesh) me.material = Array.isArray(me.material) ? me.material.map(x => x.clone()) : me.material.clone() })
-      parts.current = partsOf(c); box.current = new THREE.Box3().setFromObject(c)
-      setObj(c); onBox(box.current.clone()); onGroups(groupsOf(parts.current))
+      parts.current = partsOf(c, fam); box.current = new THREE.Box3().setFromObject(c)
+      setObj(c); onBox(box.current.clone()); onGroups(groupsOf(parts.current, fam))
     }).catch(() => undefined)
     return () => { live = false }
-  }, [url, onBox, onGroups])
+  }, [url, onBox, onGroups, fam])
   // cut plane and highlight
   useEffect(() => {
     if (!obj || !box.current) return
@@ -177,9 +181,10 @@ export default function CadWin({ url, title, note, view = [1, 0.7, 1.3], height,
   const sz = box ? Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 1.6 : 4
   const L = (e: string, a: string) => (ar ? a : e)
   const cuts: [Cut, string][] = [['off', L('No cut', 'بدون قطع')], ['x', L('Side', 'جانبي')], ['z', L('Front', 'أمامي')], ['y', L('Top', 'علوي')]]
-  const nm = (g: Group | string) => { const k = typeof g === 'string' ? g : g.g, n = typeof g === 'string' ? groups.find(x => x.g === k)?.n ?? 1 : g.n; return partInfo(k).n[li] + (n > 1 ? ' ×' + n : '') }
+  const fm = facModel(url)
+  const nm = (g: Group | string) => { const k = typeof g === 'string' ? g : g.g, n = typeof g === 'string' ? groups.find(x => x.g === k)?.n ?? 1 : g.n; return partInfo(k, fm).n[li] + (n > 1 ? ' ×' + n : '') }
   const cur = step != null && step > 0 ? order[step - 1] : pick
-  const info = cur ? partInfo(cur) : null
+  const info = cur ? partInfo(cur, fm) : null
   const pickG = (g: string | null) => { setStep(null); setPick(g); if (!g) setOnly(false) }
   const startSteps = () => { setPick(null); setOnly(false); setEx(0); setStep(1) }
   const tools = box && <div className="cadw-tools">

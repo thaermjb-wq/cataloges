@@ -4,6 +4,8 @@
 // no part numbers, ratings or certification claims. Step: the order parts go on when the product is put
 // together (1 fixing → 2 housing → 3 inside → 4 seal → 5 cover → 6 fasteners → 7 operators and optics →
 // 8 entries → 9 marking and earth).
+import { facGroup, facInfo } from './cadPartsFac'
+
 export type PartTx = { n: [string, string]; d: [string, string]; s: number }
 
 const P = (en: string, ar: string, den: string, dar: string, s: number): PartTx => ({ n: [en, ar], d: [den, dar], s })
@@ -127,11 +129,13 @@ const base = (name: string): string => {
 }
 
 // A readable name and role for a model body name; unknown names get a tidied-up version of the name.
-export function partInfo(name: string): { n: [string, string]; d: [string, string] | null; s: number } {
+// model: the facility model's file name (wellhead, pumps …) for oil & gas models; null for Ex products.
+export function partInfo(name: string, model: string | null = null): { n: [string, string]; d: [string, string] | null; s: number } {
+  if (model) { const f = facInfo(name, model); if (f) return f }
   const p = D[base(name)]
   if (p) return p
-  const t = base(name).replace(/^train_([ab])\./, 'train $1 ').replace(/[_.]+/g, ' ').trim()
+  const t = (model ? facGroup(name) : base(name)).replace(/[_.]+/g, ' ').trim()
   const en = t.charAt(0).toUpperCase() + t.slice(1)
   return { n: [en, en], d: null, s: 5 }
 }
-export const partGroup = base
+export const partGroup = (name: string, model: string | null = null) => (model ? facGroup(name) : base(name))
