@@ -94,6 +94,38 @@ export default function App() {
   useEffect(() => { const on = () => { setRoute(fromHash()); setQuery(location.hash.split('?')[1] ?? '') }; addEventListener('hashchange', on); return () => removeEventListener('hashchange', on) }, [])
   const here = sub ? `${id}/${sub}` : id
   const fresh = useMemo(unseenSections, [here]) // recomputed after visiting What's new
+  // long paragraphs: 4 lines with "Show more"; tapping opens the full text, "Show less" folds it back and returns to it
+  useEffect(() => {
+    const LINES = 4
+    const label = (open: boolean) => document.documentElement.lang === 'ar' ? (open ? 'عرض أقل ▴' : 'عرض المزيد ▾') : (open ? 'Show less ▴' : 'Show more ▾')
+    const scan = () => {
+      document.querySelectorAll<HTMLElement>('main p:not(.note):not(.lead), main dd, main blockquote').forEach(el => {
+        if (el.closest('[contenteditable], form, .chat, .cc-msgs, .cadw, td, th, figcaption') || el.querySelector('a,button,input,select,textarea,img,canvas')) return
+        if (el.dataset.clamp === '0') { el.dataset.moreL = label(true); return }
+        const lh = parseFloat(getComputedStyle(el).lineHeight) || 22
+        if (!el.dataset.clamp) { if (el.scrollHeight > lh * (LINES + 1.5)) el.dataset.clamp = '1'; else return }
+        el.dataset.moreL = label(false)
+        if (!el.style.getPropertyValue('--mbg')) { // the label band takes the colour of whatever the paragraph sits on
+          let n: HTMLElement | null = el, c = ''
+          while (n && (!c || c === 'transparent' || c.startsWith('rgba(0, 0, 0, 0)'))) { c = getComputedStyle(n).backgroundColor; n = n.parentElement }
+          if (c) el.style.setProperty('--mbg', c)
+        }
+        if (el.dataset.clamp === '1' && el.scrollHeight <= el.clientHeight + 2) delete el.dataset.clamp // text got shorter
+      })
+    }
+    let t = 0
+    const later = () => { clearTimeout(t); t = window.setTimeout(scan, 250) }
+    const mo = new MutationObserver(later); mo.observe(document.body, { childList: true, subtree: true, characterData: true })
+    const on = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-clamp]')
+      if (!el || (e.target as HTMLElement).closest('a,button,input,select,textarea') || String(getSelection() ?? '').length) return
+      const open = el.dataset.clamp === '1'
+      el.dataset.clamp = open ? '0' : '1'; el.dataset.moreL = label(open)
+      if (!open && el.getBoundingClientRect().top < 70) el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    }
+    addEventListener('click', on); later()
+    return () => { mo.disconnect(); removeEventListener('click', on); clearTimeout(t) }
+  }, [])
   // one-line notes and intros open (and close) on tap
   useEffect(() => {
     const on = (e: MouseEvent) => {

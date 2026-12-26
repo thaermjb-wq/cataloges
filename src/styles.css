@@ -2104,3 +2104,9 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .top .back-btn:disabled{opacity:.35}
 /* side notes and page intros: one line only; tap opens the full text (safety notes, and notes holding controls, stay whole) */
 .note:not(.keep):not(.open):not(:has(a,button,input,select,textarea,details,ul,ol,table)),.lead:not(.open){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden;cursor:pointer}
+/* long paragraphs fold to 4 lines; the label is the control */
+[data-clamp]{cursor:pointer;position:relative}
+[data-clamp="1"]{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;padding-bottom:1.8em}
+[data-clamp]::after{content:attr(data-more-l);color:var(--acct);font-weight:600;font-size:.9em;white-space:nowrap}
+[data-clamp="1"]::after{position:absolute;inset-inline:0;bottom:0;height:1.8em;line-height:1.8em;background:var(--mbg,var(--card))}
+[data-clamp="0"]::after{display:block;margin-top:.3em}
