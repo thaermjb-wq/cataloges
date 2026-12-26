@@ -33,22 +33,22 @@ const Ring = ({ v }: { v: number }) => <svg className="ring" viewBox="0 0 36 36"
 const mk = (id: string, t: Key, C: [ComponentType, ComponentType, ComponentType], lead: Mod['lead'], names?: Mod['names']): Mod => { const subs = steps(id, C); return { id, t, subs, done: avg(subs), lead, names } }
 const MODS: Mod[] = [
   mk('og', 'oghub', [OgLearn, OgAsk, OgPractice], {
-    learn: ['The lecture: the value chain in 3D from the well to the refinery. Tap a facility, then a skid, and start the lecture. The chapters below go deeper.', 'المحاضرة: سلسلة القيمة ثلاثية الأبعاد من البئر إلى المصفاة. انقر منشأة ثم وحدة وابدأ المحاضرة. والفصول أدناه تتعمق أكثر.'],
-    ask: ['Ask about what you learned: each answer is drawn as a map. Then check yourself on facilities and hazardous areas.', 'اسأل عما تعلّمته: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنشآت والمناطق الخطرة.'],
-    practice: ['Equip an area of a facility, check your answer, then send it to the product RFQs.', 'جهّز منطقة في منشأة وتحقق من إجابتك، ثم أرسلها إلى طلبات عروض المنتجات.'] }),
+    learn: ['The value chain in 3D, from the well to the refinery.', 'سلسلة القيمة ثلاثية الأبعاد، من البئر إلى المصفاة.'],
+    ask: ['Ask, and see each answer as a map.', 'اسأل، وشاهد كل جواب خريطة.'],
+    practice: ['Equip a facility area, then send it to the RFQ.', 'جهّز منطقة في منشأة، ثم أرسلها إلى طلب العرض.'] }),
   mk('ex', 'exhub', [ExLearn, ExAsk, ExPractice], {
-    learn: ['The products in the order of the electrical system, in three layers: the whole system in 3D; each stage (incoming power, switchrack and MCC, DBs, the motor, lighting and power feeders, instrumentation, accessories) with its catalogue ranges and zones; and each range with its marking, sizes and a 3D that takes apart. The RFQ is on its own page. The ETO lab, the chapters and the library are below.', 'المنتجات بترتيب المنظومة الكهربائية في ثلاث طبقات: المنظومة كاملة ثلاثيًا؛ ثم كل مرحلة (التغذية الواردة وحامل المفاتيح ومركز التحكم بالمحركات ولوحات التوزيع ومغذيات المحركات والإنارة والقدرة والأجهزة والملحقات) مع مجموعاتها من الكتالوج ومناطقها؛ ثم كل مجموعة مع علامتها ومقاساتها ومجسم يتفكك. طلب العرض في صفحته الخاصة. مختبر ETO والفصول والمكتبة بالأسفل.'],
-    ask: ['Ask about ETO and standard Ex products and Ex protection: each answer is drawn as a map. Then check yourself on products and standards.', 'اسأل عن منتجات ETO ومنتجات Ex القياسية وحماية Ex: يُرسم كل جواب خريطة. ثم اختبر نفسك في المنتجات والمعايير.'],
-    practice: ['One RFQ for a project or a single item: the live 3D window is first, the item list below it.', 'طلب واحد لمشروع أو لبند واحد: نافذة المجسم المباشرة أولًا، وقائمة البنود تحتها.'] }),
+    learn: ['Ex products in the order of the electrical system.', 'منتجات Ex بترتيب المنظومة الكهربائية.'],
+    ask: ['Ask about Ex products and protection; each answer is a map.', 'اسأل عن منتجات Ex والحماية؛ كل جواب خريطة.'],
+    practice: ['One RFQ for a project or a single item.', 'طلب عرض واحد لمشروع أو لبند واحد.'] }),
   mk('tray', 'trayhub', [TrayLearn, TrayAsk, TrayPractice], {
-    learn: ['The route in 3D first: tap any part to open it and see its B-Line options.', 'المسار بالمجسم أولًا: انقر أي قطعة لفتحها ورؤية خيارات B-Line لها.'],
-    ask: ['Ask about cable tray: each answer is drawn as a map. Then check yourself.', 'اسأل عن حوامل الكابلات: يُرسم كل جواب خريطة. ثم اختبر نفسك.'],
-    practice: ['One RFQ for a project or a single item: the live 3D window is first, the systems list below it.', 'طلب واحد لمشروع أو لبند واحد: نافذة المجسم المباشرة أولًا، وقائمة المنظومات تحتها.'] }),
+    learn: ['The cable tray route in 3D, part by part.', 'مسار حوامل الكابلات ثلاثي الأبعاد، قطعة قطعة.'],
+    ask: ['Ask about cable tray; each answer is a map.', 'اسأل عن حوامل الكابلات؛ كل جواب خريطة.'],
+    practice: ['One RFQ for a project or a single item.', 'طلب عرض واحد لمشروع أو لبند واحد.'] }),
   // Section 4 is not a lesson: a live market register, mapped in three layers, hunted by RADAR and kept by the Section Manager
   mk('mi', 'mihub', [MiMap, MiAsk, MiRadar], {
-    learn: ['The market in three layers: the region (tap a country), the country by upstream, midstream and downstream, then each sector\'s projects with an overview and an in-depth record. Red drops are Hot leads, blue drops Normal leads.', 'السوق في ثلاث طبقات: المنطقة (انقر دولة)، ثم الدولة حسب المنبع والنقل والمصب، ثم مشاريع كل قطاع بنظرة عامة وسجل تفصيلي. القطرات الحمراء فرص ساخنة والزرقاء فرص عادية.'],
-    ask: ['Discuss the market with Claude and bring your evidence: what is wrong, what a customer told you, who handles a project. "Update the Manager" amends the register and the maps.', 'ناقش السوق مع Claude وقدّم أدلتك: ما الخطأ، وما قاله العميل، ومن ينفّذ المشروع. «حدّث المدير» يعدّل السجل والخرائط.'],
-    practice: ['Activate RADAR: it hunts country by country on the web; the Section Manager reviews every lead against the 17-point test and updates every layer.', 'فعّل RADAR: يبحث دولةً بعد دولة في الويب؛ ويراجع مدير القسم كل فرصة باختبار النقاط السبع عشرة ويحدّث كل الطبقات.'] },
+    learn: ['The market: region, country, sector, projects.', 'السوق: المنطقة والدولة والقطاع والمشاريع.'],
+    ask: ['Discuss the market and update the register.', 'ناقش السوق وحدّث السجل.'],
+    practice: ['RADAR hunts new leads country by country.', 'يبحث RADAR عن فرص جديدة دولةً بعد دولة.'] },
     { learn: [['1 · Map', '١ · الخريطة'], ['Map', 'الخريطة'], ['Region, country, sector', 'المنطقة والدولة والقطاع']], ask: [['2 · Ask', '٢ · اسأل'], ['Ask', 'اسأل'], ['Evidence and Update the Manager', 'الأدلة وتحديث المدير']], practice: [['3 · RADAR', '٣ · RADAR'], ['RADAR', 'RADAR'], ['Hunt, evaluation, register, sources', 'البحث والتقييم والسجل والمصادر']] }),
 ]
 // a section may name its steps differently (Section 4: Map, Ask, RADAR)
@@ -94,6 +94,16 @@ export default function App() {
   useEffect(() => { const on = () => { setRoute(fromHash()); setQuery(location.hash.split('?')[1] ?? '') }; addEventListener('hashchange', on); return () => removeEventListener('hashchange', on) }, [])
   const here = sub ? `${id}/${sub}` : id
   const fresh = useMemo(unseenSections, [here]) // recomputed after visiting What's new
+  // one-line notes and intros open (and close) on tap
+  useEffect(() => {
+    const on = (e: MouseEvent) => {
+      const t = e.target as HTMLElement
+      if (t.closest('a,button,input,select,textarea,summary')) return
+      const n = t.closest('.note:not(.keep), .lead')
+      if (n && (n.classList.contains('open') || n.scrollHeight > n.clientHeight + 2)) n.classList.toggle('open')
+    }
+    addEventListener('click', on); return () => removeEventListener('click', on)
+  }, [])
   useEffect(() => { visit(here); scrollTo(0, 0) }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const theme = useTheme()

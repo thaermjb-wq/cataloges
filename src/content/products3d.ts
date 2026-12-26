@@ -144,7 +144,7 @@ export const PRODUCTS: Product[] = [
   },
   {
     key: 'exd', short: 'Ex d station', name: 'Ex d flameproof control station', glb: 'models/exd-station.glb.json',
-    sum: 'A cast, copper-free aluminium (or cast stainless) housing that can contain an internal explosion. Hot gases cool as they escape through machined flamepaths. Choose this for harsh duty, IIC gas groups, or when the client prefers Ex d. This model loads from a GLB file, the same way your CAD exports will.',
+    sum: 'A cast, copper-free aluminium (or cast stainless) housing that can contain an internal explosion. Hot gases cool as they escape through machined flamepaths. Choose this for harsh duty, IIC gas groups, or when the client prefers Ex d.',
     build() {
       const w = 2.6, h = 3, d = 1.6, fz = d / 2
       return [

@@ -2102,3 +2102,5 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 /* Back on every page */
 .top .back-btn{flex:none;margin-inline-end:6px}
 .top .back-btn:disabled{opacity:.35}
+/* side notes and page intros: one line only; tap opens the full text (safety notes, and notes holding controls, stay whole) */
+.note:not(.keep):not(.open):not(:has(a,button,input,select,textarea,details,ul,ol,table)),.lead:not(.open){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden;cursor:pointer}

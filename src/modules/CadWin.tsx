@@ -209,7 +209,6 @@ export default function CadWin({ url, title, note, view = [1, 0.7, 1.3], height,
       <summary>{L('Parts', 'الأجزاء')} ({groups.length}) · {L('in assembly order', 'بترتيب التجميع')}</summary>
       <ol>{groups.map((g, i) => <li key={g.g}><button type="button" className={'cadw-p' + (cur === g.g ? ' on' : '') + (step != null && i >= step ? ' off' : '')} aria-pressed={cur === g.g} onClick={() => (step != null ? setStep(i + 1) : pickG(cur === g.g ? null : g.g))}>{nm(g)}</button></li>)}</ol>
     </details>}
-    <p className="cadw-h">{L('Tap a part, or pick it in the list, to see what it is. Parts move out from the centre; cut faces are left open, not filled. Part roles are general descriptions; no part numbers are shown for the parts.', 'اضغط على جزء أو اختره من القائمة لتعرف ما هو. تتحرك الأجزاء من المركز إلى الخارج؛ أوجه القطع تبقى مفتوحة وغير مملوءة. أدوار الأجزاء وصف عام، ولا تُعرض أرقام قطع للأجزاء.')}</p>
   </div>
   const below = <>{tools}<figcaption className="note">{note}</figcaption></>
   return <figure className={'cadw' + (toolsHost !== undefined ? ' cadw-fill' : '')}>
