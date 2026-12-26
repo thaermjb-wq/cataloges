@@ -25,6 +25,7 @@ import type { DeepChapter, Tx } from '../content/deep'
 import type { AnyView } from '../lib/teacher'
 import Teacher from './Teacher'
 import PageAI, { AgentOv } from './PageAI'
+import ProdOverview, { useOv } from './ProdOverview'
 import { ldPick, loadLd, partsFor, type ExSel, type LDims } from './ExConfig'
 import { lookParts } from '../content/look3d'
 import { useOKeys, type OKey } from '../lib/okeys'
@@ -240,6 +241,7 @@ export default function ProductExplorer() {
 
   // ---- catalogue context for the teacher and the in-depth chapters
   const famText = P?.fam ? lib?.text[P.fam] : undefined
+  const ovE = useOv(P?.ref)
   const okeys = useOKeys()
   const oKey: OKey | null = P ? okeys?.[P.ref] ?? (famText?.key ? { ...famText.key } : null) : null
   const eType = P ? typeOf(pStage?.id, G?.id) : null
@@ -288,7 +290,12 @@ export default function ProductExplorer() {
       const docs = docsChapter('ex', [[ar ? 'صفحات الكتالوج' : 'Catalogue pages', P.docs || '—'], ...(oKey ? [[ar ? 'جدول الطلب' : 'Ordering table', oKey.src] as [string, string]] : []), [ar ? 'المعيار' : 'Standard', P.std || '—'], ...(P.m.src ? [[ar ? 'مصدر العلامة' : 'Marking from', P.m.src] as [string, string]] : []), ...certs], P.docs)
       // the overview step already says what it is and where it sits: In depth goes into the details
       const by = (id: string) => out.filter(c => c.id === id)
-      return [...eng.p1, ...eng.p2, ...by('p-mark'), ...eng.p3, ...by('p-build'), ...by('p-sizes'), ...by('p-pick'), docs]
+      // the product explained: the engineering in brief of its type, and the catalogue's own summary of the range
+      const expl: DeepChapter[] = []
+      if (eType) expl.push({ ...ch('p-eng', ['The engineering in brief', 'نظرة هندسية'], eType.purpose, [], ['', '']), cite: ar ? 'معرفة الأكاديمية الهندسية' : 'the academy\'s engineering notes', node: <EngOverview ty={eType} ar={ar} /> })
+      const what = by('p-what')[0]
+      if (what && tx?.sum) expl.push({ ...what, t: ['What the catalogue says about the range', 'ما يقوله الكتالوج عن المجموعة'] })
+      return [...expl, ...eng.p1, ...eng.p2, ...by('p-mark'), ...eng.p3, ...by('p-build'), ...by('p-sizes'), ...by('p-pick'), docs]
     }
     if (stage) return stage.g.map(g => {
       const gt = GROUP_TX[`${stage.id}.${g.id}`]
@@ -303,7 +310,7 @@ export default function ProductExplorer() {
     if (!chapters) return undefined
     const ids = chapters.map(c => c.id)
     if (layer === 1) return [{ n: ['Supply and boards', 'التغذية واللوحات'] as Tx, ids: ids.filter(i => /s-(inc|mcc|db)$/.test(i)) }, { n: ['The three feeders', 'المغذيات الثلاثة'] as Tx, ids: ids.filter(i => /s-(motor|light|power)$/.test(i)) }, { n: ['Signals and accessories', 'الإشارات والملحقات'] as Tx, ids: ids.filter(i => /s-(inst|acc)$/.test(i)) }].filter(p => p.ids.length)
-    if (layer === 3) return [{ n: ['Decode the part number', 'فك رقم القطعة'] as Tx, ids: ids.filter(i => i === 'e-code' || i.startsWith('e1-')) },
+    if (layer === 3) return [{ n: ['The product explained', 'شرح المنتج'] as Tx, ids: ids.filter(i => i === 'p-eng' || i === 'p-what') }, { n: ['Decode the part number', 'فك رقم القطعة'] as Tx, ids: ids.filter(i => i === 'e-code' || i.startsWith('e1-')) },
       { n: ['Protection and rating', 'الحماية والتقنين'] as Tx, ids: ids.filter(i => i.startsWith('e2-') || i === 'p-mark') },
       { n: ['Construction, sizes and selection', 'التركيب والمقاسات والاختيار'] as Tx, ids: ids.filter(i => i.startsWith('e3-') || ['p-build', 'p-sizes', 'p-pick', 'e-docs'].includes(i)) }].filter(p => p.ids.length)
     const k = Math.ceil(ids.length / 3)
@@ -513,11 +520,7 @@ export default function ProductExplorer() {
         </>}
         {layer === 3 && P && <>
           <h3>{P.name}</h3><ZoneBadge m={P.m} ar={ar} />{fit(P.m)}
-          <AgentOv k={'p:' + P.ref}>{famText?.sum && <p>{famText.sum}</p>}{famText?.where && <p><b>{ar ? 'الاستخدام' : 'Used'}:</b> {famText.where}</p>}</AgentOv>
-          <PageAI inline={!chapters?.length} focus={{ key: 'p:' + P.ref, title: P.name, sec: 'ex', href: `#ex/learn?p=${encodeURIComponent(P.ref)}`, kind: 'product', text: [famText?.sum, famText?.where, famText?.cert, oKey ? 'Order code example: ' + oKey.ex : ''].filter(Boolean).join('\n') }} />
-          {eType && <EngOverview ty={eType} ar={ar} />}
-          {oKey && <p className="eng-code"><b>{ar ? 'رقم القطعة' : 'Part number'}:</b> <code dir="ltr">{oKey.ex.split('(')[0].trim()}</code> <button className="linkish" onClick={() => { setJump(j => ({ id: 'code', n: (j?.n ?? 0) + 1 })); document.querySelector('.fx-deep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{ar ? 'فكّه مقطعًا مقطعًا ←' : 'Decode it segment by segment →'}</button></p>}
-          <table className="facts"><tbody>
+          <ProdOverview ov={ovE} ar={ar} agentKey={'p:' + P.ref} fallback={eType ? <p>{T(eType.purpose)}</p> : null} facts={<>
             <tr><th>{t.where}</th><td>{pStage ? T(pStage.n) : ''}{G ? ' › ' + T(G.n) : ''}</td></tr>
             <tr><th>{t.marking}</th><td>{P.m.mark ?? '—'}</td></tr>
             {P.m.dust && <tr><th>{t.dust}</th><td>{P.m.dust}</td></tr>}
@@ -529,7 +532,9 @@ export default function ProductExplorer() {
             {P.m.amb && <tr><th>{t.ambient}</th><td>{P.m.amb}</td></tr>}
             <tr><th>{t.models}</th><td>{P.models.length || '—'}</td></tr>
             <tr><th>{t.src}</th><td>{P.docs || '—'}{P.mFrom === 'fam' ? ` (${ar ? 'علامة العائلة' : 'family marking'})` : ''}</td></tr>
-          </tbody></table>
+          </>} />
+          {oKey && <p className="eng-code"><b>{ar ? 'رقم القطعة' : 'Part number'}:</b> <code dir="ltr">{oKey.ex.split('(')[0].trim()}</code> <button className="linkish" onClick={() => { setJump(j => ({ id: 'code', n: (j?.n ?? 0) + 1 })); document.querySelector('.fx-deep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{ar ? 'فكّه مقطعًا مقطعًا ←' : 'Decode it segment by segment →'}</button></p>}
+          <PageAI inline={!chapters?.length} focus={{ key: 'p:' + P.ref, title: P.name, sec: 'ex', href: `#ex/learn?p=${encodeURIComponent(P.ref)}`, kind: 'product', text: [ovE ? T(ovE.intro) : '', famText?.sum, famText?.where, famText?.cert, oKey ? 'Order code example: ' + oKey.ex : ''].filter(Boolean).join('\n') }} />
           {P.m.note && <p className="note keep">{P.m.note}</p>}
         </>}
         {layer === 2 && stage && <div className="row bsx"><AddBS shot={() => document.querySelector('main canvas')?.parentElement ?? null} item={() => ({ kind: 'product', title: T(stage.n), text: [T(STAGE_TX[stage.id]?.d ?? ['', '']), T(STAGE_TX[stage.id]?.role ?? ['', '']), ...(STAGE_TX[stage.id]?.check ?? []).map(c => '• ' + T(c))].filter(Boolean).join('\n') })} /></div>}

@@ -100,7 +100,7 @@ export default function App() {
     const label = (open: boolean) => document.documentElement.lang === 'ar' ? (open ? 'عرض أقل ▴' : 'عرض المزيد ▾') : (open ? 'Show less ▴' : 'Show more ▾')
     const scan = () => {
       document.querySelectorAll<HTMLElement>('main p:not(.note):not(.lead), main dd, main blockquote').forEach(el => {
-        if (el.closest('[contenteditable], form, .chat, .cc-msgs, .cadw, td, th, figcaption') || el.querySelector('a,button,input,select,textarea,img,canvas')) return
+        if (el.closest('[contenteditable], form, .chat, .cc-msgs, .cadw, td, th, figcaption, .pov') || el.querySelector('a,button,input,select,textarea,img,canvas')) return
         if (el.dataset.clamp === '0') { el.dataset.moreL = label(true); return }
         const lh = parseFloat(getComputedStyle(el).lineHeight) || 22
         if (!el.dataset.clamp) { if (el.scrollHeight > lh * (LINES + 1.5)) el.dataset.clamp = '1'; else return }

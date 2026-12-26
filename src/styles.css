@@ -2116,3 +2116,11 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .dl-box ul,.dl-box ol{margin:.3em 0 0;padding-inline-start:1.2em}
 .aup-trail{margin:.8em 0 0;font-size:.85rem;color:var(--mut)}.aup-trail>summary{cursor:pointer;list-style:none}.aup-trail>summary::-webkit-details-marker{display:none}
 .aup-trail[open]{color:var(--ink)}.aup-trail ul{padding-inline-start:1.2em}
+/* product overview for newcomers */
+.pov h4{margin:1em 0 .4em}
+.pov-intro{font-size:1.05rem}
+.pov-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pov-type{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--s1);display:flex;flex-direction:column;gap:2px}
+.pov-type b{font-size:.95rem}.pov-type span{font-size:.85rem;color:var(--mut);line-height:1.35}
+.pov-choose{padding-inline-start:1.3em;margin:0}.pov-choose li{margin:.2em 0}
+.pov-tip{border-inline-start:3px solid var(--acc);padding:6px 10px;background:var(--s1);border-radius:6px}
