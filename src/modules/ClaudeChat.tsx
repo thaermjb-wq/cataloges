@@ -15,9 +15,10 @@ import { retrieve } from '../content/knowledge'
 import AddBS from './AddBS'
 import Md from './Md'
 
-type Msg = CTurn & { a?: CAnswer; err?: boolean; at: number }
-type Thread = { msgs: Msg[]; sent: number } // sent: how many messages were already added to Agent Experience
-const KEY = (k: string) => 'exa-cc:' + k
+export type Msg = CTurn & { a?: CAnswer; err?: boolean; at: number }
+// sent: how many messages were already added to Agent Experience; title/href/sec name the page for the History tab
+export type Thread = { msgs: Msg[]; sent: number; title?: string; href?: string; sec?: string }
+export const KEY = (k: string) => 'exa-cc:' + k
 const load = (k: string): Thread => { try { const v = JSON.parse(localStorage.getItem(KEY(k)) ?? 'null'); return v && Array.isArray(v.msgs) ? v : { msgs: [], sent: 0 } } catch { return { msgs: [], sent: 0 } } }
 const save = (k: string, t: Thread) => { try { localStorage.setItem(KEY(k), JSON.stringify({ ...t, msgs: t.msgs.slice(-60) })) } catch { /* storage full */ } }
 const fmt = (t: number, ar: boolean) => new Date(t).toLocaleString(ar ? 'ar' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -64,7 +65,7 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { getSample().then(s => { setSample(() => s); s?.limits().then(l => setWebOK(!!l?.webSearch)).catch(() => {}) }) }, [])
   useEffect(() => { setTh(load(focus.key)); setNote('') }, [focus.key])
-  const put = (x: Thread) => { setTh(x); save(focus.key, x) }
+  const put = (x: Thread) => { setTh(x); save(focus.key, { ...x, title: focus.title, href: focus.href, sec: focus.sec }) }
   const agentN = ENGINEER[focus.sec][ar ? 1 : 0]
   const mk = focus.sec === 'mi' // Section 4: the button updates the Section Manager's register
 

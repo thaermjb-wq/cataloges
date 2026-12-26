@@ -2124,3 +2124,20 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .pov-type b{font-size:.95rem}.pov-type span{font-size:.85rem;color:var(--mut);line-height:1.35}
 .pov-choose{padding-inline-start:1.3em;margin:0}.pov-choose li{margin:.2em 0}
 .pov-tip{border-inline-start:3px solid var(--acc);padding:6px 10px;background:var(--s1);border-radius:6px}
+/* everything a section agent added from a discussion: one colour and a reference back to the discussion */
+:root{--agc:light-dark(#0b7285,#3bc9db);--agb:light-dark(#e3fafc,#0f2a30)}
+.ag-hl{background:var(--agb)!important;border-inline-start:3px solid var(--agc)!important;border-radius:8px}
+.ag-hl.aov{padding:8px 12px;margin:.4em 0 .8em}.ag-hl.aov>p:first-child{margin:0 0 .3em}
+.aup-b.ag-hl{padding:8px 12px;margin:.5em 0}
+.ag-ref{display:inline-block;font-size:.78rem;color:var(--agc);font-weight:600;text-decoration:none;margin-top:.3em}.ag-ref:hover{text-decoration:underline}
+.dl-box.dl-ag .dl-bh::after{content:""}
+.aov-src{margin:.2em 0 0}
+/* discussion history */
+.hist-f{display:flex;gap:6px;flex-wrap:wrap;margin:.6em 0}.hist-f button.on{background:var(--dk);color:#fff;border-color:var(--dk)}
+.hist-c{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--card)}.hist-c.hit{border-color:var(--agc);box-shadow:0 0 0 2px var(--agb)}
+.hist-c header{display:flex;flex-direction:column;gap:2px}.hist-c header small{color:var(--mut)}
+.hist-st{font-size:.85rem;font-weight:600;margin:.4em 0;color:var(--mut)}.hist-st.open{color:var(--acct)}.hist-st.ok{color:var(--agc)}.hist-st.bad{color:#c92a2a}
+.hist-add{background:var(--agb);border-inline-start:3px solid var(--agc);border-radius:8px;padding:6px 10px;margin:.4em 0}
+.hist-talk>summary,.hist-add>summary{cursor:pointer;font-weight:600}
+.hist-m{border-top:1px solid var(--line);padding:6px 0}.hist-m small{color:var(--mut)}.hist-m.new{border-inline-start:3px solid var(--acc);padding-inline-start:8px}
+.hist-c .row{margin-top:.5em}

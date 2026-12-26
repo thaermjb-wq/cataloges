@@ -5,6 +5,7 @@ import { canGoBack, goBack, onTrail } from './lib/nav'
 import { BrainstormLayer } from './modules/AddBS'
 import type { Card } from './modules/Studio'
 const Studio = lazy(() => import('./modules/Studio'))
+const History = lazy(() => import('./modules/History'))
 const CARDS: Card[] = ['maps', 'brainstorm', 'studio', 'library']
 import { openChat } from './lib/focus'
 import { useLang } from './i18n'
@@ -63,6 +64,7 @@ const OLD: Record<string, string> = {
 }
 const fromHash = (): [string, string] => {
   let h = location.hash.slice(1).split('?')[0]
+  if (h.startsWith('history')) return ['history', '']
   if (h.startsWith('studio')) { const c = h.split('/')[1] as Card; return ['studio', CARDS.includes(c) ? c : 'brainstorm'] }
   if (h.startsWith('maps') || h.startsWith('ai') || h === 'learn' || h === 'build') h = 'og/ask'
   h = OLD[h] ?? h
@@ -139,7 +141,7 @@ export default function App() {
   useEffect(() => { visit(here); scrollTo(0, 0) }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const theme = useTheme()
-  const isStudio = id === 'studio'
+  const isStudio = id === 'studio', isHist = id === 'history'
   const m = MODS.find(x => x.id === id) ?? MODS[0]
   const idx = MODS.indexOf(m)
   const total = Math.round((MODS.reduce((n, x) => n + Math.min(1, x.done(p)), 0) / MODS.length) * 100)
@@ -186,6 +188,9 @@ export default function App() {
           <span className="dot sticon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4.5h8l4.2 4.4c.5.6.1 1.4-.6 1.4H4.4c-.7 0-1.1-.8-.6-1.4z" /><path d="M4.6 14h14.8" /><path d="M5.6 18.2h12.8" /></svg></span><span className="navt">{lang === 'ar' ? 'استوديو المخرجات والعروض' : 'Output & Presentation Studio'}<small>{lang === 'ar' ? 'خرائط · عصف ذهني · عروض · مكتبة' : 'Maps · Brainstorm · Presentations · Library'}</small></span></a>
           {isStudio && <div className="navsub">{CARDS.map(c => <a key={c} href={`#studio/${c}`} className={c === sub ? 'on' : ''} aria-current={c === sub ? 'page' : undefined}><i />{T(STUDIO_N[c])}</a>)}</div>}
         </div></div>
+        <div className="navgrp"><div className={'navs' + (isHist ? ' cur' : '')}><a href="#history" className={isHist ? 'on' : ''}>
+          <span className="dot sticon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" /><path d="M3.5 4.5V9H8" /><path d="M12 7.5V12l3 2" /></svg></span><span className="navt">{lang === 'ar' ? 'سجل النقاشات' : 'Discussion history'}<small>{lang === 'ar' ? 'ما ناقشته وما أُضيف' : 'What you discussed and what was added'}</small></span></a>
+        </div></div>
         <div className="navfoot">
           <div className="meter" title={t.progressTitle}><i style={{ width: `${total}%` }} /></div>
           <span className="pct">{t.complete(total)}</span>
@@ -194,7 +199,13 @@ export default function App() {
       </div></nav>
       <main id="main">
         <div className="in">
-          {isStudio ? <>
+          {isHist ? <>
+          <header className="phead">
+            <p className="eyebrow">{lang === 'ar' ? 'المخرجات' : 'Output'}</p>
+            <h1>{lang === 'ar' ? 'سجل النقاشات' : 'Discussion history'}</h1>
+          </header>
+          <Suspense fallback={<div className="skel"><i /><i /><i /></div>}><History /></Suspense>
+          </> : isStudio ? <>
           <header className="phead">
             <p className="eyebrow">{lang === 'ar' ? 'المخرجات' : 'Output'}</p>
             <h1>{lang === 'ar' ? 'استوديو المخرجات والعروض' : 'Output & Presentation Studio'}</h1>

@@ -23,6 +23,13 @@ const TX = {
 }
 const toNode = (m: UMap, id: string): MapNode => ({ id, t: m.t, kids: m.kids?.map((k, i) => toNode(k, `${id}.${i}`)) })
 
+// the reference every piece the agent added carries: where it came from, when, and the way to the discussion
+export const histHref = (k: string) => '#history?t=' + encodeURIComponent(k)
+export function AgentRef({ u }: { u: Pick<Update, 'at' | 'v' | 'target'> }) {
+  const { lang } = useLang()
+  const ar = lang === 'ar'
+  return <a className="ag-ref" href={histHref(u.target)}>✦ {ar ? 'من نقاشك' : 'From your discussion'} · {fmt(u.at, ar)} · v{u.v}</a>
+}
 const shown = (u: Update, id: string) => !u.held.includes(id) || u.okd.includes(id)
 // the live agent version of a page, if there is one
 export function useAgentPage(key?: string): Update | undefined { useMemory(); return key ? versions(key).find(v => v.live) : undefined }
@@ -54,21 +61,23 @@ export function AgentOv({ k, children }: { k: string; children: ReactNode }) {
   if (!u?.sec.ov) return <>{children}</>
   if (!shown(u, 'ov')) return <>{children}<div className="aup-b held aov-held"><p className="aup-held">⚠ {t.heldOv}</p><p>{u.sec.ov}</p>
     <div className="agd-btns"><button className="primary" onClick={() => approveBlock(u.id, 'ov', true)}>{t.approve}</button><button onClick={() => approveBlock(u.id, 'ov', false)}>{t.remove}</button></div></div></>
-  return <>{orig && children ? children : <p className="aov">{u.sec.ov}</p>}
-    {children && <p className="aov-src"><span title={t.by(ENGINEER[u.agent][ar ? 1 : 0], u.v, fmt(u.at, ar))}>✦ {t.upd} v{u.v}</span> · <button className="linkish" onClick={() => setOrig(!orig)}>{orig ? t.showNew : t.showOrig}</button></p>}</>
+  return <>{orig && children ? children : <div className="ag-hl aov"><p>{u.sec.ov}</p>
+    <p className="aov-src" title={t.by(ENGINEER[u.agent][ar ? 1 : 0], u.v, fmt(u.at, ar))}><AgentRef u={u} />{children && <> · <button className="linkish" onClick={() => setOrig(!orig)}>{t.showOrig}</button></>}</p></div>}
+    {orig && children && <p className="aov-src"><button className="linkish" onClick={() => setOrig(false)}>{t.showNew}</button></p>}</>
 }
 
 // one block the agent wrote, with its approval when it states a safety or certification rule
 export function AgentBlock({ u, b, head = true }: { u: Update; b: UBlock; head?: boolean }) {
   const t = TX[useLang().lang]
   const open = shown(u, b.id)
-  return <div className={'aup-b k-' + b.kind + (open ? '' : ' held')}>
+  return <div className={'aup-b ag-hl k-' + b.kind + (open ? '' : ' held')}>
     {head && b.h && <h5>{b.h}</h5>}
     {!open && <p className="aup-held">⚠ {t.held}</p>}
     {b.text && <p>{b.text}</p>}
     {!!b.items?.length && (b.kind === 'steps' ? <ol>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ol> : <ul>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ul>)}
     {!!b.rows?.length && <div className="scroll-x"><table className="md-t">{b.head && <thead><tr><th>{b.head[0]}</th><th>{b.head[1]}</th></tr></thead>}<tbody>{b.rows.map((r, i) => <tr key={i}><td>{r[0]}</td><td>{r[1]}</td></tr>)}</tbody></table></div>}
     {!open && <div className="agd-btns"><button className="primary" onClick={() => approveBlock(u.id, b.id, true)}>{t.approve}</button><button onClick={() => approveBlock(u.id, b.id, false)}>{t.remove}</button></div>}
+    <AgentRef u={u} />
   </div>
 }
 
@@ -116,12 +125,12 @@ export function mergeAgent(all: DeepChapter[], parts: { n: [string, string]; ids
     if (b.ch && have.has(b.ch)) { into.set(b.ch, [...(into.get(b.ch) ?? []), b]); last = b.ch }
     else { const k = b.chT || b.h || u.sec.title; if (!fresh.has(k)) after.set(k, last); fresh.set(k, [...(fresh.get(k) ?? []), b]) }
   }
-  const adds = (bs: UBlock[]) => bs.map(b => ({ ...b, uid: u.id, held: !shown(u, b.id) }))
+  const adds = (bs: UBlock[]) => bs.map(b => ({ ...b, uid: u.id, held: !shown(u, b.id), at: u.at, v: u.v, target: u.target }))
   const track = all[0]?.track ?? 'ex'
   const blank: [string, string] = ['', '']
   const src = u.sec.refs.length ? `${tx.refs}: ${u.sec.refs.slice(0, 6).join(' · ')}` : `✦ ${tx.upd} v${u.v}`
   const newCh: DeepChapter[] = [...fresh].map(([t, bs], i) => ({ id: `ag-${u.v}-${i}`, track, t: [t, t], lead: blank, p: [], ex: blank, src: [], srcText: src, add: adds(bs) }))
-  if (u.sec.pns.length || u.sec.confirm.length) newCh.push({ id: `ag-${u.v}-pn`, track, t: [tx.pns, tx.pns], lead: blank, p: [], ex: blank, src: [], srcText: src, more: <AgentPns u={u} /> })
+  if (u.sec.pns.length || u.sec.confirm.length) newCh.push({ id: `ag-${u.v}-pn`, track, t: [tx.pns, tx.pns], lead: blank, p: [], ex: blank, src: [], srcText: src, more: <div className="ag-hl"><AgentPns u={u} /><AgentRef u={u} /></div> })
   const out = all.map(c => into.has(c.id) ? { ...c, add: [...(c.add ?? []), ...adds(into.get(c.id)!)] } : c)
   // the new chapters go right after the chapter they follow, in the same part
   const ids = out.map(c => c.id)
@@ -149,6 +158,7 @@ export function AgentTrail({ u }: { u: Update }) {
   const s = u.sec
   const all = versions(u.target)
   return <details className="aup-trail"><summary>✦ {t.by(ENGINEER[u.agent][ar ? 1 : 0], u.v, fmt(u.at, ar))}</summary>
+    <p><a href={histHref(u.target)}>{ar ? '← النقاش في سجل النقاشات' : 'The discussion in the Discussion history →'}</a></p>
     {u.summary && <p>{u.summary}</p>}
     {!!u.changes.length && <ul>{u.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>}
     {!!u.checks.length && <><b>{t.how}</b><ul className="aup-checks">{u.checks.map((c, i) => <li key={i} className={'r-' + c.res}><b>{t.res[c.res]}</b> {c.claim}{c.src && <small> — {/^https:\/\//.test(c.src) ? <a href={c.src} target="_blank" rel="noopener noreferrer">{c.src}</a> : c.src}</small>}</li>)}</ul></>}

@@ -12,7 +12,7 @@ export type Fig = 'tree' | 'sep3' | 'stages' | 'gasplant' | 'tanks' | 'refinery'
   | 'traytypes' | 'trayparts' | 'nema' | 'trayfill' | 'emi'
 // A small fact table: header pair and rows of [label, value]
 export type Facts = { h: [Tx, Tx]; rows: [Tx, Tx][] }
-export type AgentAdd = { id: string; uid: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; held: boolean }
+export type AgentAdd = { id: string; uid: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; held: boolean; at: number; v: number; target: string }
 export type DeepChapter = {
   id: string
   track: Track
