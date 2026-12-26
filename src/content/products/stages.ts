@@ -102,6 +102,24 @@ export const GROUP_TX: Record<string, GroupText> = {
 }
 
 // how an RFQ item's family/title maps to the stages, so the project RFQ lights up the system diagram
+// a category page above its groups (e.g. Plugs and receptacles above IEC and NEC), keyed '<stage>.c-<first group id>'
+// written only from the group texts above and the catalogue pages they summarise
+export type CatText = { d: Tx; how: Tx; check: Tx[]; cmp: [Tx, Tx, Tx][] }
+export const CAT_TX: Record<string, CatText> = {
+  'power.c-sock': {
+    d: ['Plugs and receptacles bring power to portable and maintenance equipment in the hazardous area. The catalogues here give two separate families, and the code the site follows decides which one you use: IEC (IECEx / ATEX, zones) or NEC / CEC (North American listing, Class / Division). Accessories and spare parts are listed for each range.', 'القوابس والمقابس توصل القدرة إلى المعدات المحمولة ومعدات الصيانة في المنطقة الخطرة. الكتالوجات هنا تعطي عائلتين منفصلتين، والكود الذي يتبعه الموقع يحدد أيهما تستخدم: IEC (IECEx / ATEX، المناطق) أو NEC / CEC (الإدراج في أمريكا الشمالية، الفئة / القسم). والملحقات وقطع الغيار مدرجة لكل مجموعة.'],
+    how: ['Both families keep the connection safe the same way in principle: the plug cannot be connected or withdrawn while the circuit is live. IEC devices interlock the socket, so the contacts make and break inside it with the plug turned to switch on. NEC devices interlock a switch or a circuit breaker with the plug, or use delayed action so the arc breaks inside the explosionproof chamber before the plug leaves it.', 'العائلتان تحافظان على أمان التوصيل بالمبدأ نفسه: لا يمكن توصيل القابس أو سحبه والدائرة موصولة. أجهزة IEC تعشّق المقبس، فتتصل الملامسات وتنفصل داخله عند إدارة القابس للتشغيل. وأجهزة NEC تعشّق مفتاحًا أو قاطعًا مع القابس، أو تستخدم الفصل المؤجل فينطفئ القوس داخل الحجرة المضادة للانفجار قبل خروج القابس.'],
+    check: [['Which code the site follows: IEC zones (IECEx / ATEX) or NEC / CEC (Class / Division). That decides IEC or NEC.', 'أي كود يتبعه الموقع: مناطق IEC (IECEx / ATEX) أو NEC / CEC (الفئة / القسم). هذا يحدد IEC أو NEC.'], ['The plug must match the receptacle: same range, current, poles and coding. Quote the matching plug with each receptacle.', 'يجب أن يطابق القابس المقبس: المجموعة والتيار والأقطاب والترميز نفسها. سعّر القابس المطابق مع كل مقبس.'], ['An accessory fits only the range it is listed for.', 'الملحق يناسب فقط المجموعة المدرج لها.'], ['GHG 52, at the end of the IEC list, is industrial and NOT explosion-protected: safe areas only.', 'GHG 52 في آخر قائمة IEC صناعية وليست مقاومة للانفجار: للمناطق الآمنة فقط.']],
+    cmp: [
+      [['Approval basis', 'أساس الاعتماد'], ['IECEx / ATEX Ex marking', 'علامة Ex حسب IECEx / ATEX'], ['NEC / CEC listing (UL / CSA)', 'إدراج NEC / CEC (UL / CSA)']],
+      [['Area classification', 'تصنيف المناطق'], ['Zones 1, 2, 21, 22 (the range on each card)', 'المناطق 1 و2 و21 و22 (المدى على كل بطاقة)'], ['Class, Division and gas groups (the range on each card)', 'الفئة والقسم ومجموعات الغاز (المدى على كل بطاقة)']],
+      [['How it stays safe', 'كيف يبقى آمنًا'], ['Interlocked socket: the plug is inserted and turned to switch on', 'مقبس معشّق: يُدخل القابس ويُدار للتشغيل'], ['Interlocked switch or breaker, or delayed action', 'مفتاح أو قاطع معشّق، أو فصل مؤجل']],
+      [['Coding against wrong mating', 'الترميز ضد التوصيل الخاطئ'], ['IEC 60309: earth pin position (clock hour) and colour by voltage', 'IEC 60309: موضع طرف التأريض (اتجاه الساعة) واللون حسب الجهد'], ['Amperes, poles / wires and style, with the plug that matches', 'الأمبير والأقطاب / الأسلاك والنمط، مع القابس المطابق']],
+      [['Ranges here', 'المجموعات هنا'], ['GHG 51 family and its special versions, eXLink', 'عائلة GHG 51 وإصداراتها الخاصة، وeXLink'], ['Arktite, Ark-Gard, FSQC, EBBR, EPC / EPCB, BHR, SRD, DBR, GHG 51 to CSA', 'Arktite وArk-Gard وFSQC وEBBR وEPC / EPCB وBHR وSRD وDBR وGHG 51 حسب CSA']],
+    ],
+  },
+}
+
 export const RFQ_STAGE: [RegExp, string][] = [
   [/transformer|incom|main\s*(breaker|switch|isolat)/i, 'inc'],
   [/mcc|switchgear|switch\s*rack|motor\s*control\s*cent/i, 'mcc'],

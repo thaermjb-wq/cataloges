@@ -20,7 +20,7 @@ import { hashQuery, syncQuery } from '../lib/nav'
 import { setHandoff } from '../lib/handoff'
 import { RFQ_EVENT, rfqItems } from '../lib/rfqStore'
 import { cleanProd, pFromFocus, prodTurns, pToFocus, setKnown, type PView } from '../lib/prodPrompt'
-import { GROUP_TX, STAGE_TX, stageOfRfq } from '../content/products/stages'
+import { CAT_TX, GROUP_TX, STAGE_TX, stageOfRfq } from '../content/products/stages'
 import type { DeepChapter, Tx } from '../content/deep'
 import type { AnyView } from '../lib/teacher'
 import Teacher from './Teacher'
@@ -138,7 +138,8 @@ export default function ProductExplorer() {
   const [st, setSt] = useState<string | null>(q0.get('st'))
   const [pr, setPr] = useState<string | null>(q0.get('p'))
   const [grp, setGrp] = useState<string | null>(q0.get('g'))
-  const [catTab, setCatTab] = useState<Record<string, string>>({})
+  // a category page (cg = 'c-<first group>') or one of its groups (cg = group id) between the stage and the product
+  const [cg, setCg] = useState<string | null>(q0.get('cg'))
   const [req, setReq] = useState<Req>({ zone: '', gas: '', t: '' })
   const [subtitle, setSubtitle] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
@@ -192,9 +193,15 @@ export default function ProductExplorer() {
   const pStage = P && !stage ? data?.tree.stages.find(s => s.g.some(g => g.refs.includes(P.ref))) ?? null : stage
   const G = P ? grpOf(P.ref, pStage) : null
   const layer = P ? 3 : stage ? 2 : 1
-  const go = (s: string | null, p: string | null = null) => { setSt(s); setPr(p); setSubtitle('') }
+  const go = (s: string | null, p: string | null = null, c: string | null = null) => { setSt(s); setPr(p); setCg(c); setSubtitle(''); setTimeout(() => document.querySelector('.tx.px .crumbs')?.scrollIntoView({ block: 'start' }), 40) }
+  // the category block on screen (stage › category › group), and for a product the category its group belongs to
+  const blkOf = (s: Stage | null, id: string | null) => s && id ? blocks(s).find(b => b.cat && (b.key === id || b.gs.some(g => g.id === id))) ?? null : null
+  const blk = !P ? blkOf(stage, cg) : null
+  const CG = blk && cg !== blk.key ? blk.gs.find(g => g.id === cg) ?? null : null
+  const pBlk = P && G?.cat ? blkOf(pStage, G.id) : null
+  const catTx = (s: Stage | null, b: { key: string } | null) => s && b ? CAT_TX[`${s.id}.${b.key}`] : undefined
   const navFirst = useRef(true)
-  useEffect(() => { syncQuery({ g: st || pr ? null : grp, st: pr ? null : st, p: pr }, navFirst.current); navFirst.current = false }, [st, pr, grp])
+  useEffect(() => { syncQuery({ g: st || pr ? null : grp, st: pr ? null : st, p: pr, cg: pr ? null : cg }, navFirst.current); navFirst.current = false }, [st, pr, grp, cg])
 
   // ---- the 3D window: products from their catalogue-sized models, laid out as a project (layer 1) or a stage (layer 2)
   const [ld, setLd] = useState<LDims | null | undefined>(undefined)
@@ -231,7 +238,7 @@ export default function ProductExplorer() {
   // what the catalogue drawings taught, listed under the window with the drawings it came from
   const learned = (dz?: Design) => dz ? <details className="dz-learn" open><summary>{t.learnH}</summary><ul>{dz.learned.map((x, i) => <li key={i}>{T(x)}</li>)}</ul><small>{t.learnFrom}: {dz.from.map(f => `${f[1]} (${t.pg} ${f[2]})`).join(' · ')}</small></details> : null
   const openNode = (node: string) => { const k = node.split(SEP)[0]; if (k.includes('|')) { const [sid, r] = k.split('|'); go(sid, r) } else if (stage) go(stage.id, k) }
-  const back = () => (P ? go(pStage?.id ?? null) : go(null))
+  const back = () => (P ? go(pStage?.id ?? null, null, pBlk ? G!.id : null) : CG && blk ? go(stage!.id, null, blk.key) : blk ? go(stage!.id) : go(null))
 
   const range = (refs: string[]) => {
     const ms = refs.map(r => prods[r]?.m).filter(Boolean) as Mark[]
@@ -260,9 +267,11 @@ export default function ProductExplorer() {
       famText?.key && `Ordering key example ${famText.key.ex} (source ${famText.key.src}): ${famText.key.segs.map(s => `${s.c} = ${s.t}${s.o.length ? ' [' + s.o.map(o => o.join(': ')).join('; ') + ']' : ''}`).join(' | ')}`,
       famText?.data?.length && `Data: ${famText.data.map(d => d.join(' ')).join('; ')}`, P.models.length && `Models: ${P.models.slice(0, 30).join('; ')}`,
       pStage && `Stage ${pStage.id} = ${pStage.n[0]}; group ${G?.n[0] ?? ''}`].filter(Boolean).join('\n')
+    if (blk && stage) return [`STAGE ${stage.id} = ${stage.n[0]}`, `CATEGORY ${blk.cat![0]}${CG ? ' › ' + (CG.sw ?? CG.n)[0] : ' (its groups: ' + blk.gs.map(g => (g.sw ?? g.n)[0]).join(', ') + ')'}`, catTx(stage, blk) && !CG ? `About the category: ${catTx(stage, blk)!.d[0]} ${catTx(stage, blk)!.how[0]}` : '',
+      ...(CG ? [CG] : blk.gs).map(g => `GROUP ${g.n[0]}:\n${g.refs.map(r => prods[r]).filter(Boolean).map(p => '  ' + mk(p!)).join('\n')}`)].filter(Boolean).join('\n')
     if (stage) return [`STAGE ${stage.id} = ${stage.n[0]}`, ...stage.g.map(g => `GROUP ${g.n[0]}:\n${g.refs.map(r => prods[r]).filter(Boolean).map(p => '  ' + mk(p!)).join('\n')}${g.more.length ? '\n  named without a catalogue here: ' + g.more.join(', ') : ''}`)].join('\n')
     return 'SYSTEM STAGES (ids): ' + data.tree.stages.map(s => `${s.id} = ${s.n[0]} (${s.g.map(g => g.n[0]).join(', ')})`).join('; ')
-  }, [data, P, stage, prods, famText, pStage, G])
+  }, [data, P, stage, prods, famText, pStage, G, blk, CG]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const chapters = useMemo<DeepChapter[] | null>(() => {
     if (!data) return null
@@ -304,15 +313,31 @@ export default function ProductExplorer() {
       if (what && tx?.sum) expl.push({ ...what, t: ['What the catalogue says about the range', 'ما يقوله الكتالوج عن المجموعة'] })
       return [...expl, ...eng.p1, ...eng.p2, ...by('p-mark'), ...eng.p3, ...by('p-build'), ...by('p-sizes'), ...by('p-pick'), docs]
     }
-    if (stage) return stage.g.map(g => {
+    const grpCh = (stage: Stage, g: Grp) => {
       const gt = GROUP_TX[`${stage.id}.${g.id}`]
       const ps = g.refs.map(r => prods[r]).filter(Boolean) as Prod[]
       return ch('g-' + g.id, g.n, gt?.d ?? g.n, [gt?.how, ...ps.slice(0, 6).map(p => [`${p.name}: ${mline(p)[0]}; ${p.models.length} ${t.models}.`, `${p.name}: ${mline(p)[1]}؛ ${p.models.length} ${TT.ar.models}.`] as Tx)].filter(Boolean) as Tx[],
         gt?.pick.map(x => x).reduce<Tx>((a, x) => [a[0] + (a[0] ? ' ' : '') + x[0] + '.', a[1] + (a[1] ? ' ' : '') + x[1] + '.'], ['', '']) ?? g.n,
         [...ps.map(p => [same(p.name), mline(p)] as [Tx, Tx]), ...g.more.map(n => [same(n), [TT.en.noCat, TT.ar.noCat]] as [Tx, Tx]), ...g.items.map(x => [x, [TT.en.end, TT.ar.end]] as [Tx, Tx])], undefined, gt?.cf)
-    })
+    }
+    if (blk && stage && CG) {
+      // one group of a category: each range in it, then how to select from an inquiry
+      const gt = GROUP_TX[`${stage.id}.${CG.id}`]
+      const out = (CG.refs.map(r => prods[r]).filter(Boolean) as Prod[]).map(p => { const tx = p.fam ? lib?.text[p.fam] : undefined
+        return ch('gp-' + p.ref.replace(/\W/g, '-'), same(p.name), tx?.sum ? same(tx.sum) : mline(p), [tx?.where ? same(tx.where) : null, tx?.cert ? same(tx.cert) : null].filter(Boolean) as Tx[], mline(p),
+          [[['Marking', 'العلامة'], mline(p)], [['Standard', 'المعيار'], same(p.std || '—')], [['Models in the catalogue', 'الموديلات في الكتالوج'], same(String(p.models.length || '—'))]], p.docs || undefined, p.mFrom !== 'own') })
+      if (gt) out.push(ch('g-pick', ['How to select from an inquiry', 'كيف تختار من الطلب'], gt.pick[0], gt.pick.slice(1), gt.how, gt.pick.map((x, i) => [[`${i + 1}`, `${i + 1}`], x] as [Tx, Tx]), undefined, gt.cf))
+      return out
+    }
+    if (blk && stage) {
+      // the category: the families side by side, then each group
+      const ct = catTx(stage, blk)
+      return [...(ct ? [ch('c-cmp', [`${T(blk.gs.filter(g => g.sw).map(g => g.sw!)[0] ?? ['', ''])} and ${T(blk.gs.filter(g => g.sw).map(g => g.sw!)[1] ?? ['', ''])} side by side`, `${T(blk.gs.filter(g => g.sw).map(g => g.sw!)[0] ?? ['', ''])} و${T(blk.gs.filter(g => g.sw).map(g => g.sw!)[1] ?? ['', ''])} جنبًا إلى جنب`], ct.d, [ct.how], ct.check[0],
+        ct.cmp.map(x => [x[0], [`IEC: ${x[1][0]} · NEC: ${x[2][0]}`, `IEC: ${x[1][1]} · NEC: ${x[2][1]}`]] as [Tx, Tx]), undefined, true)] : []), ...blk.gs.map(g => grpCh(stage, g))]
+    }
+    if (stage) return stage.g.map(g => grpCh(stage, g))
     return data.tree.stages.map(s => { const x = STAGE_TX[s.id]; return ch('s-' + s.id, s.n, x?.d ?? s.n, [x?.role, x?.next, ...(x?.check ?? [])].filter(Boolean) as Tx[], x?.check[0] ?? s.n, s.g.map(g => [g.n, same(`${g.refs.length} ${t.ranges}${g.more.length ? ` + ${g.more.length}` : ''}`)] as [Tx, Tx])) })
-  }, [data, P, stage, prods, famText, pStage, G, S, ar, t, oKey, eType, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, P, stage, prods, famText, pStage, G, S, ar, t, oKey, eType, lang, blk, CG, lib]) // eslint-disable-line react-hooks/exhaustive-deps
   const parts = useMemo(() => {
     if (!chapters) return undefined
     const ids = chapters.map(c => c.id)
@@ -320,9 +345,11 @@ export default function ProductExplorer() {
     if (layer === 3) return [{ n: ['The product explained', 'شرح المنتج'] as Tx, ids: ids.filter(i => i === 'p-eng' || i === 'p-what') }, { n: ['Decode the part number', 'فك رقم القطعة'] as Tx, ids: ids.filter(i => i === 'e-code' || i.startsWith('e1-')) },
       { n: ['Protection and rating', 'الحماية والتقنين'] as Tx, ids: ids.filter(i => i.startsWith('e2-') || i === 'p-mark') },
       { n: ['Construction, sizes and selection', 'التركيب والمقاسات والاختيار'] as Tx, ids: ids.filter(i => i.startsWith('e3-') || ['p-build', 'p-sizes', 'p-pick', 'e-docs'].includes(i)) }].filter(p => p.ids.length)
+    if (blk && CG) return [{ n: [`The ranges: ${(CG.sw ?? CG.n)[0]}`, `المجموعات: ${(CG.sw ?? CG.n)[1]}`] as Tx, ids: ids.filter(i => i.startsWith('gp-')) }, { n: ['Selection', 'الاختيار'] as Tx, ids: ids.filter(i => i === 'g-pick') }].filter(p => p.ids.length)
+    if (blk) return [{ n: ['Side by side', 'جنبًا إلى جنب'] as Tx, ids: ids.filter(i => i === 'c-cmp') }, { n: ['The groups', 'المجموعات'] as Tx, ids: ids.filter(i => i.startsWith('g-')) }].filter(p => p.ids.length)
     const k = Math.ceil(ids.length / 3)
     return [0, 1, 2].map(i => ({ n: (stage?.g[i * k] ? stage.g[i * k].n : ['', '']) as Tx, ids: ids.slice(i * k, i * k + k) })).filter(p => p.ids.length)
-  }, [chapters, layer, stage])
+  }, [chapters, layer, stage, blk, CG])
 
   // the size row a product opens on: its own series first (GHG 74 inside the GHG 7 table), else the first row
   function firstRow(sfx: string, p: Prod) { const rows = S?.[sfx]?.sizes ?? []; const k = (p.item ?? p.fam ?? '').toLowerCase(); return rows.find(r => r.id.replace(/\s/g, '').toLowerCase().startsWith(k)) ?? rows[0] ?? null }
@@ -332,12 +359,14 @@ export default function ProductExplorer() {
     return c.find(x => S[x]) ?? null
   }
 
-  const view: PView = { st: (P ? pStage?.id : st) ?? undefined, p: pr ?? undefined }
-  const applyView = useCallback((v: AnyView) => { const pv = pFromFocus(v.focus ?? []); setSt(pv.st ?? null); setPr(pv.p ?? null) }, [])
+  const view: PView = { st: (P ? pStage?.id : st) ?? undefined, p: pr ?? undefined, cg: P ? undefined : blk ? cg ?? undefined : undefined }
+  const applyView = useCallback((v: AnyView) => { const pv = pFromFocus(v.focus ?? []); setSt(pv.st ?? null); setPr(pv.p ?? null); setCg(pv.p ? null : pv.cg ?? null) }, [])
   const ask = (q: string) => setHandoff({ view: { product: 'exprod', focus: pToFocus(view) }, question: q, context: '' })
   const lecture = () => {
     if (!data) return []
     if (P) return [{ text: `${P.name}. ${famText?.sum ?? ''}`, view: { focus: pToFocus(view) } }, ...(famText?.where ? [{ text: famText.where, view: { focus: pToFocus(view) } }] : []), { text: `${t.marking}: ${[P.m.mark, P.m.dust, P.m.nec].filter(Boolean).join(', ') || '—'}.`, view: { focus: pToFocus(view) } }]
+    if (blk && stage) { const f = { focus: pToFocus(view) }, gt = CG ? GROUP_TX[`${stage.id}.${CG.id}`] : undefined, ct = catTx(stage, blk)
+      return CG ? [{ text: `${T(CG.n)}. ${T(gt?.d ?? ['', ''])}`, view: f }, ...(gt ? [{ text: T(gt.how), view: f }] : [])] : ct ? [{ text: T(ct.d), view: f }, { text: T(ct.how), view: f }] : [{ text: T(blk.cat!), view: f }] }
     if (stage) return [{ text: T(STAGE_TX[stage.id]?.d ?? stage.n), view: { focus: ['st:' + stage.id] } }, ...stage.g.filter(g => GROUP_TX[`${stage.id}.${g.id}`]).map(g => ({ text: `${T(g.n)}: ${T(GROUP_TX[`${stage.id}.${g.id}`].d)} ${T(GROUP_TX[`${stage.id}.${g.id}`].how)}`, view: { focus: ['st:' + stage.id] } }))]
     return data.tree.stages.map(s => ({ text: `${T(s.n)}: ${T(STAGE_TX[s.id]?.d ?? s.n)} ${T(STAGE_TX[s.id]?.next ?? ['', ''])}`, view: { focus: ['st:' + s.id] } }))
   }
@@ -377,7 +406,7 @@ export default function ProductExplorer() {
       {box('inst', 680, 104, 220, 56, cut(T(S0('inst')?.n ?? ['', '']), 30), zr('inst'), undefined, 'side')}
       {col.map(c => <g key={c.id}>
         {box(c.id, c.x, 288, 200, 58, T(S0(c.id)?.n ?? ['', '']), zr(c.id), undefined, 'feed')}
-        {c.g.slice(1).map((gid, i) => box(c.id, c.x + 10, 366 + i * 82, 180, 50, cut(gN(c.id, gid), 26), undefined, () => { go(c.id); setTimeout(() => document.getElementById('pxg-' + c.id + '-' + gid)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }, gid === 'end' ? 'end' : 'sub'))}
+        {c.g.slice(1).map((gid, i) => box(c.id, c.x + 10, 366 + i * 82, 180, 50, cut(gN(c.id, gid), 26), undefined, () => { if (S0(c.id)?.g.find(x => x.id === gid)?.cat) { go(c.id, null, gid); return } go(c.id); setTimeout(() => document.getElementById('pxg-' + c.id + '-' + gid)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }, gid === 'end' ? 'end' : 'sub'))}
       </g>)}
     </svg>
   }
@@ -438,6 +467,15 @@ export default function ProductExplorer() {
       <span className="vc-go">{t.open}</span>
     </button> }
 
+  // a category's groups as cards (IEC, NEC, accessories): each opens its own page
+  const swLab = (g: Grp) => g.sw ? T(g.sw) : (ar ? 'الملحقات' : 'Accessories')
+  const placeName = blk ? (CG ? `${T(blk.cat!)}: ${swLab(CG)}` : T(blk.cat!)) : ''
+  const grpColor = (g: Grp) => g.sw ? (g.sw[0].startsWith('NEC') ? '#3b5bdb' : '#e8590c') : '#868e96'
+  const catCards = (s: Stage, b: { gs: Grp[] }) => <div className="vc-row vc-cats">{b.gs.map(g => <button key={g.id} className="vc-card px-card vc-catc" style={{ ['--fc' as string]: grpColor(g) }} onClick={() => go(s.id, null, g.id)}>
+    <b>{T(g.sw ?? g.n)}</b>{rangeBadge(g.refs)}
+    <span className="vc-ex"><span><strong>{g.refs.length}</strong> {t.ranges}</span>{g.refs.slice(0, 5).map(r => prods[r]?.name.split(/[:(]/)[0].trim()).filter(Boolean).length > 0 && <span>{g.refs.slice(0, 4).map(r => prods[r]?.name.split(/[:(]/)[0].trim()).filter(Boolean).join(' · ')}{g.refs.length > 4 ? ' …' : ''}</span>}</span>
+    <span className="vc-go">{t.open}</span></button>)}</div>
+
   const THREE_P: { k: string; n: Tx; d: Tx; c: string; ids: string[] }[] = [
     { k: 'sup', n: ['Supply and boards', 'التغذية واللوحات'], d: ['Where the power arrives and is split: the incomer, the switchrack and MCC, the distribution boards.', 'حيث تصل القدرة وتُقسَّم: الوارد وحامل المفاتيح ومركز التحكم بالمحركات ولوحات التوزيع.'], c: '#e8590c', ids: ['inc', 'mcc', 'db'] },
     { k: 'feed', n: ['The three feeders', 'المغذيات الثلاثة'], d: ['Where the power goes out to the field: motors, lighting and small power, each with its protection, boxes and end equipment.', 'حيث تخرج القدرة إلى الموقع: المحركات والإنارة والقدرة الصغيرة، لكل منها حمايته وصناديقه ومعداته النهائية.'], c: '#0c8599', ids: ['motor', 'light', 'power'] },
@@ -478,7 +516,9 @@ export default function ProductExplorer() {
           {layer === 3 && cad3 && <span className="tw3-mode px-m3" role="group"><button className={wmode === '3d' ? 'on' : ''} aria-pressed={wmode === '3d'} onClick={() => setWmode('3d')}>{t.v3}</button><button className={wmode === '2d' ? 'on' : ''} aria-pressed={wmode === '2d'} onClick={() => setWmode('2d')}>{t.vd}</button></span>}
           <nav className="crumbs" aria-label="breadcrumb">
             <button className={layer === 1 ? 'on' : ''} onClick={() => go(null)}>{t.sys}</button>
-            {pStage && <><span>›</span><button className={layer === 2 ? 'on' : ''} onClick={() => go(pStage.id)}>{T(pStage.n)}</button></>}
+            {pStage && <><span>›</span><button className={layer === 2 && !blk ? 'on' : ''} onClick={() => go(pStage.id)}>{T(pStage.n)}</button></>}
+            {pStage && (blk || pBlk) && <><span>›</span><button className={blk && !CG ? 'on' : ''} onClick={() => go(pStage.id, null, (blk ?? pBlk)!.key)}>{T((blk ?? pBlk)!.cat!)}</button></>}
+            {pStage && (CG || (pBlk && G)) && <><span>›</span><button className={CG ? 'on' : ''} onClick={() => go(pStage.id, null, (CG ?? G)!.id)}>{swLab((CG ?? G)!)}</button></>}
             {P && <><span>›</span><button className="on">{P.name.split(/[:(]/)[0]}</button></>}
           </nav>
           {subtitle ? <div className="subtitle">{subtitle}</div> : layer === 3 || wmode === '3d' ? null : <div className="tx-hint">{layer === 1 ? t.hint1 : layer === 2 ? t.hint2 : t.hint3}</div>}
@@ -495,7 +535,14 @@ export default function ProductExplorer() {
       </div>
       <div className="fx-board">
         {layer === 1 && <ThreeBoard parts={three} flow={[['power to the feeders', 'القدرة إلى المغذيات'], ['signals and accessories serve every feeder', 'الإشارات والملحقات تخدم كل مغذٍّ']]} lead={['Pick a part of the system: its stages open, ready to explore.', 'اختر جزءًا من المنظومة: تظهر مراحله جاهزة لتستكشفها.']} back={['The three parts', 'الأجزاء الثلاثة']} open={grp} setOpen={setGrp} ar={ar} />}
-        {layer === 2 && stage && <div className="vc"><div className="vc-col" style={{ ['--sc' as string]: stage.feeder ? '#0c8599' : '#e8590c' }}>
+        {layer === 2 && stage && blk && <div className="vc"><div className="vc-col" style={{ ['--sc' as string]: stage.feeder ? '#0c8599' : '#e8590c' }}>
+          {!CG ? <><h4>{T(blk.cat!)} {rangeBadge(blk.gs.flatMap(g => g.refs))}</h4>{catTx(stage, blk) && <p className="note">{T(catTx(stage, blk)!.d)}</p>}{catCards(stage, blk)}</>
+            : <><h4>{T(blk.cat!)}</h4>
+              <div className="vc-sw" role="tablist">{blk.gs.map(g => <button key={g.id} role="tab" aria-selected={g === CG} className={g === CG ? 'on' : ''} onClick={() => go(stage.id, null, g.id)}>{swLab(g)}<small>{g.refs.length}</small></button>)}</div>
+              <div id={'pxg-' + stage.id + '-' + CG.id} className="vc-grp"><h5>{T(CG.n)} {rangeBadge(CG.refs)}</h5>{GROUP_TX[`${stage.id}.${CG.id}`] && <p className="note">{T(GROUP_TX[`${stage.id}.${CG.id}`].d)}</p>}
+                <div className="vc-row">{CG.refs.map(r => prodCard(stage, r))}</div></div></>}
+        </div></div>}
+        {layer === 2 && stage && !blk && <div className="vc"><div className="vc-col" style={{ ['--sc' as string]: stage.feeder ? '#0c8599' : '#e8590c' }}>
           <h4>{T(stage.n)}</h4><p className="note">{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p>
           {blocks(stage).map(b => {
             const body = (g: Grp, sub?: boolean) => <div key={g.id} id={'pxg-' + stage.id + '-' + g.id} className={sub ? 'vc-sub' : 'vc-grp'}>{sub ? (!g.sw && <h6>{T(g.n)} {rangeBadge(g.refs)}</h6>) : <h5>{T(g.n)} {rangeBadge(g.refs)}</h5>}{GROUP_TX[`${stage.id}.${g.id}`] && <p className="note">{T(GROUP_TX[`${stage.id}.${g.id}`].d)}</p>}
@@ -503,10 +550,9 @@ export default function ProductExplorer() {
                 {g.more.map(n => <div key={n} className="vc-card px-card px-nocat"><b>{n}</b><span className="vc-opp">{t.noCat}</span></div>)}
                 {g.items.map((x, j) => <div key={j} className="vc-card px-card px-nocat"><b>{T(x)}</b><span className="vc-opp">{t.end}</span></div>)}</div></div>
             if (!b.cat) return body(b.gs[0])
-            const tabs = b.gs.filter(g => g.sw), rest = b.gs.filter(g => !g.sw), on = tabs.find(g => g.id === catTab[b.key]) ?? tabs[0]
             return <div key={b.key} id={'pxc-' + stage.id + '-' + b.key} className="vc-grp vc-cat"><h5>{T(b.cat)} {rangeBadge(b.gs.flatMap(g => g.refs))}</h5>
-              {tabs.length > 1 && <div className="vc-sw" role="tablist">{tabs.map(g => <button key={g.id} role="tab" aria-selected={g === on} className={g === on ? 'on' : ''} onClick={() => setCatTab(x => ({ ...x, [b.key]: g.id }))}>{T(g.sw!)}<small>{g.refs.length}</small></button>)}</div>}
-              {on && body(on, true)}{rest.map(g => body(g, true))}</div>
+              {catCards(stage, b)}
+              <button className="vc-catov" onClick={() => go(stage.id, null, b.key)}>{ar ? `نظرة عامة على ${T(b.cat)}: IEC وNEC، اسأل، بالتفصيل ←` : `${T(b.cat)} overview: IEC and NEC, Ask, In depth →`}</button></div>
           })}
         </div></div>}
         {layer === 3 && P && pStage && G && <div className="vc px-sib"><div className="vc-col vc-grp"><h5>{T(pStage.n)} › {T(G.n)}</h5><div className="vc-row">{G.refs.map(r => prodCard(pStage, r))}</div></div></div>}
@@ -524,12 +570,23 @@ export default function ProductExplorer() {
             <div className="kids">{g.ids.map(id => stages.find(x => x.id === id)).filter((x): x is Stage => !!x).map(x => <button key={x.id} onClick={() => go(x.id)}>{T(x.n)}</button>)}</div></div>)}
           <p className="note">{ar ? 'كل علامة ومنطقة وفئة حرارة على البطاقات مقروءة من صفحات الكتالوج المتوفرة؛ ما لا تذكره الصفحات يظهر «للتأكيد».' : 'Every marking, zone and temperature class on the cards is read from the catalogue pages provided; what the pages do not state shows as "confirm".'}</p>
         </>}
-        {layer === 2 && stage && <>
+        {layer === 2 && stage && blk && <>
+          <h3>{placeName}</h3>{rangeBadge(CG ? CG.refs : blk.gs.flatMap(g => g.refs))}
+          <AgentOv k={'cg:' + stage.id + '.' + cg}>{CG ? <><p>{T(GROUP_TX[`${stage.id}.${CG.id}`]?.d ?? CG.n)}</p>{GROUP_TX[`${stage.id}.${CG.id}`] && <p>{T(GROUP_TX[`${stage.id}.${CG.id}`].how)}</p>}</>
+            : catTx(stage, blk) ? <><p>{T(catTx(stage, blk)!.d)}</p><p>{T(catTx(stage, blk)!.how)}</p></> : <p>{T(blk.cat!)}</p>}</AgentOv>
+          <PageAI inline={!chapters?.length} focus={{ key: 'cg:' + stage.id + '.' + cg, title: placeName, sec: 'ex', href: `#ex/learn?st=${encodeURIComponent(stage.id)}&cg=${encodeURIComponent(cg ?? '')}`, kind: 'product category',
+            text: (CG ? [T(GROUP_TX[`${stage.id}.${CG.id}`]?.d ?? CG.n), T(GROUP_TX[`${stage.id}.${CG.id}`]?.how ?? ['', ''])] : [T(catTx(stage, blk)?.d ?? blk.cat!), T(catTx(stage, blk)?.how ?? ['', ''])]).join('\n') }} />
+          <h4>{ar ? 'ما الذي تتحقق منه' : 'What to check'}</h4><ul className="rules">{(CG ? GROUP_TX[`${stage.id}.${CG.id}`]?.pick ?? [] : catTx(stage, blk)?.check ?? []).map((c, i) => <li key={i}>{T(c)}</li>)}</ul>
+          {CG ? <><h4>{ar ? 'المنتجات' : 'Products'} · {CG.refs.length}</h4><div className="kids">{CG.refs.filter(r => prods[r]).map(r => <button key={r} onClick={() => go(stage.id, r)}>{prods[r].name.split(/[:(]/)[0].trim()}</button>)}</div>
+            <div className="kids">{blk.gs.filter(g => g !== CG).map(g => <button key={g.id} className="vc-jump" onClick={() => go(stage.id, null, g.id)}>{ar ? 'انتقل إلى ' : 'Go to '}{swLab(g)} ›</button>)}</div></>
+            : <><h4>{ar ? 'افتح' : 'Open'}</h4><div className="kids">{blk.gs.map(g => <button key={g.id} onClick={() => go(stage.id, null, g.id)}>{swLab(g)} · {g.refs.length}</button>)}</div></>}
+        </>}
+        {layer === 2 && stage && !blk && <>
           <h3>{T(stage.n)}</h3>{rangeBadge(stage.g.flatMap(g => g.refs))}
           <AgentOv k={'st:' + stage.id}><p>{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p><p>{T(STAGE_TX[stage.id]?.role ?? ['', ''])}</p></AgentOv>
           <PageAI inline={!chapters?.length} focus={{ key: 'st:' + stage.id, title: T(stage.n), sec: 'ex', href: `#ex/learn?st=${encodeURIComponent(stage.id)}`, kind: 'product stage', text: [T(STAGE_TX[stage.id]?.d ?? ['', '']), T(STAGE_TX[stage.id]?.role ?? ['', '']), ...(STAGE_TX[stage.id]?.check ?? []).map(c => T(c))].join('\n') }} />
           <h4>{ar ? 'ما الذي تتحقق منه' : 'What to check'}</h4><ul className="rules">{STAGE_TX[stage.id]?.check.map((c, i) => <li key={i}>{T(c)}</li>)}</ul>
-          <h4>{ar ? 'المجموعات' : 'Groups'}</h4><div className="kids">{blocks(stage).map(b => { const n = b.gs.reduce((a, g) => a + g.refs.length, 0); return <button key={b.key} onClick={() => document.getElementById(b.cat ? 'pxc-' + stage.id + '-' + b.key : 'pxg-' + stage.id + '-' + b.key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(b.cat ?? b.gs[0].n)} {n ? `· ${n}` : ''}</button> })}</div>
+          <h4>{ar ? 'المجموعات' : 'Groups'}</h4><div className="kids">{blocks(stage).map(b => { const n = b.gs.reduce((a, g) => a + g.refs.length, 0); return <button key={b.key} onClick={() => b.cat ? go(stage.id, null, b.key) : document.getElementById('pxg-' + stage.id + '-' + b.key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(b.cat ?? b.gs[0].n)} {n ? `· ${n}` : ''}</button> })}</div>
           <p className="note">{T(STAGE_TX[stage.id]?.next ?? ['', ''])}</p>
         </>}
         {layer === 3 && P && <>
@@ -553,17 +610,17 @@ export default function ProductExplorer() {
         </>}
         {layer === 2 && stage && <div className="row bsx"><AddBS shot={() => document.querySelector('main canvas')?.parentElement ?? null} item={() => ({ kind: 'product', title: T(stage.n), text: [T(STAGE_TX[stage.id]?.d ?? ['', '']), T(STAGE_TX[stage.id]?.role ?? ['', '']), ...(STAGE_TX[stage.id]?.check ?? []).map(c => '• ' + T(c))].filter(Boolean).join('\n') })} /></div>}
         {layer === 3 && P && <div className="row bsx"><AddBS shot={() => document.querySelector('main canvas')?.parentElement ?? null} item={() => ({ kind: 'product', title: P.name, pn: oKey ? oKey.ex.split('(')[0].trim() : undefined, text: [famText?.sum, famText?.where ? (ar ? 'الاستخدام: ' : 'Used: ') + famText.where : '', (ar ? 'العلامة' : 'Marking') + ' | ' + (P.m.mark ?? (ar ? 'للتأكيد' : 'confirm')), P.m.dust ? (ar ? 'الغبار' : 'Dust') + ' | ' + P.m.dust : '', P.m.nec ? 'NEC | ' + P.m.nec : '', P.m.amb ? (ar ? 'الحرارة المحيطة' : 'Ambient') + ' | ' + P.m.amb : '', (ar ? 'المصدر' : 'Source') + ' | ' + (P.docs || '—')].filter(Boolean).join('\n'), status: P.m.mark && !P.m.zt && !P.m.typo ? 'verified' : 'assumption' })} /></div>}
-        <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}<button className="primary" onClick={() => { ask(P ? (ar ? `اشرح ${P.name}: أين يُستخدم، وما علامته ومناطقه، وكيف أختاره من الطلب؟` : `Explain ${P.name}: where it is used, its marking and zones, and how I select it from an inquiry.`) : stage ? (ar ? `اشرح مرحلة ${T(stage.n)} ومجموعاتها والمنتجات فيها.` : `Explain the ${T(stage.n)} stage, its groups and the products in it.`) : (ar ? 'اشرح المنظومة الكهربائية من التغذية إلى الموقع وأين تقع منتجات Ex.' : 'Explain the electrical system from the supply to the field and where the Ex products sit.')); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{t.ask}</button></div>
+        <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}<button className="primary" onClick={() => { ask(P ? (ar ? `اشرح ${P.name}: أين يُستخدم، وما علامته ومناطقه، وكيف أختاره من الطلب؟` : `Explain ${P.name}: where it is used, its marking and zones, and how I select it from an inquiry.`) : blk ? (ar ? `اشرح ${placeName}: الفرق، وأين يُستخدم كل نوع، وكيف أختار من الطلب.` : `Explain ${placeName}: the differences, where each is used and how I select from an inquiry.`) : stage ? (ar ? `اشرح مرحلة ${T(stage.n)} ومجموعاتها والمنتجات فيها.` : `Explain the ${T(stage.n)} stage, its groups and the products in it.`) : (ar ? 'اشرح المنظومة الكهربائية من التغذية إلى الموقع وأين تقع منتجات Ex.' : 'Explain the electrical system from the supply to the field and where the Ex products sit.')); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{t.ask}</button></div>
       </div>
-      <h3 className="fx-step fx-ask-h px-ask-h"><span>2</span>{t.ask}{P ? `: ${P.name.split(/[:(]/)[0]}` : stage ? `: ${T(stage.n)}` : ''}</h3>
-      <Teacher ctxKey="exprod" resetKey={(st ?? '') + ':' + (pr ?? '')} handoffProduct="exprod" barHost={barHost} lecture={lecture} clean={cleanProd} onView={applyView} onSubtitle={setSubtitle}
+      <h3 className="fx-step fx-ask-h px-ask-h"><span>2</span>{t.ask}{P ? `: ${P.name.split(/[:(]/)[0]}` : blk ? `: ${placeName}` : stage ? `: ${T(stage.n)}` : ''}</h3>
+      <Teacher ctxKey="exprod" resetKey={(st ?? '') + ':' + (pr ?? '') + ':' + (blk ? cg : '')} handoffProduct="exprod" barHost={barHost} lecture={lecture} clean={cleanProd} onView={applyView} onSubtitle={setSubtitle}
         lectureLabel={ar ? 'محاضرة هذه الطبقة' : 'Lecture on this layer'} askPh={ar ? 'اسأل عن هذا المنتج أو المرحلة…' : 'Ask about this product or stage…'}
         turns={(q, step, web, history, extra) => prodTurns({ lang, q, step, web, history, extra, view, ctx })}
         suggest={ar ? ['ما الفرق بين لوحة Ex e ولوحة Ex d؟', 'كيف أختار محطة التحكم المحلية لمضخة في المنطقة 1 IIC؟', 'ماذا تعني T4 لوحدة إنارة؟', 'أي جلند لصندوق Ex d؟']
           : ['Ex e board or Ex d board: what is the difference?', 'How do I pick a local control station for a pump in Zone 1 IIC?', 'What does T4 mean for a light fitting?', 'Which gland for an Ex d box?']} />
       {chapters && chapters.length > 0 && <section className="dcard fx-deep">
-        <h3 className="fx-step"><span>3</span>{t.deep}{P ? `: ${P.name.split(/[:(]/)[0]}` : stage ? `: ${T(stage.n)}` : `: ${t.sys}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={P ? 'p:' + P.ref : stage ? 'st:' + stage.id : undefined} ids={chapters.map(c => c.id + ':' + (pr ?? st ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: jump.id === 'code' ? 'e-code' : chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={P ? [P.name, P.name] : stage ? stage.n : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
+        <h3 className="fx-step"><span>3</span>{t.deep}{P ? `: ${P.name.split(/[:(]/)[0]}` : blk ? `: ${placeName}` : stage ? `: ${T(stage.n)}` : `: ${t.sys}`}</h3>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={P ? 'p:' + P.ref : blk && stage ? 'cg:' + stage.id + '.' + cg : stage ? 'st:' + stage.id : undefined} ids={chapters.map(c => c.id + ':' + (pr ?? (blk ? cg : st) ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: jump.id === 'code' ? 'e-code' : chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={P ? [P.name, P.name] : stage ? stage.n : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
       </section>}
     </aside>
   </div>

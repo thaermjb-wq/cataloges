@@ -2148,3 +2148,7 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .vc-sw button.on{background:var(--card);color:var(--ink,inherit);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .vc-sub{margin-top:.4em}.vc-sub+.vc-sub{margin-top:1.2em;padding-top:.8em;border-top:1px dashed var(--line)}
 .vc-sub h6{font-size:.85rem;letter-spacing:.04em;text-transform:uppercase;margin:.2em 0 .4em;color:var(--mut)}
+.vc-cats .vc-catc{min-height:120px}
+.vc-cats .vc-catc>b{font-size:1.05rem}
+.vc-catov{align-self:flex-start;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-weight:700;color:var(--sc);min-height:44px;text-align:start}
+.kids .vc-jump{border-style:dashed}

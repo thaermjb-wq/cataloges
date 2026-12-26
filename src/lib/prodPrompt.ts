@@ -3,11 +3,11 @@
 import { retrieve } from '../content/knowledge'
 import { sourceBlock, type AnyView, type Turn } from './teacher'
 
-export type PView = { st?: string; p?: string }
-export const pToFocus = (v: PView): string[] => [...(v.st ? ['st:' + v.st] : []), ...(v.p ? ['p:' + v.p] : [])]
+export type PView = { st?: string; p?: string; cg?: string }
+export const pToFocus = (v: PView): string[] => [...(v.st ? ['st:' + v.st] : []), ...(v.cg ? ['cg:' + v.cg] : []), ...(v.p ? ['p:' + v.p] : [])]
 export function pFromFocus(f: string[]): PView {
   const v: PView = {}
-  for (const x of f) { if (x.startsWith('st:')) v.st = x.slice(3); else if (x.startsWith('p:')) v.p = x.slice(2) }
+  for (const x of f) { if (x.startsWith('st:')) v.st = x.slice(3); else if (x.startsWith('p:')) v.p = x.slice(2); else if (x.startsWith('cg:')) v.cg = x.slice(3) }
   return v
 }
 // ids the teacher may use; set by the explorer once the private register has loaded
