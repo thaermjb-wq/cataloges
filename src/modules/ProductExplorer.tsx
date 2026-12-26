@@ -44,7 +44,8 @@ const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLa
 const SizeStepper = lazy(() => import('./SizePicker').then(m => ({ default: m.SizeStepper })))
 const Sized3D = lazy(() => import('./SizePicker').then(m => ({ default: m.Sized3D })))
 
-type Grp = { id: string; n: Tx; refs: string[]; more: string[]; items: Tx[] }
+// cat: groups sharing a category are shown as one block; sw: that group's tab label in the category's switch (e.g. IEC | NEC)
+type Grp = { id: string; n: Tx; refs: string[]; more: string[]; items: Tx[]; cat?: Tx; sw?: Tx }
 type Stage = { id: string; n: Tx; feeder?: boolean; g: Grp[] }
 type Tree = { stages: Stage[]; i2f: Record<string, string> }
 type Mark = { std?: string; mark?: string; src?: string; gas?: string[]; t?: string; dust?: string; zones?: string[]; nec?: string; necd?: string; amb?: string; note?: string; acc?: boolean; bymodel?: boolean; necby?: boolean; typo?: string; zt?: boolean }
@@ -137,6 +138,7 @@ export default function ProductExplorer() {
   const [st, setSt] = useState<string | null>(q0.get('st'))
   const [pr, setPr] = useState<string | null>(q0.get('p'))
   const [grp, setGrp] = useState<string | null>(q0.get('g'))
+  const [catTab, setCatTab] = useState<Record<string, string>>({})
   const [req, setReq] = useState<Req>({ zone: '', gas: '', t: '' })
   const [subtitle, setSubtitle] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
@@ -181,6 +183,11 @@ export default function ProductExplorer() {
 
   const stage = data?.tree.stages.find(s => s.id === st) ?? null
   const P = pr ? prods[pr] ?? null : null
+  const blocks = (s: Stage) => s.g.reduce<{ key: string; cat?: Tx; gs: Grp[] }[]>((a, g) => {
+    const last = a[a.length - 1]
+    if (g.cat && last?.cat && last.cat[0] === g.cat[0]) last.gs.push(g); else a.push({ key: g.cat ? 'c-' + g.id : g.id, cat: g.cat, gs: [g] })
+    return a
+  }, [])
   const grpOf = (ref: string, s = stage) => s?.g.find(g => g.refs.includes(ref)) ?? null
   const pStage = P && !stage ? data?.tree.stages.find(s => s.g.some(g => g.refs.includes(P.ref))) ?? null : stage
   const G = P ? grpOf(P.ref, pStage) : null
@@ -490,10 +497,17 @@ export default function ProductExplorer() {
         {layer === 1 && <ThreeBoard parts={three} flow={[['power to the feeders', 'القدرة إلى المغذيات'], ['signals and accessories serve every feeder', 'الإشارات والملحقات تخدم كل مغذٍّ']]} lead={['Pick a part of the system: its stages open, ready to explore.', 'اختر جزءًا من المنظومة: تظهر مراحله جاهزة لتستكشفها.']} back={['The three parts', 'الأجزاء الثلاثة']} open={grp} setOpen={setGrp} ar={ar} />}
         {layer === 2 && stage && <div className="vc"><div className="vc-col" style={{ ['--sc' as string]: stage.feeder ? '#0c8599' : '#e8590c' }}>
           <h4>{T(stage.n)}</h4><p className="note">{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p>
-          {stage.g.map(g => <div key={g.id} id={'pxg-' + stage.id + '-' + g.id} className="vc-grp"><h5>{T(g.n)} {rangeBadge(g.refs)}</h5>{GROUP_TX[`${stage.id}.${g.id}`] && <p className="note">{T(GROUP_TX[`${stage.id}.${g.id}`].d)}</p>}
-            <div className="vc-row">{g.refs.map(r => prodCard(stage, r))}
-              {g.more.map(n => <div key={n} className="vc-card px-card px-nocat"><b>{n}</b><span className="vc-opp">{t.noCat}</span></div>)}
-              {g.items.map((x, j) => <div key={j} className="vc-card px-card px-nocat"><b>{T(x)}</b><span className="vc-opp">{t.end}</span></div>)}</div></div>)}
+          {blocks(stage).map(b => {
+            const body = (g: Grp, sub?: boolean) => <div key={g.id} id={'pxg-' + stage.id + '-' + g.id} className={sub ? 'vc-sub' : 'vc-grp'}>{sub ? (!g.sw && <h6>{T(g.n)} {rangeBadge(g.refs)}</h6>) : <h5>{T(g.n)} {rangeBadge(g.refs)}</h5>}{GROUP_TX[`${stage.id}.${g.id}`] && <p className="note">{T(GROUP_TX[`${stage.id}.${g.id}`].d)}</p>}
+              <div className="vc-row">{g.refs.map(r => prodCard(stage, r))}
+                {g.more.map(n => <div key={n} className="vc-card px-card px-nocat"><b>{n}</b><span className="vc-opp">{t.noCat}</span></div>)}
+                {g.items.map((x, j) => <div key={j} className="vc-card px-card px-nocat"><b>{T(x)}</b><span className="vc-opp">{t.end}</span></div>)}</div></div>
+            if (!b.cat) return body(b.gs[0])
+            const tabs = b.gs.filter(g => g.sw), rest = b.gs.filter(g => !g.sw), on = tabs.find(g => g.id === catTab[b.key]) ?? tabs[0]
+            return <div key={b.key} id={'pxc-' + stage.id + '-' + b.key} className="vc-grp vc-cat"><h5>{T(b.cat)} {rangeBadge(b.gs.flatMap(g => g.refs))}</h5>
+              {tabs.length > 1 && <div className="vc-sw" role="tablist">{tabs.map(g => <button key={g.id} role="tab" aria-selected={g === on} className={g === on ? 'on' : ''} onClick={() => setCatTab(x => ({ ...x, [b.key]: g.id }))}>{T(g.sw!)}<small>{g.refs.length}</small></button>)}</div>}
+              {on && body(on, true)}{rest.map(g => body(g, true))}</div>
+          })}
         </div></div>}
         {layer === 3 && P && pStage && G && <div className="vc px-sib"><div className="vc-col vc-grp"><h5>{T(pStage.n)} › {T(G.n)}</h5><div className="vc-row">{G.refs.map(r => prodCard(pStage, r))}</div></div></div>}
       </div>
@@ -515,7 +529,7 @@ export default function ProductExplorer() {
           <AgentOv k={'st:' + stage.id}><p>{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p><p>{T(STAGE_TX[stage.id]?.role ?? ['', ''])}</p></AgentOv>
           <PageAI inline={!chapters?.length} focus={{ key: 'st:' + stage.id, title: T(stage.n), sec: 'ex', href: `#ex/learn?st=${encodeURIComponent(stage.id)}`, kind: 'product stage', text: [T(STAGE_TX[stage.id]?.d ?? ['', '']), T(STAGE_TX[stage.id]?.role ?? ['', '']), ...(STAGE_TX[stage.id]?.check ?? []).map(c => T(c))].join('\n') }} />
           <h4>{ar ? 'ما الذي تتحقق منه' : 'What to check'}</h4><ul className="rules">{STAGE_TX[stage.id]?.check.map((c, i) => <li key={i}>{T(c)}</li>)}</ul>
-          <h4>{ar ? 'المجموعات' : 'Groups'}</h4><div className="kids">{stage.g.map(g => <button key={g.id} onClick={() => document.getElementById('pxg-' + stage.id + '-' + g.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(g.n)} {g.refs.length ? `· ${g.refs.length}` : ''}</button>)}</div>
+          <h4>{ar ? 'المجموعات' : 'Groups'}</h4><div className="kids">{blocks(stage).map(b => { const n = b.gs.reduce((a, g) => a + g.refs.length, 0); return <button key={b.key} onClick={() => document.getElementById(b.cat ? 'pxc-' + stage.id + '-' + b.key : 'pxg-' + stage.id + '-' + b.key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(b.cat ?? b.gs[0].n)} {n ? `· ${n}` : ''}</button> })}</div>
           <p className="note">{T(STAGE_TX[stage.id]?.next ?? ['', ''])}</p>
         </>}
         {layer === 3 && P && <>
