@@ -470,7 +470,7 @@ export default function ProductExplorer() {
   // a category's groups as cards (IEC, NEC, accessories): each opens its own page
   const swLab = (g: Grp) => g.sw ? T(g.sw) : (ar ? 'الملحقات' : 'Accessories')
   const placeName = blk ? (CG ? `${T(blk.cat!)}: ${swLab(CG)}` : T(blk.cat!)) : ''
-  const grpColor = (g: Grp) => g.sw ? (g.sw[0].startsWith('NEC') ? '#3b5bdb' : '#e8590c') : '#868e96'
+  const grpColor = (g: Grp) => g.sw?.[0].startsWith('NEC') ? '#3b5bdb' : g.sw?.[0].startsWith('IEC') ? '#e8590c' : '#868e96'
   const catCards = (s: Stage, b: { gs: Grp[] }) => <div className="vc-row vc-cats">{b.gs.map(g => <button key={g.id} className="vc-card px-card vc-catc" style={{ ['--fc' as string]: grpColor(g) }} onClick={() => go(s.id, null, g.id)}>
     <b>{T(g.sw ?? g.n)}</b>{rangeBadge(g.refs)}
     <span className="vc-ex"><span><strong>{g.refs.length}</strong> {t.ranges}</span>{g.refs.slice(0, 5).map(r => prods[r]?.name.split(/[:(]/)[0].trim()).filter(Boolean).length > 0 && <span>{g.refs.slice(0, 4).map(r => prods[r]?.name.split(/[:(]/)[0].trim()).filter(Boolean).join(' · ')}{g.refs.length > 4 ? ' …' : ''}</span>}</span>
@@ -540,7 +540,7 @@ export default function ProductExplorer() {
             : <><h4>{T(blk.cat!)}</h4>
               <div className="vc-sw" role="tablist">{blk.gs.map(g => <button key={g.id} role="tab" aria-selected={g === CG} className={g === CG ? 'on' : ''} onClick={() => go(stage.id, null, g.id)}>{swLab(g)}<small>{g.refs.length}</small></button>)}</div>
               <div id={'pxg-' + stage.id + '-' + CG.id} className="vc-grp"><h5>{T(CG.n)} {rangeBadge(CG.refs)}</h5>{GROUP_TX[`${stage.id}.${CG.id}`] && <p className="note">{T(GROUP_TX[`${stage.id}.${CG.id}`].d)}</p>}
-                <div className="vc-row">{CG.refs.map(r => prodCard(stage, r))}</div></div></>}
+                <div className="vc-row">{CG.refs.map(r => prodCard(stage, r))}{CG.more.map(n => <div key={n} className="vc-card px-card px-nocat"><b>{n}</b><span className="vc-opp">{t.noCat}</span></div>)}</div></div></>}
         </div></div>}
         {layer === 2 && stage && !blk && <div className="vc"><div className="vc-col" style={{ ['--sc' as string]: stage.feeder ? '#0c8599' : '#e8590c' }}>
           <h4>{T(stage.n)}</h4><p className="note">{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p>
