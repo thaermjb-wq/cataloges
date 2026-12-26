@@ -22,7 +22,7 @@ export default function OrderCode({ k, type, lang, onChar, onAsk }: { k: OKey; t
   const loadDecoded = () => { if (!dec) return; setVals(dec.parts.map((p, i) => p.val || k.segs[i].c)); setTyped('') }
   const chips = (k.segs).map((s, i) => {
     const d = dec?.parts[i]
-    const v = d ? d.val || '?' : vals[i]
+    const v = d ? d.val || (s.opt ? (ar ? 'بدون' : 'none') : '?') : vals[i] || (s.opt ? (ar ? 'بدون' : 'none') : '')
     const bad = d && (d.ok === 'miss')
     return <span key={i} className="oc-segw">{i > 0 && s.sep ? <span className="oc-sep">{s.sep}</span> : i > 0 && !k.segs.some(x => x.sep !== undefined) ? <span className="oc-sep"> </span> : null}
       <button className={'oc-seg' + (i === sel ? ' on' : '') + (s.o.length ? ' var' : ' fix') + (bad ? ' bad' : '')} onClick={() => setSel(i)} aria-pressed={i === sel} title={s.t}>{v}</button></span>
@@ -41,10 +41,10 @@ export default function OrderCode({ k, type, lang, onChar, onAsk }: { k: OKey; t
     {!!k.stock?.length && <div className="oc-stock">{k.stock.slice(0, 10).map(([p, c]) => <button key={p} className="chip" onClick={() => setTyped(p)} title={c}>{p}</button>)}</div>}
 
     {seg && <div className="oc-card">
-      <p className="oc-what"><b dir="ltr">{dec ? dec.parts[sel]?.val || '?' : vals[sel]}</b> — {seg.t}{seg.cf ? <span className="px-cf"> {ar ? 'للتأكيد' : 'confirm'}</span> : null}</p>
+      <p className="oc-what" dir="auto"><b dir="ltr">{dec ? dec.parts[sel]?.val || '?' : vals[sel]}</b> — {seg.t}{seg.cf ? <span className="px-cf"> {ar ? 'للتأكيد' : 'confirm'}</span> : null}</p>
       {seg.o.length > 0 && <div className="oc-opts" role="list">{seg.o.map(o => {
         const v = optCode(o[0], seg, before(sel)), on = (dec ? dec.parts[sel]?.val : vals[sel]) === v.toUpperCase() || (dec ? false : vals[sel] === v)
-        return <button key={o[0]} role="listitem" className={'oc-opt' + (on ? ' on' : '')} onClick={() => pick(sel, o[0])}><code dir="ltr">{o[0]}</code><span>{o[1]}</span>{o[2] && <small>{o[2]}</small>}</button>
+        return <button key={o[0]} role="listitem" className={'oc-opt' + (on ? ' on' : '')} onClick={() => pick(sel, o[0])}><code dir="ltr">{o[0]}</code><span dir="auto">{o[1]}</span>{o[2] && <small dir="auto">{o[2]}</small>}</button>
       })}</div>}
       {ch ? <div className="oc-eng">
         <p><b>{T(ch.n)}.</b> {T(ch.chall)}</p>
@@ -60,7 +60,7 @@ export default function OrderCode({ k, type, lang, onChar, onAsk }: { k: OKey; t
       <button className="agd-small" onClick={async () => { try { await navigator.clipboard.writeText(pn); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* blocked */ } }}>{copied ? '✓' : (ar ? 'انسخ' : 'Copy')}</button>
     </div>
     <p className="note">{ar ? 'يُبنى الرقم من مفتاح الكتالوج مقطعًا بمقطع؛ ليست كل التركيبات متاحة: أكّد التركيبة من صفحة الكتالوج قبل التسعير.' : 'The number is built from the catalogue key segment by segment; not every combination exists: confirm it on the catalogue page before quoting.'} {k.src && <>{ar ? 'المصدر: ' : 'Source: '}{k.src}.</>}</p>
-    {k.note && <p className="note">{k.note}</p>}
+    {k.note && <p className="note" dir="auto">{k.note}</p>}
 
     {!!k.data?.length && <><h5 className="oc-h">{ar ? 'ما لا يظهر في الرقم: من ورقة البيانات والشهادة' : 'Not in the number: from the datasheet and certificate'}</h5>
       <table className="facts oc-data"><tbody>{k.data.map(([l, v, c], i) => { const C = c && CHARS[c]; return <tr key={i}><th>{l}</th><td><span dir="ltr">{v}</span>{C && onChar && <><br /><button className="linkish" onClick={() => onChar(C.id)}>{T(C.n)} {ar ? '←' : '→'}</button></>}</td></tr> })}</tbody></table></>}
