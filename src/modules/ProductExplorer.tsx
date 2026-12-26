@@ -24,7 +24,7 @@ import { GROUP_TX, STAGE_TX, stageOfRfq } from '../content/products/stages'
 import type { DeepChapter, Tx } from '../content/deep'
 import type { AnyView } from '../lib/teacher'
 import Teacher from './Teacher'
-import PageAI from './PageAI'
+import PageAI, { AgentOv } from './PageAI'
 import { ldPick, loadLd, partsFor, type ExSel, type LDims } from './ExConfig'
 import { lookParts } from '../content/look3d'
 import { useOKeys, type OKey } from '../lib/okeys'
@@ -505,16 +505,16 @@ export default function ProductExplorer() {
         </>}
         {layer === 2 && stage && <>
           <h3>{T(stage.n)}</h3>{rangeBadge(stage.g.flatMap(g => g.refs))}
-          <p>{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p><p>{T(STAGE_TX[stage.id]?.role ?? ['', ''])}</p>
-          <PageAI focus={{ key: 'st:' + stage.id, title: T(stage.n), sec: 'ex', href: `#ex/learn?st=${encodeURIComponent(stage.id)}`, kind: 'product stage', text: [T(STAGE_TX[stage.id]?.d ?? ['', '']), T(STAGE_TX[stage.id]?.role ?? ['', '']), ...(STAGE_TX[stage.id]?.check ?? []).map(c => T(c))].join('\n') }} />
+          <AgentOv k={'st:' + stage.id}><p>{T(STAGE_TX[stage.id]?.d ?? ['', ''])}</p><p>{T(STAGE_TX[stage.id]?.role ?? ['', ''])}</p></AgentOv>
+          <PageAI inline={!chapters?.length} focus={{ key: 'st:' + stage.id, title: T(stage.n), sec: 'ex', href: `#ex/learn?st=${encodeURIComponent(stage.id)}`, kind: 'product stage', text: [T(STAGE_TX[stage.id]?.d ?? ['', '']), T(STAGE_TX[stage.id]?.role ?? ['', '']), ...(STAGE_TX[stage.id]?.check ?? []).map(c => T(c))].join('\n') }} />
           <h4>{ar ? 'ما الذي تتحقق منه' : 'What to check'}</h4><ul className="rules">{STAGE_TX[stage.id]?.check.map((c, i) => <li key={i}>{T(c)}</li>)}</ul>
           <h4>{ar ? 'المجموعات' : 'Groups'}</h4><div className="kids">{stage.g.map(g => <button key={g.id} onClick={() => document.getElementById('pxg-' + stage.id + '-' + g.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(g.n)} {g.refs.length ? `· ${g.refs.length}` : ''}</button>)}</div>
           <p className="note">{T(STAGE_TX[stage.id]?.next ?? ['', ''])}</p>
         </>}
         {layer === 3 && P && <>
           <h3>{P.name}</h3><ZoneBadge m={P.m} ar={ar} />{fit(P.m)}
-          {famText?.sum && <p>{famText.sum}</p>}{famText?.where && <p><b>{ar ? 'الاستخدام' : 'Used'}:</b> {famText.where}</p>}
-          <PageAI focus={{ key: 'p:' + P.ref, title: P.name, sec: 'ex', href: `#ex/learn?p=${encodeURIComponent(P.ref)}`, kind: 'product', text: [famText?.sum, famText?.where, famText?.cert, oKey ? 'Order code example: ' + oKey.ex : ''].filter(Boolean).join('\n') }} />
+          <AgentOv k={'p:' + P.ref}>{famText?.sum && <p>{famText.sum}</p>}{famText?.where && <p><b>{ar ? 'الاستخدام' : 'Used'}:</b> {famText.where}</p>}</AgentOv>
+          <PageAI inline={!chapters?.length} focus={{ key: 'p:' + P.ref, title: P.name, sec: 'ex', href: `#ex/learn?p=${encodeURIComponent(P.ref)}`, kind: 'product', text: [famText?.sum, famText?.where, famText?.cert, oKey ? 'Order code example: ' + oKey.ex : ''].filter(Boolean).join('\n') }} />
           {eType && <EngOverview ty={eType} ar={ar} />}
           {oKey && <p className="eng-code"><b>{ar ? 'رقم القطعة' : 'Part number'}:</b> <code dir="ltr">{oKey.ex.split('(')[0].trim()}</code> <button className="linkish" onClick={() => { setJump(j => ({ id: 'code', n: (j?.n ?? 0) + 1 })); document.querySelector('.fx-deep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{ar ? 'فكّه مقطعًا مقطعًا ←' : 'Decode it segment by segment →'}</button></p>}
           <table className="facts"><tbody>
@@ -544,7 +544,7 @@ export default function ProductExplorer() {
           : ['Ex e board or Ex d board: what is the difference?', 'How do I pick a local control station for a pump in Zone 1 IIC?', 'What does T4 mean for a light fitting?', 'Which gland for an Ex d box?']} />
       {chapters && chapters.length > 0 && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{t.deep}{P ? `: ${P.name.split(/[:(]/)[0]}` : stage ? `: ${T(stage.n)}` : `: ${t.sys}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (pr ?? st ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: jump.id === 'code' ? 'e-code' : chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={P ? [P.name, P.name] : stage ? stage.n : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={P ? 'p:' + P.ref : stage ? 'st:' + stage.id : undefined} ids={chapters.map(c => c.id + ':' + (pr ?? st ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: jump.id === 'code' ? 'e-code' : chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={P ? [P.name, P.name] : stage ? stage.n : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
       </section>}
     </aside>
   </div>

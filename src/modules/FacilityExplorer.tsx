@@ -15,7 +15,7 @@ import { hashQuery, productHash, syncQuery } from '../lib/nav'
 import type { AnyView } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
-import PageAI from './PageAI'
+import PageAI, { AgentOv } from './PageAI'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { FAC_CH, FAC_PARTS } from '../content/deep/fac'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
@@ -532,7 +532,7 @@ export default function FacilityExplorer() {
           <p className="note">{T(SEG[f.seg].n)} · {f.gas !== '—' ? `${f.gas} ${f.t}` : T(ZONE_TX.safe)}</p>
           <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
           {EQ_OF[f.id] && <a className="tx-banner" href={`#og/equip?p=${EQ_OF[f.id]}`}><b>{t.assemble}</b><span>{t.assembleSub}</span><i>→</i></a>}
-          {f.d.slice(0, 2).map((p, i) => <p key={i}>{T(p)}</p>)}
+          <AgentOv k={'f:' + f.id}>{f.d.slice(0, 2).map((p, i) => <p key={i}>{T(p)}</p>)}</AgentOv>
           {f.feeds.length > 0 && <p><b>{t.feeds}:</b> {f.feeds.map(id => <button key={id} className="linkish" onClick={() => go(id)}>{T(FAC[id].n)}</button>)}</p>}
           {FACILITIES.some(x => x.feeds.includes(f.id)) && <p><b>{t.from}:</b> {FACILITIES.filter(x => x.feeds.includes(f.id)).map(x => <button key={x.id} className="linkish" onClick={() => go(x.id)}>{T(x.n)}</button>)}</p>}
           <h4>{t.skids}</h4>
@@ -570,7 +570,7 @@ export default function FacilityExplorer() {
           <div className="row"><button onClick={() => setSkid(null)}>{lang === 'ar' ? '→' : '←'} {t.back}</button><button className="primary" onClick={() => ask(lang === 'ar' ? `اشرح ${T(s.n)} في ${T(f.n)}: ما وظيفتها، وأين المناطق الخطرة حولها، وما المعدات الكهربائية التي تحتاجها ولماذا؟` : `Explain the ${T(s.n)} in the ${T(f.n)}: what it does, where the hazardous zones are around it, and which electrical items it needs and why.`)}>{t.ask}</button></div>
         </>}
       </div>
-      {f && <PageAI focus={s ? { key: 'sk:' + f.id + ':' + s.id, title: `${T(s.n)} · ${T(f.n)}`, sec: 'og', href: `#og/learn?f=${encodeURIComponent(f.id)}`, kind: 'skid', text: analyse(f, s).map(p => `${T(p.h)}: ${T(p.v)}`).join('\n') } : { key: 'f:' + f.id, title: T(f.n), sec: 'og', href: `#og/learn?f=${encodeURIComponent(f.id)}`, kind: 'facility', text: f.d.map(x => T(x)).join('\n') }} />}
+      {f && <PageAI ov={!!s} inline={!!s || !FAC_CH[f.id]} focus={s ? { key: 'sk:' + f.id + ':' + s.id, title: `${T(s.n)} · ${T(f.n)}`, sec: 'og', href: `#og/learn?f=${encodeURIComponent(f.id)}`, kind: 'skid', text: analyse(f, s).map(p => `${T(p.h)}: ${T(p.v)}`).join('\n') } : { key: 'f:' + f.id, title: T(f.n), sec: 'og', href: `#og/learn?f=${encodeURIComponent(f.id)}`, kind: 'facility', text: f.d.map(x => T(x)).join('\n') }} />}
       {f && !s && <h3 className="fx-step fx-ask-h"><span>2</span>{lang === 'ar' ? `اسأل عن ${T(f.n)}` : `Ask about the ${T(f.n)}`}</h3>}
       <Teacher ctxKey="facilities" resetKey={fac ?? 'chain'} handoffProduct="fac" barHost={barHost} lecture={lecture} clean={cleanFac} onView={applyView} onSubtitle={setSubtitle}
         lectureLabel={f ? t.facLecture : t.lecture} askPh={t.ph}
@@ -580,7 +580,7 @@ export default function FacilityExplorer() {
           : ['What is the difference between a GOSP and a gas plant?', 'Why does a refinery need IIC equipment?', 'Where are most of the LCS in a tank farm?', 'Which electrical items does a compressor station need?']} />
       {f && !s && FAC_CH[f.id] && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{lang === 'ar' ? `بعمق: ${T(f.n)}` : `In depth: the ${T(f.n)}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={FAC_CH[f.id]} parts={FAC_PARTS[f.id]} place={f.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={'f:' + f.id} ids={FAC_CH[f.id]} parts={FAC_PARTS[f.id]} place={f.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
       </section>}
     </aside>
   </div>

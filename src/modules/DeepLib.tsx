@@ -8,7 +8,9 @@ import { useLang } from '../i18n'
 import DeepFig from './DeepFigs'
 import { hashQuery } from '../lib/nav'
 import AddBS from './AddBS'
-import PageAI from './PageAI'
+import PageAI, { AgentInline, AgentOv, AgentTrail, mergeAgent, useAgentPage } from './PageAI'
+import { approveBlock } from '../lib/memory'
+import { setDeepList } from '../lib/focus'
 
 const NAME: Record<Track, [string, string]> = {
   og: ['Oil and gas in depth', 'النفط والغاز بعمق'],
@@ -52,9 +54,9 @@ export default function DeepLib({ track }: { track: Track }) {
       <article className="deep-ch" id="deep-read">
         <p className="kick">{lang === 'ar' ? `الفصل ${i + 1} من ${all.length}` : `Chapter ${i + 1} of ${all.length}`}</p>
         <h3>{T(c.t)}</h3>
-        <PageAI focus={{ key: 'ch:' + c.id, title: T(c.t), sec: track, href: `#${track}/learn?ch=${encodeURIComponent(c.id)}`, kind: 'chapter', text: [T(c.lead), ...c.p.map(x => T(x)), ...(c.facts ? c.facts.rows.map(r => T(r[0]) + ': ' + T(r[1])) : []), T(c.ex)].join('\n') }} />
+        <PageAI inline={false} focus={{ key: 'ch:' + c.id, title: T(c.t), sec: track, href: `#${track}/learn?ch=${encodeURIComponent(c.id)}`, kind: 'chapter', text: [T(c.lead), ...c.p.map(x => T(x)), ...(c.facts ? c.facts.rows.map(r => T(r[0]) + ': ' + T(r[1])) : []), T(c.ex)].join('\n') }} />
         <div className="bsx"><AddBS label={lang === 'ar' ? '＋ الفصل إلى العصف الذهني' : '＋ Chapter to Brainstorm'} item={() => ({ kind: 'deep', title: T(c.t), text: [T(c.lead), ...c.p.map(x => T(x)), ...(c.facts ? ['', T(c.facts.h[0]) + ' | ' + T(c.facts.h[1]), ...c.facts.rows.map(r => T(r[0]) + ' | ' + T(r[1]))] : [])].join('\n'), status: c.confirm ? 'assumption' : 'verified' })} /></div>
-        <p className="deep-lead">{T(c.lead)}</p>
+        <AgentOv k={'ch:' + c.id}><p className="deep-lead">{T(c.lead)}</p></AgentOv>
         {c.confirm && <p className="deep-cf">{lang === 'ar'
           ? 'يحتاج تأكيدًا: قواعد السلامة هنا ملخصات تعليمية. يجب أن يتحقق مهندس مؤهل منها مقابل الإصدار الحالي من سلسلة IEC 60079 (أو NEC/CEC ومعايير الصواني ذات الصلة) قبل الاعتماد عليها.'
           : 'To confirm: the safety rules here are teaching summaries. A competent engineer must check them against the current edition of IEC 60079 (or NEC/CEC and the relevant tray standards) before anyone relies on them.'}</p>}
@@ -63,6 +65,7 @@ export default function DeepLib({ track }: { track: Track }) {
         {c.facts && <div className="scroll-x"><table className="deep-facts"><thead><tr><th>{T(c.facts.h[0])}</th><th>{T(c.facts.h[1])}</th></tr></thead>
           <tbody>{c.facts.rows.map((r, k) => <tr key={k}><td>{T(r[0])}</td><td>{T(r[1])}</td></tr>)}</tbody></table>
           <p className="note">{lang === 'ar' ? 'قيم نموذجية مقربة للتعليم.' : 'Typical values, rounded, for teaching.'}</p></div>}
+        <AgentInline k={'ch:' + c.id} />
         <div className="deep-ex"><b>{lang === 'ar' ? 'ماذا يعني لمورد معدات Ex' : 'What it means for an Ex supplier'}</b><p>{T(c.ex)}</p></div>
         <p className="deep-src">{c.cite ? <>{lang === 'ar' ? 'من صفحات الكتالوج: ' : 'From the catalogue pages: '}{c.cite}</> : <>{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</>}</p>
         <div className="row">
@@ -90,10 +93,14 @@ function useHold(onHold: (k: string) => void) {
 
 // In depth for one place only: its chapters as layers (1, 2, 3 …); inside a chapter every idea is a light box,
 // and a long press on a box offers "Ask about this" for exactly that idea.
-export function DeepLayers({ ids, parts, place, onAsk, chapters, jump }: { ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void; chapters?: DeepChapter[]; jump?: { id: string; n: number } }) {
+// agentKey: the page whose section agent may have extended these chapters (the same key as its "Ask Claude")
+export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, agentKey }: { ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void; chapters?: DeepChapter[]; jump?: { id: string; n: number }; agentKey?: string }) {
   const { lang } = useLang()
   const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
-  const all = useMemo(() => chapters ?? deepIds(ids), [ids.join(), chapters]) // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => chapters ?? deepIds(ids), [ids.join(), chapters]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (agentKey) setDeepList(agentKey, base.map(c => ({ id: c.id, t: T(c.t) }))) }, [agentKey, base, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  const u = useAgentPage(agentKey)
+  const { all, parts } = useMemo(() => mergeAgent(base, parts0, u, lang), [base, parts0, u, lang])
   const [open, setOpen] = useState(0)
   const [part, setPart] = useState(0)
   const [pop, setPop] = useState<string | null>(null)
@@ -120,12 +127,20 @@ export function DeepLayers({ ids, parts, place, onAsk, chapters, jump }: { ids: 
   const c = all[Math.min(open, all.length - 1)]
   // a paragraph is cut at its sentences; a short sentence stays with the next one
   const cut = (s: string) => s.split(/(?<=[.!?؟])\s+(?=\S)/).reduce<string[]>((a, x) => { if (a.length && a[a.length - 1].length < 70) a[a.length - 1] += ' ' + x; else a.push(x); return a }, [])
-  const boxes: { k: string; text: string; cls?: string; head?: string }[] = [
+  type Box = { k: string; text: string; cls?: string; head?: string; items?: string[]; ol?: boolean; held?: { uid: string; id: string } }
+  const agentBoxes = (c.add ?? []).flatMap((b): Box[] => {
+    const held = b.held ? { uid: b.uid, id: b.id } : undefined, cls = 'dl-ag' + (b.kind === 'callout' ? ' dl-ex' : '')
+    if (b.rows?.length) return b.rows.map((r, i) => ({ k: `a${b.id}-${i}`, text: `${r[0]}: ${r[1]}`, cls: 'dl-fact dl-ag', head: i === 0 ? b.h : undefined, held: i === 0 ? held : undefined }))
+    if (b.items?.length) return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, items: b.items, ol: b.kind === 'steps', cls, held }]
+    return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, cls, held }]
+  })
+  const boxes: Box[] = [
     { k: 'lead', text: T(c.lead), cls: 'dl-lead' },
     ...c.p.flatMap((p, i) => cut(T(p)).map((x, j) => ({ k: `p${i}-${j}`, text: x }))),
     ...(c.facts ? c.facts.rows.map((r, i) => ({ k: `f${i}`, text: `${T(r[0])}: ${T(r[1])}`, cls: 'dl-fact' })) : []),
+    ...agentBoxes,
     ...(T(c.ex) ? [{ k: 'ex', text: T(c.ex), cls: 'dl-ex', head: c.exHead ? T(c.exHead) : lang === 'ar' ? 'ماذا يعني لمورد معدات Ex' : 'What it means for an Ex supplier' }] : []),
-  ].filter(b => b.text)
+  ].filter((b: Box) => b.text || b.items?.length)
   const ask = (text: string) => onAsk(lang === 'ar'
     ? `في ${T(place)} («${T(c.t)}»): اشرح هذه الفكرة بالتفصيل وماذا تعني لمنتجات Ex: «${text}»`
     : `In the ${T(place)} ("${T(c.t)}"): explain this idea in detail and what it means for Ex products: "${text}"`)
@@ -144,15 +159,19 @@ export function DeepLayers({ ids, parts, place, onAsk, chapters, jump }: { ids: 
     {c.fig && <DeepFig f={c.fig} />}
     {c.node && c.nodeFirst && <div className="dl-node">{c.node}</div>}
     <div className="dl-boxes">{boxes.map(b => <div key={b.k} className={'dl-box ' + (b.cls ?? '') + (pop === b.k ? ' on' : '')} tabIndex={0} {...hold(b.k)}>
-      {b.head && <b className="dl-bh">{b.head}</b>}<p>{b.text}</p>
+      {b.head && <b className="dl-bh">{b.head}</b>}{b.held && <p className="aup-held">⚠ {lang === 'ar' ? 'بيان سلامة أو شهادة: بانتظار موافقتك قبل أن يُعتمد.' : 'Safety or certification statement: waiting for your approval before it counts.'}</p>}
+      {b.text && <p>{b.text}</p>}{b.items && (b.ol ? <ol>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ol> : <ul>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ul>)}
+      {b.held && <span className="agd-btns"><button className="primary" onClick={() => approveBlock(b.held!.uid, b.held!.id, true)}>{lang === 'ar' ? 'اعتمد' : 'Approve'}</button><button onClick={() => approveBlock(b.held!.uid, b.held!.id, false)}>{lang === 'ar' ? 'احذف' : 'Remove'}</button></span>}
       {pop === b.k && <span className="dl-pop" role="menu"><button role="menuitem" className="primary" onClick={() => { setPop(null); ask(b.text) }}>{lang === 'ar' ? 'اسأل عن هذا' : 'Ask about this'}</button><AddBS item={() => ({ kind: 'deep', title: b.head || T(c.t), text: b.text, status: c.confirm ? 'assumption' : 'verified', srcLabel: T(c.t) })} /></span>}
     </div>)}</div>
     {c.node && !c.nodeFirst && <div className="dl-node">{c.node}</div>}
+    {c.more && <div className="dl-node">{c.more}</div>}
     <p className="note dl-hint">{lang === 'ar' ? 'اضغط مطولًا على أي فكرة لتسأل عنها.' : 'Press and hold any idea to ask about it.'}</p>
-    <p className="deep-src">{c.cite ? <>{lang === 'ar' ? 'من صفحات الكتالوج: ' : 'From the catalogue pages: '}{c.cite}</> : <>{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</>}</p>
+    <p className="deep-src">{c.srcText ? c.srcText : c.cite ? <>{lang === 'ar' ? 'من صفحات الكتالوج: ' : 'From the catalogue pages: '}{c.cite}</> : <>{lang === 'ar' ? 'مكتوب بأسلوبنا استنادًا إلى: ' : 'Written in our own words, drawing on: '}{c.src.map(s => SOURCES[s]).join(' · ')}</>}</p>
     <div className="row">
       {open > 0 && <button onClick={() => goCh(open - 1)}>{lang === 'ar' ? '→ السابق' : '← Previous'}</button>}
       {open < all.length - 1 && <button className="primary" onClick={() => goCh(open + 1)}>{lang === 'ar' ? 'التالي ←' : 'Next →'}: {T(all[open + 1].t)}</button>}
     </div>
+    {u && <AgentTrail u={u} />}
   </div>
 }

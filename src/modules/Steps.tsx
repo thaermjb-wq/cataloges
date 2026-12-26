@@ -54,7 +54,7 @@ function Step({ n, title, children }: { n: number | string; title: L; children: 
 }
 const secFocus = (s: Sec, ar: boolean) => ({ key: 'sec:' + s, title: secName(s, ar), sec: s, href: '#' + s + '/learn', kind: 'section' })
 // the section's own page: "Ask Claude" and what its agent wrote from approved conversations about the section as a whole
-const SecAI = ({ s }: { s: Sec }) => { const { lang } = useLang(); return <Suspense fallback={null}><PageAI focus={secFocus(s, lang === 'ar')} report={false} /></Suspense> }
+const SecAI = ({ s }: { s: Sec }) => { const { lang } = useLang(); return <Suspense fallback={null}><PageAI ov focus={secFocus(s, lang === 'ar')} report={false} /></Suspense> }
 function Ask({ topics, suggest, agents, sec }: { topics: Topic[]; suggest: { en: string[]; ar: string[] }; agents: AgentId[]; sec: Sec }) {
   const { lang } = useLang()
   return <>

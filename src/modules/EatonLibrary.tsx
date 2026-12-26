@@ -2,7 +2,7 @@
 // family. Photos, drawings and catalogue pages with captions and order codes; part-number decoders read
 // off ordering pages and certificates; 3D assemblies sized from catalogue dimensions.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import PageAI from './PageAI'
+import PageAI, { AgentOv } from './PageAI'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { useLang } from '../i18n'
@@ -113,7 +113,7 @@ function Family({ lib, f, t, lang, onBack, onOpen }: { lib: Lib; f: Fam; t: T; l
     <header className="eat-fh">
       <Pic e={(photos.find(i => i.codes.length) ?? photos[0])?.pk ?? null} alt={f.name} cls="eat-hero" />
       <div><p className="eat-kind">{stdTag(f.std)} {TYPES.find(x => x[0] === f.type)?.[lang === 'ar' ? 2 : 1]}</p><h2>{f.name}</h2>
-        {tx.sum && <p>{tx.sum}</p>}
+        <AgentOv k={'lib:' + f.id}>{tx.sum && <p>{tx.sum}</p>}</AgentOv>
         <p className="eat-docs">{docs.map(d => <span key={d.id} className={'eat-doc k-' + d.kind}>{d.file.replace(/\.pdf$/, '')}</span>)}</p></div>
     </header>
     <PageAI focus={{ key: 'lib:' + f.id, title: f.name, sec: 'ex', href: `#ex/learn?lib=${encodeURIComponent(f.id)}`, kind: 'product family', text: [tx.sum, tx.where, tx.cert, tx.note, tx.key ? `Order code ${tx.key.ex}: ` + tx.key.segs.map(g => `${g.c} = ${g.t} (${g.o.map(o => o.join(' ')).join('; ')})`).join(' | ') : '', ...(tx.data ?? []).map(d => d.join(' · ')), ...(tx.comps ?? []).map(c => c.join(': '))].filter(Boolean).join('\n') }} />

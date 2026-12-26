@@ -35,12 +35,14 @@ export type RfqRec = { id: string; at: number; src: 'rfq' | 'offer'; title: stri
 export type AgentRun = { id: string; agent: AgentId; at: number; seen: number; made: number; note: string }
 // A conversation the user approved with "Add to Agent Experience": the section agent turns it into an update.
 export type XTurn = { r: 'u' | 'c'; t: string }
-export type Experience = { id: string; agent: AgentId; target: string; title: string; href: string; lang: 'en' | 'ar'; turns: XTurn[]; page?: string; at: number; status: 'queued' | 'working' | 'done' | 'failed'; note?: string; upd?: string; doneAt?: number; startAt?: number; tries?: number }
+export type Experience = { id: string; agent: AgentId; target: string; title: string; href: string; lang: 'en' | 'ar'; turns: XTurn[]; page?: string; deep?: { id: string; t: string }[]; at: number; status: 'queued' | 'working' | 'done' | 'failed'; note?: string; upd?: string; doneAt?: number; startAt?: number; tries?: number }
 // An agent-written update of one academy page (target), versioned: one live version per target at most.
-export type UBlock = { id: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; safety?: boolean; refs?: string[] }
+// ch: the in-depth chapter of the page this block extends (its id), or empty for a new chapter; chT names that new chapter
+export type UBlock = { id: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; ch?: string; chT?: string; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; safety?: boolean; refs?: string[] }
 export type UPn = { pn: string; what: string; st: 'ok' | 'family'; where?: string; href?: string }
 export type UMap = { t: string; kids?: UMap[] }
-export type USection = { title: string; lead: string; blocks: UBlock[]; pns: UPn[]; confirm: string[]; figs: string[]; links: string[]; map?: UMap; refs: string[] }
+// ov: the page's overview rewritten by the agent, the old overview and the new knowledge as one paragraph
+export type USection = { title: string; lead: string; ov?: string; blocks: UBlock[]; pns: UPn[]; confirm: string[]; figs: string[]; links: string[]; map?: UMap; refs: string[] }
 export type Update = { id: string; target: string; agent: AgentId; title: string; href: string; lang: 'en' | 'ar'; at: number; v: number; live: boolean; exp: string; sec: USection; summary: string; changes: string[]; checks: { claim: string; res: 'confirmed' | 'corrected' | 'unverified'; src: string }[]; held: string[]; okd: string[]; why?: string }
 
 export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; xp: Experience[]; up: Update[]; mp: MProject[]; mh: Hunt[]; ml: Lesson[]; mb: Brief[]; ma: Atlas[]; mc: Chapter[]; err?: string; stale?: boolean; got?: Partial<Record<'mp' | 'mh' | 'ma' | 'mc', number>> }
@@ -95,13 +97,13 @@ export function cleanSec(v: unknown): USection {
   const strs = (x: unknown, n: number, m: number) => arr(x, y => (typeof y === 'string' && y.trim() ? y.slice(0, n) : null), m)
   const map = (x: unknown, depth: number): UMap | undefined => { const m = (x ?? {}) as Record<string, unknown>; if (typeof m.t !== 'string' || !m.t.trim()) return undefined; const kids = depth < 3 ? arr(m.kids, k => map(k, depth + 1) ?? null, 10) : []; return { t: m.t.slice(0, 120), ...(kids.length ? { kids } : {}) } }
   return {
-    title: S(o.title, 200), lead: S(o.lead, 1200),
+    title: S(o.title, 200), lead: S(o.lead, 1200), ov: S(o.overview ?? o.ov, 1600) || undefined,
     blocks: arr(o.blocks, x => {
       const b = (x ?? {}) as Record<string, unknown>
       const kind = (['text', 'list', 'steps', 'table', 'callout'].includes(String(b.kind)) ? b.kind : 'text') as UBlock['kind']
       const rows = arr(b.rows, r => (Array.isArray(r) && r.length >= 2 ? [String(r[0]).slice(0, 300), String(r[1]).slice(0, 600)] as [string, string] : null), 30)
       const head = Array.isArray(b.head) && b.head.length >= 2 ? [String(b.head[0]).slice(0, 80), String(b.head[1]).slice(0, 80)] as [string, string] : undefined
-      const blk: UBlock = { id: S(b.id, 20) || 'b' + Math.random().toString(36).slice(2, 7), h: S(b.h, 200), kind, text: S(b.text, 4000) || undefined, items: strs(b.items, 800, 20), head, rows, safety: b.safety === true || undefined, refs: strs(b.refs, 200, 6) }
+      const blk: UBlock = { id: S(b.id, 20) || 'b' + Math.random().toString(36).slice(2, 7), h: S(b.h, 200), kind, ch: S(b.ch, 80) || undefined, chT: S(b.chT, 160) || undefined, text: S(b.text, 4000) || undefined, items: strs(b.items, 800, 20), head, rows, safety: b.safety === true || undefined, refs: strs(b.refs, 200, 6) }
       return blk.text || blk.items?.length || blk.rows?.length ? blk : null
     }, 24),
     pns: arr(o.pns, x => { const p = (x ?? {}) as Record<string, unknown>; return typeof p.pn === 'string' && p.pn ? { pn: p.pn.slice(0, 60), what: S(p.what, 200), st: p.st === 'family' ? 'family' : 'ok', where: S(p.where, 200) || undefined, href: S(p.href, 300) || undefined } as UPn : null }, 40),
@@ -390,7 +392,7 @@ function rebuild() {
   // the live agent updates of academy pages (without safety statements still waiting for approval)
   for (const u of st.up) if (u.live) {
     const open = (b: UBlock) => !u.held.includes(b.id) || u.okd.includes(b.id)
-    cs.push({ id: `up-${u.id}-0`, title: `Academy page "${u.title}" — updated by the ${u.agent} agent (v${u.v}, approved conversation)`, text: [u.sec.lead, ...u.sec.pns.map(p => `Part number ${p.pn}: ${p.what}${p.where ? ' (' + p.where + ')' : ''}`)].filter(Boolean).join('\n'), lang: u.lang, learned: 'fix' })
+    cs.push({ id: `up-${u.id}-0`, title: `Academy page "${u.title}" — updated by the ${u.agent} agent (v${u.v}, approved conversation)`, text: [u.sec.ov && (!u.held.includes('ov') || u.okd.includes('ov')) ? u.sec.ov : '', u.sec.lead, ...u.sec.pns.map(p => `Part number ${p.pn}: ${p.what}${p.where ? ' (' + p.where + ')' : ''}`)].filter(Boolean).join('\n'), lang: u.lang, learned: 'fix' })
     u.sec.blocks.filter(open).forEach((b, i) => cs.push({ id: `up-${u.id}-${i + 1}`, title: `Academy page "${u.title}" (agent update v${u.v}) — ${b.h}`, text: blockText(b), lang: u.lang, learned: 'fix' }))
   }
   // conversations the user approved for the academy
@@ -427,6 +429,7 @@ export async function setLive(target: string, id: string | null) {
 export async function approveBlock(id: string, block: string, ok: boolean) {
   const u = st.up.find(x => x.id === id); if (!u) return
   if (ok) await put('up', { ...u, okd: [...new Set([...u.okd, block])] })
+  else if (block === 'ov') await put('up', { ...u, sec: { ...u.sec, ov: undefined }, held: u.held.filter(h => h !== block) })
   else await put('up', { ...u, sec: { ...u.sec, blocks: u.sec.blocks.filter(b => b.id !== block) }, held: u.held.filter(h => h !== block) })
 }
 

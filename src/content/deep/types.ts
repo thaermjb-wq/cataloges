@@ -12,6 +12,7 @@ export type Fig = 'tree' | 'sep3' | 'stages' | 'gasplant' | 'tanks' | 'refinery'
   | 'traytypes' | 'trayparts' | 'nema' | 'trayfill' | 'emi'
 // A small fact table: header pair and rows of [label, value]
 export type Facts = { h: [Tx, Tx]; rows: [Tx, Tx][] }
+export type AgentAdd = { id: string; uid: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; held: boolean }
 export type DeepChapter = {
   id: string
   track: Track
@@ -27,6 +28,9 @@ export type DeepChapter = {
   node?: ReactNode // a live part (the ordering-code tool, an options table) shown with the chapter
   nodeFirst?: boolean
   exHead?: Tx      // the heading of the last box, when it is not "what it means for an Ex supplier"
+  add?: AgentAdd[] // what a section agent added to this chapter from an approved conversation
+  more?: ReactNode // a live part shown after the chapter's ideas
+  srcText?: string // the sources line, for a chapter a section agent wrote
 }
 
 // The team's reference shelf. We teach from these in our own words and copy no text or figures.

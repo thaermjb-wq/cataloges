@@ -7,6 +7,10 @@ import type { AgentId } from './memory'
 export type Sec = 'og' | 'ex' | 'tray' | 'mi'
 export type Focus = { key: string; title: string; sec: Sec; href: string; text?: string; kind?: string }
 
+// the in-depth chapters each page shows (id and title), so a section agent knows where new knowledge belongs
+const DEEP = new Map<string, { id: string; t: string }[]>()
+export const setDeepList = (key: string, chs: { id: string; t: string }[]) => { DEEP.set(key, chs) }
+export const deepList = (key: string) => DEEP.get(key)
 const route = () => location.hash.replace(/^#/, '').split('?')[0]
 let cur: (Focus & { route: string }) | null = null
 const subs = new Set<() => void>()

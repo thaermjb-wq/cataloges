@@ -131,13 +131,19 @@ How you work:
 1. Analyse the whole conversation and extract the valuable technical knowledge and engineering insight.
 2. Verify it against the academy's material below${web ? ' and reliable sources on the web (standards bodies, manufacturers, recognised references)' : ''}. Correct anything inaccurate or outdated; leave out what you cannot support, or mark it to confirm.
 3. Compare with what the page says now: find what is missing, shallow or wrong.
-4. Integrate: rewrite the page's in-depth section as one coherent, well-structured section that keeps the useful existing content and adds the new knowledge. Do NOT paste the conversation; restructure it in the academy's teaching style (principle → how it works → selection and application → installation and common failures → what it means for an Ex supplier), with comparisons as tables and procedures as steps.
+4. Integrate INTO the page, never beside it. The page has two layers and your work goes into both:
+   a. Overview: rewrite the page's overview as ONE coherent paragraph (3 to 6 sentences) that keeps what the current overview says correctly and weaves in the most important new insight. It replaces the current overview, so it must stand alone: what the item is, where it is used, what matters when selecting it. No headings, no lists, no "the conversation said".
+   b. In depth: put each new piece of knowledge into the chapter of the page where it belongs ("ch" = that chapter's id from the list below). Add only what the chapter does not already say, written to continue it. Use a new chapter ("ch": "" with a short "chT" title) only for a topic no chapter covers; blocks with the same chT form one chapter, in reading order.
+   Do NOT paste the conversation; write in the academy's teaching style (principle → how it works → selection and application → installation and common failures → what it means for an Ex supplier), with comparisons as tables and procedures as steps.
 5. Add the relevant part numbers ONLY from the checked list below (with what each one is) and the ordering logic; any other number goes to "confirm".
 6. Pick illustrations that help, link related academy pages, and draw a small mind map of the topic.
 7. Mark every block that states a safety-critical rule or a certification claim with "safety": true: a person approves those before they count.
 
 The page now ("${x.title}"):
 ${(x.page ?? '').slice(0, 12000) || '(only its title is known)'}
+
+Its in-depth chapters (id: title):
+${x.deep?.length ? x.deep.map(c => `- ${c.id}: ${c.t}`).join('\n') : '(none: put every block in new chapters with a chT)'}
 ${prev ? `\nThe current agent-updated version of this page (v${prev.v}) — build on it, keep what is still right:\n${JSON.stringify(prev.sec).slice(0, 14000)}` : ''}
 
 The approved conversation:
@@ -158,10 +164,11 @@ ${linkList(es, x.title + ' ' + talk.slice(0, 2000), lang, 30)}
 
 Write in ${lang === 'ar' ? 'Arabic' : 'English'}. Reply as JSON:
 {"summary": "one or two sentences: what you changed on the page and why",
+ "overview": "the page's new overview paragraph (step 4a)",
  "changes": ["each change in a short line: added …, corrected …, expanded …"],
  "checks": [{"claim": "a key technical claim from the conversation", "res": "confirmed" | "corrected" | "unverified", "src": "where you checked it (academy title, standard, or https URL)"}],
  "section": {"title": "section title", "lead": "two or three sentences that frame the topic",
-   "blocks": [{"id": "b1", "h": "heading", "kind": "text" | "list" | "steps" | "table" | "callout", "text": "for text and callout", "items": ["for list and steps"], "head": ["col A", "col B"], "rows": [["a", "b"]], "safety": false, "refs": ["the sources of this block"]}],
+   "blocks": [{"id": "b1", "ch": "id of the chapter it extends, or empty", "chT": "title of the new chapter when ch is empty", "h": "heading", "kind": "text" | "list" | "steps" | "table" | "callout", "text": "for text and callout", "items": ["for list and steps"], "head": ["col A", "col B"], "rows": [["a", "b"]], "safety": false, "refs": ["the sources of this block"]}],
    "pns": [{"pn": "number from the checked list", "what": "what it is and when to choose it"}],
    "confirm": ["numbers or facts still to confirm, with why"],
    "figs": ["illustration ids"], "links": ["page ids"],
@@ -171,8 +178,11 @@ Use 6 to 14 blocks.`
   phase?.('write')
   const v = await ask(sample, prompt, { signal, web })
   phase?.('check')
-  const raw = (v.section ?? {}) as Record<string, unknown>
+  const raw = { ...((v.section ?? {}) as Record<string, unknown>), overview: v.overview }
   const sec: USection = cleanSec(raw)
+  const chIds = new Set((x.deep ?? []).map(c => c.id))
+  sec.blocks = sec.blocks.map(b => b.ch && !chIds.has(b.ch) ? { ...b, ch: undefined, chT: b.chT || b.h } : b) // a chapter the page does not have becomes a new one
+  if (sec.ov) sec.ov = scrub(sec.ov)
   if (!sec.blocks.length) throw new Error(lang === 'ar' ? 'لم يكتب الوكيل محتوى صالحًا' : 'the agent wrote no usable content')
   // part numbers: only those found in the catalogue data stay; the rest go to "confirm"
   const pc = await checkPns(sec.pns.map(p => p.pn))
@@ -185,6 +195,7 @@ Use 6 to 14 blocks.`
   const ids = new Set(es.map(e => e.id)); sec.links = sec.links.filter(id => ids.has(id))
   sec.blocks = sec.blocks.map((b, i) => ({ ...b, id: 'b' + (i + 1), h: scrub(b.h), text: b.text && scrub(b.text), items: b.items?.map(scrub) }))
   const held = sec.blocks.filter((b: UBlock) => b.safety || SAFETY.test(blockText(b) + ' ' + b.h)).map(b => b.id)
+  if (sec.ov && SAFETY.test(sec.ov)) held.push('ov') // the original overview stays until a person approves the new one
   phase?.('save')
   const u = await addUpdate({
     target: x.target, agent: x.agent, title: x.title, href: x.href, lang, exp: x.id, sec,
@@ -256,7 +267,7 @@ export function waitingFor(target: string) { return memory().xp.find(e => e.targ
 export async function submitExperience(sample: SampleFn | null | undefined, web: boolean, x: Omit<Experience, 'id' | 'at' | 'status'>): Promise<'new' | 'merged'> {
   const w = waitingFor(x.target)
   let how: 'new' | 'merged' = 'new'
-  if (w && w.status === 'queued') { if (x.turns.length >= w.turns.length) await setExperience(w.id, { turns: x.turns, page: x.page ?? w.page }); how = 'merged' }
+  if (w && w.status === 'queued') { if (x.turns.length >= w.turns.length) await setExperience(w.id, { turns: x.turns, page: x.page ?? w.page, deep: x.deep ?? w.deep }); how = 'merged' }
   else await addExperience(x)
   if (sample) runQueue(sample, web).catch(() => {})
   return how

@@ -2,7 +2,7 @@
 // alarm and detection devices. Lecture and teacher built from the facility knowledge; the 3D is the facility
 // model with the product highlighted where it is installed.
 import { useCallback, useMemo, useState } from 'react'
-import PageAI from './PageAI'
+import PageAI, { AgentOv } from './PageAI'
 import { FACILITIES, ITEMS, ZONE_TX, facTotals, type It } from '../content/facilities'
 import { useLang } from '../i18n'
 import { cleanFac, facTurns, fromFocus, toFocus } from '../lib/facPrompt'
@@ -61,7 +61,7 @@ export default function OtherEx() {
       <div className="dcard">
         <h3><Icon k={sel} size={30} /> {T(ITEMS[sel].n)}</h3>
         <PhotoFig k={itemPhoto(sel)} lang={lang} />
-        <p>{T(ITEMS[sel].d)}</p>
+        <AgentOv k={'i:' + sel}><p>{T(ITEMS[sel].d)}</p></AgentOv>
         <p><b>{t.marking}:</b> {ITEMS[sel].ex}</p>
         <PageAI focus={{ key: 'i:' + sel, title: T(ITEMS[sel].n), sec: 'ex', href: `#ex/learn?i=${sel}`, kind: 'standard Ex product', text: `${T(ITEMS[sel].d)}\nMarking: ${ITEMS[sel].ex}` }} />
         <h4>{t.where}</h4>

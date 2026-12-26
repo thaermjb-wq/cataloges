@@ -2110,3 +2110,9 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 [data-clamp]::after{content:attr(data-more-l);color:var(--acct);font-weight:600;font-size:.9em;white-space:nowrap}
 [data-clamp="1"]::after{position:absolute;inset-inline:0;bottom:0;height:1.8em;line-height:1.8em;background:var(--mbg,var(--card))}
 [data-clamp="0"]::after{display:block;margin-top:.3em}
+/* the agent's work inside the page: the overview line under its paragraph, added ideas, the folded trail */
+.aov-src{margin:-.2em 0 .6em;font-size:.82rem;color:var(--mut)}.aov-src .linkish{font-size:inherit;min-height:0;padding:0;border:0;background:none;color:var(--acct);text-decoration:underline}
+.dl-box.dl-ag .dl-bh::after{content:" ✦";color:var(--acct);font-weight:400}
+.dl-box ul,.dl-box ol{margin:.3em 0 0;padding-inline-start:1.2em}
+.aup-trail{margin:.8em 0 0;font-size:.85rem;color:var(--mut)}.aup-trail>summary{cursor:pointer;list-style:none}.aup-trail>summary::-webkit-details-marker{display:none}
+.aup-trail[open]{color:var(--ink)}.aup-trail ul{padding-inline-start:1.2em}

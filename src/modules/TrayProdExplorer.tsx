@@ -20,7 +20,7 @@ import type { DeepChapter, Tx } from '../content/deep'
 import type { AnyView } from '../lib/teacher'
 import type { Piece } from '../lib/trayKit'
 import Teacher from './Teacher'
-import PageAI from './PageAI'
+import PageAI, { AgentOv } from './PageAI'
 
 import type { OKey } from '../lib/okeys'
 import { ETYPES } from '../content/eng'
@@ -425,15 +425,15 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
         </>}
         {layer === 2 && S && <>
           <h3>{S.title}</h3>{sysBadge(S)}
-          <p>{T(CAT_TX[S.cat].d)}</p>
-          <PageAI focus={{ key: 'ts:' + S.id, title: S.title, sec: 'tray', href: `#tray/learn?sy=${encodeURIComponent(S.id)}`, kind: 'B-Line product line', text: T(CAT_TX[S.cat].d) + '\nFamilies: ' + S.fams.map(f => f.n).join('; ') }} />
+          <AgentOv k={'ts:' + S.id}><p>{T(CAT_TX[S.cat].d)}</p></AgentOv>
+          <PageAI inline={!chapters.length} focus={{ key: 'ts:' + S.id, title: S.title, sec: 'tray', href: `#tray/learn?sy=${encodeURIComponent(S.id)}`, kind: 'B-Line product line', text: T(CAT_TX[S.cat].d) + '\nFamilies: ' + S.fams.map(f => f.n).join('; ') }} />
           <p>{S.fams.length} {t.fams} · {S.fams.reduce((a, f) => a + f.v.length, 0)} {t.nos}</p>
           <div className="kids">{kindsOf(S).map(k => <button key={k} onClick={() => document.getElementById('tpxk-' + k)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(KIND_CODE[k])} · {S.fams.filter(f => f.k === k).length}</button>)}</div>
         </>}
         {layer === 3 && F && <>
           <h3>{F.n}</h3>{badge(F)}{fit(F)}
-          {KIND_TX[F.k] && <p>{T(KIND_TX[F.k].d)}</p>}
-          <PageAI focus={{ key: 'tf:' + F.x, title: F.n, sec: 'tray', href: `#tray/learn?f=${encodeURIComponent(F.x)}`, kind: 'B-Line product family', text: [KIND_TX[F.k] ? T(KIND_TX[F.k].d) : '', `Catalogue page ${F.p}`, 'Catalogue numbers: ' + F.v.slice(0, 60).map(v => v.filter(Boolean).join(' ')).join('; ')].join('\n') }} />
+          <AgentOv k={'tf:' + F.x}>{KIND_TX[F.k] && <p>{T(KIND_TX[F.k].d)}</p>}</AgentOv>
+          <PageAI inline={!chapters.length} focus={{ key: 'tf:' + F.x, title: F.n, sec: 'tray', href: `#tray/learn?f=${encodeURIComponent(F.x)}`, kind: 'B-Line product family', text: [KIND_TX[F.k] ? T(KIND_TX[F.k].d) : '', `Catalogue page ${F.p}`, 'Catalogue numbers: ' + F.v.slice(0, 60).map(v => v.filter(Boolean).join(' ')).join('; ')].join('\n') }} />
           <EngOverview ty={ETYPES.tray} ar={ar} tray />
           <table className="facts"><tbody>
             <tr><th>{t.kind}</th><td>{T(KIND_CODE[F.k] ?? ['', ''])}</td></tr>
@@ -455,7 +455,7 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
           : ['Ladder or solid bottom: when to use each?', 'How do I read a straight section number?', 'Pre-galvanized or galvanized after fabrication?', 'When do I need an expansion splice?']} /></>}
       {chapters.length > 0 && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{t.deep}{F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : `: ${t.sys}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={F ? 'tf:' + F.x : S ? 'ts:' + S.id : undefined} ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
       </section>}
     </aside>
   </div></>
