@@ -217,6 +217,10 @@ export function merge(old: MProject, nu: MProject, by: 'radar' | 'user', now: nu
 }
 
 /* ---------- prompts ---------- */
+// what the other section managers taught the market side: actual facilities, installed equipment and application logic
+// from conversations the user approved (Oil & Gas, Ex products, Cable tray, RFQ application engineer)
+const taughtMi = () => { const ns = memory().ag.filter(n => n.agent === 'mi' && n.status === 'ok').slice(0, 30)
+  return ns.length ? `\nWhat the other section managers taught you from conversations the user approved (use it to judge the facilities, the equipment they hold and the size of the opportunity; it is not a source to cite for a project):\n${ns.map(n => `- ${n.text}${n.why ? ' (' + n.why + ')' : ''}`).join('\n')}` : '' }
 const RULES = `Rules you never break:
 - Never fabricate: project names, values, award status, dates, EPC, subcontractor, OEM or packager names, source references, manufacturer part numbers, specifications, certification claims, prices, discounts, delivery times or commercial commitments. Unknown is written "not publicly disclosed" (EPC) or "undisclosed" (value).
 - Reproduce the official project title exactly as the owner or ministry writes it.
@@ -267,7 +271,7 @@ const STAGE_STREAM: Record<string, Stream[]> = { up: ['up'], mid: ['mid'], down:
 function radarHead(cc: string) {
   const c = COUNTRIES[cc]
   return `You are RADAR (Live Regional Activity and Deal Alert Reporter), the market-intelligence hunter of a techno-commercial sales engineer who sells Eaton Crouse-Hinds hazardous-area (Ex) equipment and Eaton B-Line cable tray into oil and gas. Your job is to find opportunities before anyone else, with evidence. Today is ${day(Date.now())}. Country: ${c?.n ?? cc}${cc === 'IQ' ? ' (federal Iraq and the Kurdistan Region)' : ''}. Use web search and open the pages you cite.
-${RULES}`
+${RULES}${taughtMi()}`
 }
 function radarSources(cc: string) {
   const c = COUNTRIES[cc]
@@ -334,7 +338,7 @@ ${SIDE}}`
 
 function reviewPrompt(cc: string, found: unknown[], web: boolean) {
   return `You are HAZEL, the Section Manager of the Market Intelligence section: an AI agent that owns the register and the maps. RADAR has just hunted ${COUNTRIES[cc]?.n ?? cc}. Review every project it brought before it enters the register. You are not a summariser: challenge the evidence.${web ? ' Use web search to open the cited primary source of every Hot lead and of any claim that looks doubtful, and confirm it before you accept it.' : ''}
-${RULES}
+${RULES}${taughtMi()}
 For each project decide: accept (new), merge (it is the same project as a register entry: give its id), or reject (not real, not oil and gas related, outside this country, a news item rather than a project, or unsupported). Check that awarded projects are not presented as speculative, that Hot leads really have strong evidence, that the APEX action names who to contact first (organisation and role), the procurement route and the technical-commercial message, and that timing (immediate, medium-term, watch) and influence (open, limited, closed: can the specification still be influenced?) are right.
 
 The register for this country now:
@@ -1028,7 +1032,7 @@ export async function managerFromTalk(sample: SampleFn, x: Experience, web: bool
   const talk = x.turns.map(t => `${t.r === 'u' ? 'User' : 'Claude'}: ${t.t}`).join('\n\n').slice(0, 30000)
   phase?.('write')
   const v = await ask(sample, `You are HAZEL, the Section Manager of the Market Intelligence section. The user (the sales engineer) discussed the market with Claude and pressed "Update the Manager": the conversation may hold their evidence — that information in the register is wrong or weak, details from a customer interview or meeting, which company handles a project, or field knowledge. Amend, correct, clarify or add to the register from it.
-${RULES}
+${RULES}${taughtMi()}
 - The user's own evidence counts as a source of kind "user". Where it contradicts a primary official source, keep the official value and record the user's point as an internal note${web ? ', and check the web where it helps' : ''}.
 - Details of a customer meeting, prices discussed, or anything said in confidence are INTERNAL notes: they stay in the register for the user only and are never exported. Never include people's names, e-mails or phone numbers.
 - Change only what the conversation supports; never invent the rest.

@@ -2,6 +2,8 @@ import { goLab } from '../lib/nav'
 // RFQ review: upload an enquiry, get every requirement checked against the course's
 // catalogs and standards notes (then the web, then general knowledge), with technical
 // queries, deviations, documents, and a link to explain each item on the 3D model.
+import { findProjects, projHref } from '../lib/projLink'
+import { nm } from '../lib/marketTypes'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLang } from '../i18n'
 import { setHandoff } from '../lib/handoff'
@@ -306,6 +308,7 @@ export default function RfqReview({ family = 'eto', hint }: { family?: Family; h
             {ex.project.due && <><dt>{t.due}</dt><dd>{ex.project.due}</dd></>}
           </dl>
           {ex.project.summary && <p><b>{t.summary}: </b>{ex.project.summary}</p>}
+          {(() => { const ps = findProjects([ex.project.name, ex.project.location, ex.project.summary].filter(Boolean).join(' ')); return ps.length > 0 && <p className="rr-mi">🎯 {lang === 'ar' ? 'في سجل السوق (RADAR وHAZEL)' : 'In the market register (RADAR and HAZEL)'}: {ps.map(p => <a key={p.id} className="chip" href={projHref(p)}>{nm(p, lang === 'ar')} · {p.country} · {p.status}</a>)}</p> })()}
           {g?.overall && <p><b>{t.overall}: </b><Marked text={g.overall} tip={t.marks} /></p>}
           {ex.standards.length > 0 && <p><b>{t.standards}: </b>{ex.standards.join(' · ')}</p>}
         </section>

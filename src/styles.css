@@ -2158,3 +2158,6 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .ans-anim .stage,.ans-anim>div{max-height:300px}
 .ans-anim figcaption{padding:6px 10px;font-size:.85rem}
 .ans-map summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.rr-mi{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mi-ment{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0;background:var(--card)}
+.mi-ment ul{margin:.3em 0;padding-inline-start:1.1em}.mi-ment li{margin:.25em 0}

@@ -6,7 +6,7 @@ import { useLang } from '../i18n'
 import AddBS from './AddBS'
 import { getCapability, type SampleFn } from '../lib/teacher'
 import { researchRuns, approveBlock, decide, forgetExperience, forgetNote, saveRfq, setExperience, useMemory, type AgentId, type AgentNote, type HistLine } from '../lib/memory'
-import { DAILY_PAGES, ENGINEER, isResearching, isRunning, research, researchDue, runQueue } from '../lib/claude'
+import { peerName, DAILY_PAGES, ENGINEER, isResearching, isRunning, research, researchDue, runQueue } from '../lib/claude'
 import { AGENT_NAME, accuracy, discuss, draftText, due, keep, review, DRAFT_EVENT, type Reply, type SecId, type Turn } from '../lib/agents'
 import { readRfqFile } from '../lib/rfqRead'
 
@@ -84,9 +84,10 @@ export default function AgentDesk({ agents }: { agents: AgentId[] }) {
   const who = agents.length > 1 && <div className="agd-who" role="group" aria-label={T('Agent', 'الوكيل')}>
     {agents.map(a => <button key={a} className={a === agent ? 'on' : ''} aria-pressed={a === agent} onClick={() => setAgent(a)}>{a === 'ae' ? AGENT_NAME[a][ar ? 1 : 0] : ENGINEER[a][ar ? 1 : 0]}</button>)}
   </div>
-  if (sec) return <div className="agd">{who}<AgentWork agent={sec} sample={sample} pending={pending} ok={ok} edit={edit} setEdit={setEdit} busy={busy} onReview={() => { setBusy('review'); review(sample!, sec).catch(() => {}).finally(() => setBusy('')) }} /><Daily agent={sec} sample={sample} /></div>
+  if (sec) return <div className="agd">{who}<AgentWork agent={sec} sample={sample} pending={pending} ok={ok} edit={edit} setEdit={setEdit} busy={busy} onReview={() => { setBusy('review'); review(sample!, sec).catch(() => {}).finally(() => setBusy('')) }} /><Daily agent={sec} sample={sample} /><Peers agent={sec} /></div>
   return <div className="agd">
     {who}
+    <Peers agent={agent} />
     <p className="note agd-exp">
       {T('Experience', 'الخبرة')}: <b>{ok.length}</b> {T('approved lessons', 'دروس معتمدة')} · <b>{pending.length}</b> {T('waiting for you', 'بانتظارك')}
       {agent === 'ae' ? <> · <b>{mem.rh.length}</b> {T('RFQs and offers in history', 'طلبات وعروض في السجل')}</> : <> · {T('last review', 'آخر مراجعة')}: {runs[0] ? fmt(runs[0].at, ar) : T('not yet', 'لم تتم بعد')}{d ? ` · ${d.fresh} ${T('new questions or documents since', 'أسئلة أو وثائق جديدة منذ ذلك')}` : ''}</>}
@@ -236,5 +237,21 @@ function Daily({ agent, sample }: { agent: SecId; sample: SampleFn | null | unde
     <p className="note">{researchDue(agent) ? T('Due now.', 'مستحق الآن.') : T('Done for today.', 'تم لليوم.')} <button className="ghost agd-small" disabled={!sample || busy || isResearching()} onClick={go}>{busy ? T('Researching…', 'يبحث…') : T('Research now', 'ابحث الآن')}</button></p>
     {err && <p className="err">{err}</p>}
     {runs.length > 0 && <ul className="agd-runs">{runs.map(r => <li key={r.id}><small>{fmt(r.at, ar)}</small> {r.note.replace(/^research\s+\S+\s*/, '')} {r.made > 0 && <b>· {r.made} {T('findings', 'نتائج')}</b>}</li>)}</ul>}
+  </section>
+}
+
+// what this agent learned from the others, and what it taught them (each lesson keeps where it came from)
+function Peers({ agent }: { agent: AgentId }) {
+  const { lang } = useLang()
+  const ar = lang === 'ar'
+  const T = (en: string, a: string) => (ar ? a : en)
+  const mem = useMemory()
+  const got = mem.ag.filter(n => n.agent === agent && n.why.startsWith('taught by') && n.status !== 'no').sort((a, b) => b.at - a.at)
+  const gave = mem.ar.filter(r => r.agent === agent && r.note.startsWith('taught xp:')).reduce((m, r) => m + r.made, 0)
+  return <section className="agd-peers">
+    <h3 className="agd-h">{T('Learned from the other agents', 'تعلّمه من الوكلاء الآخرين')} ({got.length})</h3>
+    <p className="note">{T(`The agents teach each other. After every conversation you approve, and after each day's research, the agent that wrote it tells the others what they should learn: the Oil & Gas manager learns the actual equipment of a real facility, the product managers learn the applications, the RFQ application engineer learns quantity logic to judge whether an inquiry is complete, and HAZEL learns what makes a facility an opportunity and how large. Lessons from a conversation you approved are learned at once; safety, certification and technical values, web research, and every lesson for the RFQ side wait for your approval above. ${peerName(agent, false)} has taught the others ${gave} lessons so far.`,
+      `يعلّم الوكلاء بعضهم بعضًا. بعد كل محادثة تعتمدها وبعد بحث كل يوم، يخبر الوكيل الذي كتبها الآخرين بما ينبغي أن يتعلّموه: يتعلّم مدير النفط والغاز المعدات الفعلية لمنشأة حقيقية، ويتعلّم مديرا المنتجات التطبيقات، ويتعلّم مهندس التطبيقات منطق الكميات ليحكم إن كان الطلب مكتملًا، وتتعلّم HAZEL ما يجعل المنشأة فرصة وما حجمها. الدروس من محادثة اعتمدتها تُتعلَّم فورًا؛ أما السلامة والاعتماد والقيم الفنية وبحث الشبكة وكل درس لجانب طلبات العروض فتنتظر موافقتك أعلاه. علّم ${peerName(agent, true)} الآخرين ${gave} درسًا حتى الآن.`)}</p>
+    {got.length > 0 && <ul className="agd-runs">{got.slice(0, 12).map(n => <li key={n.id}>{n.status === 'pending' && <b>⏳ </b>}{n.text} <small>· {n.why.replace(/^taught by the /, ar ? 'من ' : 'from the ').slice(0, 160)}</small></li>)}</ul>}
   </section>
 }

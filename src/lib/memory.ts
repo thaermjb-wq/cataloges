@@ -452,7 +452,7 @@ export async function decide(id: string, status: 'ok' | 'no', text?: string) {
 }
 export const forgetNote = (id: string) => drop('ag', id)
 export async function logRun(agent: AgentId, seen: number, made: number, note: string) { await put('ar', { id: 'a' + uid(), agent, at: Date.now(), seen, made, note: note.slice(0, 300) }) }
-export const lastRun = (agent: AgentId) => st.ar.filter(r => r.agent === agent && !r.note.startsWith('research')).reduce((m, r) => Math.max(m, r.at), 0)
+export const lastRun = (agent: AgentId) => st.ar.filter(r => r.agent === agent && !r.note.startsWith('research') && !r.note.startsWith('taught')).reduce((m, r) => Math.max(m, r.at), 0)
 // the section manager's daily research: when it last ran, and when a page was last researched
 export const lastResearch = (agent: AgentId) => st.ar.filter(r => r.agent === agent && r.note.startsWith('research')).reduce((m, r) => Math.max(m, r.at), 0)
 export const researchedAt = (agent: AgentId, target: string) => st.ar.filter(r => r.agent === agent && r.note.startsWith('research ' + target + ' ')).reduce((m, r) => Math.max(m, r.at), 0)

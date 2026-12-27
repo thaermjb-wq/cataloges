@@ -2,6 +2,7 @@
 // country, its streams, the fixed facilities of a stream, and the projects, each with an overview and an in-depth part), Ask (discuss with Claude, then "Update the Manager" with your evidence) and RADAR
 // (activate the hunt, follow it, read each hunt's 17-point evaluation, the register, HAZEL's lessons and the
 // source directory). Every pin comes from the register: nothing is drawn that RADAR or the user did not supply.
+import { findProjects } from '../lib/projLink'
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLang } from '../i18n'
 import { reread, useMemory, type Experience } from '../lib/memory'
@@ -466,6 +467,7 @@ function ProjectCard({ p, ar, go }: { p: MProject; ar: boolean; go: Go }) {
       <Row k={ar ? 'الحوض الجاف / البحري' : 'Drydock / marine'} v={p.drydock ? `${p.drydock.vessel} · ${p.drydock.yard} · ${p.drydock.campaign}` : ''} />
       <Row k={ar ? 'خط / الطرف الآخر' : 'Line to'} v={p.to?.loc} />
     </tbody></table></div>
+    <Mentions p={p} ar={ar} />
     <H n={2}>{ar ? 'اسأل عن هذا المشروع' : 'Ask about this project'}</H>
     <AskBtn ar={ar} label={ar ? 'اسأل Claude عن هذا المشروع' : 'Ask Claude about this project'} f={{ key: 'mk:p:' + p.id, title: p.name, sec: 'mi', href: `#mi/learn?c=${p.country}&p=${p.id}`, kind: 'project', text: projectText(p, false) }} />
     <H n={3}>{ar ? 'بعمق' : 'In depth'}</H>
@@ -704,5 +706,23 @@ function CountryList({ ar, region, ps, go }: { ar: boolean; region: 'me' | 'af';
       </button> })}
     {without.length > 0 && <div className="mi-cnone"><small>{ar ? 'لا مشاريع مسجلة بعد — اضغط دولة لفتحها أو للبحث فيها:' : 'No projects recorded yet — tap a country to open it or hunt it:'}</small>
       <div>{without.map(c => <button key={c} onClick={() => go({ c })} title={hunt(c)}>{cname(c, ar)}{PRIORITY.includes(c) && <i className="mi-prio">{PRIORITY.indexOf(c) + 1}</i>}</button>)}</div></div>}
+  </div>
+}
+
+// where else in the portal this project came up: approved conversations, questions to Claude, and what the agents learned
+function Mentions({ p, ar }: { p: MProject; ar: boolean }) {
+  const mem = useMemory()
+  const is = (t: string) => findProjects(t, 5).some(x => x.id === p.id)
+  const xs = mem.xp.filter(x => x.agent !== 'mi' && is(x.title + ' ' + x.turns.map(t => t.t).join(' ').slice(0, 8000))).slice(0, 6)
+  const qs = mem.qa.filter(q => is(q.q + ' ' + q.a)).slice(0, 6)
+  const ns = mem.ag.filter(n => n.status === 'ok' && is(n.text)).slice(0, 6)
+  if (!xs.length && !qs.length && !ns.length) return null
+  return <div className="mi-ment">
+    <h4>{ar ? 'ذُكر في أماكن أخرى من البوابة' : 'Mentioned elsewhere in the portal'}</h4>
+    <ul>
+      {xs.map(x => <li key={x.id}>💬 <a href={x.href}>{x.title}</a> <small>· {ar ? 'محادثة معتمدة' : 'approved conversation'}</small></li>)}
+      {qs.map(q => <li key={q.id}>✦ {q.q} <small>· {ar ? 'سؤال إلى Claude' : 'question to Claude'}</small></li>)}
+      {ns.map(n => <li key={n.id}>🧠 {n.text} <small>· {n.why}</small></li>)}
+    </ul>
   </div>
 }
