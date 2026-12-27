@@ -1,0 +1,502 @@
+{
+  "wp-hist": {
+    "p": [
+      {
+        "h": [
+          "Where well pads are found",
+          "أين توجد منصات الآبار"
+        ],
+        "k": [
+          [
+            "onshore fields",
+            "حقل نفط وغاز بري"
+          ],
+          [
+            "wellhead platform offshore",
+            "منصة رؤوس الآبار"
+          ],
+          [
+            "gathering stations",
+            "محطات التجميع"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Early fields, one well each",
+          "الحقول المبكرة، بئر لكل موقع"
+        ],
+        "k": [
+          [
+            "timber derrick",
+            "برج خشبي"
+          ],
+          [
+            "steel trees and chokes",
+            "الأشجار الفولاذية والخوانق"
+          ],
+          [
+            "beam pumps",
+            "المضخات ذات العارضة"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Cluster pads, ESPs and SCADA",
+          "المنصات العنقودية وESP وSCADA"
+        ],
+        "k": [
+          [
+            "directional drilling",
+            "الحفر الموجّه"
+          ],
+          [
+            "cluster pads",
+            "المنصات العنقودية"
+          ],
+          [
+            "IEC zone system",
+            "نظام النطاقات IEC"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Today's direction",
+          "اتجاه اليوم"
+        ],
+        "k": [
+          [
+            "more electrification",
+            "كهربة أكبر"
+          ],
+          [
+            "lower emissions",
+            "انبعاثات أقل"
+          ],
+          [
+            "more Ex scope",
+            "نطاق Ex"
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-areas": {
+    "p": [
+      {
+        "h": [
+          "The well row",
+          "صف الآبار"
+        ],
+        "k": [
+          [
+            "Zone 1 and 2",
+            "منطقة 1 و2"
+          ],
+          [
+            "trees in cellars",
+            "الأشجار في أقبيتها"
+          ],
+          [
+            "Ex certified only",
+            "معتمدًا Ex"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "The process side",
+          "جهة العملية"
+        ],
+        "k": [
+          [
+            "pad header",
+            "مجمّع المنصة"
+          ],
+          [
+            "chemical skid, WHCP",
+            "وحدة الكيماويات ولوحة التحكم"
+          ],
+          [
+            "outside Zone 1 radius",
+            "خارج نطاق منطقة 1"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "The electrical side",
+          "الجهة الكهربائية"
+        ],
+        "k": [
+          [
+            "safe area",
+            "منطقة آمنة"
+          ],
+          [
+            "indoors for cooling",
+            "تحتاج تبريدًا"
+          ],
+          [
+            "upwind of wells",
+            "عكس الريح"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Access side and perimeter",
+          "جهة الوصول والمحيط"
+        ],
+        "k": [
+          [
+            "workover space",
+            "المساحة المفتوحة"
+          ],
+          [
+            "gate with ESD station",
+            "البوابة بمحطة الإيقاف"
+          ],
+          [
+            "lights and sockets spread",
+            "توزَّع الإنارة والمقابس"
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-serve": {
+    "p": [
+      {
+        "h": [
+          "Downstream: pads and plant",
+          "المصب: المنصات والمعمل"
+        ],
+        "k": [
+          [
+            "gathering manifold",
+            "مجمع التجميع"
+          ],
+          [
+            "GOSP",
+            "معمل فصل الغاز"
+          ],
+          [
+            "one system",
+            "منظومة واحدة"
+          ]
+        ],
+        "fig": "s.chain",
+        "parts": [
+          "wellhead",
+          "gosp"
+        ],
+        "look": [
+          "In the field-to-export chain, the wellhead sends its flow on to the GOSP separators.",
+          "في سلسلة الحقل إلى التصدير، يرسل رأس البئر تدفقه إلى فواصل معمل فصل الغاز."
+        ]
+      },
+      {
+        "h": [
+          "What the pad receives",
+          "ما تستقبله المنصة"
+        ],
+        "k": [
+          [
+            "gas-lift gas",
+            "الغاز المضغوط للرفع"
+          ],
+          [
+            "power and commands",
+            "القدرة والأوامر"
+          ],
+          [
+            "cannot run alone",
+            "لا تستطيع العمل وحدها"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Injection pads, the mirror image",
+          "منصات الحقن، الصورة المعكوسة"
+        ],
+        "k": [
+          [
+            "injection pads",
+            "منصات الحقن"
+          ],
+          [
+            "flow goes down",
+            "التدفق يتجه للأسفل"
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-spec": {
+    "p": [
+      {
+        "h": [
+          "Hazardous-area specification",
+          "مواصفة المنطقة الخطرة"
+        ],
+        "k": [
+          [
+            "zone, group, T-class",
+            "النطاق والمجموعة وفئة الحرارة"
+          ],
+          [
+            "certification scheme",
+            "نظام الاعتماد"
+          ],
+          [
+            "protection concept",
+            "مفهوم الحماية"
+          ]
+        ],
+        "fig": "s.marking",
+        "parts": [
+          "db",
+          "eb",
+          "iic",
+          "t6",
+          "gb"
+        ],
+        "look": [
+          "A marking read in order: concepts db and eb, gas group IIC, class T6, EPL Gb for Zones 1–2.",
+          "علامة تُقرأ بالترتيب: مفهوما الحماية db وeb، ومجموعة الغاز IIC، والفئة T6، ومستوى الحماية Gb للمنطقتين 1 و2."
+        ]
+      },
+      {
+        "h": [
+          "Climate, ingress and material",
+          "المناخ والحماية من الدخول والمادة"
+        ],
+        "k": [
+          [
+            "certified ambient range",
+            "النطاق المحيط المعتمد"
+          ],
+          [
+            "IP66/67",
+            "IP66/67"
+          ],
+          [
+            "GRP or 316L",
+            "GRP أو ستانلس 316L"
+          ]
+        ],
+        "fig": "s.buyer",
+        "parts": [
+          "ta",
+          "ip",
+          "salt",
+          "uv"
+        ],
+        "look": [
+          "What a Gulf product must answer: hot ambient rating, IP66/IP67, corrosion resistance (316L) and UV-stable material.",
+          "ما يجب أن يلبيه المنتج في الخليج: تصنيف حرارة عالية، وIP66/IP67، ومقاومة التآكل (316L)، ومادة مقاومة للأشعة."
+        ]
+      },
+      {
+        "h": [
+          "Electrical ratings and cables",
+          "التصنيفات الكهربائية والكابلات"
+        ],
+        "k": [
+          [
+            "supply voltage",
+            "جهد التغذية"
+          ],
+          [
+            "terminals and enclosure size",
+            "الأطراف ومقاس الغلاف"
+          ],
+          [
+            "cables decide glands",
+            "الكابلات تحدد الجلبات"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "The operator's own rules",
+          "قواعد المشغل الخاصة"
+        ],
+        "k": [
+          [
+            "operator specifications",
+            "مواصفاتهم الخاصة"
+          ],
+          [
+            "technically non-compliant",
+            "غير مطابق فنيًا"
+          ],
+          [
+            "hazardous area schedule",
+            "جدول المناطق الخطرة"
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-new": {
+    "p": [
+      {
+        "h": [
+          "Electrifying actuators and pumps",
+          "كهربة المشغلات والمضخات"
+        ],
+        "k": [
+          [
+            "electric actuators",
+            "مشغلات كهربائية"
+          ],
+          [
+            "vented methane",
+            "تنفّس الميثان"
+          ],
+          [
+            "Ex motors",
+            "محركات Ex"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "The digital oilfield",
+          "الحقل الرقمي"
+        ],
+        "k": [
+          [
+            "wireless transmitters",
+            "مرسلات لاسلكية"
+          ],
+          [
+            "Ex camera housings",
+            "أغلفة كاميرات Ex"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Efficient lift, drives and LED",
+          "رفع ومحوّلات أعلى كفاءة وLED"
+        ],
+        "k": [
+          [
+            "permanent-magnet motors",
+            "محركات بمغناطيس دائم"
+          ],
+          [
+            "harmonics filters",
+            "مرشحات توافقيات"
+          ],
+          [
+            "LED retrofit",
+            "سوق تحديث"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Emissions control",
+          "التحكم بالانبعاثات"
+        ],
+        "k": [
+          [
+            "vapour recovery",
+            "استرجاع الأبخرة"
+          ],
+          [
+            "casing-gas capture",
+            "التقاط غاز التغليف"
+          ],
+          [
+            "gas detection",
+            "كشف غاز"
+          ]
+        ]
+      }
+    ]
+  },
+  "wp-size": {
+    "p": [
+      {
+        "h": [
+          "Step 1: the drivers",
+          "الخطوة 1: المحرّكات"
+        ],
+        "k": [
+          [
+            "new pads per year",
+            "عدد المنصات الجديدة"
+          ],
+          [
+            "lift method split",
+            "توزيع طريقة الرفع"
+          ],
+          [
+            "retrofit pads",
+            "المنصات المستحقة للتحديث"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Step 2: items per well",
+          "الخطوة 2: البنود لكل بئر"
+        ],
+        "k": [
+          [
+            "items per well",
+            "البنود لكل بئر"
+          ],
+          [
+            "items per pad",
+            "البنود لكل منصة"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Step 3: a worked example",
+          "الخطوة 3: مثال محسوب"
+        ],
+        "k": [
+          [
+            "per pad",
+            "لكل منصة"
+          ],
+          [
+            "per year",
+            "سنويًا"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Steps 4–5: base and reality check",
+          "الخطوتان 4 و5: القاعدة والتحقق"
+        ],
+        "k": [
+          [
+            "installed base",
+            "القاعدة المركّبة"
+          ],
+          [
+            "spares",
+            "قطع الغيار"
+          ],
+          [
+            "adjust the assumptions",
+            "عدّل الافتراضات"
+          ]
+        ]
+      }
+    ]
+  }
+}

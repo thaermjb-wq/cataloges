@@ -1,0 +1,176 @@
+{
+  "ex-basics": {
+    "p": [
+      { "h": ["The fire triangle", "مثلث النار"],
+        "k": [["Fuel", "وقود"], ["Oxygen", "أكسجين"], ["Ignition source", "مصدر اشتعال"]] },
+      { "h": ["Explosive limits LEL and UEL", "حدود الانفجار LEL وUEL"],
+        "k": [["LEL and UEL", "LEL وUEL"], ["Lean or rich", "فقير أو غني"], ["% LEL alarms", "إنذارات % من LEL"]],
+        "fig": "s.triangle", "parts": ["range"],
+        "look": ["The flammable range: the gas burns only between the lower and upper limits, LEL to UEL.", "نطاق الاشتعال: الغاز يحترق فقط بين الحد الأدنى والحد الأعلى، من LEL إلى UEL."] },
+      { "h": ["Flash point and auto-ignition", "نقطة الوميض والاشتعال الذاتي"],
+        "k": [["Flash point", "نقطة الوميض"], ["Auto-ignition temperature", "حرارة الاشتعال الذاتي"], ["Temperature class", "فئة الحرارة"]],
+        "fig": "s.groups", "parts": ["thermo", "rule"],
+        "look": ["The rule drawn on the thermometer: the T-class surface temperature must stay below the gas auto-ignition temperature.", "القاعدة على مقياس الحرارة: يجب أن تبقى حرارة سطح الفئة أقل من حرارة الاشتعال الذاتي للغاز."] },
+      { "h": ["Vapour density and other ignition", "كثافة البخار ومصادر اشتعال أخرى"],
+        "k": [["Heavier than air", "أثقل من الهواء"], ["Static discharge", "التفريغ الساكن"], ["Permits and bonding", "التصاريح والربط"]] }
+    ],
+    "fig": { "at": 0, "look": ["Fuel, oxygen and an ignition source must all meet; Ex equipment removes the ignition side.", "الوقود والأكسجين ومصدر الاشتعال يجب أن تجتمع كلها؛ ومعدات Ex تزيل ضلع الاشتعال."] }
+  },
+  "ex-class": {
+    "p": [
+      { "h": ["Sources of release and grades", "مصادر الانطلاق ودرجاتها"],
+        "k": [["Source of release", "مصدر انطلاق"], ["Continuous, primary, secondary", "مستمر، أولي، ثانوي"], ["IEC 60079-10-1", "IEC 60079-10-1"]] },
+      { "h": ["Grade plus ventilation gives zones", "الدرجة مع التهوية تعطي المناطق"],
+        "k": [["Ventilation", "التهوية"], ["Zones 0–2", "المنطقة 0 و1 و2"], ["Hours per year", "ساعات في السنة"]] },
+      { "h": ["Zone extent and area drawings", "امتداد المنطقة ومخططات المناطق"],
+        "k": [["Zone extent", "امتداد المنطقة"], ["Hazardous-area drawings", "مخططات المناطق الخطرة"], ["Area schedule", "جدول المناطق الخطرة"]],
+        "fig": "s.zones", "parts": ["z0", "z1", "z2"],
+        "look": ["How far zones reach around a tank: Zone 0 inside, Zone 1 around the vent, Zone 2 the outer envelope.", "إلى أين تمتد كل منطقة حول الخزان: المنطقة 0 داخله، و1 حول فتحة التنفيس، و2 الغلاف الخارجي."] },
+      { "h": ["Dust zones 20, 21, 22", "مناطق الغبار 20 و21 و22"],
+        "k": [["Dust zones", "مناطق الغبار"], ["Dust layers", "طبقات الغبار"], ["Sulphur handling", "مناولة الكبريت"]] }
+    ],
+    "fig": { "at": 1, "look": ["A fixed-roof tank: continuous vapour space is Zone 0, the primary vent Zone 1, secondary surroundings Zone 2.", "خزان بسقف ثابت: الحيز البخاري المستمر منطقة 0، وفتحة التنفيس الأولية منطقة 1، والمحيط الثانوي منطقة 2."] }
+  },
+  "ex-groups": {
+    "p": [
+      { "h": ["MESG and MIC tests", "اختبارا MESG وMIC"],
+        "k": [["MESG", "الفجوة الآمنة التجريبية القصوى"], ["MIC", "تيار الاشتعال الأدنى"]] },
+      { "h": ["Gas groups I and II", "مجموعات الغاز I وII"],
+        "k": [["IIA, IIB, IIC", "IIA وIIB وIIC"], ["IIC covers all", "IIC يغطي ما دونه"]] },
+      { "h": ["Temperature classes T1 to T6", "فئات الحرارة T1 إلى T6"],
+        "k": [["T-class", "فئة الحرارة"], ["Hottest surface", "أسخن سطح"], ["Below auto-ignition", "أقل من الاشتعال الذاتي"]],
+        "fig": "s.groups", "parts": ["thermo", "t1", "t3", "t4", "t6", "rule"],
+        "look": ["The thermometer of maximum surface temperatures, T1 450 °C down to T6 85 °C, and the auto-ignition rule.", "مقياس أقصى حرارة للسطح من T1 ‏450 °م إلى T6 ‏85 °م، وقاعدة الاشتعال الذاتي."] },
+      { "h": ["T-class and rated ambient", "فئة الحرارة والحرارة المحيطة المقدرة"],
+        "k": [["Rated ambient", "الحرارة المحيطة المقدرة"], ["Certificate table", "جدول الشهادة"]] }
+    ],
+    "fig": { "at": 1, "look": ["IIA, IIB, IIC with example gases: narrower safe gap, more sensitive gas; IIC also covers IIB and IIA.", "IIA وIIB وIIC مع أمثلة غازات: فجوة آمنة أضيق تعني غازًا أكثر حساسية؛ وIIC يغطي IIB وIIA."] }
+  },
+  "ex-mark": {
+    "p": [
+      { "h": ["Equipment protection levels", "مستويات حماية المعدات"],
+        "k": [["EPL", "مستوى حماية المعدات"], ["Ga, Gb, Gc", "Ga وGb وGc"], ["Da, Db, Dc", "Da وDb وDc"]] },
+      { "h": ["Reading an Ex marking", "قراءة تعليم Ex"],
+        "k": [["IECEx marking", "تعليم IECEx"], ["Nameplate", "لوحة التعريف"], ["ATEX hexagon mark", "علامة السداسي"]] },
+      { "h": ["Certificate suffixes X and U", "لاحقتا الشهادة X وU"],
+        "k": [["X: special conditions", "X: شروط استخدام خاصة"], ["U: component certificate", "U: شهادة مكوّن"]] },
+      { "h": ["Certification schemes", "أنظمة الاعتماد"],
+        "k": [["IECEx", "IECEx"], ["ATEX", "ATEX"], ["NEC/CEC listings", "قوائم NEC/CEC"]] }
+    ],
+    "fig": { "at": 1, "look": ["An IECEx marking read left to right: Ex, db eb, IIC, T-class, EPL; certificate X and U below.", "تعليم IECEx من اليسار لليمين: Ex، نوع ومستوى db eb، المجموعة IIC، فئة الحرارة، المستوى؛ وشرح X وU أسفله."] }
+  },
+  "ex-d": {
+    "p": [
+      { "h": ["Containing the explosion: flamepaths", "احتواء الانفجار: مسارات اللهب"],
+        "k": [["Flameproof enclosure", "غلاف ضد اللهب"], ["Flamepath", "مسار لهب"], ["IIC gaps tightest", "فجوات IIC الأضيق"]] },
+      { "h": ["Pressure tests and drilling rules", "اختبارات الضغط وقواعد الثقب"],
+        "k": [["Routine overpressure test", "اختبار الضغط الروتيني"], ["Explosionproof", "مقاوم الانفجار"], ["No site drilling", "لا ثقب في الموقع"]] },
+      { "h": ["Pressure piling and stopper boxes", "تكدس الضغط وصناديق السد"],
+        "k": [["Pressure piling", "تكدس الضغط"], ["Stopper box", "صندوق سد"]] },
+      { "h": ["Flameproof equipment in service", "معدات ضد اللهب في الخدمة"],
+        "k": [["Non-setting grease", "شحم غير متصلب"], ["Cover bolts", "براغي الغطاء"], ["Enclosure certificate", "شهادة الغلاف"]] }
+    ],
+    "fig": { "at": 0, "look": ["An internal explosion vents only through the long, narrow machined cover joint, leaving as cooled gas.", "الانفجار الداخلي يخرج فقط عبر وصلة الغطاء المشغولة الطويلة الضيقة، فيخرج غازًا مبرّدًا."] }
+  },
+  "ex-e": {
+    "p": [
+      { "h": ["What increased safety adds", "ما يضيفه الأمان المتزايد"],
+        "k": [["Non-sparking equipment", "معدات لا تُصدر شررًا"], ["Creepage and clearance", "مسافات الزحف والخلوص"], ["Temperature limits", "حدود الحرارة"]] },
+      { "h": ["Ex e terminal rules", "قواعد أطراف Ex e"],
+        "k": [["One conductor each", "موصل واحد لكل مشبك"], ["Ferrules", "الجلب"], ["Terminal loading", "تحميل الأطراف"]],
+        "fig": "s.inside", "parts": ["terms", "heat"],
+        "look": ["Ex e terminals on a DIN rail, and the heat budget that keeps their dissipation within the T-class.", "أطراف Ex e على قضيب DIN، وميزانية الحرارة التي تُبقي تبديدها ضمن فئة الحرارة."] },
+      { "h": ["Ex e motors and tE", "محركات Ex e وزمن tE"],
+        "k": [["Locked-rotor stall", "توقف الدوار المحبوس"], ["tE time", "الزمن tE"], ["Ex ec", "Ex ec"]] },
+      { "h": ["The Ex de combination", "تركيبة Ex de"],
+        "k": [["Ex d chambers", "حجرات Ex d"], ["Ex e enclosure", "غلاف Ex e"], ["Zone 1 DBs", "لوحات المنطقة 1"]] }
+    ],
+    "fig": { "at": 3, "look": ["Protection types side by side; note: Ex de puts sparking parts in Ex d chambers inside an Ex e box.", "أنواع الحماية جنبًا إلى جنب، والملاحظة: Ex de يضع الأجزاء المُشرّرة في حجرات Ex d صغيرة داخل صندوق Ex e."] }
+  },
+  "ex-i": {
+    "p": [
+      { "h": ["Limiting energy: levels ia, ib, ic", "حد الطاقة: المستويات ia وib وic"],
+        "k": [["Energy limiting", "حد الطاقة"], ["ia, ib, ic", "ia وib وic"], ["Instruments", "الأجهزة"]] },
+      { "h": ["The three parts of a loop", "أجزاء الحلقة الثلاثة"],
+        "k": [["Associated apparatus", "الجهاز المصاحب"], ["Zener barrier", "حاجز زينر"], ["Galvanic isolator", "عازل جلفاني"]] },
+      { "h": ["The entity check", "فحص الكيان"],
+        "k": [["Uo ≤ Ui", "Uo ≤ Ui"], ["Cable capacitance", "سعة الكابل"], ["Simple apparatus", "الأجهزة البسيطة"]] },
+      { "h": ["Keeping IS circuits apart", "فصل دوائر الأمان الذاتي"],
+        "k": [["50 mm separation", "فصل 50 مم"], ["Light-blue identification", "التمييز بالأزرق الفاتح"], ["IS junction box", "صندوق توصيل الأمان الذاتي"]],
+        "fig": "s.fill", "parts": ["is", "divider"],
+        "look": ["Blue intrinsically safe cables kept apart from the other cables in the tray by a divider barrier.", "كابلات الأمان الذاتي الزرقاء مفصولة عن بقية الكابلات في الصينية بحاجز فاصل."] }
+    ],
+    "fig": { "at": 1, "look": ["Safe-area DCS and Ex ia isolator, then the IS cable to the Ex ia transmitter in the hazardous area.", "نظام التحكم في المنطقة الآمنة، والعازل Ex ia عند الحد، وكابل الأمان الذاتي، والمرسل Ex ia في المنطقة الخطرة."] }
+  },
+  "ex-other": {
+    "p": [
+      { "h": ["Pressurisation Ex p", "الضغط Ex p"],
+        "k": [["Overpressure", "ضغط زائد"], ["Purging", "التطهير"], ["pxb, pyb, pzc", "pxb وpyb وpzc"]],
+        "fig": "s.concepts", "parts": ["p", "purge"],
+        "look": ["The Ex p enclosure kept at overpressure, with its purge controller and air supply.", "غلاف Ex p تحت ضغط زائد، مع وحدة التطهير وإمداد الهواء."] },
+      { "h": ["Encapsulation, oil and powder", "التغليف والزيت والمسحوق"],
+        "k": [["Ex m resin", "Ex m الراتنج"], ["Ex o oil", "Ex o الزيت"], ["Ex q sand", "Ex q رمل الكوارتز"]] },
+      { "h": ["Type n for Zone 2", "النوع n للمنطقة 2"],
+        "k": [["Type n", "النوع n"], ["Ex ec", "Ex ec"], ["Zone 2 equipment", "معدات المنطقة 2"]] },
+      { "h": ["Dust protection Ex t", "حماية الغبار Ex t"],
+        "k": [["Dust-tight IP6X", "مانع للغبار IP6X"], ["IIIA, IIIB, IIIC", "IIIA وIIIB وIIIC"], ["Surface temperature °C", "حرارة السطح بالدرجة المئوية"]] }
+    ],
+    "fig": { "at": 1, "look": ["Six protection types, each with its idea: Ex p keeps gas out, Ex m encapsulates, Ex t is dust-tight.", "ستة أنواع حماية مع فكرة كل منها، ومنها Ex p إبعاد الغاز، وEx m التغليف، وEx t مانع للغبار."] }
+  },
+  "ex-install": {
+    "p": [
+      { "h": ["Cable or conduit wiring", "التوصيل بالكابلات أو الأنابيب"],
+        "k": [["IEC 60079-14", "IEC 60079-14"], ["Cable system", "نظام الكابلات"], ["Conduit system", "نظام الأنابيب"]] },
+      { "h": ["Matching glands to enclosures", "مطابقة الجلبات للأغلفة"],
+        "k": [["Barrier gland", "جلبة حاجزة"], ["Compression gland", "جلبة ضغط"], ["Stopping plugs", "سدادات معتمدة"]] },
+      { "h": ["Earthing and bonding", "التأريض والربط"],
+        "k": [["Plant earth", "أرضي المنشأة"], ["Gland earth tag", "نتوء التأريض في الجلبة"], ["Bonding plate", "لوحة ربط"]],
+        "fig": "s.station", "parts": ["earth", "gland"],
+        "look": ["On a GRP control station: the external earth stud and the cable glands where armour is earthed.", "على محطة تحكم GRP: مسمار التأريض الخارجي وجلب الكابلات حيث يُؤرّض التسليح."] },
+      { "h": ["The verification dossier", "ملف التحقق"],
+        "k": [["Verification dossier", "ملف التحقق"], ["X conditions", "شروط X"], ["Competent installers", "مركّبون مؤهلون"]] }
+    ],
+    "fig": { "at": 1, "look": ["An Ex d barrier gland through the enclosure wall: compound poured around the cores, armour clamp and earth tag.", "جلبة Ex d حاجزة عبر جدار الغلاف: مادة مصبوبة حول القلوب، ومشبك التسليح ونتوء التأريض."] }
+  },
+  "ex-inspect": {
+    "p": [
+      { "h": ["Visual, close and detailed", "البصري والقريب والتفصيلي"],
+        "k": [["Visual inspection", "الفحص البصري"], ["Close inspection", "الفحص القريب"], ["Detailed inspection", "الفحص التفصيلي"]] },
+      { "h": ["Initial, periodic and sample", "الأولي والدوري والعيني"],
+        "k": [["Initial inspection", "الفحص الأولي"], ["Periodic interval", "الفحص الدوري"], ["Continuous supervision", "الإشراف المستمر"]] },
+      { "h": ["Maintenance and Ex repair", "الصيانة وإصلاح معدات Ex"],
+        "k": [["IEC 60079-19", "IEC 60079-19"], ["Like-for-like parts", "قطع مماثلة"], ["R mark", "رمز R"]] },
+      { "h": ["Common findings in Gulf plants", "الملاحظات الشائعة في منشآت الخليج"],
+        "k": [["Inspection findings", "الملاحظات"], ["Painted flamepaths", "مسارات لهب مطلية"], ["Replacement orders", "طلبات استبدال"]] }
+    ],
+    "fig": { "at": 0, "look": ["Three grades: visual (no tools, live), close (access and simple tools), detailed (opened and isolated).", "ثلاث درجات: بصري (بلا أدوات، والمعدات تعمل)، قريب (معدات وصول وأدوات بسيطة)، تفصيلي (مفتوح ومعزول)."] }
+  },
+  "ex-nec": {
+    "p": [
+      { "h": ["Classes and Divisions", "الفئات والأقسام"],
+        "k": [["Classes I–III", "الفئة I وII وIII"], ["Divisions 1, 2", "القسم 1 و2"], ["Article 505", "المادة 505"]] },
+      { "h": ["NEC gas groups A to D", "مجموعات الغاز A إلى D"],
+        "k": [["Groups A–D", "المجموعات A إلى D"], ["Dust groups E–G", "المجموعات E وF وG"], ["T-codes", "رموز الحرارة"]] },
+      { "h": ["Conduit and sealing fittings", "الأنابيب وتجهيزات السد"],
+        "k": [["Rigid conduit", "أنابيب صلبة ملولبة"], ["18-inch seal", "مانع ضمن 18 بوصة"], ["25 % fill", "ملء 25 %"]] },
+      { "h": ["NEMA types and dual certification", "أنواع NEMA والشهادة المزدوجة"],
+        "k": [["NEMA 4X", "NEMA 4X"], ["Dual certification", "شهادة مزدوجة"]] }
+    ],
+    "fig": { "at": 0, "look": ["Zones 0, 1, 2 set against Class I Division 1 and Division 2, with the 18-inch conduit seal rule.", "المناطق 0 و1 و2 مقابل الفئة I القسم 1 والقسم 2، مع قاعدة مانع الأنبوب ضمن 18 بوصة."] }
+  },
+  "ex-select": {
+    "p": [
+      { "h": ["Zone, gas group, T-class", "المنطقة ومجموعة الغاز وفئة الحرارة"],
+        "k": [["Zone to EPL", "المنطقة ← مستوى الحماية"], ["Gas group", "مجموعة الغاز"], ["Maximum ambient", "أعلى حرارة محيطة"]] },
+      { "h": ["Environment and electrical duty", "البيئة والمهمة الكهربائية"],
+        "k": [["IP rating", "درجة IP"], ["UV and salt", "الأشعة والملح"], ["Heat dissipation", "القدرة المبددة"]],
+        "fig": "s.buyer", "parts": ["ip", "salt", "uv"],
+        "look": ["What the buyer checks for the environment: IP66/IP67, salt mist resistance, UV and sunshade.", "ما يتحقق منه المشتري للبيئة: IP66/IP67، ومقاومة رذاذ الملح، والأشعة فوق البنفسجية والمظلة."] },
+      { "h": ["Entries, certificates, commercial points", "المداخل والاعتماد والنقاط التجارية"],
+        "k": [["Entries and glands", "المداخل والجلبات"], ["Certification", "الاعتماد"], ["Deviations list", "قائمة الانحرافات"]] },
+      { "h": ["Write every assumption down", "اكتب كل افتراض"],
+        "k": [["Stated assumptions", "الافتراضات المذكورة"], ["Client confirmation", "تأكيد العميل"]] }
+    ],
+    "fig": { "at": 0, "look": ["The marking that answers steps 1 to 3: protection type, gas group, temperature class and the EPL for Zone 1.", "التعليم الذي يجيب الخطوات 1 إلى 3: نوع الحماية ومجموعة الغاز وفئة الحرارة ومستوى الحماية للمنطقة 1."] }
+  }
+}

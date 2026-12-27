@@ -1,0 +1,136 @@
+{
+  "gs-why": {
+    "p": [
+      { "h": ["Why each processing step", "لماذا كل خطوة معالجة"],
+        "k": [["H₂S and CO₂ removed", "إزالة H₂S وCO₂"], ["hydrates", "الهيدرات"], ["heavier hydrocarbons", "الهيدروكربونات الأثقل"]] },
+      { "h": ["Where gas plants are found", "أين توجد معامل الغاز"],
+        "k": [["associated gas", "غاز مصاحب"], ["industrial city", "مدينة صناعية"]] },
+      { "h": ["History of gas plants", "تاريخ معامل الغاز"],
+        "k": [["master gas programmes", "برامج الغاز الرئيسية"], ["turboexpander plants", "معامل التوربين التمددي"], ["carbon capture", "احتجاز الكربون"]] }
+    ],
+    "fig": { "at": 0, "look": ["Raw gas passes inlet, amine acid gas removal, dehydration, cold NGL recovery, fractionation and sales gas compression.", "يمر الغاز الخام بالمدخل وإزالة الغاز الحمضي بالأمين والتجفيف واستخلاص السوائل بالتبريد والتجزئة وضغط غاز البيع."] }
+  },
+  "gs-route": {
+    "p": [
+      { "h": ["Inlet: slug catcher and separators", "المدخل: ملتقط الدفقات والفواصل"],
+        "k": [["slug catcher", "ملتقط الدفقات"], ["inlet separators", "فواصل الدخول"], ["condensate stabilisation", "تثبيت المكثفات"]] },
+      { "h": ["Acid gas removal and dehydration", "إزالة الغاز الحمضي والتجفيف"],
+        "k": [["amine", "الأمين"], ["contactor and stripper", "برج تلامس وتجريد"], ["molecular sieve", "مناخل جزيئية"]] },
+      { "h": ["Cold NGL recovery", "استرجاع السوائل بالتبريد"],
+        "k": [["cold box", "الصندوق البارد"], ["turboexpander", "توربين تمددي"], ["demethaniser", "عمود نزع الميثان"]] },
+      { "h": ["Fractionation and sales gas", "التجزئة وغاز المبيعات"],
+        "k": [["fractionation", "التجزئة"], ["deethaniser, depropaniser", "نزع الإيثان والبروبان"], ["sales gas compressors", "ضواغط غاز المبيعات"]] }
+    ]
+  },
+  "gs-sru": {
+    "p": [
+      { "h": ["How the Claus unit works", "كيف تعمل وحدة كلاوس"],
+        "k": [["reaction furnace", "فرن التفاعل"], ["catalytic converters", "محولات حفزية"], ["tail-gas treating", "معالجة الغاز المتبقي"]] },
+      { "h": ["Liquid sulfur and sulfur pits", "الكبريت السائل وحفر الكبريت"],
+        "k": [["heat-traced", "تُتبع حراريًا"], ["sulfur pits", "حفر الكبريت"], ["Zone 1 and toxic", "منطقة 1 وسامة"]] },
+      { "h": ["Sulfur dust zones", "مناطق غبار الكبريت"],
+        "k": [["combustible dust", "غبار قابل للاحتراق"], ["Zone 21/22", "مناطق غبار 21/22"]] }
+    ]
+  },
+  "gs-rot": {
+    "p": [
+      { "h": ["Compressors and the turboexpander", "الضواغط والتوربين التمددي"],
+        "k": [["sales gas compressors", "ضواغط غاز المبيعات"], ["VSDs", "محولات سرعة"], ["turboexpander-compressor", "التوربين التمددي والضاغط"]] },
+      { "h": ["Pumps and air cooler fans", "المضخات ومراوح المبردات الهوائية"],
+        "k": [["mechanical seals", "إحكامات ميكانيكية"], ["air coolers", "المبردات الهوائية"], ["fan motors", "محرك لكل مروحة"]] },
+      { "h": ["Fan stations at grade", "محطات المراوح على الأرض"],
+        "k": [["stations at grade", "محطات على الأرض"], ["second stop", "زر إيقاف ثانٍ"]] }
+    ]
+  },
+  "gs-store": {
+    "p": [
+      { "h": ["Spheres and product pumps", "الكرات ومضخات المنتج"],
+        "k": [["pressurised storage", "التخزين المضغوط"], ["spheres", "الكرات"], ["remote isolation valves", "صمامات عزل عن بعد"]],
+        "fig": "d.tanks",
+        "look": ["The pressure sphere holds LPG under pressure, unlike the atmospheric roofed tanks beside it.", "كرة الضغط تحفظ غاز البترول المسال تحت الضغط، بخلاف الخزانات ذات الأسقف بجانبها."] },
+      { "h": ["Heavy LPG vapour and zones", "بخار الغاز المسال الثقيل والمناطق"],
+        "k": [["heavier than air", "أثقل من الهواء"], ["low points", "نقطة منخفضة"], ["sand-filled trenches", "خنادق مملوءة بالرمل"]] }
+    ]
+  },
+  "gs-safe": {
+    "p": [
+      { "h": ["H₂S protection and alarms", "الحماية من كبريتيد الهيدروجين والإنذارات"],
+        "k": [["H₂S detectors", "كواشف ثابتة"], ["shelter-in-place", "غرف إيواء"], ["wind direction", "اتجاه الريح"]] },
+      { "h": ["Cryogenic hazards and blowdown", "مخاطر التبريد العميق والتنفيس"],
+        "k": [["brittle fracture", "كسر هش"], ["cold spill containment", "احتواء الانسكاب البارد"], ["flare systems", "أنظمة شعلة"]] }
+    ]
+  },
+  "gs-areas": {
+    "p": [
+      { "h": ["Outdoor units along the rack", "الوحدات الخارجية على طول الحامل"],
+        "k": [["pipe rack", "حامل الأنابيب"], ["Zone 2", "منطقة 2"], ["sphere spacing", "تباعد الكرات"]] },
+      { "h": ["Shelters and indoor buildings", "المآوي والمباني الداخلية"],
+        "k": [["analyser houses", "بيوت المحللات"], ["substations", "المحطات الفرعية"], ["upwind", "عكس الريح"]] },
+      { "h": ["Why sour units are grouped", "لماذا تُجمع الوحدات الحامضة"],
+        "k": [["sour units", "الوحدات الحامضة"], ["toxic release planning", "تخطيط التسرب السام"]] }
+    ]
+  },
+  "gs-serve": {
+    "p": [
+      { "h": ["Feed in, products out", "التغذية الداخلة والمنتجات الخارجة"],
+        "k": [["associated gas", "الغاز المصاحب"], ["sales gas", "غاز المبيعات"], ["ethane to crackers", "الإيثان إلى أفران التكسير"]] },
+      { "h": ["Utilities the plant needs", "المرافق التي يحتاجها المعمل"],
+        "k": [["steam", "البخار"], ["fuel gas", "غاز الوقود"], ["cogeneration plant", "محطة توليد مشترك"]] }
+    ]
+  },
+  "gs-zones": {
+    "p": [
+      { "h": ["Gas groups in a sour plant", "مجموعات الغاز في المعمل الحامض"],
+        "k": [["IIA", "IIA"], ["IIB in sour areas", "IIB في المناطق الحامضة"], ["IIC for all", "IIC لكل المعدات"]] },
+      { "h": ["Temperature class and Zone 1 spots", "فئة الحرارة ومواقع المنطقة 1"],
+        "k": [["T3 minimum", "T3 الحد الأدنى"], ["T4", "T4"], ["wider Zone 2", "أغلفة منطقة 2 أوسع"]],
+        "fig": "s.groups", "parts": ["t3", "t4", "rule"],
+        "look": ["T3 and T4 surface limits, and the rule: the T-class must stay below the gas ignition temperature.", "حدّا حرارة السطح T3 وT4، والقاعدة: يجب أن تبقى فئة الحرارة دون حرارة اشتعال الغاز."] },
+      { "h": ["Dust zones and the drawings", "مناطق الغبار والمخططات"],
+        "k": [["dust zones 21/22", "مناطق غبار 21/22"], ["classification drawings", "مخططات التصنيف"]] }
+    ],
+    "fig": { "at": 0, "look": ["IIA (methane, propane), IIB (ethylene, H₂S), IIC (hydrogen): narrower safe gap, more sensitive gas.", "IIA (ميثان، بروبان) وIIB (إيثيلين، H₂S) وIIC (هيدروجين): فجوة آمنة أضيق تعني غازًا أكثر حساسية."] }
+  },
+  "gs-ex": {
+    "p": [
+      { "h": ["Control stations and ESD", "محطات التحكم والإيقاف"],
+        "k": [["one per motor", "واحدة لكل محرك"], ["air cooler stations", "محطات المبردات الهوائية"], ["ESD at each door", "إيقاف عند كل باب"]] },
+      { "h": ["Junction boxes on columns and cold box", "صناديق التوصيل على الأعمدة والصندوق البارد"],
+        "k": [["column platforms", "منصات الأعمدة"], ["cold box instruments", "أجهزة الصندوق البارد"], ["power JBs", "صناديق قدرة"]] },
+      { "h": ["Lighting, sockets and glands", "الإنارة والمقابس والجلندات"],
+        "k": [["platform lighting", "إنارة المنصات"], ["H₂S escape planning", "تخطيط الهروب"], ["lighting DBs", "لوحات إنارة"]] }
+    ]
+  },
+  "gs-spec": {
+    "p": [
+      { "h": ["IIC T4 and its effect", "IIC T4 وأثره"],
+        "k": [["IIC T4", "IIC T4"], ["tighter flame paths", "مسارات لهب أضيق"], ["Ex d components", "مكونات Ex d"]],
+        "fig": "s.inside", "parts": ["blocks", "terms"],
+        "look": ["Ex d contact blocks inside an Ex e enclosure with Ex e terminals: the combination IIC pushes towards.", "وحدات تلامس Ex d داخل غلاف Ex e بأطراف Ex e: التركيبة التي تدفع نحوها IIC."] },
+      { "h": ["Materials resistant to H₂S", "مواد تقاوم كبريتيد الهيدروجين"],
+        "k": [["316L or GRP", "316L أو بوليستر مقوى"], ["copper alloys", "سبائك النحاس"], ["gland materials", "مواد الجلندات"]] },
+      { "h": ["Hot, cold and dust ratings", "تصنيفات الحرارة والبرودة والغبار"],
+        "k": [["minimum ambient", "الحرارة الدنيا"], ["cold structures", "هياكل باردة"], ["Ex tb", "Ex tb"]] }
+    ]
+  },
+  "gs-new": {
+    "p": [
+      { "h": ["Carbon capture and storage", "احتجاز الكربون وتخزينه"],
+        "k": [["CO₂ compressors", "ضواغط ثاني أكسيد الكربون"], ["shared zones", "تتشارك المناطق"]] },
+      { "h": ["Electrification, ultra-sour, digital, LED", "الكهربة والحموضة الشديدة والرقمنة وLED"],
+        "k": [["electrification", "كهربة"], ["ultra-sour fields", "حقول شديدة الحموضة"], ["LED retrofit", "تحديث إلى LED"]] }
+    ]
+  },
+  "gs-size": {
+    "p": [
+      { "h": ["Step 1: what drives demand", "الخطوة 1: المحرك"],
+        "k": [["new trains", "قطارات جديدة"], ["new units", "وحدات جديدة"], ["replacement", "الاستبدال"]] },
+      { "h": ["Step 2: ratios", "الخطوة 2: النسب"],
+        "k": [["stations ≈ LV motors", "المحطات ≈ المحركات"], ["air cooler fans", "مراوح المبردات"], ["glands per item", "الجلندات لكل بند"]] },
+      { "h": ["Worked example: one AGRU train", "مثال محسوب: قطار إزالة الغاز الحمضي"],
+        "k": [["stated assumptions", "افتراضات مذكورة"], ["24 air cooler fans", "24 مروحة مبرد"]] },
+      { "h": ["What changes the answer", "ما يغيّر النتيجة"],
+        "k": [["package drivers", "المحركات داخل الحزم"], ["two fan stations", "محطتان للمروحة"], ["bill of materials", "قائمة مواد"]] }
+    ]
+  }
+}

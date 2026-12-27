@@ -1,0 +1,24 @@
+{
+  "op-risers": {
+    "p": [
+      { "h": ["What a riser is", "ما هو الرافع"],
+        "k": [["riser", "الرافع"], ["pig receiver", "مستقبل كاشطات"], ["pig launchers", "مطلقات الكاشطات"]] },
+      { "h": ["Why risers matter for safety", "لماذا تهم الرافعات للسلامة"],
+        "k": [["pipeline inventory", "مخزون الخط"], ["riser ESD valve", "صمام الإيقاف الطارئ"], ["Zone 1", "منطقة 1"]] },
+      { "h": ["Subsea tie-backs", "الربط تحت البحري"],
+        "k": [["subsea trees", "أشجار تحت بحرية"], ["control umbilical", "كابل تحكم"], ["hydraulic power unit", "وحدة القدرة الهيدروليكية"]] }
+    ]
+  },
+  "op-fpso": {
+    "p": [
+      { "h": ["What an FPSO is", "ما هي وحدة FPSO"],
+        "k": [["FPSO", "وحدة FPSO"], ["turret", "برج دوار"], ["shuttle tankers", "ناقلات مكوكية"]] },
+      { "h": ["Why choose floating production", "لماذا يُختار الإنتاج العائم"],
+        "k": [["deep water", "المياه العميقة"], ["semi-submersibles", "شبه الغاطسة"], ["no pipeline to shore", "لا خط إلى البر"]],
+        "fig": "d.offshore",
+        "look": ["From shallow to deep water: fixed jacket and jack-up, then the floating semi-sub and FPSO.", "من المياه الضحلة إلى العميقة: المنصة الثابتة والرافعة، ثم شبه الغاطسة ووحدة FPSO العائمتان."] },
+      { "h": ["What changes for electrical equipment", "ما يتغير للمعدات الكهربائية"],
+        "k": [["IEC 61892", "IEC 61892"], ["class society rules", "هيئات التصنيف البحري"], ["ship motion", "حركة السفينة"]] }
+    ]
+  }
+}

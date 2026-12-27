@@ -8,9 +8,13 @@ export type Sec = 'og' | 'ex' | 'tray' | 'mi'
 export type Focus = { key: string; title: string; sec: Sec; href: string; text?: string; kind?: string }
 
 // the in-depth chapters each page shows (id and title), so a section agent knows where new knowledge belongs
-const DEEP = new Map<string, { id: string; t: string }[]>()
-export const setDeepList = (key: string, chs: { id: string; t: string }[]) => { DEEP.set(key, chs) }
+const DEEP = new Map<string, { id: string; t: string; s?: string[] }[]>()
+export const setDeepList = (key: string, chs: { id: string; t: string; s?: string[] }[]) => { DEEP.set(key, chs) }
 export const deepList = (key: string) => DEEP.get(key)
+// the overview of each page as a lesson: its sections (key, heading, what it says), so new knowledge joins the right one
+const OV = new Map<string, { k: string; h: string; t?: string }[]>()
+export const setOvList = (key: string, secs: { k: string; h: string; t?: string }[]) => { OV.set(key, secs) }
+export const ovList = (key: string) => OV.get(key)
 const route = () => location.hash.replace(/^#/, '').split('?')[0]
 let cur: (Focus & { route: string }) | null = null
 const subs = new Set<() => void>()

@@ -1,0 +1,44 @@
+{
+  "pw-why": { "p": [
+    { "h": ["Grid intake, generation and backup", "مدخل الشبكة والتوليد والاحتياط"], "k": [["Grid intake", "مدخل شبكة"], ["Gas turbine generators", "مولدات التوربينات الغازية"], ["Diesel and UPS", "مولدات الديزل وUPS"]] },
+    { "h": ["MV and LV distribution", "توزيع الجهد المتوسط والمنخفض"], "k": [["MV switchgear", "لوحات الجهد المتوسط"], ["E-houses", "الغرف الكهربائية الجاهزة"], ["MCCs", "مراكز التحكم بالمحركات"]] },
+    { "h": ["How site power evolved", "كيف تطورت كهرباء المواقع"], "k": [["Central power plants", "محطات مركزية"], ["VSDs, digital protection", "محولات السرعة"], ["Renewable electrification", "الكهربة المتجددة"]] }
+  ] },
+  "pw-gen": { "p": [
+    { "h": ["The generator package", "حزمة المولد"], "k": [["Gas turbine", "التوربين الغازي"], ["Ventilated enclosure", "حاوية بمراوح تهوية"], ["Fuel gas skid", "وحدة غاز الوقود"]] },
+    { "h": ["Zones in and around the enclosure", "المناطق داخل الحاوية وحولها"], "k": [["Zone 2 inside", "منطقة 2"], ["Ventilation-loss trip", "فقد التهوية"], ["Ex equipment inside", "المعدات Ex"]] }
+  ] },
+  "pw-sub": { "p": [
+    { "h": ["Substations, e-houses and HVAC", "المحطات الفرعية والغرف الجاهزة والتكييف"], "k": [["Cable cellar", "قبو كابلات"], ["Prefabricated e-houses", "غرف جاهزة"], ["HVAC failure risk", "فشل التكييف"]] },
+    { "h": ["Substations near hazardous areas", "المحطات الفرعية قرب المناطق الخطرة"], "k": [["Pressurised building", "تُضغط بهواء"], ["Intake gas detection", "كشف غاز على المدخل"], ["Distance for transformers", "المسافة للمحولات"]] }
+  ] },
+  "pw-batt": { "p": [
+    { "h": ["Battery room ventilation and hydrogen", "تهوية غرف البطاريات والهيدروجين"], "k": [["Hydrogen below LFL", "الهيدروجين دون حد الاشتعال"], ["Monitored ventilation", "تهوية مراقبة"], ["IIC near batteries", "IIC قرب البطاريات"]] },
+    { "h": ["Lithium-ion and thermal runaway", "الليثيوم أيون والانفلات الحراري"], "k": [["Lithium-ion", "الليثيوم أيون"], ["Thermal runaway", "الانفلات الحراري"], ["Detection and suppression", "كشف وإطفاء"]] }
+  ] },
+  "pw-areas": { "p": [
+    { "h": ["Indoor and outdoor power equipment", "معدات الكهرباء داخلًا وخارجًا"], "k": [["Switchgear and MCCs", "اللوحات ومراكز التحكم"], ["Transformer bays", "خلجان المحولات"], ["Earthing grids", "شبكات التأريض"]] },
+    { "h": ["Near the loads, outside zones", "قرب الأحمال وخارج المناطق"], "k": [["Voltage drop", "هبوط الجهد"], ["Standard industrial equipment", "معدات صناعية قياسية"]] }
+  ] },
+  "pw-serve": { "p": [
+    { "h": ["Load groups and load shedding", "مجموعات الأحمال وفصل الأحمال"], "k": [["Process motors", "محركات العمليات"], ["Load shedding", "فصل الأحمال"], ["Critical loads", "الأحمال الحرجة"]] }
+  ] },
+  "pw-zones": { "p": [
+    { "h": ["Zones across power systems", "المناطق في أنظمة الكهرباء"], "k": [["Turbine enclosures", "حاويات التوربينات"], ["Battery rooms", "غرف البطاريات"], ["Pressurised buildings", "المباني المضغوطة"]] }
+  ] },
+  "pw-ex": { "p": [
+    { "h": ["Ex items at generators, batteries, buildings", "بنود Ex عند المولدات والبطاريات والمباني"], "k": [["Auxiliary motor stations", "محطات المحركات المساعدة"], ["IIC battery-room fittings", "مصابيح IIC"], ["Wall-mounted Ex fittings", "مصابيح على الجدران"]] }
+  ] },
+  "pw-spec": { "p": [
+    { "h": ["Fuel gas skid and turbine enclosure", "وحدة غاز الوقود وغلاف التوربين"], "k": [["Natural gas IIA", "الغاز الطبيعي IIA"], ["Temperature class", "فئة الحرارة"], ["Hot turbine surfaces", "أسطح التوربين الساخنة"]] },
+    { "h": ["Battery rooms and hydrogen", "غرف البطاريات والهيدروجين"], "k": [["Vented cells", "الخلايا المفتوحة"], ["Gas group IIC", "مجموعة الغاز IIC"], ["Valve-regulated batteries", "البطاريات المنظمة بالصمام"]] },
+    { "h": ["Diesel tanks and outdoor items", "خزانات الديزل والبنود الخارجية"], "k": [["High flash point", "نقطة وميض عالية"], ["IP66, UV-stable", "IP66 ومواد مستقرة"], ["Corrosion protection", "حماية من التآكل"]] }
+  ] },
+  "pw-new": { "p": [
+    { "h": ["Electrification, solar storage, digital substations", "الكهربة والتخزين الشمسي والمحطات الرقمية"], "k": [["Grid electrification", "الكهربة"], ["Battery containers", "حاويات بطاريات"], ["Digital substations", "المحطات الرقمية"]] }
+  ] },
+  "pw-size": { "p": [
+    { "h": ["Worked example: generators, batteries, buildings", "مثال محسوب: المولدات والبطاريات والمباني"], "k": [["24 stations", "24 محطة"], ["112 fittings", "112 مصباحًا"], ["About 180 glands", "نحو 180 جلندًا"]] },
+    { "h": ["Small scope, every project", "نطاق صغير في كل مشروع"], "k": [["Small Ex scope", "نطاق Ex صغير"], ["Own price list", "قائمة أسعارك"]] }
+  ] }
+}

@@ -1,0 +1,109 @@
+{
+  "wp-1": {
+    "p": [
+      { "h": ["Why wells are grouped on pads", "لماذا تُجمَّع الآبار في منصات"],
+        "k": [["levelled gravel pad", "منصة حصوية مسوّاة"], ["deviated or horizontal", "مائلة أو أفقية"]] },
+      { "h": ["The three layout needs", "حاجات التخطيط الثلاث"],
+        "k": [["well row spacing", "تباعد ثابت"], ["access side", "جانب وصول"], ["leak side, ignition side", "ما يسرّب وما يشعل"]] },
+      { "h": ["Cellar, bund, drains and gate", "القبو والساتر والتصريف والبوابة"],
+        "k": [["cellar", "قبو"], ["earth bund", "ساتر ترابي"], ["wind sock", "كمّ الريح"]] },
+      { "h": ["A place of control, not processing", "مكان تحكم لا معالجة"],
+        "k": [["flowline", "خط تدفق"], ["unprocessed fluid", "غير المعالجة"], ["unmanned pad", "بلا طاقم دائم"]] }
+    ]
+  },
+  "wp-3": {
+    "p": [
+      { "h": ["The beam pump", "المضخة ذات العارضة"],
+        "k": [["walking beam", "عارضة"], ["rod string", "سلسلة قضبان"], ["LV motor", "محرك جهد منخفض"]] },
+      { "h": ["The electric submersible pump", "المضخة الغاطسة الكهربائية"],
+        "k": [["downhole cable", "كابل مدرّع خاص"], ["VSD and step-up", "محوّل سرعة ومحوّل رافع"], ["vented junction box", "صندوق توصيل بتنفيس"]],
+        "fig": "s.well", "parts": ["esp", "jb", "vsd"],
+        "look": ["The ESP at the tubing bottom, its cable rising to the Ex junction box, then the VSD in the safe building.", "المضخة الغاطسة أسفل أنبوب الإنتاج، وكابلها يصعد إلى صندوق التوصيل Ex، ثم محوّل السرعة في المبنى الآمن."] },
+      { "h": ["Why the ESP JB is vented", "لماذا يُنفَّس صندوق ESP"],
+        "k": [["gas in the cable", "غاز داخل الكابل"], ["vent outdoors", "يخرج في الهواء الطلق"], ["shelter outside zones", "ملجأ خارج النطاقات"]] },
+      { "h": ["Gas lift", "الرفع بالغاز"],
+        "k": [["injected into annulus", "يُحقن في الحيز الحلقي"], ["lighter oil column", "عمود نفط أخف"], ["high-pressure gas line", "خط غاز عالي الضغط"]] },
+      { "h": ["The progressing cavity pump", "مضخة التجويف المتقدم"],
+        "k": [["helical rotor", "عضو حلزوني"], ["rubber stator", "جزء ثابت مطاطي"], ["viscous oil and sand", "النفط اللزج والرمل"]] }
+    ]
+  },
+  "wp-4": {
+    "p": [
+      { "h": ["Fail-safe valves and the WHCP", "صمامات الفشل الآمن ولوحة WHCP"],
+        "k": [["fail-safe closed", "يغلقان عند الفشل"], ["wellhead control panel", "لوحة تحكم رأس البئر"], ["solenoid valves", "صمامات ملفية"]] },
+      { "h": ["What triggers a shutdown", "ما يطلق الإيقاف"],
+        "k": [["high or low pressure", "ضغط مرتفع أو منخفض"], ["fusible plugs", "السدادات المنصهرة"], ["emergency push button", "زر طوارئ يدوي"]] },
+      { "h": ["The order of closing", "ترتيب الإغلاق"],
+        "k": [["wing valve first", "الصمام الجانبي أولًا"], ["surface safety valve", "صمام الأمان السطحي"], ["subsurface valve last", "الصمام تحت السطحي"]],
+        "fig": "d.tree",
+        "look": ["Find the wing valve beside the actuated upper master valve: the wing closes first, then the upper master (SSV).", "لاحظ صمام الجناح بجانب الصمام الرئيسي العلوي المشغَّل: يُغلق الجناح أولًا ثم الرئيسي العلوي (صمام الأمان السطحي)."] },
+      { "h": ["Gas and H₂S detection", "كشف الغاز وH₂S"],
+        "k": [["gas and H₂S detectors", "كواشف غاز وH₂S"], ["sour-gas fields", "حقول الغاز الحامض"], ["breathing-air stations", "محطات هواء للتنفس"]] },
+      { "h": ["The RTU link to control", "وصلة RTU بغرفة التحكم"],
+        "k": [["remote terminal unit", "وحدة طرفية بعيدة"], ["remote start and stop", "التشغيل والإيقاف من بعيد"]] }
+    ]
+  },
+  "wp-5": {
+    "p": [
+      { "h": ["Bringing power to the pad", "إيصال القدرة إلى المنصة"],
+        "k": [["overhead line", "خط هوائي"], ["pad transformer", "محوّل"], ["gas engine or solar", "مولد غازي أو ألواح شمسية"]] },
+      { "h": ["The shelter or e-room", "الملجأ أو الغرفة الكهربائية"],
+        "k": [["LV switchboard", "لوحة توزيع الجهد المنخفض"], ["VSDs and UPS", "محوّلات السرعة وUPS"], ["air-conditioned", "مكيّفة"]] },
+      { "h": ["Cables and the Ex DB", "الكابلات ولوحة Ex"],
+        "k": [["power and control cable", "كابل قدرة وكابل تحكم"], ["Ex distribution board", "لوحة توزيع Ex"], ["floodlights and sockets", "الكشافات والمقابس"]],
+        "fig": "s.dbsld", "parts": ["encl", "light", "socket"],
+        "look": ["An Ex distribution board as a single-line diagram: its lighting circuits and socket circuits, the pad's floodlights and sockets.", "لوحة توزيع Ex كمخطط أحادي الخط: دوائر الإنارة ودوائر المقابس، أي كشافات المنصة ومقابسها."] },
+      { "h": ["Earthing and lightning protection", "التأريض والحماية من الصواعق"],
+        "k": [["buried earth grid", "شبكة أرضية مدفونة"], ["bonding", "ربط"], ["chemical earth pits", "حفر تأريض كيميائية"]] }
+    ]
+  },
+  "wp-6": {
+    "p": [
+      { "h": ["The tree as main source", "الشجرة مصدرًا رئيسيًا"],
+        "k": [["stem packings", "حشوات سيقان الصمامات"], ["Zone 1 near tree", "منطقة 1"], ["Zone 2 beyond", "منطقة 2"]] },
+      { "h": ["Why the cellar is Zone 1", "لماذا القبو منطقة 1"],
+        "k": [["below grade", "تحت مستوى الأرض"], ["heavier-than-air gas", "أثقل من الهواء"], ["Zone 0 possible", "منطقة 0"]] },
+      { "h": ["Secondary sources and ventilation", "المصادر الثانوية والتهوية"],
+        "k": [["secondary sources", "المصادر الثانوية"], ["well ventilated", "جيدة التهوية"], ["mostly Zone 2", "معظم المنصة منطقة 2"]] },
+      { "h": ["Gas group and temperature class", "مجموعة الغاز وفئة الحرارة"],
+        "k": [["group IIA", "المجموعة IIA"], ["T3", "T3"], ["sour gas", "الغاز الحامض"]],
+        "fig": "s.groups", "parts": ["iia", "t3", "rule"],
+        "look": ["Methane and propane sit in IIA; T3 means no surface above 200 °C, below the gas autoignition temperature.", "الميثان والبروبان في IIA؛ وT3 تعني لا سطح فوق 200 °م، أي دون درجة الاشتعال الذاتي للغاز."] }
+    ],
+    "fig": { "at": 0, "look": ["A tank shows the logic: a primary release at the vent gives Zone 1, secondary release around it Zone 2.", "الخزان يوضح المنطق: الانطلاق الأولي عند الفتحة يعطي منطقة 1، والانطلاق الثانوي حولها منطقة 2."] }
+  },
+  "wp-7": {
+    "p": [
+      { "h": ["Local control stations", "محطات التحكم المحلية"],
+        "k": [["one per pump motor", "واحدة بجانب كل محرك"], ["start and stop", "تشغيل وإيقاف"], ["hand/auto selector", "مفتاح اختيار يدوي/آلي"]],
+        "fig": "s.station", "parts": ["start", "stop", "sel"],
+        "look": ["An Ex de station with start, lockable stop and selector: what stands within sight of each pump motor.", "محطة Ex de فيها تشغيل وإيقاف قابل للقفل ومفتاح اختيار: ما يقف على مرأى كل محرك مضخة."] },
+      { "h": ["Emergency stops and junction boxes", "الإيقاف الطارئ وصناديق التوصيل"],
+        "k": [["emergency stop stations", "محطات الإيقاف الطارئ"], ["vented power JB", "صندوق قدرة بتنفيس"], ["instrument JBs", "صناديق أجهزة"]] },
+      { "h": ["Lighting and small power", "الإنارة والقوى الصغيرة"],
+        "k": [["Ex LED floodlights", "كشافات LED من نوع Ex"], ["emergency fitting", "وحدة طوارئ"], ["Ex socket outlets", "مقابس Ex"]] },
+      { "h": ["Cable glands, the biggest count", "جلبات الكابلات، البند الأعلى عددًا"],
+        "k": [["certified gland", "جلبة معتمدة"], ["barrier glands", "جلبات حاجزة"], ["armoured-cable glands", "جلبات للكابلات المدرّعة"]],
+        "fig": "d.gland",
+        "look": ["An Ex d barrier gland on armoured cable: poured compound round the cores, armour clamp and earth tag.", "جلبة Ex d حاجزة على كابل مسلح: مادة مصبوبة حول القلوب، ومشبك التسليح ونتوء التأريض."] },
+      { "h": ["The repeatable pad package", "حزمة المنصة المتكررة"],
+        "k": [["items per well", "البنود لكل بئر"], ["pad package", "حزمة المنصة"], ["repeatability", "التكرار"]] }
+    ]
+  },
+  "wp-8": {
+    "p": [
+      { "h": ["Operator rounds", "جولات المشغلين"],
+        "k": [["pressures and leaks", "الضغوط والتسربات"], ["LCS, lighting, sockets", "محطة التحكم والإنارة والمقابس"]] },
+      { "h": ["Workovers and lost Ex protection", "إعادة التأهيل وفقدان حماية Ex"],
+        "k": [["workover", "إعادة التأهيل"], ["poor re-installation", "إعادة التركيب السيئة"], ["loss of Ex protection", "فقدان حماية Ex"]] },
+      { "h": ["What the desert attacks", "ما تهاجمه الصحراء"],
+        "k": [["heat and UV", "الحرارة والأشعة فوق البنفسجية"], ["sand and condensation", "الرمل والتكاثف"], ["IP66, sunshades", "IP66 ومظلات"]],
+        "fig": "s.buyer", "parts": ["ta", "ip", "uv"],
+        "look": ["The desert answers on a product: ambient rating up to +55/+60 °C, IP66/IP67, UV resistance and a sunshade.", "إجابات الصحراء على المنتج: تصنيف محيط حتى +55/+60 °م، وIP66/IP67، ومقاومة الأشعة ومظلة."] },
+      { "h": ["Inspection to IEC 60079-17", "الفحص وفق IEC 60079-17"],
+        "k": [["initial detailed inspection", "فحص تفصيلي أولي"], ["periodic inspection", "فحوص دورية"], ["Ex register", "سجل Ex"]],
+        "fig": "d.inspect",
+        "look": ["The three grades, visual, close and detailed, and the initial (always detailed) then periodic inspections.", "الدرجات الثلاث: بصري وقريب وتفصيلي، والفحص الأولي (تفصيلي دائمًا) ثم الفحوص الدورية."] }
+    ]
+  }
+}

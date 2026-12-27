@@ -1,0 +1,43 @@
+{
+  "pc-why": { "p": [
+    { "h": ["The steam cracker and its products", "فرن التكسير البخاري ومنتجاته"], "k": [["Steam cracker", "فرن التكسير البخاري"], ["Ethylene and propylene", "إيثيلين وبروبيلين"], ["Downstream plants", "المصانع اللاحقة"]] },
+    { "h": ["Where complexes are found", "أين توجد المجمعات"], "k": [["Ethane feed", "لقيم الإيثان"], ["Naphtha feed", "لقيم النافثا"], ["Coastal industrial cities", "مدن صناعية ساحلية"]] },
+    { "h": ["Growth of steam cracking", "نمو التكسير البخاري"], "k": [["Plastics boom", "طفرة البلاستيك"], ["Ethane crackers", "أفران تكسير إيثان"], ["Plastics recycling", "إعادة تدوير البلاستيك"]] }
+  ] },
+  "pc-crack": { "p": [
+    { "h": ["Cracking furnaces", "أفران التكسير"], "k": [["Radiant coils", "ملفات إشعاعية"], ["Induced-draft fans", "مراوح سحب مستحث"], ["Transfer line exchangers", "مبادلات خط النقل"]] },
+    { "h": ["Compressors and the cold section", "الضواغط والقسم البارد"], "k": [["Cracked-gas compressor", "ضاغط الغاز المكسر"], ["Cold box", "الصندوق البارد"], ["Acetylene converters IIC", "محولات الأسيتيلين IIC"]] },
+    { "h": ["Very tall fractionation columns", "أعمدة التجزئة الطويلة جدًا"], "k": [["C2, C3 splitters", "فاصلا C2 وC3"], ["Many platforms", "منصات كثيرة"]] }
+  ] },
+  "pc-poly": { "p": [
+    { "h": ["Polymer reactors", "مفاعلات البوليمرات"], "k": [["Gas-phase or slurry", "طور غازي أو معلق"], ["Gas recycle", "إعادة تدوير الغاز"], ["Indoor gas zone", "منطقة خطرة غازية"]] },
+    { "h": ["Finishing, pellets and powder zones", "التشطيب والحبيبات ومناطق الغبار"], "k": [["Extruders", "بثاقات"], ["Silos", "صوامع"], ["Dust zones 20–22", "مناطق غبار"]] }
+  ] },
+  "pc-safe": { "p": [
+    { "h": ["Runaway and dust explosion protection", "حماية التفاعل الجامح وانفجار الغبار"], "k": [["Kill systems", "أنظمة الإخماد"], ["Venting panels", "ألواح تنفيس"], ["Electrostatic discharge", "التفريغ الكهروستاتيكي"]] }
+  ] },
+  "pc-areas": { "p": [
+    { "h": ["Outdoor and indoor areas", "المناطق الخارجية والداخلية"], "k": [["Cold section", "القسم البارد"], ["Extrusion halls", "صالات البثق"], ["Bagging and warehouses", "التعبئة والمستودعات"]] },
+    { "h": ["Why polymer areas are indoors", "لماذا مناطق البوليمرات داخلية"], "k": [["Indoor gas zones", "مناطق غاز داخلية"], ["Ventilation and detection", "تهوية وكشف"], ["Dust housekeeping", "نظافة من الغبار"]] }
+  ] },
+  "pc-serve": { "p": [
+    { "h": ["Feeds in, products out", "اللقيم والمنتجات"], "k": [["Ethane by pipeline", "الإيثان بالأنابيب"], ["Naphtha and LPG", "النافثا والغاز المسال"], ["Pellets shipped", "شحن الحبيبات"]] }
+  ] },
+  "pc-zones": { "p": [
+    { "h": ["Gas groups and T-class", "مجموعات الغاز وفئة الحرارة"], "k": [["Ethylene IIB", "الإيثيلين IIB"], ["Hydrogen IIC", "الهيدروجين IIC"], ["IIC T3/T4", "IIC T3 أو T4"]] },
+    { "h": ["Combustible dust zones", "مناطق الغبار القابل للاحتراق"], "k": [["IIIB or IIIC", "IIIB أو IIIC"], ["Zones 20–22", "منطقة 20 و21 و22"], ["Ex tb/tc marking", "Ex tb وEx tc"]] }
+  ], "fig": { "at": 0, "look": ["IIB ethylene and IIC hydrogen, acetylene sit at narrower safe gaps; IIC equipment also covers IIB.", "الإيثيلين IIB والهيدروجين والأسيتيلين IIC عند فجوات آمنة أضيق، ومعدات IIC تغطي IIB أيضًا."] } },
+  "pc-ex": { "p": [
+    { "h": ["Ex items across the complex", "بنود Ex عبر المجمع"], "k": [["Control stations", "محطات تحكم"], ["Column lighting", "إنارة الأعمدة الطويلة"], ["Dust-rated fittings", "مصابيح مصنفة للغبار"]] }
+  ] },
+  "pc-spec": { "p": [
+    { "h": ["Gas, dust, high-bay and chemicals", "الغاز والغبار والأسقف العالية والكيماويات"], "k": [["IIC T3/T4", "IIC T3/T4"], ["IP6X", "IP6X"], ["High-bay lighting", "إنارة الأسقف العالية"]] }
+  ] },
+  "pc-new": { "p": [
+    { "h": ["Electric furnaces and chemical recycling", "الأفران الكهربائية وإعادة التدوير الكيميائي"], "k": [["Electric cracking furnaces", "أفران التكسير المسخنة كهربائيًا"], ["Crude-to-chemicals", "تحويل الخام إلى كيماويات"], ["Plastic pyrolysis", "إعادة التدوير الكيميائي"]] }
+  ] },
+  "pc-size": { "p": [
+    { "h": ["Worked example: a polyethylene line", "مثال محسوب: خط بولي إيثيلين"], "k": [["120 LV motors", "120 محرك"], ["Dust-rated share", "حصة المصنفة للغبار"], ["About 2,300 glands", "نحو 2300 جلند"]] },
+    { "h": ["What changes the answer", "ما يغيّر النتيجة"], "k": [["Process technology", "تقنية العملية"], ["Extruder vendor scope", "نطاق موردي البثاقات"], ["Own price list", "قائمة أسعارك"]] }
+  ] }
+}

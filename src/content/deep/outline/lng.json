@@ -1,0 +1,53 @@
+{
+  "ln-why": { "p": [
+    { "h": ["What a liquefaction plant does", "ما يفعله معمل التسييل"], "k": [["Deep cleaning", "التنظيف"], ["Refrigeration trains", "قطارات تبريد"], ["Regasification terminal", "محطة إعادة التغويز"]] },
+    { "h": ["Where LNG plants are built", "أين تُبنى معامل الغاز المسال"], "k": [["Coastal sites", "الساحل"], ["FLNG", "الغاز المسال العائم"], ["FSRU", "وحدات التخزين وإعادة التغويز"]] },
+    { "h": ["How LNG trains grew", "كيف نمت قطارات الغاز المسال"], "k": [["First trade 1960s", "أول تجارة"], ["Mixed refrigerant", "المبرد المختلط"], ["Electric-driven trains", "القطارات المدارة كهربائيًا"]] }
+  ] },
+  "ln-treat": { "p": [
+    { "h": ["Treating units before liquefaction", "وحدات المعالجة قبل التسييل"], "k": [["AGRU", "إزالة الغاز الحمضي"], ["Molecular sieves", "المناخل الجزيئية"], ["Mercury removal", "إزالة الزئبق"]] },
+    { "h": ["A front end like a gas plant", "مقدمة تشبه معمل الغاز"], "k": [["Columns and pumps", "أعمدة ومضخات"], ["Air coolers", "مبردات هوائية"], ["Similar electrical scope", "نطاق كهربائي مشابه"]] }
+  ] },
+  "ln-liq": { "p": [
+    { "h": ["Propane precooling and mixed refrigerant", "التبريد المسبق بالبروبان والمبرد المختلط"], "k": [["Propane cycle", "دورة بروبان"], ["Mixed refrigerant", "مبرد مختلط"], ["Spiral-wound exchanger", "مبادل حراري حلزوني"]] },
+    { "h": ["Refrigerant compressors: the heart", "ضواغط المبرد: القلب"], "k": [["Compressor strings", "سلاسل الضواغط"], ["Compressor drivers", "توربينات أو محركات"], ["Refrigerant storage", "تخزين المبرد"]] },
+    { "h": ["Why owners specify IIB or IIC", "لماذا يطلب المالكون IIB أو IIC"], "k": [["Ethylene refrigerant", "الإيثيلين"], ["IIB", "IIB"], ["IIC for consistency", "IIC للتوحيد"]],
+      "fig": "s.groups", "parts": ["iib", "iic", "cover"], "look": ["Ethylene sits in IIB; IIC covers the lower groups, which is why one IIC choice plant-wide works.", "الإيثيلين في IIB، وIIC تغطي المجموعات الأدنى، لذا ينجح اختيار IIC للمعمل كله."] }
+  ] },
+  "ln-tank": { "p": [
+    { "h": ["Full-containment tanks and in-tank pumps", "خزانات الاحتواء الكامل والمضخات المغمورة"], "k": [["9% nickel steel", "فولاذ النيكل 9٪"], ["Roof connections only", "الوصلات من السقف"], ["Submerged pumps", "المضخات المغمورة"]] },
+    { "h": ["Boil-off gas and ship loading", "الغاز المتبخر وتحميل السفن"], "k": [["BOG compressors", "ضواغط الغاز المتبخر"], ["Cold loading lines", "خطوط التحميل الباردة"], ["Cryogenic loading arms", "أذرع التحميل المبردة"]] },
+    { "h": ["Tank roofs and spill protection", "أسقف الخزانات والحماية من الانسكاب"], "k": [["Pump well platforms", "منصات آبار المضخات"], ["Zone 1", "منطقة 1"], ["Impounding basins", "أحواض الحجز"]] }
+  ] },
+  "ln-safe": { "p": [
+    { "h": ["Cold vapour and its protection", "البخار البارد والحماية منه"], "k": [["Vapour dispersion studies", "دراسات تشتت البخار"], ["Low-temperature detectors", "كواشف الحرارة المنخفضة"], ["High-expansion foam", "الرغوة عالية التمدد"]] },
+    { "h": ["ESD, flares and escape", "الإيقاف الطارئ والشعلات والهروب"], "k": [["ESD isolation", "الإيقاف الطارئ"], ["Large flares", "شعلات كبيرة"], ["Emergency lighting", "إنارة الطوارئ"]] }
+  ] },
+  "ln-areas": { "p": [
+    { "h": ["Outdoors, shelters and buildings", "الخارج والمآوي والمباني"], "k": [["Main exchanger structure", "هيكل المبادل الرئيسي"], ["Compressor shelters", "مآوي الضواغط"], ["Train substations", "المحطات الفرعية للقطارات"]] },
+    { "h": ["Why the layout looks this way", "لماذا هذا التخطيط"], "k": [["Train spacing", "التباعد بين القطارات"], ["Tanks near jetty", "الخزانات قرب الرصيف"], ["Blast-resistant substations", "محطات مقاومة للانفجار"]] }
+  ] },
+  "ln-serve": { "p": [
+    { "h": ["By-products and utilities", "المنتجات الثانوية والمرافق"], "k": [["Condensate and LPG", "المكثفات وغاز البترول المسال"], ["Sulfur and helium", "الكبريت والهيليوم"], ["Power and water", "الكهرباء والماء"]] }
+  ] },
+  "ln-zones": { "p": [
+    { "h": ["Typical zones at an LNG plant", "المناطق النموذجية في معمل الغاز المسال"], "k": [["Zone 2", "منطقة 2"], ["Zone 1", "منطقة 1"], ["Cold vapour envelopes", "البخار البارد"]] },
+    { "h": ["Gas group and temperature class", "مجموعة الغاز وفئة الحرارة"], "k": [["IIA methane", "IIA للميثان"], ["IIB ethylene", "IIB للإيثيلين"], ["T3 at least", "T3 على الأقل"]] }
+  ], "fig": { "at": 1, "look": ["IIA methane, IIB ethylene, IIC hydrogen by safe gap; IIC equipment also covers IIB and IIA.", "IIA للميثان وIIB للإيثيلين وIIC للهيدروجين بحسب الفجوة الآمنة، ومعدات IIC تغطي IIB وIIA."] } },
+  "ln-ex": { "p": [
+    { "h": ["Ex items across the LNG train", "بنود Ex عبر قطار الغاز المسال"], "k": [["Per-motor control stations", "محطات تحكم لكل محرك"], ["Platform lighting", "إنارة المنصات"], ["ESD stations", "محطات إيقاف"]] }
+  ] },
+  "ln-spec": { "p": [
+    { "h": ["Group, materials and cold ratings", "المجموعة والمواد وتصنيفات البرودة"], "k": [["IIB or IIC", "IIB أو IIC"], ["316L or GRP", "316L أو بوليستر مقوى"], ["Minimum ambient rating", "تصنيفات حرارة دنيا"]] },
+    { "h": ["EPC vendor data and approval", "بيانات الموردين واعتمادهم"], "k": [["Vendor data", "بيانات موردين"], ["Material certificates", "شهادات المواد"], ["Project vendor list", "قائمة موردي المشروع"]] }
+  ] },
+  "ln-new": { "p": [
+    { "h": ["Electric-driven LNG and carbon capture", "التسييل الكهربائي واحتجاز الكربون"], "k": [["e-LNG", "التسييل المدار كهربائيًا"], ["Motors and VSDs", "محركات ومحولات سرعة"], ["Carbon capture", "احتجاز الكربون"]] },
+    { "h": ["Small-scale and floating LNG", "الغاز المسال الصغير والعائم"], "k": [["Truck loading", "تحميل الشاحنات"], ["Bunkering stations", "محطات تزويد السفن"], ["Compact Ex kit", "طقم Ex مدمج"]] }
+  ] },
+  "ln-size": { "p": [
+    { "h": ["Drivers and per-train ratios", "المحركات ونسب كل قطار"], "k": [["Announced trains", "القطارات المعلنة"], ["Per-train ratios", "نسب كل قطار"], ["Stations per motor", "محطات التحكم ≈ المحركات"]] },
+    { "h": ["Worked example: one new train", "مثال محسوب: قطار جديد"], "k": [["300 LV motors", "300 محرك"], ["1,000 fittings", "1000 مصباح"], ["About 5,600 glands", "نحو 5600 جلند"]] },
+    { "h": ["What changes the answer", "ما يغيّر النتيجة"], "k": [["Package vendor scope", "نطاق موردي الحزم"], ["Fieldbus or wireless", "الناقل الحقلي أو اللاسلكي"], ["Owner lux levels", "مستويات اللوكس"]] }
+  ] }
+}

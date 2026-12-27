@@ -16,6 +16,9 @@ import type { AnyView } from '../lib/teacher'
 import Icon from './Icon'
 import Teacher from './Teacher'
 import PageAI, { AgentOv } from './PageAI'
+import OvAdds, { OvReg } from './OvAdds'
+import { SecFig, TopicMap } from './AnsLesson'
+import { FAC_OWN, ON_CHAIN, ZONES_PIC } from '../content/ovPics'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
 import { FAC_CH, FAC_PARTS } from '../content/deep/fac'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
@@ -530,18 +533,42 @@ export default function FacilityExplorer() {
           <h3 className="fx-step"><span>1</span>{lang === 'ar' ? 'نظرة عامة' : 'Overview'}</h3>
           <h3>{T(f.n)}</h3>
           <p className="note">{T(SEG[f.seg].n)} · {f.gas !== '—' ? `${f.gas} ${f.t}` : T(ZONE_TX.safe)}</p>
+          {(() => { const ar = lang === 'ar', fromF = FACILITIES.filter(x => x.feeds.includes(f.id)), its = IT_ORDER.filter(k => tot[k])
+            const parts = [
+              ...(f.feeds.length || fromF.length ? [{ k: 'chain', h: ar ? 'موقعها في السلسلة' : 'Where it sits in the chain', points: [...fromF.map(x => T(x.n)), ...f.feeds.map(id => T(FAC[id].n))].slice(0, 4), pic: !!ON_CHAIN[f.id] }] : []),
+              { k: 'skids', h: t.skids, points: f.skids.slice(0, 3).map(x => T(x.n)), pic: !!FAC_OWN[f.id] },
+              { k: 'area', h: t.area, points: [f.gas !== '—' ? `${f.gas} ${f.t}` : T(ZONE_TX.safe)], pic: f.gas !== '—' },
+              { k: 'env', h: t.env, points: [] },
+              ...(its.length ? [{ k: 'items', h: t.items, points: [...its].sort((a, b) => (tot[b] ?? 0) - (tot[a] ?? 0)).slice(0, 3).map(k => `${tot[k]} ${T(ITEMS[k].n)}`) }] : []),
+              ...(f.opp.length ? [{ k: 'opp', h: t.opp, points: [] }] : []),
+              { k: 'all', h: ar ? 'المنشأة كلها: 20 نقطة' : 'The whole facility: the 20 points', points: [] },
+            ]
+            return <><OvReg k={'f:' + f.id} parts={parts.map(x => ({ k: x.k, h: x.h }))} />
+              <TopicMap title={T(f.n)} lang={lang} branches={parts.map(x => ({ h: x.h, points: x.points, pic: x.pic, at: 'fxo-' + x.k }))} /></> })()}
           <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
           {EQ_OF[f.id] && <a className="tx-banner" href={`#og/equip?p=${EQ_OF[f.id]}`}><b>{t.assemble}</b><span>{t.assembleSub}</span><i>→</i></a>}
           <AgentOv k={'f:' + f.id}>{f.d.slice(0, 2).map((p, i) => <p key={i}>{T(p)}</p>)}</AgentOv>
+          <span id="fxo-chain" className="fxo-a" />
           {f.feeds.length > 0 && <p><b>{t.feeds}:</b> {f.feeds.map(id => <button key={id} className="linkish" onClick={() => go(id)}>{T(FAC[id].n)}</button>)}</p>}
           {FACILITIES.some(x => x.feeds.includes(f.id)) && <p><b>{t.from}:</b> {FACILITIES.filter(x => x.feeds.includes(f.id)).map(x => <button key={x.id} className="linkish" onClick={() => go(x.id)}>{T(x.n)}</button>)}</p>}
-          <h4>{t.skids}</h4>
+          {ON_CHAIN[f.id] && <SecFig s={{ fig: 's.chain', parts: ON_CHAIN[f.id], look: lang === 'ar' ? `موقع ${T(f.n)} على سلسلة القيمة من الحقل إلى التصدير.` : `Where the ${T(f.n)} sits on the value chain from field to export.` }} lang={lang} />}
+          <OvAdds k={'f:' + f.id} part="chain" />
+          <h4 id="fxo-skids">{t.skids}</h4>
           <div className="kids">{f.skids.map(x => <button key={x.id} onClick={() => setSkid(x.id)}><Icon k={x.shape} size={18} /> {T(x.n)}{skidCount(x) > 1 ? ` ×${skidCount(x)}` : ''}</button>)}</div>
-          <h4>{t.area}</h4><p>{T(f.area)}</p>
-          <h4>{t.env}</h4><p>{T(f.env)}</p>
-          <h4>{t.items}</h4>
+          {FAC_OWN[f.id] && <SecFig s={{ ...FAC_OWN[f.id], look: T(FAC_OWN[f.id].look) }} lang={lang} />}
+          <OvAdds k={'f:' + f.id} part="skids" />
+          <h4 id="fxo-area">{t.area}</h4><p>{T(f.area)}</p>
+          {f.gas !== '—' && <SecFig s={{ ...ZONES_PIC, look: T(ZONES_PIC.look) }} lang={lang} />}
+          <OvAdds k={'f:' + f.id} part="area" />
+          <h4 id="fxo-env">{t.env}</h4><p>{T(f.env)}</p>
+          <OvAdds k={'f:' + f.id} part="env" />
+          <h4 id="fxo-items">{t.items}</h4>
           <ul className="fx-items">{IT_ORDER.filter(k => tot[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{tot[k]}</b><span>{T(ITEMS[k].n)}</span></button></li>)}</ul>
-          <h4>{t.opp}</h4><ul className="rules">{f.opp.map((o, i) => <li key={i}>{T(o)}</li>)}</ul>
+          <OvAdds k={'f:' + f.id} part="items" />
+          <h4 id="fxo-opp">{t.opp}</h4><ul className="rules">{f.opp.map((o, i) => <li key={i}>{T(o)}</li>)}</ul>
+          <OvAdds k={'f:' + f.id} part="opp" />
+          <OvAdds k={'f:' + f.id} known={['chain', 'skids', 'area', 'env', 'items', 'opp', 'all']} />
+          <span id="fxo-all" className="fxo-a" />
           <details className="fx-20 fx-20f"><summary>{lang === 'ar' ? 'المنشأة كلها: 20 نقطة' : 'The whole facility: the 20 points'}</summary>
             <ol className="fx-20l">{analyseFacility(f).map(p => <li key={p.k}><b>{T(p.h)}</b><span>{T(p.v)}</span></li>)}</ol>
             <button onClick={() => { const pts = analyseFacility(f); saveMap(`${T(f.n)} · ${lang === 'ar' ? '20 نقطة' : '20 points'}`, { id: 'r', t: T(f.n), d: lang === 'ar' ? 'تحليل المنشأة' : 'Facility analysis', src: 'og', kids: pts.map(p => ({ id: 'p' + p.k, t: `${p.k}. ${T(p.h)}`, d: T(p.v), src: 'og' })) }, 'Oil & Gas Academy'); setSaved('fac:' + f.id) }}>{saved === 'fac:' + f.id ? '✓ ' + t.saved : (lang === 'ar' ? 'احفظ تحليل المنشأة في خرائطي' : 'Save the facility analysis to My Maps')}</button>

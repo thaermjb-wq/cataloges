@@ -36,10 +36,10 @@ export type AgentRun = { id: string; agent: AgentId; at: number; seen: number; m
 // A conversation the user approved with "Add to Agent Experience": the section agent turns it into an update.
 export type XTurn = { r: 'u' | 'c'; t: string }
 // src: 'research' when the section manager's daily web research wrote it, otherwise an approved discussion
-export type Experience = { id: string; agent: AgentId; target: string; title: string; href: string; lang: 'en' | 'ar'; turns: XTurn[]; page?: string; src?: 'talk' | 'research'; deep?: { id: string; t: string }[]; at: number; status: 'queued' | 'working' | 'done' | 'failed'; note?: string; upd?: string; doneAt?: number; startAt?: number; tries?: number }
+export type Experience = { id: string; agent: AgentId; target: string; title: string; href: string; lang: 'en' | 'ar'; turns: XTurn[]; page?: string; src?: 'talk' | 'research'; deep?: { id: string; t: string; s?: string[] }[]; ov?: { k: string; h: string; t?: string }[]; at: number; status: 'queued' | 'working' | 'done' | 'failed'; note?: string; upd?: string; doneAt?: number; startAt?: number; tries?: number }
 // An agent-written update of one academy page (target), versioned: one live version per target at most.
 // ch: the in-depth chapter of the page this block extends (its id), or empty for a new chapter; chT names that new chapter
-export type UBlock = { id: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; ch?: string; chT?: string; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; safety?: boolean; refs?: string[]; fig?: string; parts?: string[]; look?: string }
+export type UBlock = { id: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; ch?: string; chT?: string; after?: number; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; safety?: boolean; refs?: string[]; fig?: string; parts?: string[]; look?: string }
 export type UPn = { pn: string; what: string; st: 'ok' | 'family'; where?: string; href?: string }
 export type UMap = { t: string; kids?: UMap[] }
 // ov: the page's overview rewritten by the agent, the old overview and the new knowledge as one paragraph
@@ -104,7 +104,7 @@ export function cleanSec(v: unknown): USection {
       const kind = (['text', 'list', 'steps', 'table', 'callout'].includes(String(b.kind)) ? b.kind : 'text') as UBlock['kind']
       const rows = arr(b.rows, r => (Array.isArray(r) && r.length >= 2 ? [String(r[0]).slice(0, 300), String(r[1]).slice(0, 600)] as [string, string] : null), 30)
       const head = Array.isArray(b.head) && b.head.length >= 2 ? [String(b.head[0]).slice(0, 80), String(b.head[1]).slice(0, 80)] as [string, string] : undefined
-      const blk: UBlock = { id: S(b.id, 20) || 'b' + Math.random().toString(36).slice(2, 7), h: S(b.h, 200), kind, ch: S(b.ch, 80) || undefined, chT: S(b.chT, 160) || undefined, text: S(b.text, 4000) || undefined, items: strs(b.items, 800, 20), head, rows, fig: S(b.fig, 60) || undefined, parts: strs(b.parts, 40, 6), look: S(b.look, 300) || undefined, safety: b.safety === true || undefined, refs: strs(b.refs, 200, 6) }
+      const blk: UBlock = { id: S(b.id, 20) || 'b' + Math.random().toString(36).slice(2, 7), h: S(b.h, 200), kind, ch: S(b.ch, 80) || undefined, after: typeof b.after === 'number' && b.after > 0 && b.after < 40 ? Math.round(b.after) : undefined, chT: S(b.chT, 160) || undefined, text: S(b.text, 4000) || undefined, items: strs(b.items, 800, 20), head, rows, fig: S(b.fig, 60) || undefined, parts: strs(b.parts, 40, 6), look: S(b.look, 300) || undefined, safety: b.safety === true || undefined, refs: strs(b.refs, 200, 6) }
       return blk.text || blk.items?.length || blk.rows?.length ? blk : null
     }, 24),
     pns: arr(o.pns, x => { const p = (x ?? {}) as Record<string, unknown>; return typeof p.pn === 'string' && p.pn ? { pn: p.pn.slice(0, 60), what: S(p.what, 200), st: p.st === 'family' ? 'family' : 'ok', where: S(p.where, 200) || undefined, href: S(p.href, 300) || undefined } as UPn : null }, 40),

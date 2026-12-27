@@ -596,7 +596,7 @@ export default function ProductExplorer() {
         </>}
         {layer === 3 && P && <>
           <h3>{P.name}</h3><ZoneBadge m={P.m} ar={ar} />{fit(P.m)}
-          <ProdOverview ov={ovE} ar={ar} agentKey={'p:' + P.ref} fallback={eType ? <p>{T(eType.purpose)}</p> : null} facts={<>
+          <ProdOverview ov={ovE} ar={ar} agentKey={'p:' + P.ref} title={P.name} mark={P.m.mark} fallback={eType ? <p>{T(eType.purpose)}</p> : null} facts={<>
             <tr><th>{t.where}</th><td>{pStage ? T(pStage.n) : ''}{G ? ' › ' + T(G.n) : ''}</td></tr>
             <tr><th>{t.marking}</th><td>{P.m.mark ?? '—'}</td></tr>
             {P.m.dust && <tr><th>{t.dust}</th><td>{P.m.dust}</td></tr>}

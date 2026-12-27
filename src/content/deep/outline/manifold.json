@@ -1,0 +1,167 @@
+{
+  "mf-why": {
+    "p": [
+      { "h": ["Combining flowlines into trunk lines", "دمج خطوط التدفق في خطوط رئيسية"],
+        "k": [["flowlines", "خطوط التدفق"], ["gathering manifold", "مجمع التجميع"], ["trunk lines", "الخطوط الرئيسية"]] },
+      { "h": ["Measuring each well: the test header", "قياس كل بئر: رأس الاختبار"],
+        "k": [["measurement", "القياس"], ["test header", "رأس الاختبار"], ["multiphase meter", "عداد متعدد الأطوار"]] },
+      { "h": ["Control from one place", "التحكم من مكان واحد"],
+        "k": [["shut in or divert", "إغلاق أو تحويل"], ["back-pressure", "الضغط المعاكس"], ["remote header", "الرأس البعيد"]] },
+      { "h": ["Where it sits, then and now", "أين يقع، قديمًا واليوم"],
+        "k": [["between pads and GOSP", "بين المنصات ومعمل الفصل"], ["subsea manifold", "مجمع تحت البحر"], ["RTU", "وحدة RTU"]] }
+    ]
+  },
+  "mf-parts": {
+    "p": [
+      { "h": ["Inlet lines and their valves", "خطوط الدخول وصماماتها"],
+        "k": [["check valve", "صمام عدم رجوع"], ["MOV", "MOV"], ["multiport selector valve", "صمام اختيار متعدد المنافذ"]] },
+      { "h": ["Production and test headers", "رأسا الإنتاج والاختبار"],
+        "k": [["production header", "رأس الإنتاج"], ["test header", "رأس الاختبار"], ["pressure safety valve", "صمام أمان"]] },
+      { "h": ["Test separator or multiphase meter", "فاصل الاختبار أو العداد متعدد الأطوار"],
+        "k": [["test separator", "فاصل اختبار"], ["multiphase flow meter", "عداد متعدد الأطوار"]] },
+      { "h": ["The shelter and the fence", "المأوى والسور"],
+        "k": [["RTU or PLC", "وحدة RTU أو PLC"], ["UPS", "UPS"], ["ESD push buttons", "أزرار إيقاف طارئ"]] }
+    ]
+  },
+  "mf-mov": {
+    "p": [
+      { "h": ["Inside the actuator", "داخل المشغل"],
+        "k": [["worm gearbox", "علبة تروس دودية"], ["torque switches", "مفاتيح عزم"], ["intelligent actuators", "المشغلات الذكية"]] },
+      { "h": ["Ex certification of the actuator", "اعتماد Ex للمشغل"],
+        "k": [["flameproof Ex db", "مقاومة للانفجار Ex db"], ["Ex eb terminal box", "صندوق أطراف Ex eb"]] },
+      { "h": ["Hard-wired or fieldbus control", "تحكم سلكي مباشر أو ناقل حقلي"],
+        "k": [["hard-wired", "سلكي مباشر"], ["fieldbus", "ناقل حقلي"], ["trunk-and-spur boxes", "صناديق جذع وفروع"]] },
+      { "h": ["The local control station", "محطة التحكم المحلية"],
+        "k": [["local control station", "محطة التحكم المحلية"], ["lock the selector", "قفل المحدد"], ["walkway height", "ارتفاع الممشى"]],
+        "fig": "s.station", "parts": ["sel", "start", "stop"],
+        "look": ["An Ex station like the one beside each MOV: the local/remote selector, then the start and lockable stop buttons.", "محطة Ex مثل التي بجوار كل صمام: محدد محلي/بعيد، ثم زرا التشغيل والإيقاف القابل للقفل."] }
+    ]
+  },
+  "mf-test": {
+    "p": [
+      { "h": ["Interlocks and the purge period", "الأقفال المنطقية وفترة التنظيف"],
+        "k": [["interlocked sequence", "تسلسل مقفل منطقيًا"], ["one well only", "بئر واحدة"], ["purge period", "فترة تنظيف"]] },
+      { "h": ["During the test", "أثناء الاختبار"],
+        "k": [["production header pressure", "ضغط رأس الإنتاج"], ["gas-oil ratio", "نسبة الغاز إلى النفط"], ["water cut", "نسبة الماء"]] },
+      { "h": ["Ending the test, and test duty", "إنهاء الاختبار وعبء الاختبار"],
+        "k": [["reverse order", "الترتيب المقفل نفسه"], ["motorised valves", "تحريك الصمامات كهربائيًا"]] },
+      { "h": ["Sampling, sand and chemicals", "العينات والرمل والكيماويات"],
+        "k": [["sample point", "نقطة أخذ عينات"], ["sand detector", "كاشف رمل"], ["chemical injection", "حقن كيماويات"]] }
+    ]
+  },
+  "mf-link": {
+    "p": [
+      { "h": ["Pressure from pad to GOSP", "الضغط من المنصة إلى معمل الفصل"],
+        "k": [["choke", "خانق"], ["manifold pressure", "ضغط المجمع"], ["booster pumps", "مضخات التعزيز"]] },
+      { "h": ["Signals and the shutdown hierarchy", "الإشارات وهرم الإيقاف"],
+        "k": [["central control room", "غرفة التحكم المركزية"], ["outlet valve", "صمام مخرج المجمع"], ["shutdown hierarchy", "هرم الإيقاف"]] },
+      { "h": ["Power and communications", "الكهرباء والاتصالات"],
+        "k": [["overhead line", "خط هوائي"], ["solar and batteries", "الألواح الشمسية والبطاريات"], ["licensed radio", "الراديو المرخص"]] }
+    ]
+  },
+  "mf-safe": {
+    "p": [
+      { "h": ["Overpressure protection", "الحماية من فرط الضغط"],
+        "k": [["overpressure", "فرط الضغط"], ["pressure safety valve", "صمام أمان الضغط"], ["HIPPS", "HIPPS"]] },
+      { "h": ["ESD buttons and gas detection", "أزرار الإيقاف الطارئ وكشف الغاز"],
+        "k": [["ESD push buttons", "أزرار الإيقاف الطارئ"], ["unmanned station", "محطة بلا مشغلين"], ["gas detection", "كواشف الغاز"]] },
+      { "h": ["Sour fields and H₂S", "الحقول الحامضة وكبريتيد الهيدروجين"],
+        "k": [["sour fields", "الحقول الحامضة"], ["sulfide stress cracking", "تشقق إجهاد الكبريتيد"], ["IIA towards IIB", "من IIA نحو IIB"]] }
+    ]
+  },
+  "mf-areas": {
+    "p": [
+      { "h": ["Outdoors on the slab", "في الخارج على البلاطة"],
+        "k": [["one straight row", "صف مستقيم"], ["natural ventilation", "تهوية طبيعية"], ["Zone 2", "منطقة 2"]] },
+      { "h": ["Indoors in the shelter", "في الداخل في المأوى"],
+        "k": [["shelter or e-room", "مأوى أو غرفة كهرباء"], ["outside the zones", "خارج المناطق"]] },
+      { "h": ["Cable route and lighting between", "مسار الكابلات والإنارة بينهما"],
+        "k": [["cable route", "مسار كابلات"], ["marshalling junction box", "صندوق تجميع"], ["floodlights", "كشافات"]] }
+    ]
+  },
+  "mf-power": {
+    "p": [
+      { "h": ["Feeding the actuators", "تغذية المشغلات"],
+        "k": [["high current while moving", "تيار عالٍ أثناء الحركة"], ["actuator distribution board", "لوحة توزيع مشغلات"], ["DC actuators", "المشغلات المستمرة التيار"]] },
+      { "h": ["Station lighting", "إنارة المحطة"],
+        "k": [["floodlights", "كشافات"], ["emergency fittings", "مصابيح طوارئ"], ["photocell", "خلية ضوئية"]],
+        "fig": "s.dbsld", "parts": ["light", "photo"],
+        "look": ["An Ex distribution board: its lighting circuits, switched by a photocell and contactor, as at the station.", "لوحة توزيع Ex: دوائر الإنارة فيها تُشغَّل بخلية ضوئية وملامس، كما في المحطة."] },
+      { "h": ["Earthing, bonding and insulating joints", "التأريض والربط والوصلات العازلة"],
+        "k": [["earth grid", "شبكة أرضية"], ["cathodic protection", "حماية كاثودية"], ["insulating joints", "وصلات عازلة"]] }
+    ]
+  },
+  "mf-zones": {
+    "p": [
+      { "h": ["Secondary-grade sources and Zone 2", "مصادر الدرجة الثانوية والمنطقة 2"],
+        "k": [["secondary-grade sources", "مصادر الدرجة الثانوية"], ["Zone 2 envelope", "غلاف منطقة 2"]] },
+      { "h": ["Primary-grade sources and Zone 1", "مصادر الدرجة الأولية والمنطقة 1"],
+        "k": [["primary-grade sources", "مصادر الدرجة الأولية"], ["vent outlet", "مخرج التنفيس"], ["Zone 1", "منطقة 1"]] },
+      { "h": ["Gas group and temperature class", "مجموعة الغاز وفئة الحرارة"],
+        "k": [["IIA, T3", "IIA وT3"], ["IIB T4", "IIB T4"]],
+        "fig": "s.groups", "parts": ["iia", "iib", "t3", "t4"],
+        "look": ["Gas groups IIA and IIB, then the T3 and T4 maximum surface temperatures used at the station.", "مجموعتا الغاز IIA وIIB، ثم حدّا حرارة السطح T3 وT4 المستخدمان في المحطة."] },
+      { "h": ["The area classification drawing decides", "مخطط تصنيف المناطق هو الحاكم"],
+        "k": [["area classification drawing", "مخطط تصنيف المناطق"], ["IEC 60079-10-1", "IEC 60079-10-1"]] }
+    ],
+    "fig": { "at": 1, "look": ["The vent is a primary release giving Zone 1, inside a wider Zone 2 envelope from secondary sources.", "فتحة التنفيس انطلاق أولي يعطي منطقة 1، داخل غلاف منطقة 2 أوسع من المصادر الثانوية."] }
+  },
+  "mf-ex": {
+    "p": [
+      { "h": ["Local control stations", "محطات التحكم المحلية"],
+        "k": [["one per MOV", "واحدة لكل صمام كهربائي"], ["open/stop/close", "فتح/إيقاف/إغلاق"], ["padlocked selector", "محدد قابل للقفل"]],
+        "fig": "s.station", "parts": ["start", "stop", "sel"],
+        "look": ["An Ex de control station: operating push buttons, a lockable stop and the local/remote selector.", "محطة تحكم Ex de: أزرار التشغيل، وإيقاف قابل للقفل، ومحدد محلي/بعيد."] },
+      { "h": ["Instrument and control junction boxes", "صناديق توصيل الأجهزة والتحكم"],
+        "k": [["instrument junction boxes", "صناديق توصيل الأجهزة"], ["Ex i boxes", "صناديق Ex i"], ["multicores", "كابلات متعددة"]] },
+      { "h": ["Lighting, ESD stations and sockets", "الإنارة ومحطات الإيقاف والمقابس"],
+        "k": [["Ex LED floodlights", "كشافات LED Ex"], ["Ex lighting distribution board", "لوحة توزيع إنارة Ex"], ["Ex sockets", "مقبس Ex"]] },
+      { "h": ["Cable glands and accessories", "الجلندات والملحقات"],
+        "k": [["certified gland", "جلند معتمد"], ["barrier glands", "جلندات حاجزة"], ["stopping plugs", "سدادات"]],
+        "fig": "d.gland",
+        "look": ["An Ex d barrier gland on armoured cable: thread into the wall, poured compound around the cores, armour clamp.", "جلند حاجز Ex d على كابل مدرّع: السن في الجدار، ومركب مصبوب حول الأسلاك، ومشبك التدريع."] }
+    ]
+  },
+  "mf-spec": {
+    "p": [
+      { "h": ["Zone, EPL, gas group, T class", "المنطقة ومستوى الحماية والمجموعة والفئة"],
+        "k": [["EPL Gb", "EPL Gb"], ["gas group", "مجموعة الغاز"], ["T class", "فئة الحرارة"]],
+        "fig": "s.marking", "parts": ["gb", "iic"],
+        "look": ["On a real Ex marking, find the EPL (Gb) and the gas group the product is marked for.", "في علامة Ex حقيقية، اعثر على مستوى الحماية (Gb) ومجموعة الغاز التي يحملها المنتج."] },
+      { "h": ["Desert ambient temperature", "الحرارة المحيطة في الصحراء"],
+        "k": [["certified ambient range", "مدى الحرارة المعتمد"], ["sunshades", "مظلات"]],
+        "fig": "s.buyer", "parts": ["ta", "uv"],
+        "look": ["What Gulf buyers check: a Ta of +55 or +60 °C, and UV protection with a sunshade.", "ما يتحقق منه المشترون في الخليج: Ta حتى +55 أو +60 درجة، وحماية من الأشعة مع مظلة."] },
+      { "h": ["Ingress protection and materials", "الحماية من الدخول والمواد"],
+        "k": [["IP66", "IP66"], ["stainless steel 316L", "فولاذ مقاوم 316L"], ["glass-reinforced polyester", "بوليستر مقوى بالزجاج"]] },
+      { "h": ["Entries and certification", "المداخل والشهادات"],
+        "k": [["cable entries", "مداخل الكابلات"], ["IECEx, ATEX", "IECEx أو ATEX"], ["project data sheets", "أوراق بيانات المشروع"]] }
+    ]
+  },
+  "mf-new": {
+    "p": [
+      { "h": ["Multiphase meters replace test separators", "العدادات متعددة الأطوار بدل فاصل الاختبار"],
+        "k": [["multiphase meters", "العدادات متعددة الأطوار"], ["smaller Zone 1", "منطقة 1 أصغر"]] },
+      { "h": ["Smart actuators and wireless transmitters", "المشغلات الذكية والمرسلات اللاسلكية"],
+        "k": [["bus-connected actuators", "مشغلات متصلة بناقل"], ["trunk-and-spur boxes", "صناديق جذع وفروع"], ["wireless transmitters", "المرسلات اللاسلكية"]] },
+      { "h": ["Solar power and emissions", "الطاقة الشمسية والانبعاثات"],
+        "k": [["solar and battery", "الطاقة الشمسية والبطاريات"], ["LED lighting", "إنارة LED"], ["flaring or recovery", "حرق أو استرجاع"]] },
+      { "h": ["Remote operation needs durability", "التشغيل عن بعد يحتاج متانة"],
+        "k": [["unmanned stations", "محطات بلا مشغلين"], ["long-life LED", "LED طويلة العمر"], ["keep IP66", "تحافظ على IP66"]] }
+    ]
+  },
+  "mf-size": {
+    "p": [
+      { "h": ["Step 1: wells drive manifolds", "الخطوة 1: الآبار تحرك المجمعات"],
+        "k": [["new wells per year", "الآبار الجديدة سنويًا"], ["wells per manifold", "الآبار لكل مجمع"], ["drilling plan", "خطة الحفر"]] },
+      { "h": ["Step 2: items per station", "الخطوة 2: البنود لكل محطة"],
+        "k": [["MOVs", "الصمامات"], ["control stations", "محطات التحكم"], ["glands per item", "الجلندات لكل بند"]] },
+      { "h": ["Worked example per station", "مثال محسوب لكل محطة"],
+        "k": [["stated assumptions", "افتراضات مذكورة"], ["10 stations a year", "10 محطات سنويًا"]] },
+      { "h": ["Yearly totals and retrofit", "المجاميع السنوية والتحديث"],
+        "k": [["per year", "سنويًا"], ["LED retrofit", "التحويل إلى LED"]] },
+      { "h": ["What changes the answer", "ما يغيّر النتيجة"],
+        "k": [["selector valves", "صمامات الاختيار"], ["fieldbus", "الناقل الحقلي"], ["bill of materials", "قائمة مواد"]] }
+    ]
+  }
+}

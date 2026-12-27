@@ -13,6 +13,13 @@ import AddBS from './AddBS'
 import PageAI, { AgentInline, AgentOv, AgentRef, AgentTrail, mergeAgent, useAgentPage } from './PageAI'
 import { approveBlock } from '../lib/memory'
 import { setDeepList } from '../lib/focus'
+import { TopicMap, branchColor, type TBranch } from './AnsLesson'
+
+// each chapter's reading outline (content/deep/outline): a heading and key words per paragraph, and the picture that
+// shows a paragraph (the chapter's own diagram, or a drawing pointing at the parts the paragraph explains)
+type OP = { h: [string, string]; k: [string, string][]; fig?: string; parts?: string[]; look?: [string, string] }
+type Outline = { p: OP[]; fig?: { at: number; look: [string, string] } }
+const OUTLINE: Record<string, Outline> = Object.assign({}, ...Object.values(import.meta.glob('../content/deep/outline/*.json', { eager: true, import: 'default' })) as Record<string, Outline>[])
 
 const NAME: Record<Track, [string, string]> = {
   og: ['Oil and gas in depth', 'النفط والغاز بعمق'],
@@ -62,8 +69,16 @@ export default function DeepLib({ track }: { track: Track }) {
         {c.confirm && <p className="deep-cf">{lang === 'ar'
           ? 'يحتاج تأكيدًا: قواعد السلامة هنا ملخصات تعليمية. يجب أن يتحقق مهندس مؤهل منها مقابل الإصدار الحالي من سلسلة IEC 60079 (أو NEC/CEC ومعايير الصواني ذات الصلة) قبل الاعتماد عليها.'
           : 'To confirm: the safety rules here are teaching summaries. A competent engineer must check them against the current edition of IEC 60079 (or NEC/CEC and the relevant tray standards) before anyone relies on them.'}</p>}
-        {c.fig && <DeepFig f={c.fig} />}
-        {c.p.map((p, k) => <p key={k}>{T(p)}</p>)}
+        {(() => { const ol = OUTLINE[c.id] && OUTLINE[c.id].p.length === c.p.length ? OUTLINE[c.id] : undefined, figAt = c.fig && ol?.fig ? ol.fig.at : -1, aid = 'dc-' + c.id
+          return <>
+            {c.fig && figAt < 0 && <DeepFig f={c.fig} />}
+            {ol && <TopicMap title={T(c.t)} lang={lang} branches={ol.p.map((q, k) => ({ h: T(q.h), points: q.k.map(T), at: `${aid}-${k}`, pic: k === figAt || !!q.fig }))} />}
+            {c.p.map((p, k) => <div key={k} id={`${aid}-${k}`} className="deep-par">
+              {ol && <h4 className="deep-ph" style={{ color: branchColor(k) }}><span className="dl-num" style={{ background: branchColor(k) }}>{k + 1}</span>{T(ol.p[k].h)}</h4>}
+              <p>{T(p)}</p>
+              {k === figAt && <figure className="ls-fig"><DeepFig f={c.fig!} /><figcaption>👁 {T(ol!.fig!.look)}</figcaption></figure>}
+              {ol?.p[k].fig && illusById(ol.p[k].fig!) && <SecFig s={{ fig: ol.p[k].fig, parts: ol.p[k].parts, look: ol.p[k].look && T(ol.p[k].look!) }} lang={lang} />}
+            </div>)}</> })()}
         {c.facts && <div className="scroll-x"><table className="deep-facts"><thead><tr><th>{T(c.facts.h[0])}</th><th>{T(c.facts.h[1])}</th></tr></thead>
           <tbody>{c.facts.rows.map((r, k) => <tr key={k}><td>{T(r[0])}</td><td>{T(r[1])}</td></tr>)}</tbody></table>
           <p className="note">{lang === 'ar' ? 'قيم نموذجية مقربة للتعليم.' : 'Typical values, rounded, for teaching.'}</p></div>}
@@ -100,7 +115,7 @@ export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, a
   const { lang } = useLang()
   const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
   const base = useMemo(() => chapters ?? deepIds(ids), [ids.join(), chapters]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (agentKey) setDeepList(agentKey, base.map(c => ({ id: c.id, t: T(c.t) }))) }, [agentKey, base, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (agentKey) setDeepList(agentKey, base.map(c => ({ id: c.id, t: T(c.t), s: OUTLINE[c.id]?.p.map(x => T(x.h)) }))) }, [agentKey, base, lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const u = useAgentPage(agentKey)
   const { all, parts } = useMemo(() => mergeAgent(base, parts0, u, lang), [base, parts0, u, lang])
   const [open, setOpen] = useState(0)
@@ -129,21 +144,35 @@ export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, a
   const c = all[Math.min(open, all.length - 1)]
   // a paragraph is cut at its sentences; a short sentence stays with the next one
   const cut = (s: string) => s.split(/(?<=[.!?؟])\s+(?=\S)/).reduce<string[]>((a, x) => { if (a.length && a[a.length - 1].length < 70) a[a.length - 1] += ' ' + x; else a.push(x); return a }, [])
-  type Box = { k: string; text: string; cls?: string; head?: string; items?: string[]; ol?: boolean; held?: { uid: string; id: string }; ref?: { at: number; v: number; target: string; why?: string }; fig?: { fig?: string; parts?: string[]; look?: string } }
+  type Box = { k: string; text: string; cls?: string; head?: string; items?: string[]; ol?: boolean; held?: { uid: string; id: string }; ref?: { at: number; v: number; target: string; why?: string }; fig?: { fig?: string; parts?: string[]; look?: string }; figNode?: React.ReactNode; anchor?: string; num?: number; after?: number }
+  const ol = OUTLINE[c.id] && OUTLINE[c.id].p.length === c.p.length ? OUTLINE[c.id] : undefined
+  const aid = 'dl-' + c.id.replace(/[^\w-]/g, '_')
+  // the chapter's own diagram sits with the paragraph it explains (from the outline), otherwise above the ideas as before
+  const figAt = c.fig && ol?.fig ? ol.fig.at : -1
+  const picOf = (i: number): React.ReactNode => {
+    if (i === figAt) return <figure className="ls-fig"><DeepFig f={c.fig!} /><figcaption>👁 {T(ol!.fig!.look)}</figcaption></figure>
+    const q = ol?.p[i]
+    return q?.fig && illusById(q.fig) ? <SecFig s={{ fig: q.fig, parts: q.parts, look: q.look && T(q.look) }} lang={lang} /> : null
+  }
   const agentBoxes = (c.add ?? []).flatMap((b): Box[] => {
-    const held = b.held ? { uid: b.uid, id: b.id } : undefined, cls = 'dl-ag ag-hl' + (b.kind === 'callout' ? ' dl-ex' : ''), ref = { at: b.at, v: b.v, target: b.target, why: b.why }
+    const held = b.held ? { uid: b.uid, id: b.id } : undefined, cls = 'dl-ag ag-hl' + (b.kind === 'callout' ? ' dl-ex' : ''), ref = { at: b.at, v: b.v, target: b.target, why: b.why }, after = b.after
     if (b.rows?.length) return b.rows.map((r, i) => ({ k: `a${b.id}-${i}`, text: `${r[0]}: ${r[1]}`, cls: 'dl-fact dl-ag ag-hl', head: i === 0 ? b.h : undefined, held: i === 0 ? held : undefined, ref: i === b.rows!.length - 1 ? ref : undefined }))
     const fig = b.fig && illusById(b.fig) ? { fig: b.fig, parts: b.parts, look: b.look } : undefined
-    if (b.items?.length) return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, items: b.items, ol: b.kind === 'steps', cls, held, ref, fig }]
-    return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, cls, held, ref, fig }]
+    if (b.items?.length) return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, items: b.items, ol: b.kind === 'steps', cls, held, ref, fig, after }]
+    return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, cls, held, ref, fig, after }]
   })
   const boxes: Box[] = [
     { k: 'lead', text: T(c.lead), cls: 'dl-lead' },
-    ...c.p.flatMap((p, i) => cut(T(p)).map((x, j) => ({ k: `p${i}-${j}`, text: x }))),
-    ...(c.facts ? c.facts.rows.map((r, i) => ({ k: `f${i}`, text: `${T(r[0])}: ${T(r[1])}`, cls: 'dl-fact' })) : []),
-    ...agentBoxes,
-    ...(T(c.ex) ? [{ k: 'ex', text: T(c.ex), cls: 'dl-ex', head: c.exHead ? T(c.exHead) : lang === 'ar' ? 'ماذا يعني لمورد معدات Ex' : 'What it means for an Ex supplier' }] : []),
-  ].filter((b: Box) => b.text || b.items?.length)
+    // each paragraph: its ideas (the first one under the paragraph's heading from the outline), then the picture that
+    // shows it, then what the section manager added to continue it
+    ...c.p.flatMap((p, i): Box[] => [
+      ...cut(T(p)).map((x, j) => ({ k: `p${i}-${j}`, text: x, ...(j === 0 && ol ? { head: T(ol.p[i].h), anchor: `${aid}-p${i}`, num: i } : {}) })),
+      ...(picOf(i) ? [{ k: `fig${i}`, text: '', cls: 'dl-figbox', figNode: picOf(i) }] : []),
+      ...agentBoxes.filter(b => ol && b.after === i + 1)]),
+    ...(c.facts ? c.facts.rows.map((r, i) => ({ k: `f${i}`, text: `${T(r[0])}: ${T(r[1])}`, cls: 'dl-fact', ...(i === 0 ? { anchor: `${aid}-facts` } : {}) })) : []),
+    ...agentBoxes.filter(b => !(ol && b.after && b.after <= c.p.length)),
+    ...(T(c.ex) ? [{ k: 'ex', anchor: `${aid}-ex`, text: T(c.ex), cls: 'dl-ex', head: c.exHead ? T(c.exHead) : lang === 'ar' ? 'ماذا يعني لمورد معدات Ex' : 'What it means for an Ex supplier' }] : []),
+  ].filter((b: Box) => b.text || b.items?.length || b.figNode)
   const ask = (text: string) => onAsk(lang === 'ar'
     ? `في ${T(place)} («${T(c.t)}»): اشرح هذه الفكرة بالتفصيل وماذا تعني لمنتجات Ex: «${text}»`
     : `In the ${T(place)} ("${T(c.t)}"): explain this idea in detail and what it means for Ex products: "${text}"`)
@@ -159,10 +188,15 @@ export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, a
     <h4 className="dl-h">{T(c.t)}</h4>
     <div className="bsx"><AddBS label={lang === 'ar' ? '＋ الفصل إلى العصف الذهني' : '＋ Chapter to Brainstorm'} item={() => ({ kind: 'deep', title: T(c.t), text: [T(c.lead), ...c.p.map(x => T(x)), ...(c.facts ? ['', T(c.facts.h[0]) + ' | ' + T(c.facts.h[1]), ...c.facts.rows.map(r => T(r[0]) + ' | ' + T(r[1]))] : [])].join('\n'), status: c.confirm ? 'assumption' : 'verified' })} /></div>
     {c.confirm && <p className="deep-cf">{lang === 'ar' ? 'يحتاج تأكيدًا: ملخص تعليمي لقواعد السلامة، يتحقق منه مهندس مؤهل مقابل الإصدار الحالي من IEC 60079 أو NEC/CEC.' : 'To confirm: a teaching summary of safety rules; a competent engineer checks it against the current IEC 60079 or NEC/CEC.'}</p>}
-    {c.fig && <DeepFig f={c.fig} />}
+    {c.fig && figAt < 0 && <DeepFig f={c.fig} />}
+    {ol && !c.node && <TopicMap title={T(c.t)} lang={lang} branches={[
+      ...ol.p.map((q, i): TBranch => ({ h: T(q.h), points: q.k.map(T), at: `${aid}-p${i}`, pic: i === figAt || !!q.fig })),
+      ...(c.facts ? [{ h: lang === 'ar' ? 'أهم الحقائق' : 'Key facts', points: c.facts.rows.slice(0, 3).map(r => T(r[0])), at: `${aid}-facts` }] : []),
+      ...(T(c.ex) ? [{ h: c.exHead ? T(c.exHead) : lang === 'ar' ? 'ماذا يعني لمورد معدات Ex' : 'What it means for an Ex supplier', points: [], at: `${aid}-ex` }] : []),
+    ]} />}
     {c.node && c.nodeFirst && <div className="dl-node">{c.node}</div>}
-    <div className="dl-boxes">{boxes.map(b => <div key={b.k} className={'dl-box ' + (b.cls ?? '') + (pop === b.k ? ' on' : '')} tabIndex={0} {...hold(b.k)}>
-      {b.head && <b className="dl-bh">{b.head}</b>}{b.held && <p className="aup-held">⚠ {lang === 'ar' ? 'بيان سلامة أو شهادة: بانتظار موافقتك قبل أن يُعتمد.' : 'Safety or certification statement: waiting for your approval before it counts.'}</p>}
+    <div className="dl-boxes">{boxes.map(b => b.figNode ? <div key={b.k} className="dl-box dl-figbox">{b.figNode}</div> : <div key={b.k} id={b.anchor} className={'dl-box ' + (b.cls ?? '') + (pop === b.k ? ' on' : '')} tabIndex={0} {...hold(b.k)}>
+      {b.head && <b className="dl-bh" style={b.num !== undefined ? { color: branchColor(b.num) } : undefined}>{b.num !== undefined && <span className="dl-num" style={{ background: branchColor(b.num) }}>{b.num + 1}</span>}{b.head}</b>}{b.held && <p className="aup-held">⚠ {lang === 'ar' ? 'بيان سلامة أو شهادة: بانتظار موافقتك قبل أن يُعتمد.' : 'Safety or certification statement: waiting for your approval before it counts.'}</p>}
       {b.text && <p>{b.text}</p>}{b.items && (b.ol ? <ol>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ol> : <ul>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ul>)}
       {b.fig && <SecFig s={b.fig} lang={lang} />}
       {b.ref && <AgentRef u={b.ref} />}

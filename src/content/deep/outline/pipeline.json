@@ -1,0 +1,666 @@
+{
+ "pl-why": {
+  "p": [
+   {
+    "h": [
+     "Types of pipeline",
+     "أنواع الأنابيب"
+    ],
+    "k": [
+     [
+      "Gathering lines",
+      "خطوط التجميع"
+     ],
+     [
+      "Trunk lines",
+      "الخطوط الرئيسية"
+     ],
+     [
+      "Distribution lines",
+      "خطوط التوزيع"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Stations along the line",
+     "المحطات على الخط"
+    ],
+    "k": [
+     [
+      "Pump and compressor stations",
+      "محطات ضخ وضغط"
+     ],
+     [
+      "Block valve stations",
+      "محطات صمامات عزل"
+     ],
+     [
+      "Metering stations",
+      "محطات قياس"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "History of pipelines",
+     "تاريخ الأنابيب"
+    ],
+    "k": [
+     [
+      "Welded line pipe",
+      "أنابيب الفولاذ الملحومة"
+     ],
+     [
+      "SCADA",
+      "SCADA"
+     ],
+     [
+      "Intelligent pigs",
+      "الكاشطات الذكية"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-pump": {
+  "p": [
+   {
+    "h": [
+     "How a pump station works",
+     "كيف تعمل محطة الضخ"
+    ],
+    "k": [
+     [
+      "Main line pumps",
+      "مضخات الخط الرئيسي"
+     ],
+     [
+      "Pressure control",
+      "صمام تحكم بالضغط"
+     ],
+     [
+      "Surge relief",
+      "تخفيف الاندفاع"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Main pumps and their housing",
+     "المضخات الرئيسية ومكانها"
+    ],
+    "k": [
+     [
+      "MV motor",
+      "محرك جهد متوسط"
+     ],
+     [
+      "Vibration monitoring",
+      "مراقبة اهتزاز"
+     ],
+     [
+      "Building Zone 1",
+      "المبنى منطقة 1"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Auxiliaries and remote operation",
+     "المساعدات والتشغيل عن بعد"
+    ],
+    "k": [
+     [
+      "Station substation",
+      "محطة فرعية"
+     ],
+     [
+      "Central control centre",
+      "مركز تحكم مركزي"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-comp": {
+  "p": [
+   {
+    "h": [
+     "Compressor station equipment",
+     "معدات محطة الضغط"
+    ],
+    "k": [
+     [
+      "Inlet scrubbers",
+      "مرشحات دخول"
+     ],
+     [
+      "Centrifugal compressors",
+      "وحدات ضغط طاردة مركزية"
+     ],
+     [
+      "Gas coolers",
+      "مبردات غاز"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Zones in compressor buildings",
+     "المناطق في مباني الضواغط"
+    ],
+    "k": [
+     [
+      "Zone 1/2 inside",
+      "منطقة 1 أو 2 من الداخل"
+     ],
+     [
+      "Turbine enclosures",
+      "حاويات التوربينات"
+     ],
+     [
+      "Safe-area panels",
+      "اللوحات في مناطق آمنة"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Station ESD and blowdown",
+     "الإيقاف الطارئ والتفريغ"
+    ],
+    "k": [
+     [
+      "Vent stack",
+      "مدخنة تنفيس"
+     ],
+     [
+      "Bypass",
+      "التجاوز"
+     ],
+     [
+      "Remote diagnostics",
+      "التشخيص عن بعد"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-bvs": {
+  "p": [
+   {
+    "h": [
+     "The block valve station",
+     "محطة صمام العزل"
+    ],
+    "k": [
+     [
+      "Full-bore valve",
+      "صمام كامل الفتحة"
+     ],
+     [
+      "Actuator",
+      "مشغل"
+     ],
+     [
+      "RTU and solar",
+      "وحدة RTU وتغذية شمسية"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Pig launchers and receivers",
+     "مطلقات ومستقبلات الكاشطات"
+    ],
+    "k": [
+     [
+      "Pig launcher",
+      "المطلق"
+     ],
+     [
+      "Intelligent pigs",
+      "الكاشطات الذكية"
+     ],
+     [
+      "Zone 1 at closure",
+      "منطقة 1 حول الباب"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Metering and pressure reduction",
+     "القياس وخفض الضغط"
+    ],
+    "k": [
+     [
+      "Meter runs",
+      "خطوط قياس"
+     ],
+     [
+      "Gas chromatographs",
+      "أجهزة كروماتوغرافيا"
+     ],
+     [
+      "Heaters against hydrates",
+      "سخانات"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-safe": {
+  "p": [
+   {
+    "h": [
+     "Cathodic protection and insulating joints",
+     "الحماية الكاثودية والوصلات العازلة"
+    ],
+    "k": [
+     [
+      "Cathodic protection",
+      "الحماية الكاثودية"
+     ],
+     [
+      "Insulating joints",
+      "الوصلات العازلة"
+     ],
+     [
+      "Spark gaps",
+      "فجوات الشرارة"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Leak detection and ESD",
+     "كشف التسرب والإيقاف"
+    ],
+    "k": [
+     [
+      "Pressure and flow balance",
+      "توازن الضغط والتدفق"
+     ],
+     [
+      "Block valve closure",
+      "إغلاق صمامات العزل"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-areas": {
+  "p": [
+   {
+    "h": [
+     "Outdoor equipment on open slab",
+     "المعدات الخارجية على بلاطة مفتوحة"
+    ],
+    "k": [
+     [
+      "Open slab",
+      "بلاطة مفتوحة"
+     ],
+     [
+      "Small zones",
+      "المناطق صغيرة"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Buildings and shelters trade-off",
+     "مقايضة المباني والمآوي"
+    ],
+    "k": [
+     [
+      "Noise control",
+      "التحكم بالضوضاء"
+     ],
+     [
+      "Larger Zone 1 inside",
+      "منطقة 1 أكبر في الداخل"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Safe-area buildings and BVS",
+     "مباني المنطقة الآمنة ومحطات العزل"
+    ],
+    "k": [
+     [
+      "Upwind placement",
+      "عكس الريح"
+     ],
+     [
+      "RTU/battery cabinet",
+      "خزانة RTU والبطاريات"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-serve": {
+  "p": [
+   {
+    "h": [
+     "Lines linking the value chain",
+     "الخطوط التي تربط سلسلة القيمة"
+    ],
+    "k": [
+     [
+      "Crude lines",
+      "خطوط الخام"
+     ],
+     [
+      "Gas lines",
+      "خطوط الغاز"
+     ],
+     [
+      "Product lines",
+      "خطوط المنتجات"
+     ]
+    ],
+    "fig": "s.chain",
+    "parts": [
+     "gosp",
+     "pipeline",
+     "tanks",
+     "refinery"
+    ],
+    "look": [
+     "Follow the chain: GOSP, pipeline, crude tanks and refinery, the start and end points the lines connect.",
+     "تتبع السلسلة: معمل الفصل والأنبوب وخزانات الخام والمصفاة، نقاط البداية والنهاية التي تربطها الخطوط."
+    ]
+   },
+   {
+    "h": [
+     "Power and communications",
+     "الكهرباء والاتصالات"
+    ],
+    "k": [
+     [
+      "Local grid",
+      "الشبكة المحلية"
+     ],
+     [
+      "Solar block valves",
+      "الطاقة الشمسية"
+     ],
+     [
+      "Fibre with the pipe",
+      "ألياف ممدودة مع الأنبوب"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-zones": {
+  "p": [
+   {
+    "h": [
+     "Primary and secondary sources",
+     "المصادر الأولية والثانوية"
+    ],
+    "k": [
+     [
+      "Secondary sources Zone 2",
+      "المصادر الثانوية منطقة 2"
+     ],
+     [
+      "Primary sources Zone 1",
+      "المصادر الأولية منطقة 1"
+     ],
+     [
+      "IIA T3",
+      "IIA وT3"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Vent stacks",
+     "مداخن التنفيس"
+    ],
+    "k": [
+     [
+      "Vent rate",
+      "معدل التنفيس"
+     ],
+     [
+      "Tall blowdown vents",
+      "مداخن تنفيس عالية"
+     ],
+     [
+      "Classification drawing",
+      "مخطط تصنيف المحطة"
+     ]
+    ]
+   }
+  ],
+  "fig": {
+   "at": 0,
+   "look": [
+    "A vent as a primary release with Zone 1 around it; secondary release gives Zone 2 further out.",
+    "فتحة تنفيس كمصدر انطلاق أولي حولها المنطقة 1، والانطلاق الثانوي يعطي المنطقة 2 أبعد منها."
+   ]
+  }
+ },
+ "pl-ex": {
+  "p": [
+   {
+    "h": [
+     "Pump and compressor station kit",
+     "طقم محطات الضخ والضغط"
+    ],
+    "k": [
+     [
+      "Control stations per MOV",
+      "محطات تحكم لكل صمام"
+     ],
+     [
+      "ESD at doors",
+      "إيقاف عند أبواب المباني"
+     ],
+     [
+      "Instrument JBs",
+      "صناديق أجهزة"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Block valve stations and pig traps",
+     "محطات صمامات العزل والمصائد"
+    ],
+    "k": [
+     [
+      "Lockable valve control",
+      "فتح وإغلاق محلي قابل للقفل"
+     ],
+     [
+      "Solar-friendly LED",
+      "LED مناسبة للطاقة الشمسية"
+     ],
+     [
+      "Signaller junction box",
+      "صندوق توصيل لمؤشر مرور الكاشطة"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Metering station kit",
+     "طقم محطات القياس"
+    ],
+    "k": [
+     [
+      "Ex i JBs",
+      "صناديق Ex i"
+     ],
+     [
+      "Heater power JBs",
+      "صناديق قدرة للسخانات"
+     ],
+     [
+      "Calibration sockets",
+      "مقابس لمعدات المعايرة"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-spec": {
+  "p": [
+   {
+    "h": [
+     "Ambient, UV and dust",
+     "الحرارة والأشعة والغبار"
+    ],
+    "k": [
+     [
+      "High ambient rating",
+      "تصنيفات حرارة محيطة عالية"
+     ],
+     [
+      "UV-stable materials",
+      "مواد مستقرة تحت الأشعة"
+     ],
+     [
+      "Sunshades",
+      "مظلات"
+     ]
+    ],
+    "fig": "s.buyer",
+    "parts": [
+     "ta",
+     "uv",
+     "ip"
+    ],
+    "look": [
+     "Checks around a product: hot ambient rating, UV and sunshade, and IP66/IP67 ingress, as desert routes need.",
+     "نقاط التحقق حول المنتج: تصنيف الحرارة العالية والأشعة والمظلة وحماية IP66/IP67، كما تحتاج المسارات الصحراوية."
+    ]
+   },
+   {
+    "h": [
+     "Power, surge and standardisation",
+     "الطاقة والصواعق والتوحيد"
+    ],
+    "k": [
+     [
+      "DC-compatible equipment",
+      "معدات متوافقة مع التيار المستمر"
+     ],
+     [
+      "Surge protection",
+      "حماية من الصواعق"
+     ],
+     [
+      "One standard kit",
+      "طقم واحد"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-new": {
+  "p": [
+   {
+    "h": [
+     "Electric drives, hydrogen and CO₂",
+     "المحركات الكهربائية والهيدروجين وCO₂"
+    ],
+    "k": [
+     [
+      "Electric-driven compressors",
+      "محطات ضغط مدارة كهربائيًا"
+     ],
+     [
+      "Hydrogen moves to IIC",
+      "الهيدروجين ينقل إلى IIC"
+     ],
+     [
+      "CO₂ pipelines",
+      "أنابيب ثاني أكسيد الكربون"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Fibre sensing, drones and cameras",
+     "الاستشعار بالألياف والمسيرات والكاميرات"
+    ],
+    "k": [
+     [
+      "Distributed fibre sensing",
+      "الاستشعار الموزع بالألياف"
+     ],
+     [
+      "Ex camera housings",
+      "غلاف Ex"
+     ]
+    ]
+   }
+  ]
+ },
+ "pl-size": {
+  "p": [
+   {
+    "h": [
+     "Step 1: the driver",
+     "الخطوة 1: المحرك"
+    ],
+    "k": [
+     [
+      "New pipeline length",
+      "طول الأنابيب الجديدة"
+     ],
+     [
+      "Spacing rules",
+      "قواعد التباعد"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Worked example: stations and kits",
+     "مثال محسوب: المحطات والأطقم"
+    ],
+    "k": [
+     [
+      "400 km gas line",
+      "خط غاز 400 كم"
+     ],
+     [
+      "Kit per station",
+      "الطقم"
+     ]
+    ]
+   },
+   {
+    "h": [
+     "Project totals and what changes them",
+     "مجموع المشروع وما يغيّره"
+    ],
+    "k": [
+     [
+      "Project totals",
+      "مجموع المشروع"
+     ],
+     [
+      "Check a built station",
+      "قارن بمحطة مبنية"
+     ],
+     [
+      "Your price list",
+      "قائمة أسعارك"
+     ]
+    ]
+   }
+  ]
+ }
+}

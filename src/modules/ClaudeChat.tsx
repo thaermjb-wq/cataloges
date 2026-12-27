@@ -8,7 +8,7 @@ import { getCapability, type SampleFn } from '../lib/teacher'
 import { learnQA, setExperience, useMemory, type Experience } from '../lib/memory'
 import { askClaude, ENGINEER, runDaily, runQueue, scrub, submitExperience, type CAnswer, type CTurn } from '../lib/claude'
 import AgentProgress from './AgentProgress'
-import { CHAT_EVENT, currentFocus, deepList, secName, takeOpen, useFocus, type Focus } from '../lib/focus'
+import { CHAT_EVENT, currentFocus, deepList, ovList, secName, takeOpen, useFocus, type Focus } from '../lib/focus'
 import AnsVisuals, { visualsNote } from './AnsVisuals'
 import AnsLesson from './AnsLesson'
 import { readRfqFile } from '../lib/rfqRead'
@@ -113,7 +113,7 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
     const turns = th.msgs.filter(m => !m.err).map(m => ({ r: m.r, t: scrub(m.t) + (m.files?.length ? `\n[attached: ${m.files.join(', ')}]` : '') + (m.a ? visualsNote(m.a) : '') }))
     try {
       put({ ...th, sent: th.msgs.length })
-      await submitExperience(sample, webOK, { agent: focus.sec, target: focus.key, title: focus.title, href: focus.href, lang, turns, page: focus.text?.slice(0, 12000), deep: deepList(focus.key) })
+      await submitExperience(sample, webOK, { agent: focus.sec, target: focus.key, title: focus.title, href: focus.href, lang, turns, page: focus.text?.slice(0, 12000), deep: deepList(focus.key), ov: ovList(focus.key) })
       setNote(t.added(agentN))
     } catch (e) { put({ ...th, sent: 0 }); setNote(String((e as Error)?.message ?? e).slice(0, 160)) } finally { setSaving(false) }
   }

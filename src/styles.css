@@ -2190,3 +2190,12 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .agp.run span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.agp.run small{display:none}
 .agp.run.open{border-radius:12px}.agp.run.open span{white-space:normal}.agp.run.open small{display:block}
 .agp.run .agp-x{min-width:28px;min-height:28px}
+/* maps and pictures inside Overview and In depth (their own design kept) */
+.tmap{margin:10px 0}
+.dl-figbox{grid-column:1/-1;padding:0;background:none;border:0;box-shadow:none}
+.dl-figbox .ls-fig{margin:4px 0}
+.dl-num{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:50%;color:#fff;font-size:.75rem;margin-inline-end:6px}
+.fxo-a{display:block;height:0}
+[id^="fxo-"],[id^="tpo-"],[id^="pov-"],[id^="dl-"]{scroll-margin-top:70px}
+.ov-adds{margin:6px 0}
+.deep-ph{font-size:1rem;margin:14px 0 4px}

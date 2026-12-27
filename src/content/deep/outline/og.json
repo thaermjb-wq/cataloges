@@ -1,0 +1,125 @@
+{
+  "og-tree": {
+    "p": [
+      { "h": ["The wellhead and its parts", "رأس البئر وأجزاؤه"],
+        "k": [["Casing strings", "سلاسل التغليف"], ["Tubing hanger", "معلّق الأنبوب"], ["Annulus", "الحيز الحلقي"]],
+        "fig": "s.well", "parts": ["wellhead", "conductor", "casing", "tubing"],
+        "look": ["The wellhead at the surface, with the casing strings and the production tubing it hangs going down the well.", "رأس البئر على السطح، وتحته سلاسل التغليف وأنبوب الإنتاج اللذان يعلّقهما نازلين في البئر."] },
+      { "h": ["The christmas tree valves", "صمامات شجرة الميلاد"],
+        "k": [["Master valves", "الصمامات الرئيسية"], ["Wing valves", "الصمامات الجانبية"], ["Swab valve", "صمام المسح"]] },
+      { "h": ["The choke and swab access", "الخانق والوصول عبر صمام المسح"],
+        "k": [["Choke", "الخانق"], ["Production rate", "كمية الإنتاج"], ["Wireline access", "أدوات السلك"]] },
+      { "h": ["API 6A and tree types", "API 6A وأنواع الأشجار"],
+        "k": [["API 6A", "API 6A"], ["Dry trees", "أشجار جافة"], ["Subsea trees", "الأشجار تحت البحر"]] },
+      { "h": ["Well intervention and workover", "التدخل في الآبار وإعادة التأهيل"],
+        "k": [["Wireline", "السلك"], ["Coiled tubing", "الأنبوب الملفوف"], ["Workover rig", "جهاز إعادة التأهيل"]] }
+    ],
+    "fig": { "at": 1, "look": ["The tree stacked on the wellhead, bottom to top: master valves, wing valve and choke, swab valve and cap.", "الشجرة فوق رأس البئر من الأسفل للأعلى: الصمامات الرئيسية، الصمام الجانبي والخانق، صمام المسح والغطاء."] }
+  },
+  "og-sep": {
+    "p": [
+      { "h": ["Why well fluid separates", "لماذا ينفصل مائع البئر"],
+        "k": [["Density layers", "اختلاف الكثافة"], ["Retention time", "زمن البقاء"]] },
+      { "h": ["Inside a three-phase separator", "داخل الفاصل ثلاثي الأطوار"],
+        "k": [["Inlet diverter", "حاجز المدخل"], ["Weir", "الهدار"], ["Mist extractor", "مستخلص الرذاذ"]] },
+      { "h": ["Horizontal, vertical and controls", "الأفقي والعمودي والتحكم"],
+        "k": [["Horizontal or vertical", "أفقي أو عمودي"], ["Two- or three-phase", "ثنائي أو ثلاثي الأطوار"], ["Level control", "التحكم بالمستوى"]] },
+      { "h": ["Dropping pressure in stages", "خفض الضغط على مراحل"],
+        "k": [["HP stage", "المرحلة عالية الضغط"], ["Flash drum", "أسطوانة التبخير"], ["Stabilised crude", "خام مستقر"]],
+        "fig": "s.gosp", "parts": ["hp", "lp"],
+        "look": ["The HP three-phase separator feeding the LP separator: the pressure is dropped in steps along the train.", "الفاصل ثلاثي الأطوار عالي الضغط يغذي فاصل الضغط المنخفض: الضغط يُخفض خطوة بخطوة على السلسلة."] },
+      { "h": ["Supporting units around the train", "الوحدات المساندة حول السلسلة"],
+        "k": [["Slug catcher", "ماسك الدفعات"], ["Desalter", "مزيل الملح"], ["Produced water", "الماء المنتج"]] },
+      { "h": ["Fiscal metering and the GOSP", "القياس المالي ومعمل الفصل"],
+        "k": [["Fiscal metering", "القياس المالي"], ["Prover", "جهاز المعايرة"], ["GOSP", "GOSP"]] }
+    ],
+    "fig": { "at": 1, "look": ["Well fluid hits the inlet device; water settles low, oil spills over the weir, gas leaves through the mist extractor.", "مائع البئر يصطدم بجهاز المدخل؛ الماء يترسب أسفل، والزيت ينسكب فوق الهدار، والغاز يخرج عبر مزيل الرذاذ."] }
+  },
+  "og-gas": {
+    "p": [
+      { "h": ["Raw gas and sales gas", "الغاز الخام وغاز البيع"],
+        "k": [["Raw gas", "الغاز الخام"], ["Sales gas", "غاز البيع"], ["Dew point", "نقطة الندى"]] },
+      { "h": ["Inlet and gas sweetening", "المدخل وتحلية الغاز"],
+        "k": [["Amine unit", "وحدة الأمين"], ["Acid gas", "الغاز الحمضي"], ["Claus process", "عملية كلاوس"]] },
+      { "h": ["Dehydration and mercury removal", "نزع الماء وإزالة الزئبق"],
+        "k": [["Hydrates", "الهيدرات"], ["Glycol (TEG)", "الجلايكول (TEG)"], ["Molecular sieve", "المناخل الجزيئية"]] },
+      { "h": ["NGL recovery and fractionation", "استرجاع سوائل الغاز والتجزئة"],
+        "k": [["Turbo-expander", "موسّع توربيني"], ["Demethaniser", "نزع الميثان"], ["Fractionation train", "سلسلة تجزئة"]] },
+      { "h": ["Recompressing the gas", "إعادة ضغط الغاز"],
+        "k": [["Compressor stages", "مراحل الضغط"], ["Centrifugal or reciprocating", "طاردة مركزية أو ترددية"], ["Air coolers", "المبردات الهوائية"]] }
+    ],
+    "fig": { "at": 0, "look": ["The plant as a chain: inlet, amine, dehydration, cold NGL recovery, fractionation, then sales gas compression to the pipeline.", "المعمل كسلسلة: المدخل، الأمين، نزع الماء، استرجاع سوائل الغاز بالتبريد، التجزئة، ثم ضغط غاز البيع إلى الأنبوب."] }
+  },
+  "og-pipe": {
+    "p": [
+      { "h": ["Pipelines and their stations", "خطوط الأنابيب ومحطاتها"],
+        "k": [["Pump stations", "محطات الضخ"], ["Compressor stations", "محطات الضغط"], ["Block valve stations", "محطات صمامات العزل"]] },
+      { "h": ["Flow assurance", "ضمان التدفق"],
+        "k": [["Hydrates and wax", "الهيدرات والشمع"], ["Slugging", "التدفق المتقطع"], ["Inhibitor injection", "حقن المثبطات"]] },
+      { "h": ["Pigging the line", "تنظيف الخط بالكاشطات"],
+        "k": [["Pigs", "الكاشطات"], ["Launcher and receiver", "القاذف والمستقبِل"], ["Classified trap area", "منطقة المصيدة المصنفة"]] },
+      { "h": ["Export by tanker and LNG", "التصدير بالناقلات والغاز المسال"],
+        "k": [["Terminal and jetty", "المحطة والرصيف"], ["Buoy mooring", "مرسى العوامة"], ["Custody transfer", "نقل الملكية"]],
+        "fig": "s.chain", "parts": ["tanks", "pipeline", "tanker"],
+        "look": ["The end of the value chain: crude storage tanks, the export pipeline and the tanker that ships the crude.", "نهاية سلسلة القيمة: خزانات الخام وخط التصدير والناقلة التي تشحن الخام."] }
+    ],
+    "fig": { "at": 0, "look": ["Before the pipeline: separators drop pressure step by step; gas goes to compression, stabilised crude to storage.", "قبل الأنبوب: الفواصل تخفض الضغط خطوة بخطوة؛ الغاز إلى الضغط والخام المستقر إلى التخزين."] }
+  },
+  "og-tanks": {
+    "p": [
+      { "h": ["Tank types and their zones", "أنواع الخزانات ومناطقها"],
+        "k": [["Cone-roof tank", "الخزان المخروطي الثابت"], ["Floating roof", "السقف العائم"], ["LPG spheres", "كرات الغاز المسال"]] },
+      { "h": ["Bunds and tank construction", "الحواجز وبناء الخزان"],
+        "k": [["Bund (dike)", "الحاجز"], ["Ring-wall foundation", "أساس حلقي"], ["Fire-water ring", "حلقة مياه الإطفاء"]] },
+      { "h": ["Manifold, pumps and loading", "المجمّع والمضخات والتحميل"],
+        "k": [["Manifold", "المجمّع"], ["Transfer pumps", "مضخات النقل"], ["Loading racks", "منصات التحميل"]],
+        "fig": "s.zones", "parts": ["pump", "lcs"],
+        "look": ["A pump and motor beside the tank, with its Ex local control station next to it.", "مضخة ومحرك بجانب الخزان، ومحطة التحكم المحلية Ex بجانبهما."] },
+      { "h": ["Roof bonding and level gauging", "ربط السقف وقياس المستوى"],
+        "k": [["Roof shunts", "موصلات السقف"], ["Rim seal fires", "حرائق مانع الحافة"], ["Radar gauges", "مقاييس الرادار"]] }
+    ],
+    "fig": { "at": 0, "look": ["Fixed cone, external and internal floating roofs and a pressure sphere, all inside a bund wall.", "خزان مخروطي ثابت، وسقف عائم خارجي وداخلي، وكرة ضغط، كلها داخل جدار حاجز."] }
+  },
+  "og-refine": {
+    "p": [
+      { "h": ["Separation by distillation", "الفصل بالتقطير"],
+        "k": [["Fired heater", "الفرن"], ["CDU", "التقطير الجوي"], ["Vacuum column", "العمود الفراغي"]],
+        "fig": "s.refine", "parts": ["furnace", "column", "lpg", "naphtha", "kero", "diesel", "resid"],
+        "look": ["The crude heater feeds the distillation column; cuts leave from LPG at the top down to residue at the bottom.", "فرن الخام يغذي عمود التقطير؛ القطفات تخرج من الغاز المسال في الأعلى إلى المتبقي في الأسفل."] },
+      { "h": ["Conversion units", "وحدات التحويل"],
+        "k": [["FCC", "التكسير الحفزي"], ["Hydrocracker", "التكسير الهيدروجيني"], ["Reformer", "المُصلح الحفزي"]] },
+      { "h": ["Treating and blending", "المعالجة والخلط"],
+        "k": [["Hydrotreaters", "المعالجة الهيدروجينية"], ["Hydrogen plant", "مصنع الهيدروجين"], ["Blending", "الخلط"]] },
+      { "h": ["What a refinery looks like", "شكل المصفاة"],
+        "k": [["Pipe racks", "حوامل الأنابيب"], ["Pump rows", "صفوف المضخات"], ["Utilities", "المرافق"]] }
+    ],
+    "fig": { "at": 1, "look": ["CDU cuts go on to reformer, hydrotreaters and vacuum, cracking and coking: separation, conversion, treating, blending.", "قطفات التقطير الجوي تذهب إلى المُصلح والمعالجة الهيدروجينية والفراغ والتكسير: فصل وتحويل ومعالجة وخلط."] }
+  },
+  "og-offshore": {
+    "p": [
+      { "h": ["Rig versus platform", "جهاز الحفر مقابل المنصة"],
+        "k": [["Drilling rig", "جهاز الحفر"], ["Production platform", "منصة الإنتاج"], ["Deviated wells", "آبار مائلة"]] },
+      { "h": ["Fixed platforms", "المنصات الثابتة"],
+        "k": [["Steel jacket", "هيكل فولاذي"], ["Jack-up", "المنصة الرافعة"], ["Gravity structure", "المنشأة الخرسانية"]] },
+      { "h": ["Floating platforms and FPSOs", "المنصات العائمة والـFPSO"],
+        "k": [["Tension-leg platform", "منصة الأرجل المشدودة"], ["Semi-submersible", "نصف الغاطسة"], ["FPSO", "FPSO"]] },
+      { "h": ["Compact stacked topsides", "المنشآت العلوية المتراكبة"],
+        "k": [["Topsides decks", "المنشآت العلوية"], ["Living quarters", "السكن"], ["Classified deck", "سطح مصنف"]] }
+    ],
+    "fig": { "at": 1, "look": ["Platform types from shallow to deep water: fixed jacket, jack-up, semi-submersible and FPSO.", "أنواع المنصات من المياه الضحلة إلى العميقة: هيكل ثابت، منصة رافعة، نصف غاطسة، FPSO."] }
+  },
+  "og-life": {
+    "p": [
+      { "h": ["Exploration and appraisal", "الاستكشاف والتقييم"],
+        "k": [["Seismic surveys", "المسوح الزلزالية"], ["Exploration well", "بئر استكشافية"], ["Reserves", "الاحتياطيات"]],
+        "fig": "s.trap", "parts": ["seismic", "cap", "reservoir", "well"],
+        "look": ["A seismic survey locates the trap under the cap rock; an exploration well is drilled into the reservoir.", "المسح الزلزالي يحدد المصيدة تحت صخرة الغطاء، وتُحفر بئر استكشافية في المكمن."] },
+      { "h": ["Development: the big spend", "التطوير: الإنفاق الكبير"],
+        "k": [["Well completion", "إكمال الآبار"], ["Processing plant", "معمل المعالجة"], ["EPC contractors", "مقاولو الهندسة والإنشاء"]] },
+      { "h": ["Production, decline and abandonment", "الإنتاج والتراجع والهجر"],
+        "k": [["Plateau and decline", "الهضبة والتراجع"], ["Brownfield upgrades", "تحديث المنشآت القائمة"], ["Plugging wells", "سد الآبار"]] },
+      { "h": ["The disciplines involved", "التخصصات المعنية"],
+        "k": [["Engineering disciplines", "التخصصات"], ["E&I engineers", "مهندسو الكهرباء والأجهزة"], ["Datasheets", "أوراق البيانات"]] }
+    ]
+  }
+}

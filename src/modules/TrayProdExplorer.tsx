@@ -27,6 +27,9 @@ import { ETYPES } from '../content/eng'
 import { docsChapter, engChapters } from './engChapters'
 const OrderCode = lazy(() => import('./OrderCode'))
 import EngOverview from './EngOverview'
+import OvAdds, { OvReg } from './OvAdds'
+import { SecFig, TopicMap } from './AnsLesson'
+import { TRAY_KIND } from '../content/ovPics'
 import ThreeBoard, { type Three } from './ThreeBoard'
 import AddBS from './AddBS'
 const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
@@ -434,7 +437,13 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
           <h3>{F.n}</h3>{badge(F)}{fit(F)}
           <AgentOv k={'tf:' + F.x}>{KIND_TX[F.k] && <p>{T(KIND_TX[F.k].d)}</p>}</AgentOv>
           <PageAI inline={!chapters.length} focus={{ key: 'tf:' + F.x, title: F.n, sec: 'tray', href: `#tray/learn?f=${encodeURIComponent(F.x)}`, kind: 'B-Line product family', text: [KIND_TX[F.k] ? T(KIND_TX[F.k].d) : '', `Catalogue page ${F.p}`, 'Catalogue numbers: ' + F.v.slice(0, 60).map(v => v.filter(Boolean).join(' ')).join('; ')].join('\n') }} />
+          {TRAY_KIND[F.k] && <SecFig s={{ ...TRAY_KIND[F.k], look: T(TRAY_KIND[F.k].look) }} lang={lang} />}
+          {(() => { const parts = [{ k: 'eng', h: ar ? 'نظرة هندسية' : 'The engineering in brief', points: ar ? ['الغرض', 'مبدأ العمل', 'التركيب'] : ['Purpose', 'Working principle', 'Construction'] }, { k: 'data', h: ar ? 'من الكتالوج' : 'From the catalogue', points: [T(KIND_CODE[F.k] ?? ['', '']), SYSTEMS[F.s]].filter(Boolean) }]
+            return <><OvReg k={'tf:' + F.x} parts={parts} /><TopicMap title={F.n} lang={lang} branches={parts.map(x => ({ ...x, at: 'tpo-' + x.k }))} /></> })()}
+          <span id="tpo-eng" className="fxo-a" />
           <EngOverview ty={ETYPES.tray} ar={ar} tray />
+          <OvAdds k={'tf:' + F.x} part="eng" />
+          <span id="tpo-data" className="fxo-a" />
           <table className="facts"><tbody>
             <tr><th>{t.kind}</th><td>{T(KIND_CODE[F.k] ?? ['', ''])}</td></tr>
             <tr><th>{ar ? 'الخط' : 'Line'}</th><td>{SYSTEMS[F.s]}</td></tr>
@@ -444,6 +453,7 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
             {finsOf(F, K).length > 0 && <tr><th>{t.fin}</th><td>{finsOf(F, K).join(', ')}</td></tr>}
           </tbody></table>
           {F.f.filter(l => l.length > 24 && !/Fastest shipped/.test(l)).slice(0, 3).map((l, i) => <p key={i} className="note">{l}</p>)}
+          <OvAdds k={'tf:' + F.x} part="data" /><OvAdds k={'tf:' + F.x} known={['eng', 'data']} />
         </>}
         <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}{own && <button className="primary" onClick={() => { ask(F ? (ar ? `اشرح ${F.n}: ما وظيفته في المنظومة، وكيف أقرأ رقم الكتالوج، وكيف أختاره من الطلب؟` : `Explain ${F.n}: what it does in the system, how to read its catalogue number, and how I select it from an inquiry.`) : S ? (ar ? `اشرح خط ${S.title} وأنواع مكوناته.` : `Explain the ${S.title} line and its component kinds.`) : (ar ? 'اشرح خطوط حوامل الكابلات ومتى يُستخدم كل منها.' : 'Explain the cable tray product lines and when each is used.')); toAsk() }}>{t.ask}</button>}</div>
       </div>

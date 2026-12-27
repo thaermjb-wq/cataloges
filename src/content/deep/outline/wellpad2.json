@@ -1,0 +1,194 @@
+{
+  "wp-map": {
+    "p": [
+      { "h": ["The flow path", "مسار التدفق"],
+        "k": [["reservoir to flowline", "المكمن إلى خط التدفق"], ["master and wing valves", "الصمامات الرئيسية والجانبية"], ["choke", "الخانق"]],
+        "fig": "s.well", "parts": ["perf", "tubing", "wellhead", "tree", "choke", "flowline"],
+        "look": ["Follow the flow: perforations, up the tubing, through wellhead and tree valves, the choke, then the flowline.", "تتبّع التدفق: الثقوب، صعودًا في أنبوب الإنتاج، عبر رأس البئر وصمامات الشجرة، ثم الخانق فخط التدفق."] },
+      { "h": ["The power path", "مسار القدرة"],
+        "k": [["pad transformer", "محوّل المنصة"], ["variable speed drives", "محوّلات السرعة"], ["UPS", "مزوّد الطاقة غير المنقطعة"]] },
+      { "h": ["The signal and hydraulic paths", "مسارا الإشارة والهيدروليك"],
+        "k": [["instrument JBs", "صناديق الأجهزة"], ["RTU", "RTU"], ["wellhead control panel", "لوحة تحكم رأس البئر"]] },
+      { "h": ["The chemical path", "مسار الكيماويات"],
+        "k": [["chemical injection skid", "وحدة حقن الكيماويات"], ["injection points", "نقاط حقن"], ["corrosion, scale, wax", "التآكل والترسبات والشمع"]] },
+      { "h": ["Reading the pad by paths", "قراءة المنصة بالمسارات"],
+        "k": [["each part explains itself", "يفسّر كل جزء نفسه"], ["power crosses flow", "مسار القدرة يعبر مسار التدفق"]] }
+    ]
+  },
+  "wp-dh": {
+    "p": [
+      { "h": ["Casing strings", "سلاسل التغليف"],
+        "k": [["conductor", "أنبوب موصّل"], ["production casing", "تغليف الإنتاج"], ["cemented", "مثبت بالإسمنت"]],
+        "fig": "s.well", "parts": ["conductor", "casing"],
+        "look": ["The conductor and surface casing near the top, and the cemented production casing reaching down to the reservoir.", "الأنبوب الموصّل والتغليف السطحي في الأعلى، وتغليف الإنتاج المُسمنت النازل حتى المكمن."] },
+      { "h": ["Perforations", "الثقوب"],
+        "k": [["explosive charges", "شحنات متفجرة"], ["slotted liners, sand screens", "بطانات مشقوقة أو مصافي رمل"]] },
+      { "h": ["Tubing, packer and annulus", "أنبوب الإنتاج والحاشي والحيز الحلقي"],
+        "k": [["removable tubing", "الأنبوب القابل للنزع"], ["packer", "الحاشي"], ["annulus", "الحيز الحلقي"]] },
+      { "h": ["The subsurface safety valve", "صمام الأمان تحت السطحي"],
+        "k": [["SCSSV flapper", "لسان SCSSV"], ["control line", "خط تحكم"], ["closure tests", "يُختبر بإغلاقه"]] },
+      { "h": ["How the completion connects", "كيف يرتبط الإكمال"],
+        "k": [["tubing hanger", "معلّق الأنبوب"], ["sealed penetrator", "مخترق محكم"], ["wellhead side outlet", "مخرج جانبي"]] }
+    ]
+  },
+  "wp-wh": {
+    "p": [
+      { "h": ["Heads and spools, bottom up", "الرؤوس والبكرات من الأسفل"],
+        "k": [["casing head", "رأس التغليف"], ["casing spool", "بكرة تغليف"], ["tubing head", "رأس أنبوب الإنتاج"]] },
+      { "h": ["Annulus outlets and pressure", "مخارج الحيز الحلقي والضغط"],
+        "k": [["side outlets", "مخارج جانبية"], ["sustained casing pressure", "ضغط تغليف مستمر"]] },
+      { "h": ["The tubing hanger's feed-throughs", "ممرات معلّق الأنبوب"],
+        "k": [["tubing hanger", "معلّق الأنبوب"], ["feed-throughs", "الممرات"], ["pressure barrier", "حاجز ضغط"]] },
+      { "h": ["Life of the wellhead", "عمر رأس البئر"],
+        "k": [["life of the well", "طوال عمر البئر"], ["API 6A pressure rating", "تصنيف ضغط API 6A"]] }
+    ],
+    "fig": { "at": 0, "look": ["Bottom up: casing head, then tubing head, which together form the wellhead beneath the tree valves.", "من الأسفل: رأس التغليف ثم رأس الأنابيب، ويشكّلان معًا رأس البئر تحت صمامات الشجرة."] }
+  },
+  "wp-tree": {
+    "p": [
+      { "h": ["Lower and upper master valves", "الصمامان الرئيسيان السفلي والعلوي"],
+        "k": [["lower master valve", "الصمام الرئيسي السفلي"], ["surface safety valve", "صمام الأمان السطحي"]] },
+      { "h": ["Wing, kill and swab valves", "الصمامات الجانبية وصمام المسح"],
+        "k": [["production wing valve", "الصمام الجانبي للإنتاج"], ["kill wing valve", "الصمام الجانبي للقتل"], ["swab valve", "صمام المسح"]] },
+      { "h": ["Why two master valves", "لماذا صمامان رئيسيان"],
+        "k": [["isolation below", "عزل البئر تحته"], ["two barriers", "الحاجزين"]] },
+      { "h": ["Tree instruments and fusible plugs", "أجهزة الشجرة والسدادات المنصهرة"],
+        "k": [["tubing head pressure", "ضغط رأس الأنبوب"], ["position switches", "مفاتيح موضع"], ["fusible plugs", "السدادات المنصهرة"]] }
+    ],
+    "fig": { "at": 1, "look": ["Above the two master valves: the wing valve leading to the choke, the swab valve on top, and the tree cap.", "فوق الصمامين الرئيسيين: صمام الجناح المؤدي إلى الخانق، وصمام المسح في الأعلى، وغطاء الشجرة."] }
+  },
+  "wp-flow": {
+    "p": [
+      { "h": ["Fixed and adjustable chokes", "الخوانق الثابتة والقابلة للضبط"],
+        "k": [["fixed choke", "الخانق الثابت"], ["adjustable choke", "الخانق القابل للضبط"], ["routine wear part", "قطعة استهلاكية"]] },
+      { "h": ["The flowline and its protection", "خط التدفق وحمايته"],
+        "k": [["flowline", "خط التدفق"], ["check valve", "صمام عدم رجوع"], ["sand probe", "مجس رمل"]],
+        "fig": "s.well", "parts": ["choke", "flowline"],
+        "look": ["The choke on the tree outlet, and downstream of it the flowline carrying the mixture away to the GOSP.", "الخانق على مخرج الشجرة، وبعده خط التدفق الذي يحمل المزيج إلى معمل الفصل."] },
+      { "h": ["The pad header and test line", "مجمّع المنصة وخط الاختبار"],
+        "k": [["pad header", "مجمّع المنصة"], ["test line", "خط الاختبار"], ["test separator", "فاصل الاختبار"]] },
+      { "h": ["Keeping flowlines clean and safe", "إبقاء خطوط التدفق نظيفة وآمنة"],
+        "k": [["pigged or flushed", "تُنظَّف بالكاشطات أو بالشطف"], ["cathodic protection", "الحماية الكاثودية"], ["isolation valve", "صمام عزل"]] }
+    ]
+  },
+  "wp-beam": {
+    "p": [
+      { "h": ["Motor, gearbox and walking beam", "المحرك وعلبة التروس والعارضة"],
+        "k": [["prime mover", "المحرك الأساسي"], ["cranks and counterweights", "كرنك بثقلين موازنين"], ["horsehead", "رأس الحصان"]] },
+      { "h": ["Polished rod and stuffing box", "القضيب المصقول وصندوق الحشو"],
+        "k": [["polished rod", "القضيب المصقول"], ["stuffing box", "صندوق الحشو"], ["Zone 1", "منطقة 1"]] },
+      { "h": ["Sucker rods and the downhole pump", "قضبان المص والمضخة القاعية"],
+        "k": [["sucker rods", "قضبان مص"], ["travelling valve", "صمام متحرك"], ["standing valve", "صمام ثابت"]] },
+      { "h": ["The pump-off controller", "وحدة تحكم الضخ"],
+        "k": [["pump-off controller", "وحدة تحكم الضخ"], ["dynamometer card", "بطاقة الدينامومتر"]] }
+    ]
+  },
+  "wp-esp": {
+    "p": [
+      { "h": ["The downhole string, bottom up", "السلسلة القاعية من الأسفل"],
+        "k": [["downhole gauge", "مقياس قاعي"], ["motor and protector", "المحرك والحامي"], ["multistage pump", "مضخة متعددة المراحل"]] },
+      { "h": ["The ESP power cable", "كابل قدرة ESP"],
+        "k": [["armoured three-core cable", "كابل مدرّع ثلاثي الأسلاك"], ["sealed penetrator", "مخترق محكم"], ["medium voltage", "جهد متوسط"]] },
+      { "h": ["Surface equipment and the VSD", "معدات السطح ومحوّل السرعة"],
+        "k": [["VSD sets speed", "يضبط التردد"], ["step-up transformer", "المحوّل الرافع"], ["underload trip", "نقص الحمل"]],
+        "fig": "s.well", "parts": ["vsd", "jb", "esp"],
+        "look": ["The VSD in the safe-area building, the junction box near the well, and the cable down to the ESP.", "محوّل السرعة في مبنى المنطقة الآمنة، وصندوق التوصيل قرب البئر، والكابل النازل إلى المضخة الغاطسة."] },
+      { "h": ["The vented JB's two jobs", "وظيفتا صندوق التنفيس"],
+        "k": [["gas vented to atmosphere", "يُنفَّس إلى الجو"], ["disconnect point", "نقطة فصل"]] },
+      { "h": ["Run life and failures", "عمر التشغيل والأعطال"],
+        "k": [["pulled by workover rig", "سحب السلسلة كلها"], ["run life", "عمر تشغيل المضخة"]] }
+    ]
+  },
+  "wp-gl": {
+    "p": [
+      { "h": ["Gas arriving at each well", "وصول الغاز إلى كل بئر"],
+        "k": [["gas-lift distribution line", "خط توزيع الرفع بالغاز"], ["injection control valve", "صمام تحكم بالحقن"]] },
+      { "h": ["Mandrels and unloading valves", "الحوامل الجانبية وصمامات التفريغ"],
+        "k": [["side-pocket mandrels", "حوامل جانبية"], ["gas-lift valves", "صمامات الرفع بالغاز"], ["deepest operating valve", "أعمق صمام عامل"]] },
+      { "h": ["A closed loop with the GOSP", "حلقة مغلقة مع معمل الفصل"],
+        "k": [["closed loop", "حلقة مغلقة"], ["tolerance to sand", "تحمّل الرمل"], ["compression power", "قدرة الضغط"]] }
+    ]
+  },
+  "wp-whcp": {
+    "p": [
+      { "h": ["Inside the panel", "داخل اللوحة"],
+        "k": [["hydraulic pumps", "مضختان"], ["accumulators", "مراكم"], ["three-way solenoid", "صمام ملفي ثلاثي المسارات"]] },
+      { "h": ["How it fails safe", "كيف تفشل نحو الأمان"],
+        "k": [["energised solenoids", "الملفات المغذّاة"], ["line vented to tank", "يُنفَّس إلى الخزان"], ["fails safe", "يفشل نحو الأمان"]] },
+      { "h": ["Inputs, outputs and logic", "المدخلات والمخرجات والمنطق"],
+        "k": [["trip signals", "إشارات الفصل"], ["valve commands", "أوامر الصمامات"], ["safety controller", "متحكم أمان مستقل"]] },
+      { "h": ["Where it stands, Ex rating", "موقعها وتصنيف Ex"],
+        "k": [["Zone 2 near trees", "منطقة 2 قرب الأشجار"], ["Ex rated", "مصنفة Ex"]] }
+    ]
+  },
+  "wp-chem": {
+    "p": [
+      { "h": ["What is on the skid", "مكونات الوحدة"],
+        "k": [["chemical tanks", "خزان كيماويات"], ["dosing pump", "مضخة جرعات"], ["calibration pots", "أوعية معايرة"]] },
+      { "h": ["The typical chemicals", "الكيماويات النموذجية"],
+        "k": [["corrosion inhibitor", "مثبط التآكل"], ["scale inhibitor", "مثبط الترسبات"], ["demulsifier", "مزيل الاستحلاب"]] },
+      { "h": ["Injection points and vented tanks", "نقاط الحقن والخزانات المنفّسة"],
+        "k": [["injection lines", "خطوط الحقن"], ["production chemist", "كيميائي الإنتاج"], ["gas release source", "مصدر تسرب للغاز"]] }
+    ]
+  },
+  "wp-rtu": {
+    "p": [
+      { "h": ["Field instruments", "الأجهزة الميدانية"],
+        "k": [["transmitters", "مرسلات"], ["position switches", "مفاتيح موضع"], ["intrinsically safe", "آمن ذاتيًا"]] },
+      { "h": ["Instrument JBs and IS loops", "صناديق الأجهزة والحلقات الآمنة ذاتيًا"],
+        "k": [["multicore cable", "كابل متعدد الأسلاك"], ["barriers or isolators", "الحواجز أو العوازل"], ["blue IS cables", "باللون الأزرق"]],
+        "fig": "d.isloop",
+        "look": ["The isolator in the safe area, the IS cable crossing the boundary, and the Ex ia transmitter in the hazardous area.", "العازل في المنطقة الآمنة، وكابل الأمان الذاتي يعبر الحد، والمرسل Ex ia في المنطقة الخطرة."] },
+      { "h": ["The RTU and SCADA", "وحدة RTU ونظام SCADA"],
+        "k": [["RTU", "RTU"], ["SCADA", "SCADA"], ["runs from UPS", "تعمل من UPS"]] },
+      { "h": ["Wireless instruments and cameras", "الأجهزة اللاسلكية والكاميرات"],
+        "k": [["wireless instruments", "أجهزة لاسلكية"], ["gateway", "بوابة"], ["fewer instrument JBs", "صناديق أجهزة أقل"]] }
+    ]
+  },
+  "wp-shelter": {
+    "p": [
+      { "h": ["The room and its switchboard", "الغرفة ولوحتها"],
+        "k": [["e-house", "بيت كهربائي"], ["incoming breaker", "قاطع الدخل"], ["LV switchboard", "لوحة الجهد المنخفض"]],
+        "fig": "s.mcc", "parts": ["acb", "drawers"],
+        "look": ["Safe-area LV switchgear: the incomer breakers, then the motor starter drawers that feed each load.", "لوحات الجهد المنخفض في المنطقة الآمنة: قواطع الدخل، ثم أدراج مشغّلات المحركات التي تغذي كل حمل."] },
+      { "h": ["VSDs, UPS and cooling", "محوّلات السرعة وUPS والتبريد"],
+        "k": [["VSD cabinets", "خزائن محوّلات السرعة"], ["UPS with batteries", "UPS ببطاريات"], ["air-conditioning", "وحدات التكييف"]] },
+      { "h": ["A safe room beside gas", "غرفة آمنة بجانب الخطر"],
+        "k": [["zone drawing", "مخطط النطاقات"], ["gas detection at intake", "كشف غاز عند مدخل الهواء"], ["sealed transits", "ممرات محكمة"]] }
+    ]
+  },
+  "wp-light": {
+    "p": [
+      { "h": ["Floodlights and light levels", "الكشافات ومستويات الإنارة"],
+        "k": [["floodlights on poles", "كشافات على أعمدة"], ["higher levels at trees", "مستويات أعلى عند الأشجار"], ["LED", "LED"]] },
+      { "h": ["Switching and emergency lighting", "التشغيل وإنارة الطوارئ"],
+        "k": [["photocell or timer", "خلية ضوئية أو مؤقت"], ["emergency fitting", "وحدة طوارئ"], ["Ex fittings", "وحدات Ex"]] },
+      { "h": ["Small power and interlocked sockets", "القوى الصغيرة والمقابس المعشّقة"],
+        "k": [["Ex distribution board", "لوحة توزيع Ex"], ["earth-leakage protection", "حماية من تسرب الأرض"], ["interlocked sockets", "المقابس معشّقة"]],
+        "fig": "s.dbsld", "parts": ["encl", "socket"],
+        "look": ["The Ex distribution board's single-line diagram, with its socket circuits protected by 30 mA RCBOs.", "المخطط أحادي الخط للوحة توزيع Ex، مع دوائر المقابس المحمية بقواطع RCBO بقيمة 30 مللي أمبير."] }
+    ]
+  },
+  "wp-earth": {
+    "p": [
+      { "h": ["Protective earthing", "التأريض الوقائي"],
+        "k": [["fault current path", "مسار منخفض المقاومة"], ["buried copper grid", "شبكة نحاسية مدفونة"], ["earth rods", "أقطاب تأريض"]] },
+      { "h": ["Bonding and static earthing", "الربط والتأريض الساكن"],
+        "k": [["bonding", "الربط"], ["static earthing", "التأريض الساكن"]] },
+      { "h": ["Lightning and cathodic protection", "الصواعق والحماية الكاثودية"],
+        "k": [["air terminals", "مستقبلات صواعق"], ["cathodic protection", "الحماية الكاثودية"], ["insulating joints", "الوصلات العازلة"]] },
+      { "h": ["Sparks at insulating joints", "الشرارة عند الوصلات العازلة"],
+        "k": [["ignition source", "مصدر اشتعال محتمل"], ["spark gap or arrester", "فجوة شرارة أو مانع صواعق"]] }
+    ]
+  },
+  "wp-civil": {
+    "p": [
+      { "h": ["The cellar as classified pit", "القبو حفرة مصنفة"],
+        "k": [["cellar", "القبو"], ["heavy gas settles", "الغاز الثقيل يستقر"], ["classified pit", "حفرة مصنفة"]] },
+      { "h": ["Open drains and pad slope", "المصارف المفتوحة وانحدار المنصة"],
+        "k": [["open drains", "المصارف المفتوحة"], ["closed drain tank", "خزان تصريف مغلق"], ["slope from shelter", "تنحدر بعيدًا عن الملجأ"]] },
+      { "h": ["Vent, fence and gate", "المنفسة والسياج والبوابة"],
+        "k": [["vent or small flare", "منفسة أو شعلة صغيرة"], ["gate", "البوابة"], ["muster point", "نقطة التجمع"]] }
+    ]
+  }
+}

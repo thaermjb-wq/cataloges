@@ -113,7 +113,7 @@ export function AgentInline({ k }: { k: string }) {
 }
 const groupBlocks = (u: Update) => {
   const m = new Map<string, UBlock[]>()
-  for (const b of u.sec.blocks) { const k = b.chT || u.sec.title; m.set(k, [...(m.get(k) ?? []), b]) }
+  for (const b of u.sec.blocks) { if (b.ch?.startsWith('ov:')) continue; const k = b.chT || u.sec.title; m.set(k, [...(m.get(k) ?? []), b]) }
   return [...m].map(([t, bs]) => ({ t, bs }))
 }
 
@@ -127,6 +127,7 @@ export function mergeAgent(all: DeepChapter[], parts: { n: [string, string]; ids
   let last = all[all.length - 1]?.id
   const after = new Map<string, string>() // new chapter title -> the chapter it follows
   for (const b of u.sec.blocks) {
+    if (b.ch?.startsWith('ov:')) continue
     if (b.ch && have.has(b.ch)) { into.set(b.ch, [...(into.get(b.ch) ?? []), b]); last = b.ch }
     else { const k = b.chT || b.h || u.sec.title; if (!fresh.has(k)) after.set(k, last); fresh.set(k, [...(fresh.get(k) ?? []), b]) }
   }

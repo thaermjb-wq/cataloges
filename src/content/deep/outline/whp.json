@@ -1,0 +1,801 @@
+{
+  "wh-why": {
+    "p": [
+      {
+        "h": [
+          "Why a field needs several WHPs",
+          "لماذا يحتاج الحقل عدة منصات"
+        ],
+        "k": [
+          [
+            "cluster of wells",
+            "مجموعة آبار"
+          ],
+          [
+            "central production platform",
+            "منصة إنتاج مركزية"
+          ],
+          [
+            "mixed flow",
+            "تدفقها المختلط"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Where WHPs are found",
+          "أين توجد المنصات"
+        ],
+        "k": [
+          [
+            "shallow seas",
+            "البحار الضحلة"
+          ],
+          [
+            "fixed steel jackets",
+            "الهياكل الفولاذية الثابتة"
+          ],
+          [
+            "subsea wells",
+            "آبار على قاع البحر"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "From manned to unmanned",
+          "من منصة بأشخاص إلى بلا أشخاص"
+        ],
+        "k": [
+          [
+            "directional drilling",
+            "الحفر الموجه"
+          ],
+          [
+            "normally unmanned",
+            "بلا أشخاص عادةً"
+          ],
+          [
+            "well slots",
+            "فتحة بئر"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "What a WHP consists of",
+          "مما تتكون المنصة"
+        ],
+        "k": [
+          [
+            "jacket and piles",
+            "الهيكل والخوازيق"
+          ],
+          [
+            "wellbay",
+            "حوض آبار"
+          ],
+          [
+            "pig launcher",
+            "مطلق كاشطات"
+          ]
+        ]
+      }
+    ],
+    "fig": {
+      "at": 1,
+      "look": [
+        "Platform types by water depth: the fixed jacket stands in shallow water; floating units take over in deep water.",
+        "أنواع المنصات حسب العمق: المنصة الثابتة في المياه الضحلة، والوحدات العائمة في المياه العميقة."
+      ]
+    }
+  },
+  "wh-header": {
+    "p": [
+      {
+        "h": [
+          "Production and test headers",
+          "مجمعا الإنتاج والاختبار"
+        ],
+        "k": [
+          [
+            "production header",
+            "مجمع الإنتاج"
+          ],
+          [
+            "test header",
+            "مجمع اختبار"
+          ],
+          [
+            "choke valve",
+            "صمام خنق"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Well testing offshore",
+          "اختبار الآبار في البحر"
+        ],
+        "k": [
+          [
+            "test separator",
+            "فاصل الاختبار"
+          ],
+          [
+            "multiphase flow meter",
+            "عداد متعدد الأطوار"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "The pig launcher",
+          "مطلق الكاشطات"
+        ],
+        "k": [
+          [
+            "pig",
+            "الكاشطة"
+          ],
+          [
+            "opened by hand",
+            "يُفتح يدويًا"
+          ],
+          [
+            "Zone 1 around it",
+            "منطقة 1"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Export riser and its ESD valve",
+          "رافع التصدير وصمام الإيقاف"
+        ],
+        "k": [
+          [
+            "export riser",
+            "رافع التصدير"
+          ],
+          [
+            "emergency shutdown valve",
+            "صمام إيقاف طارئ"
+          ]
+        ]
+      }
+    ],
+    "fig": {
+      "at": 3,
+      "look": [
+        "Where the exported stream ends up: HP, MP and LP separators drop the pressure in steps, flashing off gas.",
+        "أين ينتهي التيار المُصدَّر: فواصل الضغط العالي والمتوسط والمنخفض تخفض الضغط خطوة بخطوة فينطلق الغاز."
+      ]
+    }
+  },
+  "wh-power": {
+    "p": [
+      {
+        "h": [
+          "Power sources and loads",
+          "مصادر الكهرباء والأحمال"
+        ],
+        "k": [
+          [
+            "subsea cable",
+            "كابل بحري"
+          ],
+          [
+            "solar and batteries",
+            "ألواح شمسية وبطاريات"
+          ],
+          [
+            "small loads",
+            "الأحمال صغيرة"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Remote control and safety system",
+          "التحكم عن بعد ونظام السلامة"
+        ],
+        "k": [
+          [
+            "RTU",
+            "وحدة RTU"
+          ],
+          [
+            "fibre or radio",
+            "الألياف أو الراديو"
+          ],
+          [
+            "separate safety system",
+            "نظام السلامة منفصل"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Batteries and UPS",
+          "البطاريات وUPS"
+        ],
+        "k": [
+          [
+            "battery backup",
+            "البطاريات"
+          ],
+          [
+            "ventilated room",
+            "يجب تهويتها"
+          ],
+          [
+            "hydrogen release",
+            "يطلق الهيدروجين"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Navigation aids",
+          "مساعدات الملاحة"
+        ],
+        "k": [
+          [
+            "marine lanterns",
+            "الفوانيس البحرية"
+          ],
+          [
+            "fog horn",
+            "بوق الضباب"
+          ],
+          [
+            "obstruction lights",
+            "أضواء العوائق"
+          ]
+        ]
+      }
+    ]
+  },
+  "wh-safe": {
+    "p": [
+      {
+        "h": [
+          "Layers of shut-in",
+          "طبقات الإغلاق"
+        ],
+        "k": [
+          [
+            "surface safety valve",
+            "صمام أمان سطحي"
+          ],
+          [
+            "subsurface safety valve",
+            "صمام أمان تحت سطحي"
+          ],
+          [
+            "fusible loop",
+            "حلقة قابلة للانصهار"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Fire and gas detection",
+          "كشف الحريق والغاز"
+        ],
+        "k": [
+          [
+            "gas and flame detectors",
+            "كواشف الغاز واللهب"
+          ],
+          [
+            "shut in and isolate",
+            "الإغلاق والعزل"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "When crews visit",
+          "عندما يزورها الأشخاص"
+        ],
+        "k": [
+          [
+            "ESD stations",
+            "محطات الإيقاف"
+          ],
+          [
+            "portable gas detectors",
+            "كواشف الغاز المحمولة"
+          ],
+          [
+            "escape lighting",
+            "إنارة الهروب"
+          ]
+        ]
+      }
+    ]
+  },
+  "wh-areas": {
+    "p": [
+      {
+        "h": [
+          "The main wellhead deck",
+          "سطح رؤوس الآبار الرئيسي"
+        ],
+        "k": [
+          [
+            "wellbay",
+            "حوض الآبار"
+          ],
+          [
+            "access hatches",
+            "فتحات وصول"
+          ],
+          [
+            "hazard centre",
+            "مركز الخطر"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "The cellar deck",
+          "سطح القبو"
+        ],
+        "k": [
+          [
+            "pig launcher",
+            "مطلق الكاشطات"
+          ],
+          [
+            "riser ESD valve",
+            "صمام الإيقاف الطارئ على الرافع"
+          ],
+          [
+            "splash",
+            "الرذاذ"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "The upper deck",
+          "السطح العلوي"
+        ],
+        "k": [
+          [
+            "instrument and battery room",
+            "غرفة الأجهزة والبطاريات"
+          ],
+          [
+            "helideck",
+            "مهبط المروحيات"
+          ],
+          [
+            "upwind of wellbay",
+            "أبعد عن حوض الآبار"
+          ]
+        ]
+      }
+    ]
+  },
+  "wh-serve": {
+    "p": [
+      {
+        "h": [
+          "What the WHP supplies",
+          "ما تزوده المنصة"
+        ],
+        "k": [
+          [
+            "full well stream",
+            "تيار الآبار الكامل"
+          ],
+          [
+            "choke settings",
+            "إعدادات الخنق"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "What the WHP depends on",
+          "ما تعتمد عليه المنصة"
+        ],
+        "k": [
+          [
+            "production platform",
+            "منصة الإنتاج"
+          ],
+          [
+            "living quarters platform",
+            "منصة السكن"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Compared with a land pad",
+          "المقارنة مع البر"
+        ],
+        "k": [
+          [
+            "well pad and manifold",
+            "منصة الآبار والمجمع"
+          ],
+          [
+            "one small jacket",
+            "هيكل صغير واحد"
+          ]
+        ]
+      }
+    ]
+  },
+  "wh-zones": {
+    "p": [
+      {
+        "h": [
+          "Classifying the platform",
+          "تصنيف المنصة"
+        ],
+        "k": [
+          [
+            "wellbay Zone 1",
+            "حوض الآبار منطقة 1"
+          ],
+          [
+            "limited ventilation",
+            "تحد التهوية"
+          ],
+          [
+            "open decks Zone 2",
+            "الأسطح المفتوحة منطقة 2"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Gas group and temperature",
+          "مجموعة الغاز ودرجة الحرارة"
+        ],
+        "k": [
+          [
+            "IIA common",
+            "IIA شائعة"
+          ],
+          [
+            "T3",
+            "T3"
+          ],
+          [
+            "IIB or IIC stock",
+            "IIB أو IIC"
+          ]
+        ],
+        "fig": "s.groups",
+        "parts": [
+          "iia",
+          "iib",
+          "iic",
+          "cover",
+          "t3"
+        ],
+        "look": [
+          "IIA, IIB and IIC side by side: a higher group covers the lower ones, which is why one IIC stock suits all.",
+          "IIA وIIB وIIC جنبًا إلى جنب: المجموعة الأعلى تغطي الأدنى، ولهذا يناسب مخزون IIC واحد كل المنصات."
+        ]
+      },
+      {
+        "h": [
+          "The marine environment",
+          "البيئة البحرية"
+        ],
+        "k": [
+          [
+            "salt spray",
+            "رذاذ الملح"
+          ],
+          [
+            "316L or GRP",
+            "316L أو GRP"
+          ],
+          [
+            "dissimilar metals",
+            "المعادن المختلفة"
+          ]
+        ]
+      }
+    ],
+    "fig": {
+      "at": 0,
+      "look": [
+        "On a tank: Zone 0 inside, Zone 1 round the vent (primary release), Zone 2 envelope for secondary release.",
+        "على خزان: منطقة 0 في الداخل، ومنطقة 1 حول الفتحة (انطلاق أولي)، ومنطقة 2 غلاف للانطلاق الثانوي."
+      ]
+    }
+  },
+  "wh-ex": {
+    "p": [
+      {
+        "h": [
+          "Lighting and emergency fittings",
+          "الإنارة ومصابيح الطوارئ"
+        ],
+        "k": [
+          [
+            "linear LED fittings",
+            "مصابيح LED خطية"
+          ],
+          [
+            "floodlights",
+            "كشافات"
+          ],
+          [
+            "emergency fittings",
+            "مصابيح طوارئ"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Control, shutdown and JBs",
+          "التحكم والإيقاف والصناديق"
+        ],
+        "k": [
+          [
+            "control stations",
+            "محطات تحكم"
+          ],
+          [
+            "ESD push-button stations",
+            "محطات إيقاف طارئ"
+          ],
+          [
+            "instrument JBs",
+            "صناديق أجهزة"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Sockets, DB, ladder and glands",
+          "المقابس واللوحة والسلالم والجلندات"
+        ],
+        "k": [
+          [
+            "Ex sockets",
+            "مقابس Ex"
+          ],
+          [
+            "cable ladder",
+            "سلالم كابلات"
+          ],
+          [
+            "glands",
+            "جلندات"
+          ]
+        ]
+      }
+    ]
+  },
+  "wh-spec": {
+    "p": [
+      {
+        "h": [
+          "The Ex marking needed",
+          "علامة Ex المطلوبة"
+        ],
+        "k": [
+          [
+            "zone and gas group",
+            "المنطقة ومجموعة الغاز"
+          ],
+          [
+            "temperature class",
+            "درجة الحرارة"
+          ],
+          [
+            "certificate scheme",
+            "نظام الشهادة"
+          ]
+        ],
+        "fig": "s.marking",
+        "parts": [
+          "iic",
+          "t6",
+          "gb",
+          "cert"
+        ],
+        "look": [
+          "On a marking: gas group IIC, class T6, EPL Gb for Zones 1–2, and the certificate number.",
+          "على العلامة: مجموعة الغاز IIC، والفئة T6، ومستوى الحماية Gb للمنطقتين 1 و2، ورقم الشهادة."
+        ]
+      },
+      {
+        "h": [
+          "Materials, ingress and ambient",
+          "المواد والحماية والحرارة المحيطة"
+        ],
+        "k": [
+          [
+            "316L or GRP",
+            "316L أو GRP"
+          ],
+          [
+            "IP66 and IP67",
+            "IP66 وIP67"
+          ],
+          [
+            "ambient range",
+            "نطاق الحرارة المحيطة"
+          ]
+        ],
+        "fig": "s.buyer",
+        "parts": [
+          "ta",
+          "ip",
+          "salt",
+          "uv"
+        ],
+        "look": [
+          "The Gulf checklist around a product: Ta +55/+60 °C, IP66/IP67, salt mist and 316L, UV-stable materials.",
+          "قائمة الخليج حول المنتج: Ta ‏+55/+60 °م، وIP66/IP67، ورذاذ الملح و316L، ومواد مقاومة للأشعة."
+        ]
+      },
+      {
+        "h": [
+          "Reliability and weight",
+          "الموثوقية والوزن"
+        ],
+        "k": [
+          [
+            "long-life LED drivers",
+            "مشغلات LED طويلة العمر"
+          ],
+          [
+            "self-test emergency",
+            "الاختبار الذاتي"
+          ],
+          [
+            "light enclosures",
+            "أغلفة خفيفة"
+          ]
+        ]
+      }
+    ]
+  },
+  "wh-new": {
+    "p": [
+      {
+        "h": [
+          "Minimum-facility unmanned designs",
+          "تصاميم المرافق الدنيا بلا أشخاص"
+        ],
+        "k": [
+          [
+            "walk-to-work vessels",
+            "سفن مشي إلى العمل"
+          ],
+          [
+            "last longer",
+            "يدوم أطول"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "All-electric wellhead control",
+          "التحكم الكهربائي الكامل"
+        ],
+        "k": [
+          [
+            "electric actuators",
+            "مشغلات كهربائية"
+          ],
+          [
+            "more junction boxes",
+            "صناديق تحكم وتوصيل أكثر"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Digital monitoring",
+          "المراقبة الرقمية"
+        ],
+        "k": [
+          [
+            "wireless sensors",
+            "الحساسات اللاسلكية"
+          ],
+          [
+            "remote condition monitoring",
+            "المراقبة عن بعد"
+          ],
+          [
+            "IEC 60079-17",
+            "IEC 60079-17"
+          ]
+        ]
+      }
+    ]
+  },
+  "wh-size": {
+    "p": [
+      {
+        "h": [
+          "Step 1: one platform's kit",
+          "الخطوة 1: طقم منصة واحدة"
+        ],
+        "k": [
+          [
+            "platform kit",
+            "طقم منصة"
+          ],
+          [
+            "area-based check",
+            "فحص بالمساحة"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Step 2: new platforms",
+          "الخطوة 2: المنصات الجديدة"
+        ],
+        "k": [
+          [
+            "field development plan",
+            "خطة تطوير الحقل"
+          ],
+          [
+            "per year",
+            "سنويًا"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "Step 3: replacement",
+          "الخطوة 3: الاستبدال"
+        ],
+        "k": [
+          [
+            "existing WHPs",
+            "منصة قائمة"
+          ],
+          [
+            "15-year life",
+            "عمر 15 عامًا"
+          ],
+          [
+            "corrosion shortens life",
+            "التآكل يقصر العمر"
+          ]
+        ]
+      },
+      {
+        "h": [
+          "What changes the answer",
+          "ما يغيّر النتيجة"
+        ],
+        "k": [
+          [
+            "wells per platform",
+            "عدد الآبار"
+          ],
+          [
+            "lux levels",
+            "مستويات اللوكس"
+          ],
+          [
+            "your own price list",
+            "قائمة أسعارك"
+          ]
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "os-why": {
+    "p": [
+      { "h": ["Platform types by water depth", "الأنواع بحسب عمق الماء"], "k": [["Fixed steel jacket", "المنصة الفولاذية الثابتة"], ["FPSO", "FPSO"], ["Subsea wells", "الآبار تحت البحرية"]] },
+      { "h": ["Platform types by role", "الأنواع بحسب الدور"], "k": [["Wellhead platform", "منصة رؤوس الآبار"], ["Production platform", "منصة الإنتاج"], ["Bridge-linked complex", "مجمعات مترابطة بجسور"]] },
+      { "h": ["Why offshore differs from land", "لماذا يختلف عن البر"], "k": [["Stacked decks", "عدة أسطح"], ["Temporary refuge", "الملجأ المؤقت"], ["Marine atmosphere", "الجو البحري"]] },
+      { "h": ["History and Piper Alpha", "التاريخ وكارثة بايبر ألفا"], "k": [["Piper Alpha 1988", "بايبر ألفا 1988"], ["Safety cases", "ملفات السلامة"], ["Ignition source control", "التحكم بمصادر الاشتعال"]] }
+    ],
+    "fig": { "at": 0, "look": ["Fixed jacket in shallow water, then jack-up, semi-sub and FPSO as the water gets deeper.", "المنصة الثابتة في المياه الضحلة، ثم المنصة الرافعة وشبه الغاطسة ووحدة FPSO كلما ازداد العمق."] }
+  },
+  "os-decks": {
+    "p": [
+      { "h": ["Cellar, production and upper decks", "سطح القبو والإنتاج والسطح العلوي"], "k": [["Cellar deck", "سطح القبو"], ["Wellbay", "حوض الآبار"], ["Modules", "وحدات"]] },
+      { "h": ["Quarters, helideck and flare placement", "موقع السكن والمهبط والشعلة"], "k": [["Living quarters", "أماكن السكن"], ["Fire and blast wall", "جدار مقاوم للحريق والانفجار"], ["Flare boom", "الشعلة على ذراع"]] },
+      { "h": ["Cranes, laydown and turbine generators", "الرافعات والتنزيل ومولدات التوربينات"], "k": [["Pedestal cranes", "الرافعات على قواعد"], ["Laydown areas", "مناطق التنزيل"], ["Gas turbine generators", "مولدات التوربينات الغازية"]] }
+    ]
+  },
+  "os-wellbay": {
+    "p": [
+      { "h": ["Safety valves and the control panel", "صمامات الأمان ولوحة التحكم"], "k": [["Surface safety valve", "صمام أمان سطحي"], ["Wellhead control panel", "لوحة التحكم برؤوس الآبار"], ["Fusible plugs", "سدادات منصهرة"]] },
+      { "h": ["Why the wellbay is Zone 1", "لماذا حوض الآبار منطقة 1"], "k": [["Zone 1", "منطقة 1"], ["Gas and flame detection", "كشف الغاز واللهب"], ["ESD stations", "محطات الإيقاف"]] },
+      { "h": ["Unmanned wellhead platforms", "منصات رؤوس الآبار بلا أشخاص"], "k": [["Minimal power", "الكهرباء قليلة"], ["RTU", "وحدة RTU"], ["Months without attention", "أشهرًا دون اهتمام"]] }
+    ],
+    "fig": { "at": 0, "look": ["The tree's valves, including the actuated upper master valve, sitting on the wellhead above the tubing.", "صمامات الشجرة، ومنها صمام الرئيسي العلوي المشغَّل، فوق رأس البئر وأنبوب الإنتاج."] }
+  },
+  "os-proc": {
+    "p": [
+      { "h": ["Compact separation and crude export", "الفصل المدمج وتصدير الخام"], "k": [["Residence time", "زمن بقاء"], ["Baffles on floating units", "حواجز في الوحدات العائمة"], ["Shuttle tankers", "ناقلات مكوكية"]] },
+      { "h": ["Gas compression and produced water", "ضغط الغاز والماء المنتج"], "k": [["Glycol drying", "أبراج الجلايكول"], ["Hydrates", "الهيدرات"], ["Oil-in-water limit", "حد النفط في الماء"]] },
+      { "h": ["Module enclosure and zones", "إغلاق الوحدات والمناطق"], "k": [["Ventilation", "التهوية"], ["Open grating", "أرضيات شبكية"], ["Enclosed modules Zone 1", "الوحدات المغلقة منطقة 1"]] }
+    ],
+    "fig": { "at": 0, "look": ["Inside a three-phase separator: inlet device, weir and mist extractor, then HP, MP and LP stages.", "داخل فاصل ثلاثي الأطوار: جهاز الدخول والسد ومزيل الرذاذ، ثم مراحل الضغط العالي والمتوسط والمنخفض."] }
+  },
+  "os-power": {
+    "p": [
+      { "h": ["Main power from gas turbines", "الكهرباء الرئيسية من التوربينات الغازية"], "k": [["Gas turbine generators", "مولدات توربينات غازية"], ["VSDs", "محولات سرعة"], ["Power from shore", "التغذية من البر"]],
+        "fig": "s.mcc", "parts": ["acb", "drawers", "vfd"],
+        "look": ["LV switchgear and MCC: ACB incomers, withdrawable motor starters and a VFD section that feed the motors.", "لوحات الجهد المنخفض ومركز المحركات: قواطع المدخل وبادئات المحركات القابلة للسحب وقسم محول السرعة."] },
+      { "h": ["Emergency generator and UPS", "المولد الطارئ وUPS"], "k": [["Emergency diesel generator", "مولد ديزل طارئ"], ["Emergency switchboard", "لوحة الطوارئ"], ["UPS", "UPS"]] },
+      { "h": ["Switchgear rooms in safe areas", "غرف اللوحات في مناطق آمنة"], "k": [["LER", "LER"], ["Pressurisation", "الضغط"], ["Intake gas detection", "كشف الغاز على المداخل"]] }
+    ]
+  },
+  "os-safe": {
+    "p": [
+      { "h": ["ESD levels and riser valves", "مستويات الإيقاف وصمامات الرافعات"], "k": [["Abandon-platform shutdown", "إيقاف ترك المنصة"], ["Riser ESD valves", "صمامات الإيقاف على الرافعات"], ["Blowdown", "خفض الضغط"]] },
+      { "h": ["Fire and gas protection", "الحريق والغاز"], "k": [["Gas detection", "كشف غاز"], ["Deluge and foam", "أنظمة إغراق ورغوة"], ["Fire walls", "جدران حريق"]] },
+      { "h": ["Escape routes and the refuge", "طرق الهروب والملجأ المؤقت"], "k": [["Two escape routes", "طريقان"], ["Temporary refuge", "الملجأ المؤقت"], ["Ex escape lighting", "إنارة الهروب Ex"]] }
+    ]
+  },
+  "os-areas": {
+    "p": [
+      { "h": ["Outdoor, naturally ventilated decks", "الأسطح الخارجية بتهوية طبيعية"], "k": [["Natural ventilation", "تهوية طبيعية"], ["Zone 2 open decks", "الأسطح المفتوحة منطقة 2"], ["Zone 1 around sources", "منطقة 1 حول المصادر"]] },
+      { "h": ["Indoor safe areas", "المناطق الآمنة الداخلية"], "k": [["Pressurised rooms", "مضغوطة"], ["Airlocks", "أقفال هوائية"], ["HVAC gas detection", "كشف غاز لمداخل التكييف"]] },
+      { "h": ["Indoor hazardous areas", "المناطق الخطرة الداخلية"], "k": [["Turbine enclosures", "حاويات التوربينات"], ["Analyser houses", "بيوت المحللات"], ["Forced ventilation", "تهوية قسرية"]] }
+    ]
+  },
+  "os-serve": {
+    "p": [
+      { "h": ["Well fluid and export routes", "سائل البئر ومسارات التصدير"], "k": [["Subsea pipeline", "أنبوب تحت البحر"], ["Untreated well fluid", "سائل البئر غير المعالج"], ["Shore terminals", "محطات برية"]] },
+      { "h": ["Supply, people, control and power links", "الإمداد والأشخاص والتحكم والكهرباء"], "k": [["Supply boats", "قوارب الإمداد"], ["Onshore control room", "غرفة تحكم في البر"], ["Subsea power cables", "كابلات تحت البحر"]] }
+    ]
+  },
+  "os-zones": {
+    "p": [
+      { "h": ["Typical offshore zones and gas group", "المناطق النموذجية ومجموعة الغاز"], "k": [["Zone 0 inside vessels", "داخل الأوعية منطقة 0"], ["Zone 1 around vents", "منطقة 1 حول فتحات التنفيس"], ["IIA T3", "IIA T3"]] },
+      { "h": ["The marine environment", "البيئة البحرية"], "k": [["Salt spray", "رذاذ ملحي"], ["IP66 and IP67", "IP66 وIP67"], ["IEC 61892", "IEC 61892"]] },
+      { "h": ["Floating units and class rules", "الوحدات العائمة وقواعد التصنيف"], "k": [["Motion and vibration", "الحركة والاهتزاز"], ["Classification society", "هيئة التصنيف"]] }
+    ],
+    "fig": { "at": 0, "look": ["Zone 0 in a vessel's vapour space, Zone 1 around its vent, Zone 2 in the envelope around.", "المنطقة 0 في الحيز البخاري للوعاء، والمنطقة 1 حول فتحة التنفيس، والمنطقة 2 في الغلاف المحيط."] }
+  },
+  "os-ex": {
+    "p": [
+      { "h": ["Lighting on every deck", "الإنارة على كل سطح"], "k": [["Linear Ex LED", "مصابيح LED Ex خطية"], ["Floodlights", "كشافات"], ["Emergency fittings", "مصابيح الطوارئ"]] },
+      { "h": ["Control stations, JBs, ESD and sockets", "محطات التحكم والصناديق والإيقاف والمقابس"], "k": [["Control station per motor", "محطة تحكم لكل محرك"], ["Instrument JBs", "صناديق أجهزة"], ["ESD stations", "محطات الإيقاف"]],
+        "fig": "s.station", "parts": ["encl", "stop"],
+        "look": ["A motor control station: GRP enclosure and lockable Stop, as fitted beside each platform motor.", "محطة تحكم بالمحرك: غلاف GRP وزر إيقاف قابل للقفل، كما تُركب بجوار كل محرك على المنصة."] },
+      { "h": ["Distribution boards and glands", "لوحات التوزيع والجلندات"], "k": [["Ex distribution boards", "لوحات إنارة وقدرة Ex"], ["Barrier glands", "جلندات حاجزة"], ["Nickel-plated brass", "نحاس مطلي بالنيكل"]],
+        "fig": "d.gland",
+        "look": ["An Ex d barrier gland: compound poured around the cores, the type offshore owners ask for on Ex d entries.", "جلند حاجز Ex d: مركب مصبوب حول الموصلات، النوع الذي يطلبه المالكون في البحر على مداخل Ex d."] }
+    ]
+  },
+  "os-spec": {
+    "p": [
+      { "h": ["Material, ingress and ambient", "المادة والحماية والحرارة"], "k": [["316L stainless", "فولاذ مقاوم 316L"], ["IP66 and IP67", "IP66 وIP67"], ["Ambient range", "الحرارة"]],
+        "fig": "s.buyer", "parts": ["salt", "ip", "ta"],
+        "look": ["Checks around a product: salt mist, IP66/IP67 ingress and hot ambient rating, the same specification points.", "نقاط التحقق حول المنتج: رذاذ الملح وحماية IP66/IP67 وتصنيف الحرارة العالية، وهي نقاط المواصفة نفسها."] },
+      { "h": ["Lighting and control station specs", "مواصفات الإنارة ومحطات التحكم"], "k": [["Emergency duration", "مدة الطوارئ"], ["Vibration rating", "تصنيف الاهتزاز"], ["Lock-off", "الإيقاف القابل للقفل"]] },
+      { "h": ["Documentation and packing", "التوثيق والتغليف"], "k": [["Ex certificates", "شهادات Ex"], ["EN 10204 3.1", "EN 10204 3.1"], ["Preservation", "الحفظ"]],
+        "fig": "s.docs", "parts": ["cert", "reports"],
+        "look": ["The documents that travel with the product; Ex certificates and test reports are the ones named here.", "الوثائق التي ترافق المنتج، وشهادات Ex وتقارير الاختبار هي المذكورة هنا."] }
+    ]
+  },
+  "os-new": {
+    "p": [
+      { "h": ["Normally unmanned installations", "المنشآت بلا أشخاص عادةً"], "k": [["NUIs", "منشآت بلا أشخاص"], ["Long-life LED", "LED طويل العمر"], ["Self-testing emergency lighting", "إنارة طوارئ ذاتية الاختبار"]] },
+      { "h": ["Power from shore and subsea", "الكهرباء من البر وتحت البحر"], "k": [["HV cables", "كابلات جهد عالٍ"], ["Electric drives", "المحركات الكهربائية"], ["Subsea boosting", "الضخ تحت البحر"]] },
+      { "h": ["Life extension of ageing platforms", "إطالة عمر المنصات القديمة"], "k": [["Life extension", "إطالة العمر"], ["Ex inspection", "فحص Ex"], ["Planned shutdowns", "التوقفات المخططة"]] }
+    ]
+  },
+  "os-size": {
+    "p": [
+      { "h": ["Step 1: the driver", "الخطوة 1: المحرك"], "k": [["New platforms per year", "المنصات الجديدة سنويًا"], ["Brownfield modifications", "التعديلات على المنصات القائمة"], ["Installed base", "القاعدة المركبة"]] },
+      { "h": ["Step 2: kit per platform type", "الخطوة 2: طقم كل نوع"], "k": [["Fitting per 15 m²", "مصباح لكل 15 م²"], ["Kit per type", "طقم كل نوع"]] },
+      { "h": ["Worked example and life extension", "مثال محسوب وإطالة العمر"], "k": [["Worked example", "مثال محسوب"], ["Replacement over 15 years", "الاستبدال خلال 15 عامًا"]] },
+      { "h": ["What changes the answer", "ما يغيّر النتيجة"], "k": [["Unmanned designs", "التصاميم بلا أشخاص"], ["Lux levels", "مستويات اللوكس"], ["Your price list", "قائمة أسعارك"]] }
+    ]
+  }
+}

@@ -157,8 +157,9 @@ How you work:
 2. Verify it against the academy's material below${web ? ' and reliable sources on the web (standards bodies, manufacturers, recognised references)' : ''}. Correct anything inaccurate or outdated; leave out what you cannot support, or mark it to confirm.
 3. Compare with what the page says now: find what is missing, shallow or wrong.
 4. Integrate INTO the page, never beside it. The page has two layers and your work goes into both:
-   a. Overview: rewrite the page's overview as ONE coherent paragraph (3 to 6 sentences) that keeps what the current overview says correctly and weaves in the most important new insight. It replaces the page's introduction, so it must stand alone and be written for someone NEW to the subject: what the item is in plain words, the job it does in a plant, why it must be explosion-protected and how, and what matters when selecting it. No marking strings, part numbers or lists of temperatures (the page shows those in "At a glance"); no headings, no lists, no "the conversation said".
-   b. In depth: put each new piece of knowledge into the chapter of the page where it belongs ("ch" = that chapter's id from the list below). Add only what the chapter does not already say, written to continue it. Use a new chapter ("ch": "" with a short "chT" title) only for a topic no chapter covers; blocks with the same chT form one chapter, in reading order.
+   a. Overview: the overview is a short illustrated lesson: an introduction paragraph, then sections, each explaining one point of the page's mind map. Rewrite the introduction as ONE coherent paragraph (3 to 6 sentences) that keeps what the current overview says correctly and weaves in the most important new insight. It replaces the page's introduction, so it must stand alone and be written for someone NEW to the subject: what the item is in plain words, the job it does in a plant, why it must be explosion-protected and how, and what matters when selecting it. No marking strings, part numbers or lists of temperatures (the page shows those in "At a glance"); no headings, no lists, no "the conversation said".
+      Then, where the conversation adds something a newcomer needs in the overview, give it as a block with "ch": "ov:<section key>" so it continues that overview section (1 to 3 sentences or a short list, with its picture when one shows it), or "ch": "ov:" with a "chT" for an essential point no section covers. Keep the overview short and essential: details belong in In depth. Never repeat what a section already says. The overview's sections now: ${x.ov?.length ? x.ov.map(s => `ov:${s.k} "${s.h}"${s.t ? ' — ' + s.t.slice(0, 220) : ''}`).join('; ') : '(none: leave the overview to the introduction)'}
+   b. In depth: put each new piece of knowledge into the chapter of the page where it belongs ("ch" = that chapter's id from the list below). Add only what the chapter does not already say, written to continue it, and put it where it belongs in the chapter's flow: "after" = the number of the chapter section it continues (from the list below), or 0 for the end of the chapter. Use a new chapter ("ch": "" with a short "chT" title) only for a topic no chapter covers; blocks with the same chT form one chapter, in reading order.
    Do NOT paste the conversation; write in the academy's teaching style (principle → how it works → selection and application → installation and common failures → what it means for an Ex supplier), with comparisons as tables and procedures as steps.
 5. Add the relevant part numbers ONLY from the checked list below (with what each one is) and the ordering logic; any other number goes to "confirm".
 6. Illustrate the page the way a good teacher does: a picture sits inside the block it explains, never in a pile. The conversation notes in [brackets] which picture went with which part of each answer and what the reader was told to look at. For each block that a picture really shows, give "fig" (an id from the list), "parts" (only that drawing's part ids the block talks about; the drawing points at them) and "look" (one sentence: what to see in it and how it relates to the block). A block with no matching picture gets none: an unrelated picture confuses. Never use one picture twice. Build the page's mind map so its branches follow the blocks in reading order. Write lists, steps and tables wherever they make the knowledge easier to follow. Link related academy pages.
@@ -168,7 +169,7 @@ The page now ("${x.title}"):
 ${(x.page ?? '').slice(0, 12000) || '(only its title is known)'}
 
 Its in-depth chapters (id: title):
-${x.deep?.length ? x.deep.map(c => `- ${c.id}: ${c.t}`).join('\n') : '(none: put every block in new chapters with a chT)'}
+${x.deep?.length ? x.deep.map(c => `- ${c.id}: ${c.t}${c.s?.length ? ` [sections: ${c.s.map((h, i) => `${i + 1} ${h}`).join('; ')}]` : ''}`).join('\n') : '(none: put every block in new chapters with a chT)'}
 ${prev ? `\nThe current agent-updated version of this page (v${prev.v}) — build on it, keep what is still right:\n${JSON.stringify(prev.sec).slice(0, 14000)}` : ''}
 
 ${x.src === 'research' ? 'Your research findings (with their sources):' : 'The approved conversation:'}
@@ -193,7 +194,7 @@ Write in ${lang === 'ar' ? 'Arabic' : 'English'}. Reply as JSON:
  "changes": ["each change in a short line: added …, corrected …, expanded …"],
  "checks": [{"claim": "a key technical claim from the conversation", "res": "confirmed" | "corrected" | "unverified", "src": "where you checked it (academy title, standard, or https URL)"}],
  "section": {"title": "section title", "lead": "two or three sentences that frame the topic",
-   "blocks": [{"id": "b1", "ch": "id of the chapter it extends, or empty", "chT": "title of the new chapter when ch is empty", "h": "heading", "kind": "text" | "list" | "steps" | "table" | "callout", "text": "for text and callout", "items": ["for list and steps"], "fig": "illustration id that shows this block, or empty", "parts": ["part ids"], "look": "what to see in it", "head": ["col A", "col B"], "rows": [["a", "b"]], "safety": false, "refs": ["the sources of this block"]}],
+   "blocks": [{"id": "b1", "ch": "id of the chapter it extends, ov:<key> for the overview, or empty", "after": 0, "chT": "title of the new chapter when ch is empty", "h": "heading", "kind": "text" | "list" | "steps" | "table" | "callout", "text": "for text and callout", "items": ["for list and steps"], "fig": "illustration id that shows this block, or empty", "parts": ["part ids"], "look": "what to see in it", "head": ["col A", "col B"], "rows": [["a", "b"]], "safety": false, "refs": ["the sources of this block"]}],
    "pns": [{"pn": "number from the checked list", "what": "what it is and when to choose it"}],
    "confirm": ["numbers or facts still to confirm, with why"],
    "figs": ["illustration ids"], "links": ["page ids"],
@@ -206,7 +207,8 @@ Use 6 to 14 blocks.`
   const raw = { ...((v.section ?? {}) as Record<string, unknown>), overview: v.overview }
   const sec: USection = cleanSec(raw)
   const chIds = new Set((x.deep ?? []).map(c => c.id))
-  sec.blocks = sec.blocks.map(b => b.ch && !chIds.has(b.ch) ? { ...b, ch: undefined, chT: b.chT || b.h } : b) // a chapter the page does not have becomes a new one
+  const ovKeys = new Set((x.ov ?? []).map(s => 'ov:' + s.k))
+  sec.blocks = sec.blocks.map(b => b.ch?.startsWith('ov:') ? (ovKeys.has(b.ch) ? b : { ...b, ch: 'ov:', chT: b.chT || b.h }) : b.ch && !chIds.has(b.ch) ? { ...b, ch: undefined, chT: b.chT || b.h } : b) // a chapter the page does not have becomes a new one
   if (sec.ov) sec.ov = scrub(sec.ov)
   if (!sec.blocks.length) throw new Error(lang === 'ar' ? 'لم يكتب الوكيل محتوى صالحًا' : 'the agent wrote no usable content')
   // part numbers: only those found in the catalogue data stay; the rest go to "confirm"
@@ -294,7 +296,7 @@ export function waitingFor(target: string) { return memory().xp.find(e => e.targ
 export async function submitExperience(sample: SampleFn | null | undefined, web: boolean, x: Omit<Experience, 'id' | 'at' | 'status'>): Promise<'new' | 'merged'> {
   const w = waitingFor(x.target)
   let how: 'new' | 'merged' = 'new'
-  if (w && w.status === 'queued') { if (x.turns.length >= w.turns.length) await setExperience(w.id, { turns: x.turns, page: x.page ?? w.page, deep: x.deep ?? w.deep }); how = 'merged' }
+  if (w && w.status === 'queued') { if (x.turns.length >= w.turns.length) await setExperience(w.id, { turns: x.turns, page: x.page ?? w.page, deep: x.deep ?? w.deep, ov: x.ov ?? w.ov }); how = 'merged' }
   else await addExperience(x)
   if (sample) runQueue(sample, web).catch(() => {})
   return how

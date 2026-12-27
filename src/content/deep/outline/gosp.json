@@ -1,0 +1,200 @@
+{
+  "go-why": {
+    "p": [
+      { "h": ["What a GOSP is", "ما هو معمل الفصل"],
+        "k": [["GOSP", "معمل الفصل"], ["central processing facility", "مرفق المعالجة المركزي"], ["three products", "ثلاثة منتجات"]] },
+      { "h": ["Why each treatment step", "لماذا كل خطوة معالجة"],
+        "k": [["stabilised in stages", "يُثبَّت على مراحل"], ["dehydrated and desalted", "يُجفف ويُزال ملحه"], ["hydrates", "الهيدرات"]] },
+      { "h": ["Where GOSPs are found", "أين توجد معامل الفصل"],
+        "k": [["centre of gravity", "مركز ثقل الآبار"], ["several GOSPs", "عدة معامل فصل"]] },
+      { "h": ["History of the GOSP", "تاريخ معمل الفصل"],
+        "k": [["multistage separation", "الفصل متعدد المراحل"], ["gas conservation", "حفظ الغاز"], ["automation", "الأتمتة"]] }
+    ],
+    "fig": { "at": 1, "look": ["HP, MP and LP separators drop pressure step by step, flashing off gas, then the coalescer dries the crude.", "فواصل الضغط العالي والمتوسط والمنخفض تخفض الضغط خطوة بخطوة فيتحرر الغاز، ثم يجفف المُجمّع الخام."] }
+  },
+  "go-flow": {
+    "p": [
+      { "h": ["Inlet manifold and slug catcher", "مجمع الدخول وملتقط الدفقات"],
+        "k": [["inlet manifold", "مجمع دخول"], ["slug catcher", "ملتقط الدفقات"], ["chemical injection", "حقن الكيماويات"]] },
+      { "h": ["Separation in stages", "الفصل على مراحل"],
+        "k": [["HP separator", "الفاصل العالي الضغط"], ["MP or LP separator", "الفاصل المتوسط أو المنخفض"], ["stage", "مرحلة"]],
+        "fig": "s.gosp", "parts": ["hp", "lp"],
+        "look": ["The HP three-phase separator takes off most gas; its liquid then goes to the LP separator.", "الفاصل العالي الضغط ثلاثي الأطوار يأخذ معظم الغاز، ثم ينزل سائله إلى الفاصل المنخفض."] },
+      { "h": ["Treating: dehydration, desalting, stabilising", "المعالجة: التجفيف وإزالة الملح والتثبيت"],
+        "k": [["dehydrator", "مجفف"], ["electrostatic desalter", "مزيل ملح كهروستاتيكي"], ["stabiliser column", "عمود تثبيت"]] },
+      { "h": ["Where crude, gas and water go", "أين يذهب الخام والغاز والماء"],
+        "k": [["fiscal metering", "القياس المالي"], ["compressors", "الضواغط"], ["water injection pumps", "مضخات حقن الماء"]] }
+    ]
+  },
+  "go-sep": {
+    "p": [
+      { "h": ["Inlet device, weir and mist eliminator", "جهاز الدخول والهدار ومزيل الرذاذ"],
+        "k": [["inlet device", "جهاز الدخول"], ["weir", "هدار"], ["mist eliminator", "مزيل رذاذ"]] },
+      { "h": ["Pressure and level control", "التحكم بالضغط والمستوى"],
+        "k": [["pressure controller", "متحكم ضغط"], ["level controllers", "متحكمو المستوى"], ["interface", "السطح البيني"]] },
+      { "h": ["Protection and instruments", "الحماية والأجهزة"],
+        "k": [["level switches", "مفاتيح المستوى"], ["pressure safety valve", "صمام الأمان"], ["local junction boxes", "صناديق توصيل محلية"]] }
+    ],
+    "fig": { "at": 0, "look": ["Well fluid hits the inlet device; oil spills over the weir, water stays behind, gas leaves through the mist extractor.", "يصطدم مائع البئر بجهاز المدخل، ويعبر الزيت فوق الهدار، ويبقى الماء خلفه، ويخرج الغاز عبر مزيل الرذاذ."] }
+  },
+  "go-desalt": {
+    "p": [
+      { "h": ["Breaking the emulsion", "كسر المستحلب"],
+        "k": [["tight emulsion", "مستحلب محكم"], ["heating", "التسخين"], ["demulsifier", "الكيماويات الكاسرة للمستحلب"]] },
+      { "h": ["How the desalter works", "كيف يعمل مزيل الملح"],
+        "k": [["wash water", "ماء غسيل"], ["electrode grids", "شبكات أقطاب"], ["two stages", "مرحلتين"]] },
+      { "h": ["Desalter transformers in the zone", "محولات مزيل الملح في المنطقة"],
+        "k": [["oil-filled transformers", "محولات مملوءة بالزيت"], ["low-level switches", "مفاتيح المستوى المنخفض"], ["arc in gas", "قوس في فراغ غازي"]] }
+    ]
+  },
+  "go-comp": {
+    "p": [
+      { "h": ["The compressor train", "قطار الضغط"],
+        "k": [["suction scrubber", "مرشح سحب"], ["after-cooler", "مبرد لاحق"], ["variable-speed drives", "محولات سرعة"]] },
+      { "h": ["Auxiliaries and the shelter", "المساعدات والمأوى"],
+        "k": [["lube oil console", "وحدة زيت تزييت"], ["auxiliary motors", "محركات مساعدة"], ["forced ventilation", "تهوية قسرية"]] },
+      { "h": ["Seals and gas detection", "الإحكامات وكشف الغاز"],
+        "k": [["dry gas seals", "إحكامات الغاز الجاف"], ["gas detectors", "كواشف الغاز"]] }
+    ]
+  },
+  "go-water": {
+    "p": [
+      { "h": ["The water treatment train", "قطار معالجة الماء"],
+        "k": [["skim tank", "خزان القشط"], ["hydrocyclones", "المفاصل الدوامية"], ["induced gas flotation", "التعويم بالغاز المحقون"]] },
+      { "h": ["Water injection pumps", "مضخات حقن الماء"],
+        "k": [["multistage pumps", "مضخات متعددة المراحل"], ["MV motors", "محركات جهد متوسط"], ["pump house", "بيت مضخات"]] },
+      { "h": ["Water chemicals and Ex scope", "كيماويات الماء ونطاق Ex"],
+        "k": [["dosing skids", "وحدات جرعات"], ["Ex versus non-Ex", "Ex مقابل غير Ex"]] }
+    ]
+  },
+  "go-store": {
+    "p": [
+      { "h": ["Storage tanks and their zones", "خزانات التخزين ومناطقها"],
+        "k": [["fixed- or floating-roof", "سقف ثابت أو عائم"], ["Zone 1 pockets", "جيوب منطقة 1"], ["Zone 0", "منطقة 0"]] },
+      { "h": ["Fiscal metering skid", "وحدة القياس المالي"],
+        "k": [["fiscal metering", "القياس المالي"], ["prover", "جهاز معايرة"]] },
+      { "h": ["Export pumps and the flare", "مضخات التصدير والشعلة"],
+        "k": [["export pumps", "مضخات التصدير"], ["knock-out drum", "وعاء فصل"], ["HP and LP flares", "شعلة عالية وأخرى منخفضة"]] }
+    ],
+    "fig": { "at": 0, "look": ["Fixed cone and floating roof tanks side by side, all inside a bund wall sized for the largest tank.", "خزانات بسقف مخروطي ثابت وأسقف عائمة جنبًا إلى جنب، كلها داخل جدار حاجز مُحجّم لأكبر خزان."] }
+  },
+  "go-safe": {
+    "p": [
+      { "h": ["The ESD levels", "مستويات الإيقاف"],
+        "k": [["unit shutdown", "إيقاف وحدة"], ["emergency shutdown", "الإيقاف الطارئ"], ["blowdown", "خفض الضغط إلى الشعلة"]] },
+      { "h": ["Fire and gas protection", "حماية الحريق والغاز"],
+        "k": [["detectors vote", "تصوّت الكواشف"], ["manual call points", "نقاط النداء اليدوي"], ["deluge", "الإغراق"]] },
+      { "h": ["What keeps working after ESD", "ما يبقى عاملًا بعد الإيقاف"],
+        "k": [["emergency lighting", "إنارة الطوارئ"], ["UPS", "UPS"], ["Ex escape lighting", "إنارة طرق الهروب Ex"]] }
+    ]
+  },
+  "go-areas": {
+    "p": [
+      { "h": ["Outdoors along the pipe rack", "في الخارج على طول حامل الأنابيب"],
+        "k": [["open concrete pads", "قواعد خرسانية مكشوفة"], ["pipe rack", "حامل أنابيب"], ["flare far away", "الشعلة على بعد"]] },
+      { "h": ["Shelters and indoor buildings", "المآوي والمباني الداخلية"],
+        "k": [["shelters", "المآوي"], ["substation and MCC", "المحطة الفرعية ومراكز التحكم"], ["control building", "مبنى التحكم"]] },
+      { "h": ["Why buildings sit where they are", "لماذا توضع المباني حيث هي"],
+        "k": [["upwind", "عكس اتجاه الريح"], ["outside the zones", "خارج المناطق"], ["blast-resistant", "مقاومة للانفجار"]],
+        "fig": "s.gosp", "parts": ["zone", "mcc"],
+        "look": ["The process area is a hazardous zone; the MCC and control room sit outside it in the safe area.", "منطقة العملية منطقة خطرة، ويقع مركز التحكم بالمحركات وغرفة التحكم خارجها في المنطقة الآمنة."] }
+    ]
+  },
+  "go-serve": {
+    "p": [
+      { "h": ["Upstream: wells and reservoir", "من الأعلى: الآبار والمكمن"],
+        "k": [["inlet pressure", "ضغط المدخل"], ["injection water", "ماء الحقن"], ["lift gas", "غاز الرفع"]] },
+      { "h": ["Downstream: crude, gas, condensate", "من الأسفل: الخام والغاز والمكثف"],
+        "k": [["stabilised crude", "الخام المثبت"], ["gas plant", "معمل غاز"], ["flare or cut production", "يحرق أو يخفض الإنتاج"]],
+        "fig": "s.chain", "parts": ["gosp", "tanks", "pipeline", "refinery"],
+        "look": ["Follow the crude from the GOSP separators to the storage tanks, the pipeline and the refinery.", "تتبّع الخام من فواصل معمل الفصل إلى الخزانات ثم خط الأنابيب ثم المصفاة."] },
+      { "h": ["Utilities and field control", "المرافق والتحكم بالحقل"],
+        "k": [["gas turbine generators", "مولدات توربينات غازية"], ["instrument air", "هواء الأجهزة"], ["SCADA", "SCADA"]] }
+    ]
+  },
+  "go-power": {
+    "p": [
+      { "h": ["From incomer to MCC", "من المدخل إلى مراكز التحكم"],
+        "k": [["MV switchgear", "لوحات جهد متوسط"], ["VSDs", "محولات سرعة"], ["LV switchboards and MCCs", "لوحات جهد منخفض"]] },
+      { "h": ["Motor starters and lighting boards", "مشغلات المحركات ولوحات الإنارة"],
+        "k": [["starter in the MCC", "مشغّل في مركز التحكم"], ["local control station", "محطة تحكم محلية"], ["Ex lighting DBs", "لوحات إنارة Ex"]],
+        "fig": "s.mcc", "parts": ["drawers"],
+        "look": ["Safe-area MCC: each LV motor's starter is a withdrawable drawer in the switchboard.", "مركز تحكم بالمحركات في المنطقة الآمنة: مشغّل كل محرك جهد منخفض درج قابل للسحب في اللوحة."] },
+      { "h": ["Cable routes and glands", "مسارات الكابلات والجلندات"],
+        "k": [["cable ladders", "سلالم كابلات"], ["cable tray", "حوامل الكابلات"], ["Ex gland", "جلند Ex"]] }
+    ]
+  },
+  "go-zones": {
+    "p": [
+      { "h": ["Pumps and compressors", "المضخات والضواغط"],
+        "k": [["mechanical seals", "إحكامات ميكانيكية"], ["Zone 2", "منطقة 2"], ["shelter becomes Zone 1", "تصبح منطقة 1"]] },
+      { "h": ["Vessels, tanks and the desalter", "الأوعية والخزانات ومزيل الملح"],
+        "k": [["Zone 0 inside", "الداخل منطقة 0"], ["vents and hatches", "فتحات التنفيس والفتحات"], ["desalter area", "منطقة مزيل الملح"]] },
+      { "h": ["Gas group and temperature", "مجموعة الغاز والحرارة"],
+        "k": [["IIA, T3", "IIA وT3"], ["IIB or IIC T4", "IIB أو IIC T4"], ["flare stack", "مدخنة الشعلة"]],
+        "fig": "s.groups", "parts": ["iia", "iib", "iic", "t3", "t4"],
+        "look": ["Gas groups IIA, IIB and IIC, then the T3 and T4 limits behind the plant-wide choice.", "مجموعات الغاز IIA وIIB وIIC، ثم حدّا T3 وT4 وراء الاختيار للمعمل كله."] },
+      { "h": ["The classification drawings control", "مخططات التصنيف هي الحاكمة"],
+        "k": [["area classification drawings", "مخططات تصنيف المناطق"], ["controlling documents", "المستندات الحاكمة"]] }
+    ],
+    "fig": { "at": 1, "look": ["Inside the fixed-roof tank is Zone 0; the vent gives Zone 1; Zone 2 surrounds it.", "داخل الخزان ذي السقف الثابت منطقة 0، وفتحة التنفيس تعطي منطقة 1، وتحيط بها منطقة 2."] }
+  },
+  "go-ex": {
+    "p": [
+      { "h": ["Local control stations per motor", "محطات التحكم المحلية لكل محرك"],
+        "k": [["one per motor", "واحدة لكل محرك"], ["lock-off stop", "إيقاف قابل للقفل"], ["ammeter", "أميتر"]],
+        "fig": "s.station", "parts": ["start", "stop", "amm"],
+        "look": ["A motor control station: start button, lockable stop, and the ammeter fitted for larger motors.", "محطة تحكم بالمحرك: زر التشغيل، والإيقاف القابل للقفل، والأميتر للمحركات الأكبر."] },
+      { "h": ["Instrument, power and control JBs", "صناديق الأجهزة والقدرة والتحكم"],
+        "k": [["instrument JBs", "صناديق أجهزة"], ["Ex i blue terminals", "أطراف زرقاء Ex i"], ["multicore", "كابل متعدد"]] },
+      { "h": ["Lighting, DBs and sockets", "الإنارة واللوحات والمقابس"],
+        "k": [["well-glass fittings", "مصابيح زجاجية"], ["lighting DBs", "لوحات إنارة"], ["interlocked sockets", "مقابس Ex متشابكة"]] },
+      { "h": ["ESD stations and glands", "محطات الإيقاف والجلندات"],
+        "k": [["ESD stations", "محطات الإيقاف الطارئ"], ["barrier glands", "جلندات حاجزة"]],
+        "fig": "d.gland",
+        "look": ["An Ex d barrier gland on armoured cable: compound poured around the cores, armour clamp and earth tag.", "جلند حاجز Ex d على كابل مدرّع: مركب مصبوب حول الأسلاك، ومشبك التدريع وحلقة التأريض."] }
+    ]
+  },
+  "go-spec": {
+    "p": [
+      { "h": ["Zone, group, T class, ambient", "المنطقة والمجموعة والفئة والحرارة"],
+        "k": [["Gb IIB T4", "Gb IIB T4"], ["ambient +55 °C", "حتى +55 درجة"], ["LED lumen output", "شدة إضاءة LED"]],
+        "fig": "s.marking", "parts": ["gb", "iic", "ta"],
+        "look": ["Where an Ex marking states the EPL (Gb), the gas group and the ambient range.", "أين تذكر علامة Ex مستوى الحماية (Gb) ومجموعة الغاز ومدى الحرارة المحيطة."] },
+      { "h": ["Corrosion, IP and UV", "التآكل والحماية من الدخول والأشعة"],
+        "k": [["316L or GRP", "316L أو البوليستر المقوى"], ["IP66/67", "IP66/67"], ["UV", "الأشعة فوق البنفسجية"]],
+        "fig": "s.buyer", "parts": ["salt", "ip", "uv"],
+        "look": ["What buyers check: salt mist corrosion, IP66/IP67 ingress protection and UV resistance.", "ما يتحقق منه المشترون: تآكل رذاذ الملح، والحماية IP66/IP67، ومقاومة الأشعة."] },
+      { "h": ["Electrical ratings and entries", "التصنيفات الكهربائية والمداخل"],
+        "k": [["MCC scheme", "مخطط مركز التحكم"], ["earth-leakage protection", "حماية التسرب الأرضي"], ["cable schedule", "جدول كابلات"]] },
+      { "h": ["Documents and the owner's specs", "المستندات ومواصفات المالك"],
+        "k": [["certificates", "الشهادات"], ["approved vendor list", "قائمة الموردين المعتمدين"]] }
+    ]
+  },
+  "go-new": {
+    "p": [
+      { "h": ["Electrification of drivers", "كهربة المحركات"],
+        "k": [["electrification", "الكهربة"], ["motors and VSDs", "محركات ومحولات سرعة"]] },
+      { "h": ["Flare gas and vapour recovery", "استرجاع غاز الشعلة والأبخرة"],
+        "k": [["flare gas recovery", "استرجاع غاز الشعلة"], ["zero routine flaring", "صفر حرق روتيني"], ["vapour recovery", "استرجاع الأبخرة"]] },
+      { "h": ["Compact separation, digital, LED", "الفصل المدمج والرقمنة وLED"],
+        "k": [["compact separation", "الفصل المدمج"], ["wireless sensors", "حساسات لاسلكية"], ["LED retrofit", "تحديث إلى LED"]] },
+      { "h": ["Rehabilitating ageing plants", "إعادة تأهيل المعامل القديمة"],
+        "k": [["re-classified areas", "إعادة تصنيف المناطق"], ["Ex inspections", "فحوص Ex"], ["replacement list", "قائمة استبدال"]] }
+    ]
+  },
+  "go-size": {
+    "p": [
+      { "h": ["Step 1: what drives demand", "الخطوة 1: المحرك"],
+        "k": [["new trains", "قطارات جديدة"], ["expansions", "توسعات"], ["retrofit", "تحديث"]] },
+      { "h": ["Step 2: ratios per plant", "الخطوة 2: نسب لكل معمل"],
+        "k": [["stations ≈ LV motors", "المحطات ≈ المحركات"], ["lighting from area", "الإنارة من المساحة"], ["glands per item", "الجلندات لكل بند"]] },
+      { "h": ["Worked example: one new train", "مثال محسوب: قطار جديد"],
+        "k": [["stated assumptions", "افتراضات مذكورة"], ["70 LV motors", "70 محرك جهد منخفض"]] },
+      { "h": ["Retrofit example", "مثال التحديث"],
+        "k": [["LED conversion", "التحول إلى LED"], ["non-compliant items", "بنود غير مطابقة"]] },
+      { "h": ["What changes the answer", "ما يغيّر النتيجة"],
+        "k": [["package vendor", "مورد الحزمة"], ["lux levels", "مستويات اللوكس"], ["bill of materials", "قائمة مواد"]] }
+    ]
+  }
+}

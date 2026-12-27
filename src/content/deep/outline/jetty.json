@@ -1,0 +1,50 @@
+{
+  "jt-why": { "p": [
+    { "h": ["Jetties and single point moorings", "الأرصفة ونقاط الربط الأحادية"], "k": [["Jetty head", "رأس الرصيف"], ["Dolphins", "دعامات الرسو"], ["SPM buoy", "عوامة"]] },
+    { "h": ["What a marine terminal does", "وظائف المحطة البحرية"], "k": [["Loading and unloading", "التحميل والتفريغ"], ["Vapour return", "إعادة الأبخرة"], ["Bunkering", "التزويد بالوقود"]] },
+    { "h": ["How terminals moved offshore", "كيف انتقلت المحطات إلى المياه العميقة"], "k": [["Long trestles", "جسور طويلة"], ["Loading arms", "أذرع التحميل"], ["Lessons from fires", "دروس الحرائق"]] }
+  ] },
+  "jt-arms": { "p": [
+    { "h": ["Parts of a loading arm", "أجزاء ذراع التحميل"], "k": [["Swivels", "مفاصل دوارة"], ["Emergency release coupling", "وصلة فك طارئ"], ["HPU", "وحدة قدرة هيدروليكية"]] },
+    { "h": ["ESD1 and ESD2 release", "الإيقاف ESD1 وESD2"], "k": [["Position monitoring", "مراقبة الموضع"], ["ESD1", "ESD1"], ["ESD2", "ESD2"]] },
+    { "h": ["Ship-shore link and insulating flanges", "رابط السفينة والشاطئ والشفاه العازلة"], "k": [["Ship-shore link", "رابط السفينة والشاطئ"], ["Insulating flanges", "الشفاه العازلة"], ["Stray currents", "التيارات الشاردة"]] }
+  ] },
+  "jt-moor": { "p": [
+    { "h": ["Quick-release mooring hooks", "خطافات الربط سريعة الفك"], "k": [["Load cells", "خلايا حمل"], ["Remote release", "فك عن بعد"], ["Electric capstan", "ونش كهربائي"]] },
+    { "h": ["Berthing aids and environment monitoring", "مساعدة الرسو ومراقبة البيئة"], "k": [["Approach speed", "سرعة الاقتراب"], ["Lasers", "الليزر"], ["Wind and waves", "الرياح والأمواج"]] },
+    { "h": ["Fire protection at the berth", "الحماية من الحريق عند المرسى"], "k": [["Fire monitor towers", "أبراج مدافع إطفاء"], ["Water curtains", "ستائر مائية"], ["Fire pumps", "مضخات حريق"]] }
+  ] },
+  "jt-safe": { "p": [
+    { "h": ["Displaced vapour at the berth", "البخار المزاح عند المرسى"], "k": [["Vent masts", "صواري تنفيس"], ["Vapour arm", "ذراع أبخرة"], ["Zones over jetty", "مناطق فوق رأس الرصيف"]] },
+    { "h": ["Static and stray currents", "الكهرباء الساكنة والتيارات الشاردة"], "k": [["Limited start flow", "تحديد معدلات التدفق"], ["Insulating flanges", "الشفاه العازلة"], ["Cathodic protection", "الحماية الكاثودية"]] }
+  ] },
+  "jt-areas": { "p": [
+    { "h": ["Equipment on the jetty head", "المعدات على رأس الرصيف"], "k": [["Loading arms", "أذرع التحميل"], ["Fire monitor towers", "أبراج مدافع الإطفاء"], ["Gangway tower", "برج الممر"]] },
+    { "h": ["Trestle, control room and substation", "الجسر وغرفة التحكم والمحطة الفرعية"], "k": [["Trestle", "الجسر"], ["Jetty control room", "غرفة تحكم الرصيف"], ["Substation on shore", "المحطة على الشاطئ"]] }
+  ] },
+  "jt-serve": { "p": [
+    { "h": ["Export and import flow", "تدفق التصدير والاستيراد"], "k": [["Loading pumps", "مضخات التحميل"], ["Metering", "القياس"], ["Ship's own pumps", "مضخات السفينة"]] },
+    { "h": ["Supporting marine services", "الخدمات الداعمة"], "k": [["Tugs and pilots", "القاطرات والمرشدون"], ["Slops reception", "استقبال النفايات الزيتية"], ["Port control", "مراقبة الميناء"]] }
+  ] },
+  "jt-zones": { "p": [
+    { "h": ["Typical zones at the berth", "المناطق النموذجية عند المرسى"], "k": [["Zone 1", "منطقة 1"], ["Zone 2", "منطقة 2"], ["IIA T3", "IIA وT3"]] },
+    { "h": ["Codes that set the zones", "الأكواد الحاكمة للمناطق"], "k": [["IEC 60079-10-1", "IEC 60079-10-1"], ["API RP 505", "API RP 505"], ["Terminal drawings", "مخططات المحطة"]] }
+  ], "fig": { "at": 0, "look": ["Zone 1 around a vent inside a wider Zone 2: the same pattern ship vents and arm couplings create.", "منطقة 1 حول فتحة داخل منطقة 2 أوسع: النمط نفسه الذي تصنعه صواري التنفيس ووصلات الأذرع."] } },
+  "jt-ex": { "p": [
+    { "h": ["Lighting the jetty", "إنارة الرصيف"], "k": [["Floodlights on towers", "كشافات على أبراج"], ["Trestle lighting", "إنارة الجسر"], ["Emergency fittings", "مصابيح طوارئ"]] },
+    { "h": ["Controls, boxes and sockets", "التحكمات والصناديق والمقابس"], "k": [["Control stations", "محطات تحكم"], ["Junction boxes", "صناديق توصيل"], ["Marine-grade glands", "جلندات بدرجة بحرية"]] }
+  ] },
+  "jt-spec": { "p": [
+    { "h": ["Materials, ingress and floodlight optics", "المادة والحماية وبصريات الكشافات"], "k": [["316L or GRP", "316L أو بوليستر مقوى"], ["IP66/67", "IP66/67"], ["Glare control", "تجنب الوهج"]] },
+    { "h": ["Port rules and emergency fittings", "قواعد الميناء ومصابيح الطوارئ"], "k": [["Navigation rules", "قواعد الملاحة"], ["Port authority", "سلطة الميناء"], ["Self-test", "الاختبار الذاتي"]] }
+  ] },
+  "jt-new": { "p": [
+    { "h": ["Shore power, vapour recovery, automated mooring", "كهرباء الشاطئ واسترجاع الأبخرة والربط الآلي"], "k": [["Shore power", "كهرباء الشاطئ"], ["Vapour recovery", "استرجاع الأبخرة"], ["Vacuum pads", "وسائد التفريغ"]] },
+    { "h": ["New cargoes and their hazards", "الحمولات الجديدة ومخاطرها"], "k": [["Ammonia", "الأمونيا"], ["Liquefied CO₂", "ثاني أكسيد الكربون المسال"], ["Hydrogen carriers", "ناقلات الهيدروجين"]] }
+  ] },
+  "jt-size": { "p": [
+    { "h": ["Step 1: the drivers", "الخطوة 1: المحركات"], "k": [["New berths", "المراسي الجديدة"], ["Trestle length", "طول الجسر"], ["Marine replacement", "الاستبدال البحرية"]] },
+    { "h": ["Worked example: trestle and berths", "مثال محسوب: الجسر والمراسي"], "k": [["Trestle fitting spacing", "مصابيح كل 25 م"], ["Arms and hooks", "الأذرع والخطافات"], ["Stated assumptions", "افتراضات مذكورة"]] },
+    { "h": ["Totals for two berths", "المجموع للمرسيين"], "k": [["121 fittings", "121 مصباحًا"], ["About 500 glands", "نحو 500 جلند"], ["Own price list", "قائمة أسعارك"]] }
+  ] }
+}

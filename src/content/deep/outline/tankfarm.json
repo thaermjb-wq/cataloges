@@ -1,0 +1,93 @@
+{
+  "tf-why": {
+    "p": [
+      { "h": ["Crude, refinery and product storage", "تخزين الخام والمصافي والمنتجات"], "k": [["Crude tank farms", "مزارع خزانات الخام"], ["Refinery tank farms", "مزارع خزانات المصافي"], ["Product terminals", "محطات المنتجات"]] },
+      { "h": ["Strategic storage and main functions", "التخزين الاستراتيجي والوظائف الرئيسية"], "k": [["Strategic storage", "التخزين الاستراتيجي"], ["Blending terminals", "محطات الخلط"], ["Receive, store, dispatch", "الاستلام والتخزين والإرسال"]] },
+      { "h": ["History of tank storage", "تاريخ التخزين"], "k": [["Welded steel tanks", "الخزانات الفولاذية الملحومة"], ["Floating roofs", "الأسقف العائمة"], ["Bunds", "الحواجز"]] }
+    ],
+    "fig": { "at": 2, "look": ["Fixed cone, external and internal floating roofs and a pressure sphere, all inside a bund wall.", "السقف المخروطي الثابت والسقف العائم الخارجي والداخلي وكرة الضغط، كلها داخل جدار حاجز."] }
+  },
+  "tf-tank": {
+    "p": [
+      { "h": ["The floating roof and rim seal", "السقف العائم وإحكام الحافة"], "k": [["Floating roof", "السقف العائم"], ["Rim seal", "إحكام الحافة"], ["Roof legs", "أرجل السقف"]],
+        "fig": "d.tanks",
+        "look": ["External and internal floating roofs riding on the liquid, compared with a fixed cone roof above vapour.", "السقف العائم الخارجي والداخلي يطفوان على السائل، مقارنة بالسقف المخروطي الثابت."] },
+      { "h": ["Mixers and automatic tank gauging", "الخلاطات والقياس الآلي للخزان"], "k": [["Side-entry mixers", "الخلاطات الجانبية"], ["Automatic tank gauging", "القياس الآلي للخزان"], ["High-level alarms", "إنذارات المستوى العالي"]] },
+      { "h": ["Tank base and fixed-roof vents", "قاعدة الخزان وفتحات السقف الثابت"], "k": [["Motor-operated valves", "صمامات كهربائية"], ["Pressure-vacuum vents", "فتحات ضغط وتفريغ"], ["Flame arresters", "موانع لهب"]] }
+    ]
+  },
+  "tf-pumps": {
+    "p": [
+      { "h": ["Transfer pumps and the manifold", "مضخات النقل والمجمع"], "k": [["Transfer pumps", "مضخات النقل"], ["Tank manifold", "مجمع الخزانات"], ["Interlocks", "الأقفال"]] },
+      { "h": ["In-line blending and additives", "الخلط على الخط والإضافات"], "k": [["In-line blending", "الخلط على الخط"], ["Additive injection skids", "وحدات حقن الإضافات"]] }
+    ]
+  },
+  "tf-load": {
+    "p": [
+      { "h": ["Bottom and top loading", "التحميل من الأسفل والأعلى"], "k": [["Bottom loading", "التحميل من الأسفل"], ["Vapour hose", "خرطوم الأبخرة"], ["Top loading hatch", "الفتحة المكشوفة"]] },
+      { "h": ["Earthing and safety interlocks", "التأريض وأقفال السلامة"], "k": [["Earth verification", "التحقق من التأريض"], ["Preset controller", "متحكم الكمية"], ["Static electricity", "الكهرباء الساكنة"]] },
+      { "h": ["The loading gantry", "منصة التحميل"], "k": [["Canopy lighting", "إنارة تحت السقف"], ["Loading islands", "الجزيرة"], ["Traffic lights", "إشارات مرور"]] }
+    ]
+  },
+  "tf-vru": {
+    "p": [
+      { "h": ["How a vapour recovery unit works", "كيف تعمل وحدة استرجاع الأبخرة"], "k": [["Activated carbon beds", "أسرّة كربون منشط"], ["Vacuum pump", "مضخة تفريغ"], ["Vapour combustors", "محارق أبخرة"]] },
+      { "h": ["VRU location and zones", "موقع الوحدة ومناطقها"], "k": [["Near the gantry", "قرب منصة التحميل"], ["Zone 1 around vents", "منطقة 1 حول فتحاتها"]] }
+    ]
+  },
+  "tf-safe": {
+    "p": [
+      { "h": ["Bunds and tank fire protection", "الحواجز وحماية الخزانات من الحريق"], "k": [["Bunds", "الحواجز"], ["Rim seal fire protection", "حماية حريق الحافة"], ["Cooling water rings", "حلقات ماء التبريد"]] },
+      { "h": ["Overfill prevention", "منع الفيضان"], "k": [["High-high level switches", "مفاتيح مستوى عالٍ جدًا"], ["Vapour cloud", "سحابة بخار"], ["Ignition control", "التحكم بمصادر الاشتعال"]] }
+    ]
+  },
+  "tf-areas": {
+    "p": [
+      { "h": ["Outdoor tanks, pumps and spacing", "الخزانات والمضخات والتباعد في الخارج"], "k": [["Tank spacing", "تباعد الخزانات"], ["Pumps outside bunds", "المضخات خارج الحواجز"]] },
+      { "h": ["Canopies and safe buildings", "المظلات والمباني الآمنة"], "k": [["Loading gantry canopy", "منصة تحميل الشاحنات"], ["Drivers' building", "مبنى السائقين"], ["Near the entrance", "قرب المدخل"]] }
+    ]
+  },
+  "tf-serve": {
+    "p": [
+      { "h": ["Terminals in the value chain", "المحطات في سلسلة القيمة"], "k": [["Crude terminals", "محطات الخام"], ["Product terminals", "محطات المنتجات"], ["Refinery tank farms", "مزارع خزانات المصافي"]],
+        "fig": "s.chain", "parts": ["gosp", "pipeline", "tanks", "refinery", "tanker"],
+        "look": ["GOSP to pipeline to crude tanks, then on to the refinery and the export tanker.", "من معمل الفصل إلى الأنبوب إلى خزانات الخام، ثم إلى المصفاة وناقلة التصدير."] }
+    ]
+  },
+  "tf-zones": {
+    "p": [
+      { "h": ["Zones in tanks and bunds", "المناطق في الخزانات والحواجز"], "k": [["Zone 0 vapour space", "فراغ البخار منطقة 0"], ["Zone 1 at vents", "منطقة 1 حول فتحات التنفيس"], ["Zone 2 in bund", "داخل الحاجز منطقة 2"]] },
+      { "h": ["Loading zones and gas groups", "مناطق التحميل ومجموعات الغاز"], "k": [["1.5 m Zone 1", "منطقة 1 بنصف قطر 1.5 م"], ["IIA T3", "IIA وT3"], ["Ethanol IIB", "الإيثانول IIB"]] },
+      { "h": ["The classification drawings decide", "مخططات التصنيف هي الحاكمة"], "k": [["Classification drawings", "مخططات تصنيف المحطة"], ["IEC 60079-10-1", "IEC 60079-10-1"], ["API RP 505", "API RP 505"]] }
+    ],
+    "fig": { "at": 0, "look": ["Fixed-roof tank: Zone 0 in the vapour space, Zone 1 around the vent, Zone 2 envelope around.", "خزان بسقف ثابت: المنطقة 0 في الحيز البخاري، والمنطقة 1 حول الفتحة، والمنطقة 2 حولها."] }
+  },
+  "tf-ex": {
+    "p": [
+      { "h": ["Lighting tanks, roads and gantry", "إنارة الخزانات والطرق والمنصة"], "k": [["High masts", "صوارٍ عالية"], ["Canopy fittings", "مصابيح سقف المنصة"], ["Emergency fittings", "مصابيح طوارئ"]] },
+      { "h": ["Control, ESD, JBs and sockets", "التحكم والإيقاف والصناديق والمقابس"], "k": [["Mixer control stations", "محطات تحكم الخلاطات"], ["ESD at every bay", "إيقاف عند كل خليج"], ["Tank-base JBs", "صناديق قواعد الخزانات"]] }
+    ]
+  },
+  "tf-spec": {
+    "p": [
+      { "h": ["Floodlight and canopy specs", "مواصفات الكشافات ومصابيح السقف"], "k": [["Beam angle", "زاوية الحزمة"], ["Glare control", "التحكم بالوهج"], ["IP66 washdown", "IP66 ضد الغسيل"]] },
+      { "h": ["Loading island stations and materials", "محطات جزر التحميل والمواد"], "k": [["Guarded buttons", "أزرار محمية"], ["Stainless or GRP", "فولاذ مقاوم أو بوليستر مقوى"], ["IIB for ethanol", "IIB حيث يُتداول الإيثانول"]],
+        "fig": "s.station", "parts": ["encl", "estop", "label"],
+        "look": ["A robust control station: GRP enclosure, emergency stop and a clear tag plate, as loading islands need.", "محطة تحكم متينة: غلاف GRP وإيقاف طوارئ ولوحة ترقيم واضحة، كما تحتاج جزر التحميل."] }
+    ]
+  },
+  "tf-new": {
+    "p": [
+      { "h": ["Automation, biofuels and emissions", "الأتمتة والوقود الحيوي والانبعاثات"], "k": [["Automated terminals", "المحطات المؤتمتة"], ["Ethanol blending", "خلط الإيثانول"], ["Internal floating roofs", "أسقف عائمة داخلية"]] },
+      { "h": ["LED floodlight retrofit", "تحديث الكشافات إلى LED"], "k": [["LED retrofit", "التحديث إلى LED"], ["Sodium and metal halide", "الصوديوم والهاليد المعدني"]] }
+    ]
+  },
+  "tf-size": {
+    "p": [
+      { "h": ["Step 1: the drivers", "الخطوة 1: المحركات"], "k": [["New terminals", "محطات جديدة"], ["Installed base retrofit", "التحديث من القاعدة المركبة"]] },
+      { "h": ["Step 2: kits per item", "الخطوة 2: الأطقم"], "k": [["Kit per tank", "لكل خزان"], ["Kit per bay", "لكل خليج"], ["Floodlights from area", "الكشافات من المساحة"]] },
+      { "h": ["Worked example: product terminal", "مثال محسوب: محطة منتجات"], "k": [["Worked example", "مثال محسوب"], ["10 tanks, 8 bays", "عشرة خزانات و8 خلجان"]] },
+      { "h": ["Retrofit and checking", "التحديث والتحقق"], "k": [["Floodlight retrofit", "تحويل الكشافات"], ["Real bill of materials", "قائمة مواد محطة حقيقية"], ["Your price list", "قائمة أسعارك"]] }
+    ]
+  }
+}

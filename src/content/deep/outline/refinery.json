@@ -1,0 +1,61 @@
+{
+  "rf-why": { "p": [
+    { "h": ["Separation, conversion, treating, blending", "الفصل والتحويل والمعالجة والخلط"], "k": [["Distillation", "التقطير"], ["Cracking and reforming", "التكسير والتهذيب"], ["Hydrotreating", "المعالجة الهيدروجينية"]] },
+    { "h": ["Where refineries are found", "أين توجد المصافي"], "k": [["Near markets", "قرب الأسواق"], ["Petrochemical integration", "التكامل مع البتروكيماويات"], ["Capacity range", "السعة"]] },
+    { "h": ["From kerosene stills to conversion", "من تقطير الكيروسين إلى التحويل"], "k": [["Catalytic cracking", "التكسير الحفزي"], ["Sulfur limits", "حدود الكبريت"], ["Hydrogen and IIC", "الهيدروجين وIIC"]] }
+  ], "fig": { "at": 0, "look": ["Crude enters the CDU and splits into cuts, then reformer, hydrotreaters and cracking upgrade them.", "يدخل الخام وحدة التقطير وينقسم إلى أجزاء، ثم ترقّيها وحدات التهذيب والمعالجة بالهيدروجين والتكسير."] } },
+  "rf-cdu": { "p": [
+    { "h": ["The atmospheric column and its cuts", "العمود الجوي وقطعه"], "k": [["Fired heater", "فرن"], ["Boiling range", "مدى الغليان"], ["Side strippers", "مجردات جانبية"]],
+      "fig": "s.refine", "parts": ["furnace", "column", "lpg", "naphtha", "kero", "diesel", "resid"], "look": ["The heater feeds the column; light cuts leave at the top, kerosene and diesel at the sides, residue at the bottom.", "يغذي الفرن العمود، فتخرج الأجزاء الخفيفة من الأعلى والكيروسين والديزل من الجوانب والمتبقي من القاع."] },
+    { "h": ["Vacuum distillation of the residue", "التقطير الفراغي للمتبقي"], "k": [["Vacuum column", "عمود فراغي"], ["Vacuum gas oil", "زيت الغاز الفراغي"], ["Vacuum residue", "المتبقي الفراغي"]] },
+    { "h": ["The most pump-dense unit", "أكثر الوحدات كثافة في المضخات"], "k": [["Charge pumps", "مضخات شحن الخام"], ["Spare pumps", "مضخة احتياطية"], ["Air coolers", "المبردات الهوائية"]] }
+  ] },
+  "rf-conv": { "p": [
+    { "h": ["FCC: riser, regenerator, blower", "التكسير الحفزي المميع"], "k": [["Riser and cyclones", "أنبوب صاعد وأعاصير"], ["Main air blower", "نافخ الهواء الرئيسي"], ["Propylene IIB", "البروبيلين IIB"]] },
+    { "h": ["Hydrocracker under high pressure", "التكسير الهيدروجيني بضغط عالٍ"], "k": [["Hydrogen and catalyst", "الهيدروجين والمحفز"], ["Recycle gas compressors", "ضواغط غاز إعادة التدوير"], ["Whole unit IIC", "الوحدة كلها IIC"]] },
+    { "h": ["Catalytic reformer and delayed coker", "المهذب الحفزي ووحدة الفحم المؤجل"], "k": [["Reformate and hydrogen", "مُهذَّب وهيدروجين"], ["Coke drums", "أسطوانات كبيرة"], ["Coke handling dust", "غبار مناولة الفحم"]] }
+  ] },
+  "rf-treat": { "p": [
+    { "h": ["Hydrotreaters and the hydrogen plant", "المعالجات الهيدروجينية ووحدة الهيدروجين"], "k": [["Recycle compressor", "ضاغط إعادة تدوير"], ["Steam methane reforming", "التهذيب البخاري للميثان"], ["Pressure swing adsorption", "امتزاز بتأرجح الضغط"]] },
+    { "h": ["The sulfur complex", "مجمع الكبريت"], "k": [["Sulfur recovery", "استخلاص الكبريت"], ["Toxic H₂S", "كبريتيد الهيدروجين السام"], ["Zone 1, IIB", "منطقة 1 وIIB"]] }
+  ] },
+  "rf-off": { "p": [
+    { "h": ["Tank farms, blending and dispatch", "الخزانات والخلط والتحميل"], "k": [["Tank farms", "مزارع الخزانات"], ["Blending systems", "أنظمة الخلط"], ["Truck, rail, ship", "الشاحنات والقطارات والسفن"]] },
+    { "h": ["Utilities and the flare network", "الخدمات وشبكة الشعلة"], "k": [["Steam and cooling", "البخار والتبريد"], ["Site substations", "محطات فرعية"], ["Flare headers", "رؤوس الشعلة"]] }
+  ] },
+  "rf-safe": { "p": [
+    { "h": ["Hot oil and hydrogen fires", "حرائق الزيت الساخن والهيدروجين"], "k": [["Autoignition", "الاشتعال الذاتي"], ["Fireproofing and deluge", "العزل والإغراق"], ["Invisible hydrogen flame", "لهب شبه مرئي"]] },
+    { "h": ["Turnarounds inside the zones", "الصيانات الشاملة داخل المناطق"], "k": [["Turnaround", "الصيانة الشاملة"], ["Temporary lighting", "إنارة مؤقتة"], ["Permits, gas testing", "تصاريح واختبار غاز"]] }
+  ] },
+  "rf-areas": { "p": [
+    { "h": ["Outdoor process units", "وحدات العمليات في الخارج"], "k": [["Open steel structures", "هياكل فولاذية مفتوحة"], ["Pipe racks", "حوامل الأنابيب"], ["Mostly Zone 2", "منطقة 2"]] },
+    { "h": ["Shelters and safe-area buildings", "المآوي ومباني المنطقة الآمنة"], "k": [["Compressor houses", "بيوت الضواغط"], ["Analyser houses", "بيوت المحللات"], ["Central control building", "مبنى التحكم المركزي"]] },
+    { "h": ["Why the plot looks so", "لماذا هذا المخطط"], "k": [["Blocks and roads", "كتل وطرق"], ["Short cables", "كابلات أقصر"], ["Blast resistance", "مقاومة الانفجار"]] }
+  ] },
+  "rf-serve": { "p": [
+    { "h": ["Links to petrochemicals and terminals", "الروابط مع البتروكيماويات والمحطات"], "k": [["Integrated complexes", "مجمعات متكاملة"], ["Product pipelines", "أنابيب المنتجات"], ["Marine terminals", "المحطات البحرية"]] }
+  ] },
+  "rf-zones": { "p": [
+    { "h": ["Gas group unit by unit", "مجموعة الغاز بحسب الوحدة"], "k": [["IIA distillation", "التقطير IIA"], ["IIB FCC, alkylation", "التكسير الحفزي والألكلة IIB"], ["IIC hydrogen units", "وحدات الهيدروجين IIC"]] },
+    { "h": ["Temperature class and heater areas", "فئة الحرارة ومناطق الأفران"], "k": [["T3 typical", "T3 نموذجية"], ["Low autoignition fuels", "حرارة اشتعال ذاتي منخفضة"], ["Burner front", "واجهة الحراقات"]],
+      "fig": "s.groups", "parts": ["thermo", "t3", "rule"], "look": ["The thermometer of T-classes: T3 is 200 °C, and the class must stay below the gas autoignition temperature.", "مقياس فئات الحرارة: T3 تعني 200 درجة، ويجب أن تبقى الفئة دون حرارة الاشتعال الذاتي للغاز."] },
+    { "h": ["The drawings decide", "المخططات هي الحاكمة"], "k": [["Area classification drawings", "مخططات تصنيف المناطق"]] }
+  ], "fig": { "at": 0, "look": ["IIA, IIB and IIC by safe gap, with example gases; IIC equipment also covers IIB and IIA.", "IIA وIIB وIIC بحسب الفجوة الآمنة مع أمثلة الغازات، ومعدات IIC تغطي IIB وIIA."] } },
+  "rf-ex": { "p": [
+    { "h": ["Stations, boxes and lighting", "المحطات والصناديق والإنارة"], "k": [["Station per motor", "محطة لكل محرك"], ["Instrument JBs", "صناديق أجهزة"], ["Floodlights", "كشافات"]] },
+    { "h": ["ESD, DBs, sockets and glands", "الإيقاف واللوحات والمقابس والجلندات"], "k": [["ESD stations", "محطات الإيقاف"], ["Lighting DBs", "لوحات الإنارة"], ["Glands both ends", "جلندات على الطرفين"]] }
+  ] },
+  "rf-spec": { "p": [
+    { "h": ["Group, materials and heat", "المجموعة والمواد والحرارة"], "k": [["IIC for hydrogen", "IIC لوحدات الهيدروجين"], ["GRP or 316L", "بوليستر مقوى أو 316L"], ["Higher ambient ratings", "تصنيفات حرارة أعلى"]] },
+    { "h": ["Matching the owner's standard", "مطابقة معايير المالك"], "k": [["Site standard", "معيار الموقع"], ["Approved brands", "علامات تجارية معتمدة"], ["Spares match", "قطع الغيار"]] }
+  ] },
+  "rf-new": { "p": [
+    { "h": ["Renewable fuels and hydrogen supply", "الوقود المتجدد وتوريد الهيدروجين"], "k": [["Renewable diesel, SAF", "الديزل المتجدد ووقود الطيران المستدام"], ["New IIC areas", "مناطق IIC جديدة"], ["Green, blue hydrogen", "الهيدروجين الأخضر أو الأزرق"]] },
+    { "h": ["Chemicals, capture, digital, LED", "الكيماويات والاحتجاز والرقمنة وLED"], "k": [["Crude-to-chemicals", "تحويل الخام إلى كيماويات"], ["Carbon capture", "احتجاز الكربون"], ["LED retrofit", "تحديث LED"]] }
+  ] },
+  "rf-size": { "p": [
+    { "h": ["New unit: ratios and example", "الوحدة الجديدة: النسب والمثال"], "k": [["Gas plant ratios", "نسب معمل الغاز"], ["Diesel hydrotreater", "معالج ديزل هيدروجيني"], ["All IIC", "كلها IIC"]] },
+    { "h": ["Turnaround replacement demand", "طلب استبدال الصيانات الشاملة"], "k": [["20,000 Ex items", "20 ألف بند Ex"], ["About 3% replaced", "نحو 3٪"], ["600 items yearly", "600 بند سنويًا"]] },
+    { "h": ["LED retrofit and what changes it", "تحديث LED وما يغيّر النتيجة"], "k": [["2,000 fittings yearly", "2000 مصباح سنويًا"], ["Owner programmes", "برامج المالك"], ["Own price list", "قائمة أسعارك"]] }
+  ] }
+}

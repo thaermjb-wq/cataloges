@@ -1,0 +1,143 @@
+{
+  "tray-types": {
+    "p": [
+      { "h": ["Ladder tray and side rails", "صينية السلم والقضبان الجانبية"],
+        "k": [["Ladder tray", "صينية السلم"], ["Rung spacing", "المسافة بين الدرجات"], ["I-beam rail", "قضيب بمقطع I"]] },
+      { "h": ["Trough, pan and channel", "الحوض والصينية أحادية القطعة والقناة"],
+        "k": [["Ventilated trough", "حوض مهوّى"], ["Solid bottom", "مصمت القاع"], ["Channel", "القناة"]],
+        "fig": "s.traytypes", "parts": ["perf", "solid"],
+        "look": ["Cross-sections of a perforated (ventilated) trough and a solid-bottom tray, both with a contained bottom.", "مقاطع حوض مثقب (مهوّى) وصينية مصمتة القاع، وكلاهما بقاع محصور."] },
+      { "h": ["Wire basket, centre-rail, EMI tray", "السلة الشبكية والقضيب المركزي وضد التداخل"],
+        "k": [["Wire basket", "السلة الشبكية"], ["Centre-rail tray", "صينية القضيب المركزي"], ["Enclosed EMI tray", "الصينية المغلقة ضد التداخل"]] },
+      { "h": ["Fibreglass (GRP) tray", "صينية الألياف الزجاجية (GRP)"],
+        "k": [["GRP", "GRP"], ["Resin type", "نوع الراتنج"], ["Separate earth conductor", "موصل تأريض منفصل"]] }
+    ],
+    "fig": { "at": 0, "look": ["Simplified cross-sections of every family: ladder, I-beam ladder, troughs, wire basket, centre rail, channel and GRP ladder.", "مقاطع مبسطة لكل العائلات: السلم، سلم بمقطع I، الأحواض، السلة الشبكية، القضيب المركزي، القناة، سلم GRP."] }
+  },
+  "tray-nema": {
+    "p": [
+      { "h": ["NEMA load class names", "تسمية فئات حمل NEMA"],
+        "k": [["NEMA VE 1", "NEMA VE 1"], ["Span and letter", "البحر والحرف"], ["12C", "12C"]] },
+      { "h": ["Dead, live and parasitic loads", "الأحمال الميتة والحية والطفيلية"],
+        "k": [["Dead load", "الحمل الميت"], ["Live load", "الحمل الحي"], ["Parasitic loads", "الأحمال الطفيلية"]] },
+      { "h": ["Rules of thumb for tables", "قواعد تقريبية لجداول الحمل"],
+        "k": [["Concentrated load", "الحمل المركز"], ["Shorter spans only", "بحر أقصر فقط"], ["Safety factor", "معامل الأمان"]] },
+      { "h": ["Deflection and reducing sag", "الانحناء وتقليل التدلي"],
+        "k": [["Span/200", "البحر/200"], ["Aluminium sags more", "الألمنيوم يتدلى أكثر"], ["Continuous runs", "خط مستمر"]],
+        "fig": "s.span", "parts": ["span", "deflect"],
+        "look": ["A loaded run between supports, showing the support span and the deflection (sag) it produces.", "خط محمّل بين الدعامات، يظهر بحر الدعم والانحناء (التدلي) الناتج."] }
+    ],
+    "fig": { "at": 0, "look": ["NEMA class read as span in feet plus load letter: 12C means about 149 kg/m on a 3.7 m span.", "فئة NEMA تُقرأ بحرًا بالقدم وحرف حمل: 12C تعني نحو 149 كغ/م على بحر 3.7 م."] }
+  },
+  "tray-load": {
+    "p": [
+      { "h": ["IEC 61537 and the SWL", "IEC 61537 والحمل الآمن"],
+        "k": [["IEC 61537", "IEC 61537"], ["Safe working load", "الحمل الآمن"], ["SWL tables", "جداول الحمل الآمن"]] },
+      { "h": ["Test arrangements and joint position", "ترتيبات الاختبار وموضع الوصلات"],
+        "k": [["Joints in span", "وصلات داخل البحر"], ["Worst case", "أسوأ موضع"], ["Same test method", "قارن بالطريقة نفسها"]] },
+      { "h": ["Design load and span", "حمل التصميم والبحر"],
+        "k": [["Design load", "حمل التصميم"], ["Future cables", "الكابلات المستقبلية"], ["Support span", "بحر الدعم"]],
+        "fig": "s.span", "parts": ["load", "span", "rating", "supports"],
+        "look": ["Uniform cable load on a run, the span between supports, and the load rating for that span.", "حمل كابلات منتظم على الخط، والبحر بين الدعامات، وتقدير الحمل لذلك البحر."] },
+      { "h": ["Tray is not a walkway", "الصينية ليست ممرًا"],
+        "k": [["Not a walkway", "ليست ممرات"], ["Permanent deformation", "تشوه نهائي"], ["Crossing platform", "منصة أو جسر"]] }
+    ],
+    "fig": { "at": 1, "look": ["Three test set-ups: a single span with no joint, joints at the supports, and joints in the span (worst case).", "ثلاثة ترتيبات اختبار: بحر واحد بلا وصلة، وصلات عند الدعامات، ووصلات داخل البحر (الأسوأ)."] }
+  },
+  "tray-fill": {
+    "p": [
+      { "h": ["Why fill rules exist", "لماذا توجد قواعد الملء"],
+        "k": [["NEC Article 392", "NEC المادة 392"], ["Single layer", "طبقة واحدة"], ["Allowable area", "مساحة مسموحة"]] },
+      { "h": ["Control cable fill limits", "حدود ملء كابلات التحكم"],
+        "k": [["Fill limits", "حد الملء"], ["Client fill limit", "حد الملء لدى العميل"], ["Stacking derates", "التكديس يخفض التقدير"]],
+        "fig": "s.fill", "parts": ["control", "spare", "fillpct"],
+        "look": ["Control cables in the tray, the spare capacity left free, and a fill of about 40–50 %.", "كابلات التحكم في الصينية، والسعة الاحتياطية المتروكة، وملء بنحو 40–50 %."] },
+      { "h": ["Worked sizing logic", "منطق التحديد التطبيقي"],
+        "k": [["Sum of diameters", "مجموع الأقطار"], ["Sum of areas", "مجموع المساحات"], ["Narrowest width", "أضيق عرض"]] }
+    ],
+    "fig": { "at": 0, "look": ["Large power cables in one layer (diameters ≤ width) beside small control cables stacked (areas ≤ allowed share).", "كابلات قدرة كبيرة في طبقة واحدة (الأقطار ≤ العرض) بجانب كابلات تحكم صغيرة مكدسة (المساحات ≤ الحصة المسموحة)."] }
+  },
+  "tray-parts": {
+    "p": [
+      { "h": ["Fittings: bends, tees, reducers", "التجهيزات: الأكواع والتفرعات والمخفضات"],
+        "k": [["Horizontal bends", "الأكواع الأفقية"], ["Tees and crosses", "التفرعات والتقاطعات"], ["Reducers", "المخفضات"]] },
+      { "h": ["Splice plates and expansion splices", "ألواح الوصل ووصلات التمدد"],
+        "k": [["Standard splice", "الوصلات القياسية"], ["Expansion splice", "وصلات التمدد"], ["Bonding jumper", "سلك ربط"]],
+        "fig": "s.expand", "parts": ["exp", "jumper", "guide"],
+        "look": ["An expansion splice with its gap, the bonding jumper across it, and expansion guides at the supports.", "وصلة تمدد بفجوتها، وسلك الربط عبرها، وأدلة التمدد عند الدعامات."] },
+      { "h": ["Supports and hold-downs", "الدعامات ومشابك التثبيت"],
+        "k": [["Trapeze hangers", "علاّقات الأرجوحة"], ["Wall brackets", "الكوابيل الجدارية"], ["Expansion guides", "أدلة التمدد"]] },
+      { "h": ["Covers and accessories", "الأغطية والملحقات"],
+        "k": [["Peaked cover", "غطاء مسنّم"], ["Barrier strips", "شرائط الحاجز"], ["Dropouts", "منزلات الكابلات"]] }
+    ],
+    "fig": { "at": 0, "look": ["A 90° bend, tee and reducer joined by splices, on trapeze and wall supports, with a peaked cover and separator.", "كوع 90° وتفرع ومخفض موصولة بألواح وصل، على علاّقة أرجوحة وكابولي، مع غطاء مسنّم وفاصل."] }
+  },
+  "tray-fit": {
+    "p": [
+      { "h": ["Fitting radius and cable bending", "نصف قطر التجهيزة وانحناء الكابل"],
+        "k": [["Inside radius", "نصف القطر الداخلي"], ["Minimum bending radius", "أدنى نصف قطر انحناء"], ["Largest cable", "أكبر كابل"]] },
+      { "h": ["Supporting fittings and risers", "دعم التجهيزات والصواعد"],
+        "k": [["Supports at bends", "دعامات الأكواع"], ["Risers", "الصواعد"], ["Cable cleats", "مشابك الكابلات"]],
+        "fig": "s.bend", "parts": ["sup1", "sup45"],
+        "look": ["A 90° bend supported near each end and again at its 45° point.", "كوع 90° مدعوم قرب كل طرف ومرة أخرى عند نقطة 45°."] },
+      { "h": ["Covers and dividers", "الأغطية والفواصل"],
+        "k": [["Covers", "الأغطية"], ["Cable derating", "تخفيض تقدير الكابل"], ["Dividers", "الفواصل"]],
+        "fig": "s.fill", "parts": ["cover", "divider"],
+        "look": ["A cover on the top tier and a divider barrier separating cable classes in the same tray.", "غطاء على الطبقة العليا وحاجز فاصل يفصل فئات الكابلات في الصينية نفسها."] },
+      { "h": ["Site cutting and drilling", "القطع والثقب في الموقع"],
+        "k": [["Zinc-rich paint", "طلاء غني بالزنك"], ["Stainless tools", "أدوات الفولاذ المقاوم"], ["Manufacturer's fixings", "مثبتات الصانع"]] }
+    ],
+    "fig": { "at": 0, "look": ["The 90° bend labelled: its radius must be at least the bending radius of the largest cable.", "الكوع 90° موسوم: نصف قطره يجب ألا يقل عن نصف قطر انحناء أكبر كابل."] }
+  },
+  "tray-earth": {
+    "p": [
+      { "h": ["Electrical continuity of the system", "الاستمرارية الكهربائية للنظام"],
+        "k": [["Electrical continuity", "استمرارية كهربائية"], ["Supplementary bonding", "مسار ربط إضافي"], ["Bonding jumpers", "وصلات ربط"]] },
+      { "h": ["Bonding in hazardous areas", "الربط في المناطق الخطرة"],
+        "k": [["Static", "الكهرباء الساكنة"], ["Stray currents", "التيارات الشاردة"], ["Plant earth grid", "شبكة تأريض المنشأة"]],
+        "fig": "s.expand", "parts": ["run", "jumper", "earth"],
+        "look": ["A long metal run, bonded across its joints and connected to the plant earth grid.", "خط معدني طويل مربوط عبر وصلاته وموصول بشبكة تأريض المنشأة."] },
+      { "h": ["Segregating cable classes", "فصل فئات الكابلات"],
+        "k": [["Segregation", "الفصل"], ["Divider", "فاصل"], ["IS cables", "كابلات الأمان الذاتي"]],
+        "fig": "s.fill", "parts": ["power", "control", "divider", "is"],
+        "look": ["Power, control and blue IS cables in their own sections of the tray, kept apart by a divider.", "كابلات القدرة والتحكم والأمان الذاتي الزرقاء كل في قسمها من الصينية، مفصولة بفاصل."] }
+    ]
+  },
+  "tray-emi": {
+    "p": [
+      { "h": ["Fault current through the tray", "تيار العطل عبر الصينية"],
+        "k": [["Fault current", "تيار العطل"], ["Aluminium tray", "صينية الألمنيوم"], ["Earthed at intervals", "تأريض على فترات"]] },
+      { "h": ["How interference reaches cables", "كيف يصل التداخل إلى الكابلات"],
+        "k": [["Electric fields", "المجالات الكهربائية"], ["Magnetic fields", "المجالات المغناطيسية"], ["Enclosed steel tray", "صينية فولاذية مغلقة"]] },
+      { "h": ["Making the shielding work", "جعل الحجب فعالًا"],
+        "k": [["Metal all round", "معدني من كل الجهات"], ["Cover fastening", "تثبيت الغطاء"], ["Bare bonding conductor", "موصل ربط عارٍ"]] }
+    ],
+    "fig": { "at": 2, "look": ["An enclosed tray with signal cables, cover fastened at close intervals and a bare bonding conductor inside.", "صينية مغلقة بكابلات إشارة، غطاؤها مثبت على فترات متقاربة، وبداخلها موصل ربط عارٍ."] }
+  },
+  "tray-expand": {
+    "p": [
+      { "h": ["Thermal movement and expansion joints", "الحركة الحرارية ووصلات التمدد"],
+        "k": [["Thermal expansion", "التمدد"], ["Expansion joints", "وصلات التمدد"], ["Expansion guides", "أدلة التمدد"]],
+        "fig": "s.expand", "parts": ["run", "exp", "guide"],
+        "look": ["A long straight run in the sun with an expansion splice gap and sliding guides at the supports.", "خط مستقيم طويل في الشمس بفجوة وصلة تمدد وأدلة انزلاق عند الدعامات."] },
+      { "h": ["Bonding and slack at joints", "الربط والارتخاء عند الوصلات"],
+        "k": [["Bonding jumper", "سلك ربط"], ["Slack loop", "حلقة ارتخاء"]] },
+      { "h": ["Short-circuit forces and cleats", "قوى القصر والمشابك"],
+        "k": [["Short-circuit forces", "قوى القصر"], ["Trefoil formation", "التشكيل الثلاثي"], ["Cable cleats", "مشابك الكابلات"]] }
+    ],
+    "fig": { "at": 1, "look": ["A run on its supports with splices near quarter span and an expansion joint bridged by a bond.", "خط على دعاماته بوصلات قرب ربع البحر ووصلة تمدد يعبرها سلك ربط."] }
+  },
+  "tray-corr": {
+    "p": [
+      { "h": ["Finishes by corrosion resistance", "التشطيبات حسب مقاومة التآكل"],
+        "k": [["Hot-dip galvanised", "المجلفن بالغمس الساخن"], ["Stainless 316L", "الفولاذ المقاوم 316L"], ["GRP", "GRP"]] },
+      { "h": ["Galvanic corrosion", "التآكل الجلفاني"],
+        "k": [["Dissimilar metals", "معدنان مختلفان"], ["Matching fixings", "مثبتات من المادة نفسها"], ["Isolating washers", "حلقات العزل"]],
+        "fig": "s.material", "parts": ["mix"],
+        "look": ["The warning among the material choices: never mix metals.", "التحذير بين خيارات المواد: لا تخلط المعادن أبدًا."] },
+      { "h": ["Wet storage stain and chemicals", "بقع التخزين الرطب والكيماويات"],
+        "k": [["White rust", "الصدأ الأبيض"], ["Proper storage", "التخزين الصحيح"], ["Chemical attack", "الهجوم الكيميائي"]] }
+    ],
+    "fig": { "at": 0, "look": ["Pre-galv, hot-dip galv, stainless 316L and GRP in order of rising corrosion resistance and cost.", "المجلفن مسبقًا، والمجلفن بالغمس، و316L، وGRP بترتيب تصاعدي لمقاومة التآكل والتكلفة."] }
+  }
+}

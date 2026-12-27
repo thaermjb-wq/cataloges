@@ -1,0 +1,91 @@
+{
+  "oq-why": {
+    "p": [
+      { "h": ["The purpose of separate quarters", "الغرض من السكن المنفصل"], "k": [["Own jacket", "هيكل خاص"], ["Bridge link", "جسر"], ["Distance from hydrocarbons", "مسافة بين الأشخاص والهيدروكربونات"]] },
+      { "h": ["History after Piper Alpha", "التاريخ بعد بايبر ألفا"], "k": [["Piper Alpha 1988", "بايبر ألفا 1988"], ["Protected temporary refuge", "ملجأ مؤقت محمي"], ["Fire and blast walls", "جدران مقاومة للحريق والانفجار"]] },
+      { "h": ["What the platform consists of", "مما تتكون المنصة"], "k": [["Accommodation block", "مبنى السكن"], ["Helideck", "مهبط المروحيات"], ["Emergency generator", "المولد الطارئ"]] }
+    ],
+    "fig": { "at": 0, "look": ["Fixed jacket in shallow water beside jack-up, semi-sub and FPSO; quarters get their own fixed jacket.", "المنصة الثابتة في المياه الضحلة بجانب المنصة الرافعة وشبه الغاطسة وFPSO، وللسكن هيكل ثابت خاص."] }
+  },
+  "oq-lq": {
+    "p": [
+      { "h": ["Pressurisation and HVAC", "الضغط والتكييف"], "k": [["Overpressure", "ضغط زائد"], ["Intake gas detectors", "كواشف الغاز عند المداخل"], ["Fire and gas dampers", "خانقات الحريق والغاز"]] },
+      { "h": ["The temporary refuge", "الملجأ المؤقت"], "k": [["Temporary refuge (TR)", "الملجأ المؤقت"], ["Fire and blast rated", "مقاومة للحريق والانفجار"], ["Survival period", "مدة محددة"]] },
+      { "h": ["Why Ex matters inside", "لماذا يهم Ex في الداخل"], "k": [["Sealed building", "المبنى المحكم"], ["Emergency lighting and PA", "إنارة الطوارئ ومكبرات النداء"], ["Owner's rule", "قاعدة لدى المالك"]] }
+    ]
+  },
+  "oq-util": {
+    "p": [
+      { "h": ["Fire water pumps and ring main", "مضخات ماء الحريق والشبكة الحلقية"], "k": [["Fire water pumps", "مضخات ماء الحريق"], ["Ring main", "شبكة حلقية"], ["Emergency supply", "التغذية الطارئة"]] },
+      { "h": ["Air, nitrogen and fresh water", "الهواء والنيتروجين والماء العذب"], "k": [["Instrument air", "هواء الأجهزة"], ["Nitrogen package", "وحدة نيتروجين"], ["Reverse osmosis", "تناضح عكسي"]] },
+      { "h": ["How the utilities interconnect", "كيف تترابط المرافق"], "k": [["Shutdown valves", "صمامات الإيقاف"], ["Duplicated utilities", "يُضاعف معظمها"]] }
+    ]
+  },
+  "oq-emerg": {
+    "p": [
+      { "h": ["The emergency generator", "المولد الطارئ"], "k": [["Emergency diesel set", "مجموعة ديزل"], ["Emergency switchboard", "لوحة الطوارئ"], ["Separated from main generators", "بعيدًا عن المولدات الرئيسية"]] },
+      { "h": ["UPS and emergency lighting", "UPS وإنارة الطوارئ"], "k": [["Battery UPS", "وحدات UPS بالبطاريات"], ["Self-contained fittings", "مصابيح الطوارئ المستقلة"], ["90-minute duration", "90 دقيقة"]] },
+      { "h": ["Alarm tones and escape chain", "نغمات الإنذار وسلسلة الهروب"], "k": [["PA/GA tones", "نغمات النداء والإنذار"], ["Lifeboats and davits", "قوارب النجاة والرافعات"], ["Light and sound", "ضوء وصوت"]] }
+    ]
+  },
+  "oq-heli": {
+    "p": [
+      { "h": ["The helideck and its lighting", "مهبط المروحيات وإنارته"], "k": [["Perimeter lights", "أضواء محيطية"], ["Status light system", "نظام أضواء حالة"], ["Aviation rules", "قواعد الطيران"]] },
+      { "h": ["The crane and laydown", "الرافعة ومنطقة التنزيل"], "k": [["Supply vessels", "سفن الإمداد"], ["Floodlights", "الكشافات"], ["Crane cab", "مقصورة الرافعة"]] },
+      { "h": ["The bridge to production", "الجسر إلى منصة الإنتاج"], "k": [["Cable trays", "صواني الكابلات"], ["Utility pipes", "أنابيب المرافق"], ["Escape route lighting", "إنارة طوارئ"]] }
+    ]
+  },
+  "oq-areas": {
+    "p": [
+      { "h": ["Indoor safe rooms", "الغرف الآمنة في الداخل"], "k": [["Pressurised building", "المبنى مضغوط"], ["Radio room", "غرفة الراديو"], ["UPS room", "غرفة UPS"]] },
+      { "h": ["Outdoor decks and Zone 2", "الأسطح الخارجية ومنطقة 2"], "k": [["Muster area", "منطقة التجمع"], ["Utility skids", "وحدات المرافق"], ["Zone 2 decks", "الأسطح منطقة 2"]] },
+      { "h": ["Why this arrangement", "لماذا هذا الترتيب"], "k": [["Lifeboats on far side", "قوارب النجاة على الجانب البعيد"], ["Helideck on top", "مهبط المروحيات في الأعلى"], ["Fire pumps low", "مضخات الحريق في الأسفل"]] }
+    ]
+  },
+  "oq-serve": {
+    "p": [
+      { "h": ["What the quarters serve", "ما تخدمه منصة السكن"], "k": [["Fire water", "ماء الحريق"], ["Telecom link", "وصلة الاتصالات"], ["Emergency response", "الاستجابة للطوارئ"]] },
+      { "h": ["What the quarters depend on", "ما تعتمد عليه منصة السكن"], "k": [["Main power over bridge", "الكهرباء الرئيسية عبر الجسر"], ["Emergency generator", "مولدها الطارئ"]] },
+      { "h": ["Comparison with land", "المقارنة مع البر"], "k": [["Onshore camp", "المخيم"], ["Stacked on one jacket", "تُكدس على هيكل واحد"]] }
+    ]
+  },
+  "oq-zones": {
+    "p": [
+      { "h": ["Classification of decks and building", "تصنيف الأسطح والمبنى"], "k": [["Few own sources", "مصادر قليلة"], ["Zone 2 open decks", "الأسطح المفتوحة منطقة 2"], ["Safe pressurised building", "المبنى المضغوط آمن"]] },
+      { "h": ["Equipment running after gas detection", "المعدات العاملة بعد اكتشاف الغاز"], "k": [["Non-essential isolation", "عزل الكهرباء غير الأساسية"], ["Zone 1/2 rating", "تقنين منطقة 2 أو منطقة 1"]] },
+      { "h": ["Gas group and marine demands", "مجموعة الغاز والمتطلبات البحرية"], "k": [["IIB or IIC", "IIB أو IIC"], ["316L or GRP", "316L أو GRP"], ["UV-stable materials", "مواد مقاومة للأشعة"]] }
+    ],
+    "fig": { "at": 0, "look": ["How zones are drawn: Zone 0 in the vapour space, Zone 1 at the vent, Zone 2 around.", "كيف تُرسم المناطق: المنطقة 0 في الحيز البخاري، والمنطقة 1 عند الفتحة، والمنطقة 2 حولها."] }
+  },
+  "oq-ex": {
+    "p": [
+      { "h": ["Lighting indoors and on decks", "الإنارة في الداخل وعلى الأسطح"], "k": [["Emergency fittings", "مصابيح طوارئ"], ["Floodlights", "كشافات"], ["About 85 Ex fittings", "نحو 85 مصباح Ex"]] },
+      { "h": ["Alarm, communication and control", "الإنذار والاتصال والتحكم"], "k": [["PA speakers", "مكبرات نداء"], ["Control stations", "محطات تحكم"], ["Control panels", "لوحات تحكم"]] },
+      { "h": ["Connection and supply items", "التوصيل والتغذية"], "k": [["Power JBs", "صناديق قدرة"], ["Ex sockets", "مقابس Ex"], ["Glands", "جلندات"]] }
+    ]
+  },
+  "oq-spec": {
+    "p": [
+      { "h": ["Emergency fitting requirements", "متطلبات مصابيح الطوارئ"], "k": [["Battery duration", "مدة البطارية"], ["Self-test", "الاختبار الذاتي"], ["High ambient battery life", "عمر البطارية في الحرارة العالية"]] },
+      { "h": ["Helideck and navigation lighting", "إنارة المهبط والملاحة"], "k": [["Aviation and maritime rules", "قواعد سلطات الطيران والملاحة"], ["Approved products", "معتمد لهذا الاستخدام"]] },
+      { "h": ["Marine, Ex and indoor ratings", "البحري وEx ودرجات الداخل"], "k": [["316L or GRP", "316L أو GRP"], ["IP66/IP67", "IP66/IP67"], ["Certificate scheme", "نظام شهادة"]],
+        "fig": "s.buyer", "parts": ["salt", "ip", "cert"],
+        "look": ["Checks around a product: salt mist, IP66/IP67 and the certificate schemes, the marine and Ex points here.", "نقاط التحقق حول المنتج: رذاذ الملح وIP66/IP67 وأنظمة الشهادات، وهي النقاط البحرية ونقاط Ex هنا."] }
+    ]
+  },
+  "oq-new": {
+    "p": [
+      { "h": ["Remote operation and smaller quarters", "التشغيل عن بعد وسكن أصغر"], "k": [["Onshore operation centres", "مراكز تشغيل على البر"], ["Walk-to-work vessels", "سفن المشي إلى العمل"]] },
+      { "h": ["Life extension and refurbishment", "إطالة العمر والتجديد"], "k": [["LED replacement", "استبدال بـLED"], ["Self-test emergency lighting", "إنارة طوارئ ذاتية الاختبار"], ["PA/GA renewal", "تجديد النداء والإنذار"]] },
+      { "h": ["Energy savings and shore power", "توفير الطاقة والكهرباء من البر"], "k": [["Efficient HVAC", "التكييف الكفء"], ["Power from shore", "الكهرباء من البر"]] }
+    ]
+  },
+  "oq-size": {
+    "p": [
+      { "h": ["Step 1: one platform's kit", "الخطوة 1: طقم منصة واحدة"], "k": [["Deck Ex fittings", "مصابيح Ex على الأسطح"], ["Indoor industrial items", "الداخل صناعي"]] },
+      { "h": ["Step 2: new platforms are rare", "الخطوة 2: المنصات الجديدة نادرة"], "k": [["One every 3 years", "واحدة كل 3 سنوات"], ["Single order", "طلب واحد"]] },
+      { "h": ["Step 3: refurbishment volume", "الخطوة 3: حجم التجديد"], "k": [["12-year cycle", "دورة 12 عامًا"], ["Refurbishment", "التجديد"]] },
+      { "h": ["What changes the answer", "ما يغيّر النتيجة"], "k": [["Crew size", "حجم الطاقم"], ["Ex indoors rule", "قاعدة Ex في الداخل"], ["Your price list", "قائمة أسعارك"]] }
+    ]
+  }
+}
