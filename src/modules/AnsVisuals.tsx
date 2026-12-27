@@ -44,7 +44,9 @@ export default function AnsVisuals({ figs = [], anim, map, lang, title }: { figs
 }
 
 // a short line for the knowledge writer: what was shown with an answer, so the page update can reuse it
-export const visualsNote = (v: { figs?: string[]; anim?: string; map?: UMap }) => {
+export const visualsNote = (v: { figs?: string[]; anim?: string; map?: UMap; sections?: { h: string; fig?: string; parts?: string[]; look?: string }[] }) => {
+  if (v.sections?.length) { const ps = v.sections.map((s, i) => `section ${i + 1} "${s.h}"${s.fig ? `: picture ${s.fig}${s.parts?.length ? ' pointing at ' + s.parts.join(', ') : ''}${s.look ? ' (' + s.look + ')' : ''}` : ': no picture'}`)
+    return `\n[the answer was a lesson; mind map = its sections in order · ${ps.join(' · ')}]` }
   const m = (x: UMap): string => x.t + (x.kids?.length ? ' (' + x.kids.map(m).join('; ') + ')' : '')
   const bits = [v.figs?.length ? 'illustrations shown: ' + v.figs.join(', ') : '', v.anim ? 'animated drawing: ' + v.anim : '', v.map ? 'mind map: ' + m(v.map) : ''].filter(Boolean)
   return bits.length ? `\n[${bits.join(' · ')}]` : ''

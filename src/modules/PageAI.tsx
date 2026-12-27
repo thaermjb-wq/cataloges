@@ -3,6 +3,8 @@
 // page's overview paragraph, its in-depth blocks join the chapters they extend. What it checked, its sources and
 // every earlier version fold into one line; safety statements wait for approval where they stand.
 import AnsVisuals from './AnsVisuals'
+import { SecFig } from './AnsLesson'
+import { illusById } from '../lib/illus'
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useLang } from '../i18n'
 import { approveBlock, setLive, useMemory, versions, type UBlock, type Update, type UMap } from '../lib/memory'
@@ -69,12 +71,14 @@ export function AgentOv({ k, children }: { k: string; children: ReactNode }) {
 
 // one block the agent wrote, with its approval when it states a safety or certification rule
 export function AgentBlock({ u, b, head = true }: { u: Update; b: UBlock; head?: boolean }) {
-  const t = TX[useLang().lang]
+  const { lang } = useLang()
+  const t = TX[lang]
   const open = shown(u, b.id)
   return <div className={'aup-b ag-hl k-' + b.kind + (open ? '' : ' held')}>
     {head && b.h && <h5>{b.h}</h5>}
     {!open && <p className="aup-held">⚠ {t.held}</p>}
     {b.text && <p>{b.text}</p>}
+    {b.fig && illusById(b.fig) && <SecFig s={b} lang={lang} />}
     {!!b.items?.length && (b.kind === 'steps' ? <ol>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ol> : <ul>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ul>)}
     {!!b.rows?.length && <div className="scroll-x"><table className="md-t">{b.head && <thead><tr><th>{b.head[0]}</th><th>{b.head[1]}</th></tr></thead>}<tbody>{b.rows.map((r, i) => <tr key={i}><td>{r[0]}</td><td>{r[1]}</td></tr>)}</tbody></table></div>}
     {!open && <div className="agd-btns"><button className="primary" onClick={() => approveBlock(u.id, b.id, true)}>{t.approve}</button><button onClick={() => approveBlock(u.id, b.id, false)}>{t.remove}</button></div>}
@@ -101,7 +105,7 @@ export function AgentInline({ k }: { k: string }) {
   const s = u.sec
   const groups = groupBlocks(u)
   return <section className="aup" aria-label={s.title}>
-    <AnsVisuals figs={s.figs} anim={s.figs.find(f => f.startsWith('s.'))} map={s.map} lang={lang} title={s.title} />
+    {(() => { const loose = s.figs.filter(f => !s.blocks.some(b => b.fig === f)); return <AnsVisuals figs={loose} anim={loose.find(f => f.startsWith('s.'))} map={s.map} lang={lang} title={s.title} /> })()}
     {groups.map(g => <div key={g.t} className="aup-g">{groups.length > 1 || g.t !== s.title ? <h4>{g.t}</h4> : null}{g.bs.map(b => <AgentBlock key={b.id} u={u} b={b} />)}</div>)}
     {(s.pns.length > 0 || s.confirm.length > 0) && <><h4>{t.pns}</h4><AgentPns u={u} /></>}
     <AgentTrail u={u} />
@@ -131,7 +135,8 @@ export function mergeAgent(all: DeepChapter[], parts: { n: [string, string]; ids
   const blank: [string, string] = ['', '']
   const src = u.sec.refs.length ? `${tx.refs}: ${u.sec.refs.slice(0, 6).join(' · ')}` : `✦ ${tx.upd} v${u.v}`
   const newCh: DeepChapter[] = [...fresh].map(([t, bs], i) => ({ id: `ag-${u.v}-${i}`, track, t: [t, t], lead: blank, p: [], ex: blank, src: [], srcText: src, add: adds(bs) }))
-  if (u.sec.figs.length || u.sec.map) newCh.push({ id: `ag-${u.v}-vis`, track, t: [tx.vis, tx.vis], lead: blank, p: [], ex: blank, src: [], srcText: src, more: <div className="ag-hl"><AnsVisuals figs={u.sec.figs} anim={u.sec.figs.find(f => f.startsWith('s.'))} map={u.sec.map} lang={lang} title={u.sec.title} /><AgentRef u={u} /></div> })
+  const loose = u.sec.figs.filter(f => !u.sec.blocks.some(b => b.fig === f))
+  if (loose.length || u.sec.map) newCh.push({ id: `ag-${u.v}-vis`, track, t: [tx.vis, tx.vis], lead: blank, p: [], ex: blank, src: [], srcText: src, more: <div className="ag-hl"><AnsVisuals figs={loose} anim={loose.find(f => f.startsWith('s.'))} map={u.sec.map} lang={lang} title={u.sec.title} /><AgentRef u={u} /></div> })
   if (u.sec.pns.length || u.sec.confirm.length) newCh.push({ id: `ag-${u.v}-pn`, track, t: [tx.pns, tx.pns], lead: blank, p: [], ex: blank, src: [], srcText: src, more: <div className="ag-hl"><AgentPns u={u} /><AgentRef u={u} /></div> })
   const out = all.map(c => into.has(c.id) ? { ...c, add: [...(c.add ?? []), ...adds(into.get(c.id)!)] } : c)
   // the new chapters go right after the chapter they follow, in the same part

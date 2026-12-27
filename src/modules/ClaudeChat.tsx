@@ -10,6 +10,7 @@ import { askClaude, ENGINEER, runDaily, runQueue, scrub, submitExperience, type 
 import AgentProgress from './AgentProgress'
 import { CHAT_EVENT, currentFocus, deepList, secName, takeOpen, useFocus, type Focus } from '../lib/focus'
 import AnsVisuals, { visualsNote } from './AnsVisuals'
+import AnsLesson from './AnsLesson'
 import { readRfqFile } from '../lib/rfqRead'
 import { retrieve } from '../content/knowledge'
 import AddBS from './AddBS'
@@ -124,7 +125,7 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
       {!th.msgs.length && <p className="note">{t.empty}</p>}
       {th.msgs.map((m, i) => <div key={i} className={'cc-msg ' + (m.r === 'u' ? 'u' : 'c') + (m.err ? ' err' : '')}>
         {m.r === 'u' ? <p>{m.t}{m.files?.length ? <small className="note"> 📎 {m.files.join(', ')}</small> : null}</p> : <>
-          <Md text={m.t} />
+          {m.a?.sections?.length ? <AnsLesson short={m.a.short} sections={m.a.sections} lang={lang} title={th.msgs[i - 1]?.t.slice(0, 90) || m.a.sections[0].h} uid={'c' + m.at} /> : <Md text={m.t} />}
           {m.a && <Extras a={m.a} lang={lang} t={t} onAsk={send} busy={busy} last={i === th.msgs.length - 1} />}
           {m.a && <div className="bsx"><AddBS item={() => ({ kind: 'ai', title: (th.msgs[i - 1]?.t ?? '').slice(0, 100) || focus.title, text: m.t, status: 'ai', srcLabel: 'Claude · ' + focus.title })} /></div>}
         </>}
@@ -160,7 +161,7 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
 
 function Extras({ a, lang, t, onAsk, busy, last }: { a: CAnswer; lang: 'en' | 'ar'; t: (typeof TX)['en']; onAsk: (q: string) => void; busy: boolean; last: boolean }) {
   return <>
-    <AnsVisuals figs={a.figs} anim={a.anim} map={a.map} lang={lang} title={a.map?.t ?? ''} />
+    {!a.sections?.length && <AnsVisuals figs={a.figs} anim={a.anim} map={a.map} lang={lang} title={a.map?.t ?? ''} />}
     {a.pns.length > 0 && <div className="cc-pns"><b>{t.pns}</b><ul>{a.pns.map(p => <li key={p.pn} className={'pn-' + p.st}>
       <code>{p.pn}</code> {p.st === 'ok' ? '✓' : p.st === 'family' ? '≈' : '✕'} <small>{p.st === 'ok' ? t.ok : p.st === 'family' ? t.fam : t.unk}{p.where ? ' · ' + p.where : ''}</small>
       {p.href && <> <a href={p.href} onClick={() => window.dispatchEvent(new Event('exa-claude-close'))}>→</a></>}</li>)}</ul></div>}

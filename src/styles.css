@@ -2161,3 +2161,32 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .rr-mi{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mi-ment{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0;background:var(--card)}
 .mi-ment ul{margin:.3em 0;padding-inline-start:1.1em}.mi-ment li{margin:.25em 0}
+/* Claude's answer as an illustrated lesson */
+.board .ans-lesson{list-style:none}
+.lesson{display:flex;flex-direction:column;gap:14px;font-size:1rem;line-height:1.55}
+.ls-short{font-size:1.06rem;font-weight:600;margin:0;padding:10px 12px;border-radius:12px;background:var(--card);border-inline-start:4px solid var(--accent,#e8993c)}
+.ls-map{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
+.ls-root{display:inline-block;background:#1d1d1f;color:#fff;font-weight:700;border-radius:999px;padding:6px 14px;margin-bottom:10px;max-width:100%}
+.ls-map ol{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px;border-inline-start:3px solid var(--line);padding-inline-start:12px}
+.ls-map li{position:relative}
+.ls-map li::before{content:'';position:absolute;inset-inline-start:-15px;top:20px;width:12px;border-top:3px solid var(--c)}
+.ls-map li>button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:start;background:color-mix(in srgb,var(--c) 12%,transparent);border:2px solid var(--c);border-radius:10px;padding:6px 10px;color:inherit;font:inherit;cursor:pointer}
+.ls-map li>button b{flex:1}
+.ls-n{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-weight:800;font-size:.85rem}
+.ls-leaves{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 0;padding-inline-start:4px}
+.ls-leaves span{font-size:.8rem;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:999px;padding:2px 8px}
+.ls-sec{border-inline-start:4px solid var(--c);padding-inline-start:12px;scroll-margin-top:120px}
+.ls-sec h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:1.08rem}
+.ls-sec h5{margin:.7em 0 .3em}
+.ls-fig{margin:10px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.ls-fig img{display:block;width:100%;height:auto}
+.ls-fig .stage,.ls-fig>div:first-child{max-height:320px}
+.ls-figph{height:200px}
+.ls-fig figcaption{padding:8px 10px;font-size:.9rem;background:color-mix(in srgb,var(--c) 10%,var(--card));color:var(--ink,inherit)}
+.ls-parts{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 0}
+.ls-parts button{font-size:.78rem;min-height:32px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;padding:2px 9px}
+.ls-parts button.on{background:var(--c);border-color:var(--c);color:#fff}
+.agp.run{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);inset-inline:12px auto;max-width:min(78vw,460px);padding:6px 10px;border-radius:999px;font-size:.78rem;align-items:center;opacity:.92;cursor:pointer}
+.agp.run span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.agp.run small{display:none}
+.agp.run.open{border-radius:12px}.agp.run.open span{white-space:normal}.agp.run.open small{display:block}
+.agp.run .agp-x{min-width:28px;min-height:28px}

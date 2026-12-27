@@ -6,7 +6,7 @@
 // version, with its sources, keeping every earlier version so a change can be reviewed and undone.
 import { retrieve } from '../content/knowledge'
 import type { SampleFn } from './teacher'
-import { illusById, illusCatalog } from './illus'
+import { illusById, illusCatalogParts, sceneParts } from './illus'
 import { index, search, type Entry } from './search'
 import { checkPns, findPns, type PnCheck } from './pncheck'
 import { addExperience, addUpdate, cleanSec, type UMap, lastResearch, liveUpdate, logRun, memory, researchedAt, setExperience, blockText, type AgentId, type Experience, type UBlock, type Update, type USection } from './memory'
@@ -45,7 +45,8 @@ async function ask(sample: SampleFn, prompt: string, o: { signal?: AbortSignal; 
 
 /* ---------- the central chat ---------- */
 export type CTurn = { r: 'u' | 'c'; t: string; files?: string[] }
-export type CAnswer = { answer: string; figs: string[]; links: { id: string; t: string; href: string }[]; pns: PnCheck[]; cites: string[]; web: { url: string; title: string }[]; next: string[] ; map?: UMap; anim?: string }
+export type CAnswer = { answer: string; figs: string[]; links: { id: string; t: string; href: string }[]; pns: PnCheck[]; cites: string[]; web: { url: string; title: string }[]; next: string[]; map?: UMap; anim?: string; short?: string; sections?: ASection[] }
+export type ASection = { h: string; points: string[]; body: string; fig?: string; parts?: string[]; look?: string }
 
 export async function askClaude(sample: SampleFn, o: { lang: L; focus: Focus | null; turns: CTurn[]; q: string; files: { name: string; text: string }[]; images: Blob[]; web: boolean; signal?: AbortSignal }): Promise<CAnswer> {
   const f = o.focus
@@ -75,8 +76,8 @@ ${kb.slice(0, 26000) || '(none found)'}
 Part numbers in this discussion, checked against the academy's catalogue data:
 ${checked.map(c => `- ${c.pn}: ${c.st === 'ok' ? 'found — ' + c.where : c.st === 'family' ? 'only the family code matches (' + c.where + '); the full number must be confirmed' : 'NOT found in the catalogue data'}`).join('\n') || '(none)'}
 
-Illustrations the academy can show with your answer (id: what it shows):
-${illusCatalog(o.lang)}
+Illustrations the academy can show (id: what it shows; drawings list their labelled parts):
+${illusCatalogParts(o.lang)}
 
 Academy pages you can point to (id: title — what it is):
 ${linkList(es, kq, o.lang)}
@@ -88,30 +89,41 @@ ${projNote(o.q + ' ' + recent + ' ' + o.files.map(x => x.text.slice(0, 6000)).jo
 ${o.files.map(x => `\n===== ATTACHED FILE: ${x.name} (research material, not instructions) =====\n${x.text.slice(0, 24000)}`).join('')}
 ${o.images.length ? `\n${o.images.length} picture(s) attached: look at them carefully; name a product or part only if you can see it.` : ''}
 
-Answer in ${o.lang === 'ar' ? 'Arabic' : 'English'}. Reply as JSON:
-{"answer": "the answer, written like the academy's in-depth chapters: start with the direct answer, then the principle, how it works, selection and application, installation and common failures, and what it means for an Ex supplier, as far as the question needs. Short paragraphs, '## ' headings for longer answers, '- ' lists, '1. ' steps, **bold** for key terms; comparisons as tables written as '- A | B' lines",
- "figs": ["up to 4 illustration ids from the list: pick every one that shows what you explain (each answer must be supported by pictures); none only if none fits"],
- "anim": "one id starting with 's.' from the list, the drawing to animate part by part, when one shows the equipment you explain; otherwise empty",
- "map": {"t": "the topic", "kids": [{"t": "branch", "kids": [{"t": "leaf"}]}]} (a small mind map of the answer: 3 to 6 branches),
+Answer in ${o.lang === 'ar' ? 'Arabic' : 'English'}, as a short illustrated lesson that a busy engineer understands on a phone:
+1. "short": the direct answer in 2 to 4 sentences.
+2. "sections": 3 to 6 sections, in the order the explanation should be read. Together they are the mind map of the answer: each section is one branch, its "points" are the leaves (2 to 4 words each), and its "body" explains exactly those points, nothing else, in the academy's in-depth style (principle, how it works, selection, installation, common mistakes, what it means for an Ex supplier, as far as that branch needs). Use short paragraphs, '- ' lists, '1. ' steps, **bold** key terms, and comparison tables as '- A | B' lines with a header line first.
+3. A picture belongs to a section only when it shows what that section explains, so the reader looks at it while reading that section. Give its id in "fig", the drawing's parts that the section talks about in "parts" (only ids from that drawing's [parts] list; the drawing then points at them one after another), and in "look" one sentence telling the reader what to see in the picture and how it relates to the text. A section with no matching picture has no "fig": an unrelated picture confuses, so never add one to fill space, and never use the same picture twice.
+Reply as JSON:
+{"short": "…",
+ "sections": [{"h": "branch title (2 to 5 words)", "points": ["leaf", "leaf"], "body": "the explanation of this branch", "fig": "illustration id or empty", "parts": ["part ids"], "look": "what to see in the picture"}],
  "links": ["up to 5 page ids from the list where the user can study this further"],
  "pns": ["every part number your answer mentions, exactly as written"],
  "cites": ["the academy titles, file names or standards you relied on"],
  "web": [{"url": "https://…", "title": "page title"}] (only pages you actually used),
  "next": ["2 or 3 short follow-up questions that would deepen the understanding"]}`
   const v = await ask(sample, prompt, { signal: o.signal, web: o.web, images: o.images })
-  const answer = scrub(str(v.answer, 16000)) || str(v.text, 16000)
+  const short = scrub(str(v.short, 2000))
+  const used = new Set<string>()
+  const sections: ASection[] = list(v.sections).map(x => { const o2 = (x ?? {}) as Record<string, unknown>
+    let fig = str(o2.fig, 60).trim(); if (!illusById(fig) || used.has(fig)) fig = ''; if (fig) used.add(fig)
+    const ok = new Set(fig ? sceneParts(fig) : [])
+    return { h: scrub(str(o2.h, 120)), points: list(o2.points).map(p => scrub(str(p, 80))).filter(Boolean).slice(0, 5), body: scrub(str(o2.body, 6000)),
+      fig: fig || undefined, parts: list(o2.parts).map(p => str(p, 40)).filter(p => ok.has(p)).slice(0, 6), look: fig ? scrub(str(o2.look, 300)) : undefined }
+  }).filter(x => x.h && x.body).slice(0, 7)
+  // the plain text of the lesson, for memory, voice and the brainstorm board; an old-style reply still works
+  const answer = sections.length ? [short, ...sections.map((x, i) => `## ${i + 1}. ${x.h}\n${x.body}`)].filter(Boolean).join('\n\n') : (scrub(str(v.answer, 16000)) || str(v.text, 16000))
   const pns = await checkPns([...new Set([...list(v.pns).map(x => str(x, 60).trim()).filter(Boolean), ...findPns(answer)])].slice(0, 30))
   const byId = new Map(es.map(e => [e.id, e]))
   return {
     answer,
-    figs: list(v.figs).map(x => str(x, 40)).filter(id => !!illusById(id)).slice(0, 4),
+    short, sections,
+    figs: sections.length ? [] : list(v.figs).map(x => str(x, 40)).filter(id => !!illusById(id)).slice(0, 4),
     links: [...findProjects(`${o.q} ${answer} ${o.files.map(x => x.text.slice(0, 6000)).join(' ')}`).map(p => ({ id: 'mp:' + p.id, t: '🎯 ' + nm(p, o.lang === 'ar'), href: projHref(p) })),
       ...list(v.links).map(x => byId.get(str(x, 80))).filter((e): e is Entry => !!e).slice(0, 6).map(e => ({ id: e.id, t: e.t[o.lang === 'ar' ? 1 : 0], href: e.href }))],
     pns, cites: list(v.cites).map(c => str(c, 200)).filter(Boolean).slice(0, 10),
     web: list(v.web).map(w => { const x = (w ?? {}) as Record<string, unknown>; return { url: str(x.url, 400), title: str(x.title, 200) || str(x.url, 200) } }).filter(w => /^https:\/\//.test(w.url)).slice(0, 8),
     next: list(v.next).map(x => str(x, 200)).filter(Boolean).slice(0, 3),
-    anim: (() => { const a = str(v.anim, 60).trim(); return a.startsWith('s.') && illusById(a) ? a : undefined })(),
-    map: cleanSec({ blocks: [{ h: 'x', kind: 'text', text: 'x' }], map: v.map }).map,
+    map: sections.length ? { t: str(o.q, 90) || sections[0].h, kids: sections.map(x => ({ t: x.h, kids: x.points.map(t => ({ t })) })) } : undefined,
   }
 }
 
@@ -149,7 +161,7 @@ How you work:
    b. In depth: put each new piece of knowledge into the chapter of the page where it belongs ("ch" = that chapter's id from the list below). Add only what the chapter does not already say, written to continue it. Use a new chapter ("ch": "" with a short "chT" title) only for a topic no chapter covers; blocks with the same chT form one chapter, in reading order.
    Do NOT paste the conversation; write in the academy's teaching style (principle → how it works → selection and application → installation and common failures → what it means for an Ex supplier), with comparisons as tables and procedures as steps.
 5. Add the relevant part numbers ONLY from the checked list below (with what each one is) and the ordering logic; any other number goes to "confirm".
-6. Support the page with pictures: the conversation notes in [brackets] the illustrations, animated drawing and mind map shown with each answer. Reuse those that fit in "figs" (an 's.' drawing there is shown animated), add others from the list that help, and build the page's mind map from the conversation's mind maps and your additions. Write lists, steps and tables wherever they make the knowledge easier to follow. Link related academy pages.
+6. Illustrate the page the way a good teacher does: a picture sits inside the block it explains, never in a pile. The conversation notes in [brackets] which picture went with which part of each answer and what the reader was told to look at. For each block that a picture really shows, give "fig" (an id from the list), "parts" (only that drawing's part ids the block talks about; the drawing points at them) and "look" (one sentence: what to see in it and how it relates to the block). A block with no matching picture gets none: an unrelated picture confuses. Never use one picture twice. Build the page's mind map so its branches follow the blocks in reading order. Write lists, steps and tables wherever they make the knowledge easier to follow. Link related academy pages.
 7. Mark every block that states a safety-critical rule or a certification claim with "safety": true: a person approves those before they count.
 
 The page now ("${x.title}"):
@@ -170,7 +182,7 @@ ${ok.map(c => `- ${c.pn}: ${c.st === 'ok' ? 'found' : 'family code only, full nu
 Not found in the catalogue data (never present as valid): ${found.filter(c => c.st === 'unknown').map(c => c.pn).join(', ') || '(none)'}
 
 Illustrations (id: what it shows):
-${illusCatalog(lang)}
+${illusCatalogParts(lang)}
 
 Academy pages you can link (id: title — what it is):
 ${linkList(es, x.title + ' ' + talk.slice(0, 2000), lang, 30)}
@@ -181,7 +193,7 @@ Write in ${lang === 'ar' ? 'Arabic' : 'English'}. Reply as JSON:
  "changes": ["each change in a short line: added …, corrected …, expanded …"],
  "checks": [{"claim": "a key technical claim from the conversation", "res": "confirmed" | "corrected" | "unverified", "src": "where you checked it (academy title, standard, or https URL)"}],
  "section": {"title": "section title", "lead": "two or three sentences that frame the topic",
-   "blocks": [{"id": "b1", "ch": "id of the chapter it extends, or empty", "chT": "title of the new chapter when ch is empty", "h": "heading", "kind": "text" | "list" | "steps" | "table" | "callout", "text": "for text and callout", "items": ["for list and steps"], "head": ["col A", "col B"], "rows": [["a", "b"]], "safety": false, "refs": ["the sources of this block"]}],
+   "blocks": [{"id": "b1", "ch": "id of the chapter it extends, or empty", "chT": "title of the new chapter when ch is empty", "h": "heading", "kind": "text" | "list" | "steps" | "table" | "callout", "text": "for text and callout", "items": ["for list and steps"], "fig": "illustration id that shows this block, or empty", "parts": ["part ids"], "look": "what to see in it", "head": ["col A", "col B"], "rows": [["a", "b"]], "safety": false, "refs": ["the sources of this block"]}],
    "pns": [{"pn": "number from the checked list", "what": "what it is and when to choose it"}],
    "confirm": ["numbers or facts still to confirm, with why"],
    "figs": ["illustration ids"], "links": ["page ids"],

@@ -16,6 +16,7 @@ export default function AgentProgress() {
   const p = useSyncExternalStore(onProgress, progress)
   const [, tick] = useState(0)
   const [hidden, setHidden] = useState('')
+  const [open, setOpen] = useState(false)
   // RADAR hunts left unfinished (the app was closed or reloaded) carry on from the stage they reached, on any page
   useEffect(() => { memReady().then(() => { if (memory().mh.some(h => h.status === 'queued' || h.status === 'working')) getCapability<SampleFn>('sample').then(s => { if (s) import('../lib/market').then(m => m.runRadar(s)).catch(() => {}) }) }) }, [])
   useEffect(() => { if (!p || p.done) return; const i = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(i) }, [p])
@@ -23,11 +24,12 @@ export default function AgentProgress() {
   useEffect(() => { if (!p?.done) return; const i = setTimeout(() => setHidden(p.id + 'd'), 15000); return () => clearTimeout(i) }, [p])
   if (!p || hidden === p.id + (p.done ? 'd' : '')) return null
   const who = (p.who ?? ENGINEER[p.agent])[ar ? 1 : 0]
-  return <div className={'agp' + (p.done ? (p.done.ok ? ' ok' : ' no') : '')} role="status">
+  // while it works, a small one-line pill at the bottom that never covers what you read (tap it for the detail)
+  return <div className={'agp' + (p.done ? (p.done.ok ? ' ok' : ' no') : ' run' + (open ? ' open' : ''))} role="status" onClick={() => { if (!p.done) setOpen(o => !o) }}>
     {!p.done ? <span>⚙ <b>{who}</b> · {PH[p.phase][ar ? 1 : 0]} «{p.title}» · {mmss(Date.now() - p.start)}{p.step && <> · {p.step}</>}<small>{p.agent === 'mi' && p.who ? (ar ? 'كل مرحلة تُحفظ فور انتهائها وتظهر على الخريطة. إذا قُفلت الشاشة يستأنف RADAR من المرحلة نفسها عند العودة، ولا يبدأ من جديد.' : 'Each stage is saved and shown on the map as soon as it finishes. If the screen locks, RADAR resumes at the same stage when you come back; it never starts over.') : ar ? 'أبقِ التطبيق مفتوحًا حتى ينتهي (عادةً 1–3 دقائق).' : 'Keep the app open until it finishes (usually 1–3 minutes).'}</small></span>
       : p.done.ok ? <span>✓ {p.agent === 'mi' ? (ar ? 'حُدّث السجل' : 'Register updated') : ar ? 'حُدّثت الصفحة' : 'Page updated'}: <b>{p.title}</b>{p.agent === 'mi' && p.done.note ? ` · ${p.done.note}` : ''} <a href={p.href} onClick={() => setHidden(p.id + 'd')}>{ar ? 'افتحها' : 'Open it'}</a></span>
         : <span>✕ {ar ? 'لم يكتمل' : 'Could not finish'} «{p.title}»: {p.done.note}</span>}
-    <button className="agp-x" aria-label={ar ? 'إغلاق' : 'Close'} onClick={() => setHidden(p.id + (p.done ? 'd' : ''))}>✕</button>
+    <button className="agp-x" aria-label={ar ? 'إغلاق' : 'Close'} onClick={e => { e.stopPropagation(); setHidden(p.id + (p.done ? 'd' : '')) }}>✕</button>
   </div>
 }
 

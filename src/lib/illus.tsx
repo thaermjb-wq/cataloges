@@ -21,6 +21,12 @@ export const illusById = (id: string) => ILLUS.find(x => x.id === id)
 /** the list the agent chooses from */
 export const illusCatalog = (l: L) => ILLUS.map(x => `${x.id}: ${l === 'ar' ? x.t[1] : x.t[0]}`).join('\n')
 
+/** the same list with each drawing's labelled parts, so a section can point at exactly the parts it explains */
+export const illusCatalogParts = (l: L) => ILLUS.map(x => { const sc = x.id.startsWith('s.') ? SCENES[x.id.slice(2)] : undefined
+  const ps = sc ? Object.entries(sc.parts).map(([k, v]) => `${k}=${v[l === 'ar' ? 1 : 0]}`).join('; ') : ''
+  return `${x.id}: ${l === 'ar' ? x.t[1] : x.t[0]}${ps ? ` [parts: ${ps}]` : ''}` }).join('\n')
+export const sceneParts = (id: string) => (id.startsWith('s.') ? Object.keys(SCENES[id.slice(2)]?.parts ?? {}) : [])
+
 // the lecture drawings are styled by the page's stylesheet: take those rules (light colours) into the picture
 let CSS: string | null = null
 function lightOnly(s: string): string {

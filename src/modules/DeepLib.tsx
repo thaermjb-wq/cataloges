@@ -1,3 +1,5 @@
+import { SecFig } from './AnsLesson'
+import { illusById } from '../lib/illus'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 import { DEEP, deepFor, SOURCES, type DeepChapter, type Track } from '../content/deep'
@@ -127,12 +129,13 @@ export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, a
   const c = all[Math.min(open, all.length - 1)]
   // a paragraph is cut at its sentences; a short sentence stays with the next one
   const cut = (s: string) => s.split(/(?<=[.!?؟])\s+(?=\S)/).reduce<string[]>((a, x) => { if (a.length && a[a.length - 1].length < 70) a[a.length - 1] += ' ' + x; else a.push(x); return a }, [])
-  type Box = { k: string; text: string; cls?: string; head?: string; items?: string[]; ol?: boolean; held?: { uid: string; id: string }; ref?: { at: number; v: number; target: string; why?: string } }
+  type Box = { k: string; text: string; cls?: string; head?: string; items?: string[]; ol?: boolean; held?: { uid: string; id: string }; ref?: { at: number; v: number; target: string; why?: string }; fig?: { fig?: string; parts?: string[]; look?: string } }
   const agentBoxes = (c.add ?? []).flatMap((b): Box[] => {
     const held = b.held ? { uid: b.uid, id: b.id } : undefined, cls = 'dl-ag ag-hl' + (b.kind === 'callout' ? ' dl-ex' : ''), ref = { at: b.at, v: b.v, target: b.target, why: b.why }
     if (b.rows?.length) return b.rows.map((r, i) => ({ k: `a${b.id}-${i}`, text: `${r[0]}: ${r[1]}`, cls: 'dl-fact dl-ag ag-hl', head: i === 0 ? b.h : undefined, held: i === 0 ? held : undefined, ref: i === b.rows!.length - 1 ? ref : undefined }))
-    if (b.items?.length) return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, items: b.items, ol: b.kind === 'steps', cls, held, ref }]
-    return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, cls, held, ref }]
+    const fig = b.fig && illusById(b.fig) ? { fig: b.fig, parts: b.parts, look: b.look } : undefined
+    if (b.items?.length) return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, items: b.items, ol: b.kind === 'steps', cls, held, ref, fig }]
+    return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, cls, held, ref, fig }]
   })
   const boxes: Box[] = [
     { k: 'lead', text: T(c.lead), cls: 'dl-lead' },
@@ -161,6 +164,7 @@ export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, a
     <div className="dl-boxes">{boxes.map(b => <div key={b.k} className={'dl-box ' + (b.cls ?? '') + (pop === b.k ? ' on' : '')} tabIndex={0} {...hold(b.k)}>
       {b.head && <b className="dl-bh">{b.head}</b>}{b.held && <p className="aup-held">⚠ {lang === 'ar' ? 'بيان سلامة أو شهادة: بانتظار موافقتك قبل أن يُعتمد.' : 'Safety or certification statement: waiting for your approval before it counts.'}</p>}
       {b.text && <p>{b.text}</p>}{b.items && (b.ol ? <ol>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ol> : <ul>{b.items.map((x, i) => <li key={i}>{x}</li>)}</ul>)}
+      {b.fig && <SecFig s={b.fig} lang={lang} />}
       {b.ref && <AgentRef u={b.ref} />}
       {b.held && <span className="agd-btns"><button className="primary" onClick={() => approveBlock(b.held!.uid, b.held!.id, true)}>{lang === 'ar' ? 'اعتمد' : 'Approve'}</button><button onClick={() => approveBlock(b.held!.uid, b.held!.id, false)}>{lang === 'ar' ? 'احذف' : 'Remove'}</button></span>}
       {pop === b.k && <span className="dl-pop" role="menu"><button role="menuitem" className="primary" onClick={() => { setPop(null); ask(b.text) }}>{lang === 'ar' ? 'اسأل عن هذا' : 'Ask about this'}</button><AddBS item={() => ({ kind: 'deep', title: b.head || T(c.t), text: b.text, status: c.confirm ? 'assumption' : 'verified', srcLabel: T(c.t) })} /></span>}
