@@ -127,9 +127,9 @@ export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, a
   const c = all[Math.min(open, all.length - 1)]
   // a paragraph is cut at its sentences; a short sentence stays with the next one
   const cut = (s: string) => s.split(/(?<=[.!?؟])\s+(?=\S)/).reduce<string[]>((a, x) => { if (a.length && a[a.length - 1].length < 70) a[a.length - 1] += ' ' + x; else a.push(x); return a }, [])
-  type Box = { k: string; text: string; cls?: string; head?: string; items?: string[]; ol?: boolean; held?: { uid: string; id: string }; ref?: { at: number; v: number; target: string } }
+  type Box = { k: string; text: string; cls?: string; head?: string; items?: string[]; ol?: boolean; held?: { uid: string; id: string }; ref?: { at: number; v: number; target: string; why?: string } }
   const agentBoxes = (c.add ?? []).flatMap((b): Box[] => {
-    const held = b.held ? { uid: b.uid, id: b.id } : undefined, cls = 'dl-ag ag-hl' + (b.kind === 'callout' ? ' dl-ex' : ''), ref = { at: b.at, v: b.v, target: b.target }
+    const held = b.held ? { uid: b.uid, id: b.id } : undefined, cls = 'dl-ag ag-hl' + (b.kind === 'callout' ? ' dl-ex' : ''), ref = { at: b.at, v: b.v, target: b.target, why: b.why }
     if (b.rows?.length) return b.rows.map((r, i) => ({ k: `a${b.id}-${i}`, text: `${r[0]}: ${r[1]}`, cls: 'dl-fact dl-ag ag-hl', head: i === 0 ? b.h : undefined, held: i === 0 ? held : undefined, ref: i === b.rows!.length - 1 ? ref : undefined }))
     if (b.items?.length) return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, items: b.items, ol: b.kind === 'steps', cls, held, ref }]
     return [{ k: `a${b.id}`, text: b.text ?? '', head: b.h, cls, held, ref }]

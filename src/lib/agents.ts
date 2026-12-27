@@ -9,7 +9,7 @@ import { addNotes, historyFor, lastRun, logRun, memory, type AgentId, type Agent
 
 export type SecId = Exclude<AgentId, 'ae' | 'mi'>
 export const AGENT_NAME: Record<AgentId, [string, string]> = {
-  og: ['Oil & Gas agent', 'وكيل النفط والغاز'], ex: ['Ex products agent', 'وكيل منتجات Ex'], tray: ['Cable tray agent', 'وكيل حوامل الكابلات'],
+  og: ['Oil & Gas section manager', 'مدير قسم النفط والغاز'], ex: ['Ex products section manager', 'مدير قسم منتجات Ex'], tray: ['Cable tray section manager', 'مدير قسم حوامل الكابلات'],
   ae: ['Application engineer (RFQ and offers)', 'مهندس التطبيقات (الطلبات والعروض)'],
   mi: ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'],
 }

@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import AddBS from './AddBS'
 import { getCapability, type SampleFn } from '../lib/teacher'
-import { approveBlock, decide, forgetExperience, forgetNote, saveRfq, setExperience, useMemory, type AgentId, type AgentNote, type HistLine } from '../lib/memory'
-import { ENGINEER, isRunning, runQueue } from '../lib/claude'
+import { researchRuns, approveBlock, decide, forgetExperience, forgetNote, saveRfq, setExperience, useMemory, type AgentId, type AgentNote, type HistLine } from '../lib/memory'
+import { DAILY_PAGES, ENGINEER, isResearching, isRunning, research, researchDue, runQueue } from '../lib/claude'
 import { AGENT_NAME, accuracy, discuss, draftText, due, keep, review, DRAFT_EVENT, type Reply, type SecId, type Turn } from '../lib/agents'
 import { readRfqFile } from '../lib/rfqRead'
 
@@ -84,7 +84,7 @@ export default function AgentDesk({ agents }: { agents: AgentId[] }) {
   const who = agents.length > 1 && <div className="agd-who" role="group" aria-label={T('Agent', 'الوكيل')}>
     {agents.map(a => <button key={a} className={a === agent ? 'on' : ''} aria-pressed={a === agent} onClick={() => setAgent(a)}>{a === 'ae' ? AGENT_NAME[a][ar ? 1 : 0] : ENGINEER[a][ar ? 1 : 0]}</button>)}
   </div>
-  if (sec) return <div className="agd">{who}<AgentWork agent={sec} sample={sample} pending={pending} ok={ok} edit={edit} setEdit={setEdit} busy={busy} onReview={() => { setBusy('review'); review(sample!, sec).catch(() => {}).finally(() => setBusy('')) }} /></div>
+  if (sec) return <div className="agd">{who}<AgentWork agent={sec} sample={sample} pending={pending} ok={ok} edit={edit} setEdit={setEdit} busy={busy} onReview={() => { setBusy('review'); review(sample!, sec).catch(() => {}).finally(() => setBusy('')) }} /><Daily agent={sec} sample={sample} /></div>
   return <div className="agd">
     {who}
     <p className="note agd-exp">
@@ -211,4 +211,30 @@ function Note({ n, ar, edit, setEdit, onOk, onNo }: { n: AgentNote; ar: boolean;
       <button onClick={onNo}>{T('Reject', 'ارفض')}</button>
     </div>
   </div>
+}
+
+// the section manager's daily research: what it looked at, what it found, and a button to run it now
+function Daily({ agent, sample }: { agent: SecId; sample: SampleFn | null | undefined }) {
+  const { lang } = useLang()
+  const ar = lang === 'ar'
+  const T = (en: string, a: string) => (ar ? a : en)
+  useMemory()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const runs = researchRuns().filter(r => r.agent === agent).slice(0, 8)
+  const go = async () => {
+    if (!sample || busy || isResearching()) return
+    setBusy(true); setErr('')
+    try { const web = await sample.limits().then(l => !!l?.webSearch, () => false); const n = await research(sample, agent, { lang, web }); if (n) runQueue(sample, web).catch(() => {}) }
+    catch { setErr(T('The research could not finish: try again later.', 'تعذر إكمال البحث: حاول لاحقًا.')) }
+    finally { setBusy(false) }
+  }
+  return <section className="agd-daily">
+    <h3 className="agd-h">{T('Daily research', 'البحث اليومي')}</h3>
+    <p className="note">{T(`Once a day, on the first open of the academy in Claude, the ${ENGINEER[agent][0]} takes the ${DAILY_PAGES} pages of its section researched longest ago and searches the web for new information, updates and corrections, and for ways to make each page clearer. What it finds is written into the page with the teal highlight and "From the section manager's daily research"; safety, certification and technical values from the web wait for your approval. It cannot run while the academy is closed.`,
+      `مرة في اليوم، عند أول فتح للأكاديمية داخل Claude، يأخذ ${ENGINEER[agent][1]} أقدم ${DAILY_PAGES} صفحات بحثًا في قسمه ويبحث على الشبكة عن معلومات جديدة وتحديثات وتصحيحات، وعن طرق تجعل كل صفحة أوضح. ما يجده يُكتب في الصفحة بالتظليل الفيروزي و«من البحث اليومي لمدير القسم»؛ أما السلامة والاعتماد والقيم الفنية من الشبكة فتنتظر موافقتك. لا يمكنه العمل والأكاديمية مغلقة.`)}</p>
+    <p className="note">{researchDue(agent) ? T('Due now.', 'مستحق الآن.') : T('Done for today.', 'تم لليوم.')} <button className="ghost agd-small" disabled={!sample || busy || isResearching()} onClick={go}>{busy ? T('Researching…', 'يبحث…') : T('Research now', 'ابحث الآن')}</button></p>
+    {err && <p className="err">{err}</p>}
+    {runs.length > 0 && <ul className="agd-runs">{runs.map(r => <li key={r.id}><small>{fmt(r.at, ar)}</small> {r.note.replace(/^research\s+\S+\s*/, '')} {r.made > 0 && <b>· {r.made} {T('findings', 'نتائج')}</b>}</li>)}</ul>}
+  </section>
 }

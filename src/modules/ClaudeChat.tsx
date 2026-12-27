@@ -5,11 +5,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n'
 import { getCapability, type SampleFn } from '../lib/teacher'
-import { setExperience, useMemory, type Experience } from '../lib/memory'
-import { askClaude, ENGINEER, runQueue, scrub, submitExperience, type CAnswer, type CTurn } from '../lib/claude'
+import { learnQA, setExperience, useMemory, type Experience } from '../lib/memory'
+import { askClaude, ENGINEER, runDaily, runQueue, scrub, submitExperience, type CAnswer, type CTurn } from '../lib/claude'
 import AgentProgress from './AgentProgress'
 import { CHAT_EVENT, currentFocus, deepList, secName, takeOpen, useFocus, type Focus } from '../lib/focus'
-import { illusById, illusUrl } from '../lib/illus'
+import AnsVisuals, { visualsNote } from './AnsVisuals'
 import { readRfqFile } from '../lib/rfqRead'
 import { retrieve } from '../content/knowledge'
 import AddBS from './AddBS'
@@ -86,6 +86,8 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
       const imgs = [...fs.filter(f => f.type.startsWith('image/')), ...read.flatMap(r => (r && r.kind !== 'image' ? r.images : []))].slice(0, 6)
       const a = await askClaude(sample, { lang, focus, turns: before, q: turn.t, files: docs, images: imgs, web: webOK && useWeb, signal: c.signal })
       put({ ...next, msgs: [...next.msgs, { r: 'c', t: a.answer, a, at: Date.now() }] })
+      // the portal remembers: this answer joins the academy's earlier answers that the next questions build on
+      if (a.answer.trim()) learnQA({ q: turn.t.slice(0, 400), a: a.answer, product: focus?.key ?? 'general', lang, tiers: ['resources', ...(a.web.length ? ['web'] : [])], sources: a.web }).catch(() => {})
     } catch (e) {
       const code = (e as { code?: string; name?: string })?.code ?? (e as { name?: string })?.name
       if (code === 'cancelled' || code === 'AbortError') put(next)
@@ -107,7 +109,7 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
     if (saving) return
     if (!canAdd) { setNote(t.nothingNew); return }
     setSaving(true)
-    const turns = th.msgs.filter(m => !m.err).map(m => ({ r: m.r, t: scrub(m.t) + (m.files?.length ? `\n[attached: ${m.files.join(', ')}]` : '') }))
+    const turns = th.msgs.filter(m => !m.err).map(m => ({ r: m.r, t: scrub(m.t) + (m.files?.length ? `\n[attached: ${m.files.join(', ')}]` : '') + (m.a ? visualsNote(m.a) : '') }))
     try {
       put({ ...th, sent: th.msgs.length })
       await submitExperience(sample, webOK, { agent: focus.sec, target: focus.key, title: focus.title, href: focus.href, lang, turns, page: focus.text?.slice(0, 12000), deep: deepList(focus.key) })
@@ -158,7 +160,7 @@ export function Chat({ focus, inline, first, onFirst }: { focus: Focus; inline?:
 
 function Extras({ a, lang, t, onAsk, busy, last }: { a: CAnswer; lang: 'en' | 'ar'; t: (typeof TX)['en']; onAsk: (q: string) => void; busy: boolean; last: boolean }) {
   return <>
-    {a.figs.length > 0 && <div className="cc-figs" aria-label={t.figs}>{a.figs.map(id => <figure key={id}><img src={illusUrl(id, lang)} alt="" /><figcaption>{illusById(id)?.t[lang === 'ar' ? 1 : 0]}</figcaption></figure>)}</div>}
+    <AnsVisuals figs={a.figs} anim={a.anim} map={a.map} lang={lang} title={a.map?.t ?? ''} />
     {a.pns.length > 0 && <div className="cc-pns"><b>{t.pns}</b><ul>{a.pns.map(p => <li key={p.pn} className={'pn-' + p.st}>
       <code>{p.pn}</code> {p.st === 'ok' ? '✓' : p.st === 'family' ? '≈' : '✕'} <small>{p.st === 'ok' ? t.ok : p.st === 'family' ? t.fam : t.unk}{p.where ? ' · ' + p.where : ''}</small>
       {p.href && <> <a href={p.href} onClick={() => window.dispatchEvent(new Event('exa-claude-close'))}>→</a></>}</li>)}</ul></div>}
@@ -193,6 +195,18 @@ export default function ClaudeHub() {
     if (!waiting) return
     getSample().then(s => { if (s) s.limits().then(l => runQueue(s, !!l?.webSearch), () => runQueue(s, false)).catch(() => {}) })
   }, [waiting])
+  // the section managers' daily round: research for Oil & Gas, Ex products and Cable tray, and HAZEL's market hunt,
+  // once a day on the first open in Claude (the academy cannot work while it is closed)
+  useEffect(() => {
+    if (mem.mode === 'loading') return
+    let on = true
+    getSample().then(async s => { if (!s || !on) return
+      const web = await s.limits().then(l => !!l?.webSearch, () => false)
+      runDaily(s, web, lang).catch(() => {})
+      import('../lib/market').then(m => m.dailyHunt(s)).catch(() => {})
+    })
+    return () => { on = false }
+  }, [mem.mode === 'loading']) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [open])
   if (!open) return <AgentProgress />
   const f = focus ?? currentFocus(lang) ?? { key: 'sec:ex', title: lang === 'ar' ? 'الأكاديمية' : 'The academy', sec: 'ex' as const, href: location.hash || '#ex/learn', kind: 'section' }

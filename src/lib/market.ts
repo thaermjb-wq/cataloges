@@ -920,6 +920,19 @@ export async function activateRadar(sample: SampleFn | null, scope: string, o: {
   tell()
   return n
 }
+// HAZEL's daily round: once a day, on the first open in Claude, RADAR hunts the priority country it visited longest ago
+// (nothing starts while another hunt waits or runs); HAZEL governs what it brings, as for any hunt
+export async function dailyHunt(sample: SampleFn): Promise<string | null> {
+  await memReady()
+  const hs = memory().mh
+  if (hs.some(h => h.status === 'queued' || h.status === 'working')) return null
+  if (hs.some(h => Date.now() - h.at < 20 * 3600000)) return null
+  const last = (cc: string) => hs.filter(h => h.country === cc).reduce((m, h) => Math.max(m, h.at), 0)
+  const cc = [...PRIORITY].filter(huntable).sort((a, b) => last(a) - last(b))[0]
+  if (!cc) return null
+  await activateRadar(sample, cc)
+  return cc
+}
 export async function cancelQueued() { for (const h of memory().mh.filter(x => x.status === 'queued')) await marketDrop('mh', h.id); stopRadar(); tell() }
 
 const FATAL = ['not_granted', 'rate_limited', 'sampling_disabled', 'not_declared', 'capability_disabled']

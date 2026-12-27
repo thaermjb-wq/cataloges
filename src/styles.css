@@ -2152,3 +2152,9 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .vc-cats .vc-catc>b{font-size:1.05rem}
 .vc-catov{align-self:flex-start;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-weight:700;color:var(--sc);min-height:44px;text-align:start}
 .kids .vc-jump{border-style:dashed}
+.board .ans-figs{list-style:none}.board .ans-figs .cc-figs{margin:.4em 0}
+.ans-vis{display:flex;flex-direction:column;gap:10px;margin:.5em 0}
+.ans-anim{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.ans-anim .stage,.ans-anim>div{max-height:300px}
+.ans-anim figcaption{padding:6px 10px;font-size:.85rem}
+.ans-map summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}

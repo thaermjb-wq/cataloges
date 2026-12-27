@@ -55,11 +55,11 @@ export function openChat(f?: Focus | null, q?: string) {
 // the chat takes a request made before it had loaded
 export const takeOpen = () => { const p = pending; pending = null; return p }
 
-// the knowledge agent of each section (the application engineer keeps its RFQ role)
+// the manager of each section, who keeps its knowledge current (the application engineer keeps its RFQ role)
 export const ENGINEER: Record<AgentId, [string, string]> = {
-  og: ['Oil & Gas knowledge agent', 'وكيل معرفة النفط والغاز'],
-  ex: ['Ex products knowledge agent', 'وكيل معرفة منتجات Ex'],
-  tray: ['Cable tray knowledge agent', 'وكيل معرفة حوامل الكابلات'],
+  og: ['Oil & Gas section manager', 'مدير قسم النفط والغاز'],
+  ex: ['Ex products section manager', 'مدير قسم منتجات Ex'],
+  tray: ['Cable tray section manager', 'مدير قسم حوامل الكابلات'],
   ae: ['Application engineer (RFQ and offers)', 'مهندس التطبيقات (الطلبات والعروض)'],
   mi: ['Section Manager (HAZEL)', 'مدير القسم (HAZEL)'],
 }

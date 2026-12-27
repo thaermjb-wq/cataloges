@@ -2,12 +2,12 @@
 // knowledge agent wrote from approved conversations, integrated into the page itself: its overview replaces the
 // page's overview paragraph, its in-depth blocks join the chapters they extend. What it checked, its sources and
 // every earlier version fold into one line; safety statements wait for approval where they stand.
+import AnsVisuals from './AnsVisuals'
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useLang } from '../i18n'
 import { approveBlock, setLive, useMemory, versions, type UBlock, type Update, type UMap } from '../lib/memory'
 import type { DeepChapter } from '../content/deep'
 import { ENGINEER, openChat, useReportFocus, type Focus } from '../lib/focus'
-import { illusById, illusUrl } from '../lib/illus'
 import type { MapNode } from '../lib/maps'
 
 const MapBoard = lazy(() => import('./MyMaps').then(m => ({ default: m.MapBoard })))
@@ -15,20 +15,21 @@ const fmt = (t: number, ar: boolean) => new Date(t).toLocaleDateString(ar ? 'ar'
 
 const TX = {
   en: { ask: '✦ Ask Claude about this', by: (a: string, v: number, d: string) => `Updated by the ${a} · version ${v} · ${d} · from your approved conversation`, held: 'Safety or certification statement: waiting for your approval before it counts as academy knowledge.', approve: 'Approve', remove: 'Remove',
-    pns: 'Part numbers (checked against the catalogue data)', pn: 'Part number', what: 'What it is', where: 'Found in', fam: 'family code: confirm the full number', confirm: 'Still to confirm', links: 'Related in the academy', map: 'Mind map (also saved in My Maps)', refs: 'Sources',
+    vis: 'Pictures and mind map', pns: 'Part numbers (checked against the catalogue data)', pn: 'Part number', what: 'What it is', where: 'Found in', fam: 'family code: confirm the full number', confirm: 'Still to confirm', links: 'Related in the academy', map: 'Mind map (also saved in My Maps)', refs: 'Sources',
     how: 'What changed and how it was checked', res: { confirmed: '✓ confirmed', corrected: '✎ corrected', unverified: '? not verified' }, hist: 'Versions', live: 'live', make: 'Make this the live version', orig: 'Show the original page only', off: 'The agent updates of this page are switched off.', restore: 'Restore the latest version', upd: 'updated by the agent', showOrig: 'show the original', showNew: 'show the updated overview', heldOv: 'The agent rewrote this overview with a safety or certification statement: approve it to replace the overview above.' },
   ar: { ask: '✦ اسأل Claude عن هذا', by: (a: string, v: number, d: string) => `حدّثه ${a} · النسخة ${v} · ${d} · من محادثتك المعتمدة`, held: 'بيان سلامة أو شهادة: بانتظار موافقتك قبل أن يُعتمد معرفةً في الأكاديمية.', approve: 'اعتمد', remove: 'احذف',
-    pns: 'أرقام القطع (مطابقة مع بيانات الكتالوج)', pn: 'رقم القطعة', what: 'ما هو', where: 'موجود في', fam: 'رمز العائلة: أكّد الرقم الكامل', confirm: 'ما زال للتأكيد', links: 'ذو صلة في الأكاديمية', map: 'خريطة ذهنية (محفوظة أيضًا في خرائطي)', refs: 'المصادر',
+    vis: 'صور وخريطة ذهنية', pns: 'أرقام القطع (مطابقة مع بيانات الكتالوج)', pn: 'رقم القطعة', what: 'ما هو', where: 'موجود في', fam: 'رمز العائلة: أكّد الرقم الكامل', confirm: 'ما زال للتأكيد', links: 'ذو صلة في الأكاديمية', map: 'خريطة ذهنية (محفوظة أيضًا في خرائطي)', refs: 'المصادر',
     how: 'ما الذي تغيّر وكيف جرى التحقق', res: { confirmed: '✓ مؤكَّد', corrected: '✎ مصحَّح', unverified: '? غير متحقق' }, hist: 'النسخ', live: 'المعروضة', make: 'اجعلها النسخة المعروضة', orig: 'اعرض الصفحة الأصلية فقط', off: 'تحديثات الوكيل لهذه الصفحة متوقفة.', restore: 'استعد آخر نسخة', upd: 'حدّثه الوكيل', showOrig: 'اعرض الأصل', showNew: 'اعرض النظرة المحدَّثة', heldOv: 'أعاد الوكيل كتابة هذه النظرة العامة وفيها بيان سلامة أو شهادة: اعتمدها لتحل محل النظرة أعلاه.' },
 }
 const toNode = (m: UMap, id: string): MapNode => ({ id, t: m.t, kids: m.kids?.map((k, i) => toNode(k, `${id}.${i}`)) })
 
 // the reference every piece the agent added carries: where it came from, when, and the way to the discussion
 export const histHref = (k: string) => '#history?t=' + encodeURIComponent(k)
-export function AgentRef({ u }: { u: Pick<Update, 'at' | 'v' | 'target'> }) {
+export function AgentRef({ u }: { u: Pick<Update, 'at' | 'v' | 'target'> & { why?: string } }) {
   const { lang } = useLang()
   const ar = lang === 'ar'
-  return <a className="ag-ref" href={histHref(u.target)}>✦ {ar ? 'من نقاشك' : 'From your discussion'} · {fmt(u.at, ar)} · v{u.v}</a>
+  const r = u.why === 'research'
+  return <a className="ag-ref" href={histHref(u.target)}>✦ {r ? (ar ? 'من البحث اليومي لمدير القسم' : 'From the section manager\'s daily research') : (ar ? 'من نقاشك' : 'From your discussion')} · {fmt(u.at, ar)} · v{u.v}</a>
 }
 const shown = (u: Update, id: string) => !u.held.includes(id) || u.okd.includes(id)
 // the live agent version of a page, if there is one
@@ -100,7 +101,7 @@ export function AgentInline({ k }: { k: string }) {
   const s = u.sec
   const groups = groupBlocks(u)
   return <section className="aup" aria-label={s.title}>
-    {s.figs.length > 0 && <div className="cc-figs">{s.figs.map(id => <figure key={id}><img src={illusUrl(id, lang)} alt="" /><figcaption>{illusById(id)?.t[lang === 'ar' ? 1 : 0]}</figcaption></figure>)}</div>}
+    <AnsVisuals figs={s.figs} anim={s.figs.find(f => f.startsWith('s.'))} map={s.map} lang={lang} title={s.title} />
     {groups.map(g => <div key={g.t} className="aup-g">{groups.length > 1 || g.t !== s.title ? <h4>{g.t}</h4> : null}{g.bs.map(b => <AgentBlock key={b.id} u={u} b={b} />)}</div>)}
     {(s.pns.length > 0 || s.confirm.length > 0) && <><h4>{t.pns}</h4><AgentPns u={u} /></>}
     <AgentTrail u={u} />
@@ -125,11 +126,12 @@ export function mergeAgent(all: DeepChapter[], parts: { n: [string, string]; ids
     if (b.ch && have.has(b.ch)) { into.set(b.ch, [...(into.get(b.ch) ?? []), b]); last = b.ch }
     else { const k = b.chT || b.h || u.sec.title; if (!fresh.has(k)) after.set(k, last); fresh.set(k, [...(fresh.get(k) ?? []), b]) }
   }
-  const adds = (bs: UBlock[]) => bs.map(b => ({ ...b, uid: u.id, held: !shown(u, b.id), at: u.at, v: u.v, target: u.target }))
+  const adds = (bs: UBlock[]) => bs.map(b => ({ ...b, uid: u.id, held: !shown(u, b.id), at: u.at, v: u.v, target: u.target, why: u.why }))
   const track = all[0]?.track ?? 'ex'
   const blank: [string, string] = ['', '']
   const src = u.sec.refs.length ? `${tx.refs}: ${u.sec.refs.slice(0, 6).join(' · ')}` : `✦ ${tx.upd} v${u.v}`
   const newCh: DeepChapter[] = [...fresh].map(([t, bs], i) => ({ id: `ag-${u.v}-${i}`, track, t: [t, t], lead: blank, p: [], ex: blank, src: [], srcText: src, add: adds(bs) }))
+  if (u.sec.figs.length || u.sec.map) newCh.push({ id: `ag-${u.v}-vis`, track, t: [tx.vis, tx.vis], lead: blank, p: [], ex: blank, src: [], srcText: src, more: <div className="ag-hl"><AnsVisuals figs={u.sec.figs} anim={u.sec.figs.find(f => f.startsWith('s.'))} map={u.sec.map} lang={lang} title={u.sec.title} /><AgentRef u={u} /></div> })
   if (u.sec.pns.length || u.sec.confirm.length) newCh.push({ id: `ag-${u.v}-pn`, track, t: [tx.pns, tx.pns], lead: blank, p: [], ex: blank, src: [], srcText: src, more: <div className="ag-hl"><AgentPns u={u} /><AgentRef u={u} /></div> })
   const out = all.map(c => into.has(c.id) ? { ...c, add: [...(c.add ?? []), ...adds(into.get(c.id)!)] } : c)
   // the new chapters go right after the chapter they follow, in the same part

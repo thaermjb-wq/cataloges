@@ -12,6 +12,9 @@ import { askClaude, scrub, submitExperience } from '../lib/claude'
 import { XpStatus } from './AgentProgress'
 import { currentFocus, ENGINEER, openChat } from '../lib/focus'
 import { readRfqFile } from '../lib/rfqRead'
+import AnsVisuals, { visualsNote } from './AnsVisuals'
+import type { UMap } from '../lib/memory'
+import type { PnCheck } from '../lib/pncheck'
 import { HANDOFF_EVENT, takeHandoff, type Handoff } from '../lib/handoff'
 import { useLang } from '../i18n'
 import { retrieve } from '../content/knowledge'
@@ -43,7 +46,7 @@ export const TX = {
     legend: 'Markers: [R] course resources, [W] web, [G] general knowledge.',
     history: 'Earlier questions',
     attach: 'Attach a file or picture', attachN: 'Attach', camera: 'Photo', rm: 'Remove',
-    agentOn: () => 'Claude answers here with the most capable model and the whole academy, and moves the 3D view as it explains. Attach files (PDF, Word, Excel) or pictures and Claude reads them with your question.',
+    agentOn: () => 'This is Claude, with everything: the catalogues and the whole academy, the approved experience and added files, this page, Claude\'s own knowledge and the web. Answers come with pictures where they help. Attach files (PDF, Word, Excel) or pictures and Claude reads them with your question. The lecture still moves the 3D view.',
     fbAg: (a: string) => `The ${a} did not answer this one, so the plain teacher answered it (without the agent's memory).`,
     agentOff: 'Claude answers, and reads files and pictures, only when the academy is opened in Claude. Here the teacher answers from the academy\'s own resources.',
     xp: '✓ Add to Agent Experience', xpWhat: (n: number, a: string) => `Hands the ${n} question(s) and answers to the ${a}, which verifies them and writes them into this page as a new version.`, xpDone: (a: string) => `Sent to the ${a}. Follow it in the Ask tab.`, chat: '✦ Continue in the Claude chat',
@@ -69,7 +72,7 @@ export const TX = {
     legend: 'العلامات: [R] مصادر الدورة، [W] الويب، [G] المعرفة العامة.',
     history: 'أسئلة سابقة',
     attach: 'أرفق ملفًا أو صورة', attachN: 'إرفاق', camera: 'صورة', rm: 'إزالة',
-    agentOn: () => 'يجيب Claude هنا بأقوى نموذج وبكل ما في الأكاديمية، ويحرّك العرض ثلاثي الأبعاد أثناء الشرح. أرفق ملفات (PDF أو Word أو Excel) أو صورًا وسيقرؤها Claude مع سؤالك.',
+    agentOn: () => 'هذا Claude بكل ما لديه: الكتالوجات والأكاديمية كلها، والخبرة المعتمدة والملفات المضافة، وهذه الصفحة، ومعرفة Claude نفسه والشبكة. تأتي الإجابات مع صور حيث تفيد. أرفق ملفات (PDF أو Word أو Excel) أو صورًا ويقرؤها Claude مع سؤالك. والمحاضرة ما زالت تحرّك العرض ثلاثي الأبعاد.',
     fbAg: (a: string) => `لم يجب ${a} عن هذا السؤال، فأجاب المعلم العادي (دون ذاكرة الوكيل).`,
     agentOff: 'يجيب Claude ويقرأ الملفات والصور فقط عند فتح الأكاديمية داخل Claude. هنا يجيب المعلم من موارد الأكاديمية نفسها.',
     xp: '✓ أضف إلى خبرة الوكيل', xpWhat: (n: number, a: string) => `يسلّم الأسئلة والأجوبة (${n}) إلى ${a} ليتحقق منها ويكتبها في هذه الصفحة كنسخة جديدة.`, xpDone: (a: string) => `أُرسلت إلى ${a}. تابعها في تبويب اسأل.`, chat: '✦ تابع في محادثة Claude',
@@ -90,7 +93,7 @@ export const SUGGEST: Record<string, { en: string[]; ar: string[] }> = {
     ar: ['ما المسافة بين الدعامات التي يحتاجها هذا المجرى؟', 'لماذا نختار مجاري GRP في المنشآت البحرية؟', 'كيف يُوصل المجرى بالأرض؟'] },
 }
 
-type Entry = { id: number; q: string; segs: Seg[]; tiers: Tier[]; sources: { url: string; title: string }[]; status: 'thinking' | 'web' | 'writing' | 'done' | 'error'; err?: string; next?: string[]; mem?: string; files?: string[]; agent?: string; props?: number; fb?: boolean }
+type Entry = { id: number; q: string; segs: Seg[]; tiers: Tier[]; sources: { url: string; title: string }[]; status: 'thinking' | 'web' | 'writing' | 'done' | 'error'; err?: string; next?: string[]; mem?: string; files?: string[]; agent?: string; props?: number; fb?: boolean; figs?: string[]; anim?: string; map?: UMap; links?: { id: string; t: string; href: string }[]; pns?: PnCheck[] }
 type Pres = { id: number; kind: 'lecture' | 'answer'; segs: Seg[] }
 
 export type TurnsFn = (q: string, step: 'local' | 'web', allowWebNext: boolean, history: Turn[], extra?: string) => { role: 'user' | 'assistant'; content: string }[]
@@ -228,12 +231,13 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
 
   const patch = (id: number, f: Partial<Entry>) => setChat(c => c.map(e => (e.id === id ? { ...e, ...f } : e)))
 
-  // In Claude every question goes to the section agent (with its approved knowledge and memory);
-  // the plain teacher only answers when the agent call fails, and the answer then says so.
+  // In Claude every question goes to Claude itself: the whole academy (catalogues, approved experience, added
+  // files), the page it was asked on, attached files and pictures, Claude's own knowledge and the web. The plain
+  // teacher only answers when that call fails, and the answer then says so.
   async function ask(question: string, extra?: string) {
     question = question.trim()
     if (busy.current) return
-    if (sample && aiState === 'on' && files.length) { askAgent(question, extra); return }
+    if (sample && aiState === 'on' && (files.length || question)) { askAgent(question, extra); return }
     if (!question) return
     if (!sample) { offline(question); return }
     askTeacher(question, extra)
@@ -302,7 +306,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
       const segs: Seg[] = reply.answer.split(/\n{2,}/).map(x => x.trim()).filter(Boolean).map(text => ({ text }))
       if (!segs.length) segs.push({ text: t.errs.other })
       const tiers: Tier[] = ['resources']
-      patch(id, { status: 'done', segs, tiers, agent: agentName, sources: reply.web })
+      patch(id, { status: 'done', segs, tiers, agent: 'Claude', sources: reply.web, next: reply.next, figs: reply.figs, anim: reply.anim, map: reply.map, links: reply.links, pns: reply.pns.filter(p => p.st !== 'unknown') })
       learnQA({ q: label + (fs.length ? ` [${fs.map(f => f.name).join(', ')}]` : ''), a: segs.map(s => plain(s.text)).join('\n\n'), product: ctxKey, lang, tiers, sources: [] }).then(mem => { if (mem) patch(id, { mem }) }).catch(() => {})
       history.current = [...history.current, { q: label, a: reply.answer }].slice(-6)
       setPres({ id, kind: 'answer', segs }); setIdx(0); setPlaying(true)
@@ -362,7 +366,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
     if (!done.slice(sentN.current).length) { setXpMsg(lang === 'ar' ? 'أُضيفت بالفعل. اسأل المزيد ثم أضف مجددًا.' : 'Already added. Ask more, then add again.'); return }
     setSaving(true); setXpMsg(lang === 'ar' ? 'جارٍ الإرسال…' : 'Sending…')
     try {
-      const turns = done.flatMap(e => [{ r: 'u' as const, t: scrub(e.q) }, { r: 'c' as const, t: scrub(e.segs.map(x => plain(x.text)).join('\n\n')) }])
+      const turns = done.flatMap(e => [{ r: 'u' as const, t: scrub(e.q) }, { r: 'c' as const, t: scrub(e.segs.map(x => plain(x.text)).join('\n\n')) + visualsNote(e) }])
       sentN.current = done.length
       await submitExperience(sample, webOK, { agent: f.sec, target: f.key, title: f.title, href: f.href, lang, turns, page: f.text?.slice(0, 12000) })
       setXpMsg(t.xpDone(ENGINEER[f.sec][lang === 'ar' ? 1 : 0]))
@@ -402,6 +406,9 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
           {pres.kind === 'answer' && cur?.mem && <li><Feedback id={cur.mem} t={t.fb} /></li>}
           {pres.segs.length > 0 && (pres.kind === 'lecture' || cur?.status === 'done') && <li className="bsx"><AddBS label={lang === 'ar' ? (pres.kind === 'lecture' ? '＋ المحاضرة إلى العصف الذهني' : '＋ الجواب إلى العصف الذهني') : (pres.kind === 'lecture' ? '＋ Lecture to Brainstorm' : '＋ Answer to Brainstorm')}
             item={() => ({ kind: pres.kind === 'lecture' ? 'lecture' : 'ai', title: pres.kind === 'lecture' ? (lectureLabel ?? t.lecture) + ' · ' + (document.querySelector('main h1')?.textContent ?? '') : cur?.q ?? '', text: pres.segs.map(x => x.text.replace(/\s?\[[RWG]\]/g, '').replace(/\*\*/g, '')).join('\n\n'), status: pres.kind === 'lecture' || (cur && !cur.agent && cur.tiers.every(x => x === 'resources')) ? 'verified' : 'ai', ...(cur?.sources.length && pres.kind === 'answer' ? { srcLabel: cur.sources.map(x => x.title).slice(0, 3).join(' · ') } : {}) })} /></li>}
+          {pres.kind === 'answer' && cur?.status === 'done' && (!!cur.figs?.length || cur.anim || cur.map) && <li className="ans-figs"><AnsVisuals figs={cur.figs} anim={cur.anim} map={cur.map} lang={lang} title={cur.q} /></li>}
+          {pres.kind === 'answer' && cur?.status === 'done' && !!cur.pns?.length && <li className="tiers">{lang === 'ar' ? 'أرقام القطع، مطابقة مع بيانات الكتالوج' : 'Part numbers, checked against the catalogue data'}: {cur.pns.map(p => <a key={p.pn} className="chip" href={p.href ?? '#'}><code dir="ltr">{p.pn}</code></a>)}</li>}
+          {pres.kind === 'answer' && cur?.status === 'done' && !!cur.links?.length && <li className="tiers">{lang === 'ar' ? 'تعمّق في دراسته' : 'Study it further'}: {cur.links.map(l => <a key={l.id} className="chip" href={l.href}>{l.t}</a>)}</li>}
           {pres.kind === 'answer' && cur && cur.sources.length > 0 && <li className="srcs">{t.sources}: {cur.sources.map((s, i) => <a key={i} href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a>)}</li>}
         </ol>
       )}

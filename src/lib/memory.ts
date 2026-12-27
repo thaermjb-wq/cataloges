@@ -35,7 +35,8 @@ export type RfqRec = { id: string; at: number; src: 'rfq' | 'offer'; title: stri
 export type AgentRun = { id: string; agent: AgentId; at: number; seen: number; made: number; note: string }
 // A conversation the user approved with "Add to Agent Experience": the section agent turns it into an update.
 export type XTurn = { r: 'u' | 'c'; t: string }
-export type Experience = { id: string; agent: AgentId; target: string; title: string; href: string; lang: 'en' | 'ar'; turns: XTurn[]; page?: string; deep?: { id: string; t: string }[]; at: number; status: 'queued' | 'working' | 'done' | 'failed'; note?: string; upd?: string; doneAt?: number; startAt?: number; tries?: number }
+// src: 'research' when the section manager's daily web research wrote it, otherwise an approved discussion
+export type Experience = { id: string; agent: AgentId; target: string; title: string; href: string; lang: 'en' | 'ar'; turns: XTurn[]; page?: string; src?: 'talk' | 'research'; deep?: { id: string; t: string }[]; at: number; status: 'queued' | 'working' | 'done' | 'failed'; note?: string; upd?: string; doneAt?: number; startAt?: number; tries?: number }
 // An agent-written update of one academy page (target), versioned: one live version per target at most.
 // ch: the in-depth chapter of the page this block extends (its id), or empty for a new chapter; chT names that new chapter
 export type UBlock = { id: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; ch?: string; chT?: string; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; safety?: boolean; refs?: string[] }
@@ -84,7 +85,7 @@ const clean: { [K in Kind]: (id: string, d: Record<string, unknown>) => MemState
   ar: (id, d) => ({ id, agent: AG(d.agent), at: N(d.at), seen: N(d.seen), made: N(d.made), note: S(d.note, 300) }),
   xp: (id, d) => ({ id, agent: AG(d.agent), target: S(d.target, 160), title: S(d.title, 200), href: S(d.href, 300), lang: L(d.lang), at: N(d.at),
     turns: arr(d.turns, x => { const o = x as XTurn; return o && typeof o.t === 'string' ? { r: o.r === 'u' ? 'u' : 'c', t: o.t.slice(0, 12000) } as XTurn : null }, 60),
-    page: S(d.page, 12000) || undefined, status: (['queued', 'working', 'done', 'failed'].includes(String(d.status)) ? d.status : 'queued') as Experience['status'], note: S(d.note, 600) || undefined, upd: S(d.upd, 40) || undefined, doneAt: N(d.doneAt) || undefined, startAt: N(d.startAt) || undefined, tries: N(d.tries) || undefined }),
+    page: S(d.page, 12000) || undefined, src: d.src === 'research' ? 'research' : undefined, status: (['queued', 'working', 'done', 'failed'].includes(String(d.status)) ? d.status : 'queued') as Experience['status'], note: S(d.note, 600) || undefined, upd: S(d.upd, 40) || undefined, doneAt: N(d.doneAt) || undefined, startAt: N(d.startAt) || undefined, tries: N(d.tries) || undefined }),
   up: (id, d) => ({ id, target: S(d.target, 160), agent: AG(d.agent), title: S(d.title, 200), href: S(d.href, 300), lang: L(d.lang), at: N(d.at), v: N(d.v) || 1, live: d.live === true, exp: S(d.exp, 40),
     sec: cleanSec(d.sec), summary: S(d.summary, 1200), changes: arr(d.changes, x => (typeof x === 'string' ? x.slice(0, 400) : null), 20),
     checks: arr(d.checks, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.claim === 'string' ? { claim: S(o.claim, 400), res: (['confirmed', 'corrected', 'unverified'].includes(String(o.res)) ? o.res : 'unverified') as 'confirmed', src: S(o.src, 300) } : null }, 30),
@@ -451,7 +452,11 @@ export async function decide(id: string, status: 'ok' | 'no', text?: string) {
 }
 export const forgetNote = (id: string) => drop('ag', id)
 export async function logRun(agent: AgentId, seen: number, made: number, note: string) { await put('ar', { id: 'a' + uid(), agent, at: Date.now(), seen, made, note: note.slice(0, 300) }) }
-export const lastRun = (agent: AgentId) => st.ar.filter(r => r.agent === agent).reduce((m, r) => Math.max(m, r.at), 0)
+export const lastRun = (agent: AgentId) => st.ar.filter(r => r.agent === agent && !r.note.startsWith('research')).reduce((m, r) => Math.max(m, r.at), 0)
+// the section manager's daily research: when it last ran, and when a page was last researched
+export const lastResearch = (agent: AgentId) => st.ar.filter(r => r.agent === agent && r.note.startsWith('research')).reduce((m, r) => Math.max(m, r.at), 0)
+export const researchedAt = (agent: AgentId, target: string) => st.ar.filter(r => r.agent === agent && r.note.startsWith('research ' + target + ' ')).reduce((m, r) => Math.max(m, r.at), 0)
+export const researchRuns = () => st.ar.filter(r => r.note.startsWith('research')).sort((a, b) => b.at - a.at)
 export async function saveRfq(r: Omit<RfqRec, 'id' | 'at'>) { await put('rh', { ...r, id: 'h' + uid(), at: Date.now() }) }
 export const forgetRfq = (id: string) => drop('rh', id)
 // past lines most like these item titles: the application engineer's experience for this RFQ
