@@ -5,7 +5,7 @@
 // look. What they learn is a proposal until a person approves it (memory.ts: agent notes).
 import { retrieve } from '../content/knowledge'
 import type { SampleFn } from './teacher'
-import { addNotes, historyFor, lastRun, logRun, memory, type AgentId, type AgentNote, type HistLine, type NoteKind } from './memory'
+import { addNotes, casesFor, historyFor, lastRun, logRun, memory, type AgentId, type AgentNote, type HistLine, type NoteKind } from './memory'
 
 export type SecId = Exclude<AgentId, 'ae' | 'mi'>
 export const AGENT_NAME: Record<AgentId, [string, string]> = {
@@ -45,6 +45,8 @@ const props = (v: unknown, agent: AgentId): Proposal[] => list(v).map(p => {
 }).filter(p => p.text.length > 12).slice(0, 8)
 const PROPOSE = `"proposals": things worth remembering for next time, each {"kind": "fact" | "fix" | "image" | "lesson" | "faq", "text": "the knowledge itself, one or two sentences, general (no customer names)", "target": "what it is about: a product, range, facility, topic or RFQ item type", "why": "why you propose it", "evid": ["where it came from: a file name and page, the user's words, a history record id, an earlier question"], "conf": 0..1${''}}. "fix" corrects something the academy says now; "image" flags a picture that is wrong or a better one the user gave; "lesson" is a rule for quoting. Propose nothing you are unsure of, and nothing already in the approved list.`
 
+// the MRO / replacement cases the engineer kept, most like a text: the engineer's own memory
+const pastCases = (text: string) => casesFor(text, 5).map(c => `- ${c.title} (${new Date(c.at).toISOString().slice(0, 10)}): asked ${c.asked}; installed ${c.installed}; status ${c.status}${c.statusEvid ? ' (' + c.statusEvid + ')' : ''}; paths ${c.paths.map(p => `${p.k} ${p.pn} ${p.what}`).join(' / ')}; lessons ${c.lessons.join(' | ')}`).join('\n') || '(none)'
 const approved = (agent: AgentId, n = 30) => memory().ag.filter(x => x.agent === agent && x.status === 'ok').slice(0, n).map(x => `- [${x.kind}] ${x.target}: ${x.text}`).join('\n') || '(none yet)'
 const rejected = (agent: AgentId, n = 15) => memory().ag.filter(x => x.agent === agent && x.status === 'no').slice(0, n).map(x => `- ${x.text}`).join('\n') || '(none)'
 
@@ -64,7 +66,7 @@ Approved knowledge from earlier discussions (trusted):
 ${approved(o.agent)}
 Rejected before (do not propose again):
 ${rejected(o.agent)}
-${o.agent === 'ae' ? `\nQuoting history most like this discussion (the user's real RFQs and offers):\n${hist || '(no history yet)'}\n${o.rfq ? `\nThe RFQ open now (the estimator's draft):\n${o.rfq.slice(0, 9000)}` : ''}` : `\nThe academy's knowledge most relevant here:\n${ctx.slice(0, 14000) || '(none found)'}`}
+${o.agent === 'ae' ? `\nReplacement cases you solved before (your memory):\n${pastCases(o.q + ' ' + (o.rfq ?? ''))}\n\nQuoting history most like this discussion (the user's real RFQs and offers):\n${hist || '(no history yet)'}\n${o.rfq ? `\nThe RFQ open now (the estimator's draft):\n${o.rfq.slice(0, 9000)}` : ''}` : `\nThe academy's knowledge most relevant here:\n${ctx.slice(0, 14000) || '(none found)'}`}
 
 The discussion so far:
 ${o.turns.slice(-8).map(t => `${t.role === 'user' ? 'User' : 'You'}: ${t.text.slice(0, 1500)}${t.files?.length ? ` [attached: ${t.files.join(', ')}]` : ''}`).join('\n') || '(new discussion)'}
@@ -130,6 +132,9 @@ ${RULES}
 
 Approved quoting lessons (trusted):
 ${approved('ae', 40)}
+
+Replacement cases you solved before (your memory; old models and their replacement paths):
+${pastCases(items.map(i => i.title + ' ' + i.family).join(' '))}
 
 How similar items were quoted before (the user's history):
 ${hist || '(no history yet: judge on engineering grounds only and say so)'}

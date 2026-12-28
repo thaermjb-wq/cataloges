@@ -25,6 +25,7 @@ import type { DeepChapter, Tx } from '../content/deep'
 import type { AnyView } from '../lib/teacher'
 import Teacher from './Teacher'
 import PageAI, { AgentOv } from './PageAI'
+import ModelsRepl from './ModelsRepl'
 import ProdOverview, { useOv } from './ProdOverview'
 import { ldPick, loadLd, partsFor, type ExSel, type LDims } from './ExConfig'
 import { lookParts } from '../content/look3d'
@@ -610,6 +611,7 @@ export default function ProductExplorer() {
             <tr><th>{t.src}</th><td>{P.docs || '—'}{P.mFrom === 'fam' ? ` (${ar ? 'علامة العائلة' : 'family marking'})` : ''}</td></tr>
           </>} />
           {oKey && <p className="eng-code"><b>{ar ? 'رقم القطعة' : 'Part number'}:</b> <code dir="ltr">{oKey.ex.split('(')[0].trim()}</code> <button className="linkish" onClick={() => { setJump(j => ({ id: 'code', n: (j?.n ?? 0) + 1 })); document.querySelector('.fx-deep')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{ar ? 'فكّه مقطعًا مقطعًا ←' : 'Decode it segment by segment →'}</button></p>}
+          <ModelsRepl k={P.ref} ar={ar} />
           <PageAI inline={!chapters?.length} focus={{ key: 'p:' + P.ref, title: P.name, sec: 'ex', href: `#ex/learn?p=${encodeURIComponent(P.ref)}`, kind: 'product', text: [ovE ? T(ovE.intro) : '', famText?.sum, famText?.where, famText?.cert, oKey ? 'Order code example: ' + oKey.ex : ''].filter(Boolean).join('\n') }} />
           {P.m.note && <p className="note keep">{P.m.note}</p>}
         </>}

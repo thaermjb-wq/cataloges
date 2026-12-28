@@ -33,6 +33,17 @@ function load() {
     const es = await index()
     const exact = new Map<string, Entry>(), all: [string, Entry][] = []
     for (const e of es) for (const c of e.codes) { const n = norm(c); if (n.length >= 4) { exact.set(n, e); all.push([n, e]) } }
+    // the lifecycle register (old and new generations with their catalogue order numbers; private file)
+    try {
+      const reg = await fetch('eaton/lifecycle.json').then(r => (r.ok ? r.json() : {})) as Record<string, { name: string; gens: { n: string[]; rsrc: string; rows: { t: string; pn: string }[] }[]; kits: { src: string; rows: { t: string; k4: string; k57: string }[] }; acc: { src: string; rows: { t: string; pn: string }[] } }>
+      for (const [k, f] of Object.entries(reg)) {
+        const href = `#ex/learn?p=${encodeURIComponent(k)}`
+        const add = (pn: string, t: string) => { const n = norm(pn); if (n.length >= 6 && !exact.has(n)) exact.set(n, { id: 'lc:' + n, kind: 'product', t: [t, t], s: ['', ''], href, codes: [pn], words: '' }) }
+        for (const g of f.gens) for (const r of g.rows) add(r.pn, `${f.name} · ${r.t} (${g.rsrc})`)
+        for (const r of f.kits.rows) { add(r.k4, `${r.t}, 4000 K (${f.kits.src})`); add(r.k57, `${r.t}, 5700 K (${f.kits.src})`) }
+        for (const r of f.acc.rows) add(r.pn, `${r.t} (${f.acc.src})`)
+      }
+    } catch { /* the register is private: absent in a public build */ }
     const models = new Map<string, string>()
     for (const p of PRODUCTS) {
       const n = p.variants?.length ?? 1

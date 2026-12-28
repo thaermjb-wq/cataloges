@@ -36,7 +36,7 @@ export type AgentRun = { id: string; agent: AgentId; at: number; seen: number; m
 // A conversation the user approved with "Add to Agent Experience": the section agent turns it into an update.
 export type XTurn = { r: 'u' | 'c'; t: string }
 // src: 'research' when the section manager's daily web research wrote it, otherwise an approved discussion
-export type Experience = { id: string; agent: AgentId; target: string; title: string; href: string; lang: 'en' | 'ar'; turns: XTurn[]; page?: string; src?: 'talk' | 'research'; deep?: { id: string; t: string; s?: string[] }[]; ov?: { k: string; h: string; t?: string }[]; at: number; status: 'queued' | 'working' | 'done' | 'failed'; note?: string; upd?: string; doneAt?: number; startAt?: number; tries?: number }
+export type Experience = { id: string; agent: AgentId; target: string; title: string; href: string; lang: 'en' | 'ar'; turns: XTurn[]; page?: string; src?: 'talk' | 'research' | 'rfq'; deep?: { id: string; t: string; s?: string[] }[]; ov?: { k: string; h: string; t?: string }[]; at: number; status: 'queued' | 'working' | 'done' | 'failed'; note?: string; upd?: string; doneAt?: number; startAt?: number; tries?: number }
 // An agent-written update of one academy page (target), versioned: one live version per target at most.
 // ch: the in-depth chapter of the page this block extends (its id), or empty for a new chapter; chT names that new chapter
 export type UBlock = { id: string; h: string; kind: 'text' | 'list' | 'steps' | 'table' | 'callout'; ch?: string; chT?: string; after?: number; text?: string; items?: string[]; head?: [string, string]; rows?: [string, string][]; safety?: boolean; refs?: string[]; fig?: string; parts?: string[]; look?: string }
@@ -46,14 +46,20 @@ export type UMap = { t: string; kids?: UMap[] }
 export type USection = { title: string; lead: string; ov?: string; blocks: UBlock[]; pns: UPn[]; confirm: string[]; figs: string[]; links: string[]; map?: UMap; refs: string[] }
 export type Update = { id: string; target: string; agent: AgentId; title: string; href: string; lang: 'en' | 'ar'; at: number; v: number; live: boolean; exp: string; sec: USection; summary: string; changes: string[]; checks: { claim: string; res: 'confirmed' | 'corrected' | 'unverified'; src: string }[]; held: string[]; okd: string[]; why?: string }
 
-export type MemState = { mode: 'loading' | 'shared' | 'local'; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; xp: Experience[]; up: Update[]; mp: MProject[]; mh: Hunt[]; ml: Lesson[]; mb: Brief[]; ma: Atlas[]; mc: Chapter[]; err?: string; stale?: boolean; got?: Partial<Record<'mp' | 'mh' | 'ma' | 'mc', number>> }
+/** an MRO / replacement case the application engineer worked through: what was asked, what is installed, the status
+ *  of the asked item, the replacement paths with their evidence, and the lessons it gives the section managers.
+ *  Never holds customer names, contacts or prices. */
+export type MPath = { k: 'like' | 'retrofit' | 'new' | 'other'; pn: string; what: string; evid: string; st: 'ok' | 'family' | 'unknown'; gaps: string[] }
+export type MAvail = { item: string; st: string; lead?: string; date: string; src: string }
+export type MCase = { id: string; at: number; lang: 'en' | 'ar'; title: string; sec: 'og' | 'ex' | 'tray'; target: string; href: string; inquiry: string; asked: string; installed: string; status: 'current' | 'obsolete' | 'superseded' | 'third-party' | 'unknown'; statusEvid: string; avail: MAvail[]; paths: MPath[]; match: string[]; flags: string[]; lessons: string[]; claude: string[]; portal: string[]; turns: XTurn[]; state: 'draft' | 'kept' | 'sent'; sentAt?: number; xp?: string }
+export type MemState = { mode: 'loading' | 'shared' | 'local'; mr: MCase[]; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; xp: Experience[]; up: Update[]; mp: MProject[]; mh: Hunt[]; ml: Lesson[]; mb: Brief[]; ma: Atlas[]; mc: Chapter[]; err?: string; stale?: boolean; got?: Partial<Record<'mp' | 'mh' | 'ma' | 'mc', number>> }
 
-const COL = { qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq', ag: 'agent_notes', rh: 'rfq_history', ar: 'agent_runs', xp: 'agent_experience', up: 'academy_updates', mp: 'market_projects', mh: 'radar_hunts', ml: 'market_lessons', mb: 'market_briefs', ma: 'market_atlas', mc: 'market_chapters' } as const
+const COL = { mr: 'rfq_cases', qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq', ag: 'agent_notes', rh: 'rfq_history', ar: 'agent_runs', xp: 'agent_experience', up: 'academy_updates', mp: 'market_projects', mh: 'radar_hunts', ml: 'market_lessons', mb: 'market_briefs', ma: 'market_atlas', mc: 'market_chapters' } as const
 type Kind = keyof typeof COL
 const LS = 'exmem:'
 const LEARN_KEY = 'exmem-learn', VOTED_KEY = 'exmem-voted'
 
-let st: MemState = { mode: 'loading', qa: [], ql: [], res: [], inq: [], ag: [], rh: [], ar: [], xp: [], up: [], mp: [], mh: [], ml: [], mb: [], ma: [], mc: [] }
+let st: MemState = { mode: 'loading', mr: [], qa: [], ql: [], res: [], inq: [], ag: [], rh: [], ar: [], xp: [], up: [], mp: [], mh: [], ml: [], mb: [], ma: [], mc: [] }
 const subs = new Set<() => void>()
 const emit = (p: Partial<MemState>) => { st = { ...st, ...p }; subs.forEach(f => f()) }
 export const useMemory = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => st)
@@ -74,6 +80,16 @@ const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h
 export const qKey = (q: string) => [...new Set(tokens(q))].sort().join(' ')
 
 const clean: { [K in Kind]: (id: string, d: Record<string, unknown>) => MemState[K][number] } = {
+  mr: (id, d) => {
+    const ss = (v: unknown, n: number, m: number) => arr(v, x => (typeof x === 'string' && x ? x.slice(0, n) : null), m)
+    return { id, at: N(d.at), lang: L(d.lang), title: S(d.title, 200), sec: (['og', 'ex', 'tray'].includes(String(d.sec)) ? d.sec : 'ex') as MCase['sec'], target: S(d.target, 160), href: S(d.href, 300), inquiry: S(d.inquiry, 4000), asked: S(d.asked, 600), installed: S(d.installed, 800),
+      status: (['current', 'obsolete', 'superseded', 'third-party', 'unknown'].includes(String(d.status)) ? d.status : 'unknown') as MCase['status'], statusEvid: S(d.statusEvid, 600),
+      avail: arr(d.avail, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.item === 'string' ? { item: S(o.item, 200), st: S(o.st, 60), lead: S(o.lead, 80) || undefined, date: S(o.date, 20), src: S(o.src, 200) } : null }, 12),
+      paths: arr(d.paths, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.what === 'string' ? { k: (['like', 'retrofit', 'new', 'other'].includes(String(o.k)) ? o.k : 'other') as MPath['k'], pn: S(o.pn, 60), what: S(o.what, 400), evid: S(o.evid, 300), st: (['ok', 'family'].includes(String(o.st)) ? o.st : 'unknown') as MPath['st'], gaps: ss(o.gaps, 300, 8) } : null }, 8),
+      match: ss(d.match, 300, 14), flags: ss(d.flags, 400, 12), lessons: ss(d.lessons, 600, 12), claude: ss(d.claude, 600, 10), portal: ss(d.portal, 300, 20),
+      turns: arr(d.turns, x => { const o = x as XTurn; return o && typeof o.t === 'string' ? { r: o.r === 'u' ? 'u' : 'c', t: o.t.slice(0, 6000) } as XTurn : null }, 30),
+      state: (['draft', 'kept', 'sent'].includes(String(d.state)) ? d.state : 'draft') as MCase['state'], sentAt: N(d.sentAt) || undefined, xp: S(d.xp, 40) || undefined }
+  },
   qa: (id, d) => ({ id, q: S(d.q, 400), a: S(d.a, 2400), product: S(d.product, 20), lang: L(d.lang), tiers: arr(d.tiers, x => (typeof x === 'string' ? x : null), 3), sources: arr(d.sources, x => { const o = x as Src; return o && /^https:\/\//.test(String(o.url)) ? { url: String(o.url), title: S(o.title, 160) || String(o.url) } : null }, 8), at: N(d.at), asks: N(d.asks) || 1, up: N(d.up), down: N(d.down), fix: S(d.fix, 3000) || undefined, fixAt: N(d.fixAt) || undefined }),
   ql: (id, d) => ({ id, item: S(d.item, 240), engine: S(d.engine, 8), field: S(d.field, 30), from: S(d.from, 40), to: S(d.to, 40), at: N(d.at), times: N(d.times) || 1 }),
   res: (id, d) => ({ id, title: S(d.title, 160), kind: S(d.kind, 10), lang: L(d.lang), at: N(d.at), chars: N(d.chars), pages: Math.min(400, N(d.pages)), product: S(d.product, 20) || undefined, summary: S(d.summary, 2000) || undefined, facts: arr(d.facts, x => (typeof x === 'string' ? x.slice(0, 300) : null), 40), topics: arr(d.topics, x => (typeof x === 'string' ? x.slice(0, 40) : null), 12) }),
@@ -85,7 +101,7 @@ const clean: { [K in Kind]: (id: string, d: Record<string, unknown>) => MemState
   ar: (id, d) => ({ id, agent: AG(d.agent), at: N(d.at), seen: N(d.seen), made: N(d.made), note: S(d.note, 300) }),
   xp: (id, d) => ({ id, agent: AG(d.agent), target: S(d.target, 160), title: S(d.title, 200), href: S(d.href, 300), lang: L(d.lang), at: N(d.at),
     turns: arr(d.turns, x => { const o = x as XTurn; return o && typeof o.t === 'string' ? { r: o.r === 'u' ? 'u' : 'c', t: o.t.slice(0, 12000) } as XTurn : null }, 60),
-    page: S(d.page, 12000) || undefined, src: d.src === 'research' ? 'research' : undefined, status: (['queued', 'working', 'done', 'failed'].includes(String(d.status)) ? d.status : 'queued') as Experience['status'], note: S(d.note, 600) || undefined, upd: S(d.upd, 40) || undefined, doneAt: N(d.doneAt) || undefined, startAt: N(d.startAt) || undefined, tries: N(d.tries) || undefined }),
+    page: S(d.page, 12000) || undefined, src: d.src === 'research' ? 'research' : d.src === 'rfq' ? 'rfq' : undefined, status: (['queued', 'working', 'done', 'failed'].includes(String(d.status)) ? d.status : 'queued') as Experience['status'], note: S(d.note, 600) || undefined, upd: S(d.upd, 40) || undefined, doneAt: N(d.doneAt) || undefined, startAt: N(d.startAt) || undefined, tries: N(d.tries) || undefined }),
   up: (id, d) => ({ id, target: S(d.target, 160), agent: AG(d.agent), title: S(d.title, 200), href: S(d.href, 300), lang: L(d.lang), at: N(d.at), v: N(d.v) || 1, live: d.live === true, exp: S(d.exp, 40),
     sec: cleanSec(d.sec), summary: S(d.summary, 1200), changes: arr(d.changes, x => (typeof x === 'string' ? x.slice(0, 400) : null), 20),
     checks: arr(d.checks, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.claim === 'string' ? { claim: S(o.claim, 400), res: (['confirmed', 'corrected', 'unverified'].includes(String(o.res)) ? o.res : 'unverified') as 'confirmed', src: S(o.src, 300) } : null }, 30),
@@ -167,7 +183,7 @@ function subscribe() {
     if (k === 'res') loadPages(rows as Resource[]).then(rebuild); else if (k === 'qa' || k === 'ag' || k === 'up' || k === 'xp' || k === 'mp') rebuild()
   }, e => { clearTimeout(stale); emit({ err: e.code }) })
   const c = (k: Kind) => db!.collection(COL[k]).orderBy('at', 'desc')
-  watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200)); watch('ag', c('ag').limit(800)); watch('rh', c('rh').limit(400)); watch('ar', c('ar').limit(200)); watch('xp', c('xp').limit(300)); watch('up', c('up').limit(600)); watch('ml', c('ml').limit(600)); watch('mb', c('mb').limit(120))
+  watch('mr', c('mr').limit(300)); watch('qa', c('qa').limit(1000)); watch('ql', c('ql').limit(500)); watch('res', c('res').limit(300)); watch('inq', c('inq').limit(200)); watch('ag', c('ag').limit(800)); watch('rh', c('rh').limit(400)); watch('ar', c('ar').limit(200)); watch('xp', c('xp').limit(300)); watch('up', c('up').limit(600)); watch('ml', c('ml').limit(600)); watch('mb', c('mb').limit(120))
   // the market register and the hunts hold large records: one answer with all of them grows past what a single
   // read can carry, so they are read page by page (and read again when something new is written or the app returns)
   paged('mp', 20, stale); paged('mh', 8, stale); paged('ma', 2, stale); paged('mc', 6, stale)
@@ -237,7 +253,7 @@ async function loadPages(rs: Resource[]) {
 function loadLocal() {
   const get = (k: Kind) => { try { return (JSON.parse(localStorage.getItem(LS + k) ?? '[]') as Record<string, unknown>[]).map(d => clean[k](String(d.id), d)) } catch { return [] } }
   const res = get('res') as Resource[]
-  emit({ qa: get('qa') as QA[], ql: get('ql') as QuoteLesson[], res, inq: get('inq') as Inquiry[], ag: get('ag') as AgentNote[], rh: get('rh') as RfqRec[], ar: get('ar') as AgentRun[], xp: get('xp') as Experience[], up: get('up') as Update[], mp: get('mp') as MProject[], mh: get('mh') as Hunt[], ml: get('ml') as Lesson[], mb: get('mb') as Brief[], ma: get('ma') as Atlas[], mc: get('mc') as Chapter[] })
+  emit({ mr: get('mr') as MCase[], qa: get('qa') as QA[], ql: get('ql') as QuoteLesson[], res, inq: get('inq') as Inquiry[], ag: get('ag') as AgentNote[], rh: get('rh') as RfqRec[], ar: get('ar') as AgentRun[], xp: get('xp') as Experience[], up: get('up') as Update[], mp: get('mp') as MProject[], mh: get('mh') as Hunt[], ml: get('ml') as Lesson[], mb: get('mb') as Brief[], ma: get('ma') as Atlas[], mc: get('mc') as Chapter[] })
   loadPages(res).then(rebuild)
 }
 
@@ -472,3 +488,19 @@ export type MarketKind = 'mp' | 'mh' | 'ml' | 'mb' | 'ma' | 'mc'
 export const marketPut = <K extends MarketKind>(k: K, row: MemState[K][number]) => put(k, row)
 export const marketDrop = (k: MarketKind, id: string) => drop(k, id)
 export const memReady = () => ready
+
+/* ---------- MRO / replacement cases (the application engineer's memory) ---------- */
+export async function saveCase(c: Omit<MCase, 'id' | 'at'> & { id?: string; at?: number }): Promise<string> {
+  const id = c.id ?? 'c' + uid()
+  await put('mr', { ...c, id, at: c.at ?? Date.now() } as MCase)
+  return id
+}
+export const forgetCase = (id: string) => drop('mr', id)
+/** the kept cases most like a text (an inquiry), for the engineer's prompt and the portal check */
+export function casesFor(text: string, n = 6): MCase[] {
+  const q = new Set(tokens(text))
+  return st.mr.filter(c => c.state !== 'draft')
+    .map(c => ({ c, s: tokens(`${c.title} ${c.asked} ${c.installed} ${c.inquiry} ${c.paths.map(p => p.pn + ' ' + p.what).join(' ')}`).filter(w => q.has(w)).length }))
+    .filter(x => x.s > 1).sort((a, b) => b.s - a.s).slice(0, n).map(x => x.c)
+}
+export const casesOf = (target: string) => st.mr.filter(c => c.target === target && c.state !== 'draft')

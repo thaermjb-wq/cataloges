@@ -2199,3 +2199,31 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 [id^="fxo-"],[id^="tpo-"],[id^="pov-"],[id^="dl-"]{scroll-margin-top:70px}
 .ov-adds{margin:6px 0}
 .deep-ph{font-size:1rem;margin:14px 0 4px}
+/* Models and replacements (lifecycle register + RFQ cases) and the MRO desk */
+.mrp h4{margin:14px 0 6px}
+.mrp-gens{padding-inline-start:0;list-style:none;margin:8px 0}
+.mrp-gens>li{border:1px solid var(--line,#e3e3e8);border-radius:8px;padding:8px 10px;margin:6px 0}
+.mrp-gens summary{cursor:pointer}
+.mrp-t{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0;display:block;overflow-x:auto}
+.mrp-t th,.mrp-t td{border-bottom:1px solid var(--line,#e3e3e8);padding:4px 6px;text-align:start;vertical-align:top}
+.mrp-t code{white-space:nowrap}
+.mrp-src{display:block;color:#6e6e73;font-size:12px}
+.mrp-rule{background:#f4f8ff;border-inline-start:3px solid #1c7ed6;padding:6px 10px;border-radius:6px}
+.mrp-case{border:1px solid var(--line,#e3e3e8);border-radius:8px;padding:8px 10px;margin:8px 0}
+.mrp-case p{margin:4px 0}
+.mrp-st{font-weight:700;padding:1px 8px;border-radius:6px;background:#eee}
+.mrp-obsolete,.mrp-superseded{background:#fff0e6;color:#b35400}
+.mrp-current{background:#e9f7ef;color:#1b7a3d}
+.mrp-third-party{background:#f1effc;color:#5b3fb5}
+.pn-ok{background:#e9f7ef}.pn-family{background:#fff7e0}.pn-unknown{background:#fdecec;text-decoration:line-through dotted}
+.mro textarea{width:100%;min-height:120px}
+.mro-steps{list-style:none;padding:0;margin:8px 0}
+.mro-steps li{margin:4px 0}
+.mro-portal{font-size:13px;max-height:220px;overflow:auto;background:#fafafa;border-radius:8px;padding:6px 10px}
+.mro-claude{background:#fffbea;border-inline-start:3px solid #e8a400;padding:6px 10px;border-radius:6px}
+.mro-mem li{margin:4px 0}
+.mrp-t{font-size:12px}
+.mrp-t th{font-size:11px;letter-spacing:0;text-transform:none}
+.mrp-av{padding-inline-start:18px;font-size:14px}
+.mrp-av li{margin:3px 0}
+.mrp-paths li{margin:6px 0}
