@@ -11,7 +11,7 @@ import { retrieve } from '../content/knowledge'
 import type { SampleFn } from './teacher'
 import { checkPns, findPns } from './pncheck'
 import { index, search } from './search'
-import { casesFor, memory, saveCase, setExperience, type MCase, type MPath, type XTurn } from './memory'
+import { casesFor, knownXrefs, memory, saveCase, setExperience, type MCase, type MPath, type MXref, type XTurn } from './memory'
 import { submitExperience } from './claude'
 
 /* ---------- the lifecycle register (private: public/eaton/lifecycle.json) ---------- */
@@ -53,26 +53,52 @@ export async function registerPns(): Promise<Map<string, string>> {
   return m
 }
 
+/* ---------- competitors: cross-reference first ----------
+   Many sites run competitor equipment (Appleton plugs and receptacles on rigs, for example). The way to the
+   equivalent: 1) the manufacturer's cross-reference tool; 2) if it gives nothing, the competitor's catalogue for the
+   specifications, matched against our catalogue. A cross-reference found once is remembered with its source. */
+export const XREF_TOOL = 'https://www.eaton.com/us/en-us/cross-reference-search.html'
+const BRANDS: [RegExp, string][] = [[/\bappleton\b/i, 'Appleton'], [/\bkillark\b/i, 'Killark'], [/\bstahl\b/i, 'R. STAHL'], [/\bhubbell\b/i, 'Hubbell'], [/\badalet\b/i, 'Adalet'], [/\bthomas\s*&?\s*betts\b|\bT&B\b/i, 'Thomas & Betts'], [/\bemerson\b/i, 'Emerson'], [/\bbartec\b/i, 'BARTEC'], [/\bfeam\b/i, 'FEAM'], [/\bcortem\b/i, 'Cortem'], [/\bwarom\b/i, 'Warom'], [/\bnelson\b/i, 'Nelson']]
+const OURS = /crouse|cooper|ceag|eaton|b-?line/i
+export type Comp = { brand: string; pns: string[] }
+export function competitors(text: string): Comp[] {
+  const out: Comp[] = []
+  // each "Manufacturer part number: X ... manufacturer name" pair, or the brand anywhere in the text
+  const blocks = text.split(/(?=manufacturer\s+part\s+number)/i)
+  for (const b of blocks) for (const [re, name] of BRANDS) if (re.test(b)) {
+    const pns = findPns(b.toUpperCase().split(/MANUFACTURER\s+NUMBER/)[0]).filter(p => !/^\d+$/.test(p))
+    const c = out.find(x => x.brand === name); if (c) c.pns.push(...pns.filter(p => !c.pns.includes(p))); else out.push({ brand: name, pns })
+  }
+  return out.filter(c => !OURS.test(c.brand))
+}
+
 /* ---------- step 1: the portal ---------- */
-export type Portal = { reg: RegHit[]; pages: { t: string; href: string }[]; pns: { pn: string; st: string; where?: string }[]; cases: MCase[]; kb: string; lines: string[] }
+export type Portal = { comp: Comp[]; xrefs: (MXref & { case: string })[]; reg: RegHit[]; pages: { t: string; href: string }[]; pns: { pn: string; st: string; where?: string }[]; cases: MCase[]; kb: string; lines: string[] }
 export async function portalCheck(inquiry: string, lang: 'en' | 'ar'): Promise<Portal> {
   const [reg, es, regPn] = await Promise.all([registerHits(inquiry), index(), registerPns()])
   const trayAsk = /tray|ladder|channel|strut|b-?line/i.test(inquiry)
   const pages = search(es, inquiry.slice(0, 400), 16).filter(r => trayAsk || !r.e.href.startsWith('#tray')).map(r => ({ t: r.e.t[lang === 'ar' ? 1 : 0], href: r.e.href }))
     .filter((p, i, a) => a.findIndex(x => x.t === p.t) === i).slice(0, 6)
-  const pns = (await checkPns(findPns(inquiry.toUpperCase()))).map(c => { const r = regPn.get(norm(c.pn)); return r ? { pn: c.pn, st: 'ok', where: r } : c })
+  const RATING = /^\d+-?(WIRE|POLE|PH|P|W)$|\dV(AC|DC)\b|^\d+V\b|^\d+A$|^\d+-\d+$/
+  const pns = (await checkPns(findPns(inquiry.toUpperCase()).filter(p => !RATING.test(p)))).map(c => { const r = regPn.get(norm(c.pn)); return r ? { pn: c.pn, st: 'ok', where: r } : c })
   const cases = casesFor(inquiry)
+  const comp = competitors(inquiry)
+  const allX = knownXrefs(), xrefs = allX.filter(x => comp.some(c => c.pns.some(p => norm(p) === norm(x.from))) || norm(inquiry).includes(norm(x.from)))
   const kb = retrieve(inquiry.slice(0, 1500), { product: 'exprod', variant: 0, lang, budget: 6000 }).map(c => `${c.title}\n${c.text}`).join('\n\n')
   const lines = [
+    ...xrefs.map(x => `Cross-reference remembered: ${x.brand} ${x.from} → ${x.to} (${x.how === 'tool' ? 'manufacturer cross-reference tool' : x.how === 'specs' ? 'matched on specifications' : 'catalogue'}, ${x.date})`),
+    ...comp.flatMap(c => c.pns.filter(p => !xrefs.some(x => norm(x.from) === norm(p))).map(p => `Competitor part ${c.brand} ${p}: check the cross-reference tool first, then the ${c.brand} catalogue specifications against ours`)),
     ...reg.map(h => `Register · ${h.name} · ${h.where}: ${h.t}${h.pn ? ' = ' + h.pn : ''} (${h.src})`),
     ...pns.map(p => `Part number ${p.pn}: ${p.st === 'ok' ? 'found — ' + p.where : p.st === 'family' ? 'family code only — ' + p.where : 'not in the portal'}`),
     ...cases.map(c => `Case solved before: ${c.title} (${new Date(c.at).toISOString().slice(0, 10)})`),
     ...pages.slice(0, 5).map(p => `Academy page: ${p.t}`),
   ]
-  return { reg, pages, pns, cases, kb, lines }
+  return { comp, xrefs, reg, pages, pns, cases, kb, lines }
 }
 
 /* ---------- step 2: the discussion with Claude ---------- */
+// product pages the portal found (their keys), so a case can be filed on the right product page
+const pageKeys = (p: Portal) => [...new Set(p.pages.map(x => { const m = /[?&]p=([^&]+)/.exec(x.href); return m ? decodeURIComponent(m[1]) : '' }).filter(Boolean))]
 const S = (x: unknown, n = 600) => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '').slice(0, n)
 const A = (x: unknown) => (Array.isArray(x) ? x : [])
 const SS = (x: unknown, n: number, m: number) => A(x).map(v => scrubCase(S(v, n))).filter(Boolean).slice(0, m)
@@ -104,8 +130,15 @@ ${o.q ? `The user now says: ${o.q}` : ''}
 PORTAL — lifecycle register (catalogue data, trusted):
 ${regText || '(no register family matches this inquiry)'}
 
+COMPETITOR ITEMS: ${o.portal.comp.length ? o.portal.comp.map(c => `${c.brand}: ${c.pns.join(', ') || '(no part number)'}`).join('; ') : 'none detected'}
+${o.portal.xrefs.length ? 'Cross-references remembered (trusted, with their source):\n' + o.portal.xrefs.map(x => `${x.brand} ${x.from} → ${x.to} (${x.how}, ${x.date})${x.note ? ' — ' + x.note : ''}`).join('\n') : ''}
+For a competitor item work in this order: (1) a remembered cross-reference or one in the user's files/words (the manufacturer's cross-reference tool ${XREF_TOOL}); ${o.web ? '(2) try to find the cross-reference result on the web (mark it to verify in the tool); ' : ''}(3) if there is none, take the competitor catalogue specifications (rating, poles/wires, cable range, material, enclosure type, hazardous-location rating, style) and match them to our catalogue: list each spec side by side in "match" and name every difference in "gaps". The replacement must mate with what is installed: a plug must fit the receptacle on site (and the other way round). Record every competitor → equivalent pair in "xref".
+
 PORTAL — checks of the part numbers in the inquiry:
 ${o.portal.pns.map(p => `${p.pn}: ${p.st}${p.where ? ' — ' + p.where : ''}`).join('\n') || '(none)'}
+
+PORTAL — product pages found (page keys for "target"): ${pageKeys(o.portal).map(k => 'p:' + k).join(', ') || '(none)'}
+${o.portal.pages.map(x => '- ' + x.t + ' ' + x.href).join('\n')}
 
 PORTAL — cases you solved before (your memory):
 ${past || '(none yet)'}
@@ -117,7 +150,7 @@ PORTAL — academy knowledge:
 ${o.portal.kb.slice(0, 5000) || '(none)'}
 ${o.images?.length ? `\n${o.images.length} image(s) attached (the inquiry, an offer or catalogue pages): read them carefully.` : ''}
 
-Reply as JSON: {"title": "short case title, no customer", "answer": "your reading for the user: plain text, short paragraphs", "asked": "what is asked, exactly", "installed": "what is installed on site and how you know (with confidence)", "status": "current" | "obsolete" | "superseded" | "third-party" | "unknown", "statusEvid": "where the status comes from (the user's file/words), or what to confirm", "avail": [{"item": "...", "st": "as reported, e.g. Active / discontinued", "lead": "as reported or ''", "date": "YYYY-MM-DD of the report", "src": "which file/words"}], "paths": [{"k": "like" | "retrofit" | "new" | "other", "pn": "order number from the portal or ''", "what": "what it is and why it fits", "evid": "register source page", "gaps": ["what must still be confirmed or differs from the installed item"]}], "match": ["what was checked to match: size, entries, emergency, colour, marking ..."], "flags": ["contradictions, quantities, colour, emergency system, eligibility ..."], "questions": ["what to ask the customer"], "lessons": ["general, reusable lessons for the section manager and for next time: lifecycle (old → new), replacement rules, how to recognise this inquiry. No customer, no price"], "claude": ["what comes from your general experience or the web and is NOT in the portal: to verify"], "sec": "ex" | "tray" | "og", "target": "the page key of the product (from the register heading, e.g. p:light:ellk) or ''"}`
+Reply as JSON: {"title": "short case title, no customer", "answer": "your reading for the user: plain text, short paragraphs", "asked": "what is asked, exactly", "installed": "what is installed on site and how you know (with confidence)", "status": "current" | "obsolete" | "superseded" | "third-party" | "unknown", "statusEvid": "where the status comes from (the user's file/words), or what to confirm", "avail": [{"item": "...", "st": "as reported, e.g. Active / discontinued", "lead": "as reported or ''", "date": "YYYY-MM-DD of the report", "src": "which file/words"}], "paths": [{"k": "like" | "retrofit" | "new" | "other", "pn": "order number from the portal or ''", "what": "what it is and why it fits", "evid": "register source page", "gaps": ["what must still be confirmed or differs from the installed item"]}], "match": ["what was checked to match: size, entries, emergency, colour, marking ..."], "flags": ["contradictions, quantities, colour, emergency system, eligibility ..."], "questions": ["what to ask the customer"], "lessons": ["general, reusable lessons for the section manager and for next time: lifecycle (old → new), replacement rules, how to recognise this inquiry. No customer, no price"], "claude": ["what comes from your general experience or the web and is NOT in the portal: to verify"], "xref": [{"brand": "competitor", "from": "competitor part number", "to": "our equivalent", "how": "tool" | "specs" | "catalogue", "date": "YYYY-MM-DD of the source", "note": "where it came from"}], "sec": "ex" | "tray" | "og", "target": "the page key of the product (from the register heading, e.g. p:light:ellk) or ''"}`
   const v = (await sample.json(prompt, { signal: o.signal, modelTier: 'default', ...(o.images?.length ? { images: o.images } : {}), ...(o.web ? { webSearch: true } : {}) })) as Record<string, unknown>
   const regPn = await registerPns()
   const raw: MPath[] = A(v.paths).map(x => { const p = (x ?? {}) as Record<string, unknown>; return { k: (['like', 'retrofit', 'new', 'other'].includes(S(p.k)) ? S(p.k) : 'other') as MPath['k'], pn: S(p.pn, 60).trim(), what: scrubCase(S(p.what, 400)), evid: S(p.evid, 300), st: 'unknown' as MPath['st'], gaps: SS(p.gaps, 300, 8) } }).filter(p => p.what).slice(0, 6)
@@ -125,7 +158,8 @@ Reply as JSON: {"title": "short case title, no customer", "answer": "your readin
   const chk = await checkPns(raw.map(p => p.pn).filter(Boolean))
   const paths = raw.map(p => { if (!p.pn) return p; const r = regPn.get(norm(p.pn)); if (r) return { ...p, st: 'ok' as const, evid: p.evid || r }; const c = chk.find(x => x.pn === p.pn); return { ...p, st: (c?.st ?? 'unknown') as MPath['st'], evid: c?.where ?? p.evid } })
   const tgt = S(v.target, 160).replace(/^p:/, '')
-  const target = tgt && reg[tgt] ? 'p:' + tgt : fams[0] ? 'p:' + fams[0] : ''
+  const keys = pageKeys(o.portal)
+  const target = tgt && (reg[tgt] || keys.includes(tgt)) ? 'p:' + tgt : fams[0] ? 'p:' + fams[0] : keys[0] ? 'p:' + keys[0] : ''
   return {
     lang: o.lang, title: scrubCase(S(v.title, 200)) || 'MRO case', sec: (['ex', 'tray', 'og'].includes(S(v.sec)) ? S(v.sec) : 'ex') as MCase['sec'],
     target, href: target ? `#ex/learn?p=${encodeURIComponent(target.slice(2))}` : '', inquiry: o.inquiry.slice(0, 4000),
@@ -133,6 +167,7 @@ Reply as JSON: {"title": "short case title, no customer", "answer": "your readin
     status: (['current', 'obsolete', 'superseded', 'third-party', 'unknown'].includes(S(v.status)) ? S(v.status) : 'unknown') as MCase['status'], statusEvid: scrubCase(S(v.statusEvid, 600)),
     avail: A(v.avail).map(x => { const a = (x ?? {}) as Record<string, unknown>; return { item: scrubCase(S(a.item, 200)), st: S(a.st, 60), lead: S(a.lead, 80) || undefined, date: S(a.date, 20), src: scrubCase(S(a.src, 200)) } }).filter(a => a.item && a.st).slice(0, 10),
     paths, match: SS(v.match, 300, 14), flags: SS(v.flags, 400, 12), lessons: SS(v.lessons, 600, 12), claude: SS(v.claude, 600, 10), portal: o.portal.lines.slice(0, 20),
+    xref: A(v.xref).map(x => { const r = (x ?? {}) as Record<string, unknown>; return { brand: S(r.brand, 40), from: S(r.from, 60).trim(), to: S(r.to, 60).trim(), how: (['tool', 'specs', 'catalogue'].includes(S(r.how)) ? S(r.how) : 'specs') as MXref['how'], date: S(r.date, 20), note: scrubCase(S(r.note, 300)) || undefined } }).filter(x => x.from && x.to).slice(0, 10),
     turns: o.turns, state: 'draft', answer: scrubCase(S(v.answer, 6000)), questions: SS(v.questions, 300, 8),
   }
 }
@@ -149,6 +184,7 @@ export function caseText(c: MCase): string {
     `Status of the asked item: ${c.status}${c.statusEvid ? ' — ' + c.statusEvid : ''}`,
     c.avail.length ? 'Availability as reported (dated, never a commitment):\n' + c.avail.map(a => `- ${a.item}: ${a.st}${a.lead ? ', ' + a.lead : ''} (${a.date}, ${a.src})`).join('\n') : '',
     'Replacement paths:\n' + c.paths.map(p => `- ${K[p.k]}: ${p.pn ? p.pn + ' — ' : ''}${p.what}${p.evid ? ` [${p.evid}]` : ''}${p.gaps.length ? '\n  still to match: ' + p.gaps.join('; ') : ''}`).join('\n'),
+    c.xref?.length ? 'Competitor cross-references:\n' + c.xref.map(x => `- ${x.brand} ${x.from} → ${x.to} (${x.how === 'tool' ? 'manufacturer cross-reference tool' : x.how}, ${x.date})${x.note ? ' — ' + x.note : ''}`).join('\n') : '',
     c.match.length ? 'Checked to match: ' + c.match.join('; ') : '',
     'Lessons for the product knowledge:\n' + c.lessons.map(l => '- ' + l).join('\n'),
     c.claude.length ? 'From Claude\'s general experience (to verify, not catalogue data):\n' + c.claude.map(l => '- ' + l).join('\n') : '',

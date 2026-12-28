@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getCapability, type SampleFn } from '../lib/teacher'
 import { forgetCase, useMemory, type MCase, type XTurn } from '../lib/memory'
-import { investigate, keepCase, portalCheck, scrubCase, sendToManager, type Draft, type Portal } from '../lib/mro'
+import { investigate, keepCase, portalCheck, scrubCase, sendToManager, XREF_TOOL, type Draft, type Portal } from '../lib/mro'
 
 const PK: Record<string, [string, string]> = { like: ['Like-for-like', 'المثيل'], retrofit: ['Retrofit (keep the housing)', 'تحديث مع إبقاء الغلاف'], new: ['New current product', 'منتج حالي جديد'], other: ['Other', 'أخرى'] }
 const ST: Record<MCase['status'], [string, string]> = { current: ['current', 'متاح حاليًا'], obsolete: ['discontinued', 'متوقف'], superseded: ['superseded', 'مستبدل'], 'third-party': ['not a supplier item', 'ليس من منتجات المورد'], unknown: ['to confirm', 'يُؤكد'] }
@@ -69,6 +69,11 @@ export default function MroDesk({ lang }: { lang: 'en' | 'ar' }) {
     {portal && <>
       <h4>{T('1 · What the portal has', '1 · ما في البوابة')} <small>({portal.lines.length})</small></h4>
       {portal.lines.length ? <ul className="mro-portal">{portal.lines.map((l, i) => <li key={i} dir="auto">{l}</li>)}</ul> : <p className="note">{T('Nothing in the portal matches yet: the answer will rely on Claude and must be confirmed.', 'لا شيء في البوابة يطابق بعد: ستعتمد الإجابة على Claude ويجب تأكيدها.')}</p>}
+      {portal.comp.length > 0 && <div className="mro-x">
+        <b>{T('Competitor item: cross-reference first', 'بند منافس: المرجع المتقاطع أولًا')}</b>
+        {portal.comp.map(c => <p key={c.brand}>{c.brand}: {c.pns.map(pn => { const x = portal.xrefs.find(r => r.from.replace(/\s/g, '').toUpperCase() === pn.replace(/\s/g, '').toUpperCase()); return <span key={pn} className="mro-xp" dir="ltr"><code dir="ltr">{pn}</code>{x ? <> → <code dir="ltr" className="pn-ok">{x.to}</code> <small>({T('remembered', 'محفوظ')}, {x.date})</small></> : <button className="linkish" onClick={() => navigator.clipboard?.writeText(pn)}>{T('copy', 'انسخ')}</button>}</span> })}</p>)}
+        <p className="note">{T('1) Open the Eaton cross-reference tool and search the competitor number; paste the best match below in the discussion. 2) If it finds nothing, the engineer matches the competitor catalogue specifications to our catalogue.', '1) افتح أداة Eaton للمرجع المتقاطع وابحث عن رقم المنافس، ثم الصق أفضل تطابق في النقاش أدناه. 2) إن لم تجد شيئًا، يطابق المهندس مواصفات كتالوج المنافس مع كتالوجنا.')} <a href={XREF_TOOL} target="_blank" rel="noopener noreferrer">{T('Open the cross-reference tool ↗', 'افتح أداة المرجع المتقاطع ↗')}</a></p>
+      </div>}
       {portal.reg[0] && <p><a href={`#ex/learn?p=${encodeURIComponent(portal.reg[0].fam)}`}>{T('Open', 'افتح')} {portal.reg[0].name} → {T('Models and replacements', 'الموديلات والبدائل')}</a></p>}
     </>}
 
@@ -82,6 +87,7 @@ export default function MroDesk({ lang }: { lang: 'en' | 'ar' }) {
       {d.avail.length > 0 && <ul>{d.avail.map((a, i) => <li key={i}>{a.item}: <b>{a.st}</b>{a.lead ? ', ' + a.lead : ''} <small>({a.date} · {a.src})</small></li>)}</ul>}
       <h4>{T('Replacement paths', 'مسارات الاستبدال')}</h4>
       <ul className="mrp-paths">{d.paths.map((p, i) => <li key={i}><b>{PK[p.k][ar ? 1 : 0]}:</b> {p.pn && <code dir="ltr" className={'pn-' + p.st} title={p.st === 'ok' ? T('found in the portal', 'موجود في البوابة') : T('not found in the portal: confirm', 'غير موجود في البوابة: يُؤكد')}>{p.pn}</code>} {p.what} {p.evid && <small>[{p.evid}]</small>}{p.gaps.length > 0 && <small> — {T('confirm', 'يُؤكد')}: {p.gaps.join('; ')}</small>}</li>)}</ul>
+      {(d.xref?.length ?? 0) > 0 && <><h4>{T('Cross-references', 'المراجع المتقاطعة')}</h4><ul>{d.xref!.map((x, i) => <li key={i} dir="ltr">{x.brand} <code dir="ltr">{x.from}</code> → <code dir="ltr">{x.to}</code> <small>({x.how === 'tool' ? T('cross-reference tool', 'أداة المرجع المتقاطع') : x.how === 'specs' ? T('specification match', 'مطابقة المواصفات') : T('catalogue', 'الكتالوج')}{x.date ? ', ' + x.date : ''})</small></li>)}</ul></>}
       {d.flags.length > 0 && <><h4>{T('Flags', 'ملاحظات')}</h4><ul>{d.flags.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
       {d.questions.length > 0 && <><h4>{T('Ask the customer', 'اسأل العميل')}</h4><ul>{d.questions.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
       {d.claude.length > 0 && <div className="mro-claude"><b>{T('From Claude\'s wider experience (not in the portal: verify)', 'من خبرة Claude الأوسع (ليست في البوابة: تحقق)')}</b><ul>{d.claude.map((f, i) => <li key={i}>{f}</li>)}</ul></div>}

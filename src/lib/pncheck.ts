@@ -44,6 +44,20 @@ function load() {
         for (const r of f.acc.rows) add(r.pn, `${r.t} (${f.acc.src})`)
       }
     } catch { /* the register is private: absent in a public build */ }
+    // the private product lists (models each catalogue page lists) and the families' built-in component codes
+    for (const k of ['plug', 'light', 'jb', 'db', 'comp', 'lcs']) {
+      try {
+        const L = await fetch(`eaton/${k}.json`).then(r => (r.ok ? r.json() : null)) as { sections: { items: { id: string; name: string; models: string[] }[] }[] } | null
+        for (const sec of L?.sections ?? []) for (const it of sec.items) for (const m of it.models) {
+          const pn = m.split(':')[0].trim(), n = norm(pn)
+          if (n.length >= 6 && /\d/.test(n) && /[A-Z]/.test(n) && !exact.has(n)) exact.set(n, { id: 'pl:' + n, kind: 'product', t: [`${it.name} (${pn})`, `${it.name} (${pn})`], s: ['', ''], href: `#ex/learn?p=${encodeURIComponent(k + ':' + it.id)}`, codes: [pn], words: '' })
+        }
+      } catch { /* private list absent */ }
+    }
+    try {
+      const F = await fetch('eaton/fams.json').then(r => (r.ok ? r.json() : null)) as { fams: Record<string, { comps?: [string, string][] }> } | null
+      for (const f of Object.values(F?.fams ?? {})) for (const [c, t] of f.comps ?? []) { const n = norm(c); if (n.length >= 6 && /\d/.test(n) && /[A-Z]/.test(n)) if (!exact.get(n)?.id.startsWith('fc:')) exact.set(n, { ...(exact.get(n) ?? { id: 'fc:' + n, kind: 'product', s: ['', ''], href: '#ex/learn', codes: [c], words: '' }), t: [`${c}: ${t}`, `${c}: ${t}`], id: 'fc:' + n }) }
+    } catch { /* private families absent */ }
     const models = new Map<string, string>()
     for (const p of PRODUCTS) {
       const n = p.variants?.length ?? 1
