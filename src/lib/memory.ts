@@ -20,7 +20,7 @@ type DB = { doc(p: string): DocRef; collection(p: string): ColRef }
 
 /* ---------- what is remembered ---------- */
 export type Src = { url: string; title: string }
-export type QA = { id: string; q: string; a: string; product: string; lang: 'en' | 'ar'; tiers: string[]; sources: Src[]; at: number; asks: number; up: number; down: number; fix?: string; fixAt?: number }
+export type QA = { place?: string; id: string; q: string; a: string; product: string; lang: 'en' | 'ar'; tiers: string[]; sources: Src[]; at: number; asks: number; up: number; down: number; fix?: string; fixAt?: number }
 export type QuoteLesson = { id: string; item: string; engine: string; field: string; from: string; to: string; at: number; times: number }
 export type Resource = { id: string; title: string; kind: string; lang: 'en' | 'ar'; at: number; chars: number; pages: number; product?: string; summary?: string; facts?: string[]; topics?: string[] }
 export type Inquiry = { id: string; at: number; lang: 'en' | 'ar'; items: { title: string; engine: string }[] }
@@ -292,12 +292,12 @@ export const learning = () => { try { return localStorage.getItem(LEARN_KEY) !==
 export const setLearning = (on: boolean) => { try { localStorage.setItem(LEARN_KEY, on ? 'on' : 'off') } catch { /* blocked */ } emit({}) }
 
 // Saves an answered question (merging repeats of the same question) and returns its id.
-export async function learnQA(x: { q: string; a: string; product: string; lang: 'en' | 'ar'; tiers: string[]; sources: Src[] }): Promise<string | null> {
+export async function learnQA(x: { place?: string; q: string; a: string; product: string; lang: 'en' | 'ar'; tiers: string[]; sources: Src[] }): Promise<string | null> {
   if (!learning() || !x.a.trim()) return null
   await ready
   const key = qKey(x.q)
-  const old = st.qa.find(r => r.product === x.product && qKey(r.q) === key)
-  const row: QA = { ...(old ?? { up: 0, down: 0, asks: 0 }), id: old?.id ?? 'q' + uid(), q: x.q.slice(0, 400), a: x.a.slice(0, 2400), product: x.product, lang: x.lang, tiers: x.tiers, sources: x.sources.slice(0, 8), at: Date.now(), asks: (old?.asks ?? 0) + 1 }
+  const old = st.qa.find(r => r.product === x.product && (r.place ?? '') === (x.place ?? '') && qKey(r.q) === key)
+  const row: QA = { ...(old ?? { up: 0, down: 0, asks: 0 }), id: old?.id ?? 'q' + uid(), q: x.q.slice(0, 400), a: x.a.slice(0, 2400), product: x.product, place: x.place, lang: x.lang, tiers: x.tiers, sources: x.sources.slice(0, 8), at: Date.now(), asks: (old?.asks ?? 0) + 1 }
   await put('qa', row)
   return row.id
 }
@@ -317,8 +317,10 @@ export async function correct(id: string, fix: string) {
 export const forgetQA = (id: string) => drop('qa', id).then(rebuild)
 
 // Questions asked here before: the most asked, well rated ones first.
-export function askedBefore(product: string, n = 4): string[] {
-  return st.qa.filter(r => r.product === product && r.up >= r.down).sort((a, b) => b.asks + b.up * 2 - (a.asks + a.up * 2)).slice(0, n).map(r => r.q)
+// questions asked on this page only: rows carry the page (place); older rows without one count when they name the page
+export function askedBefore(product: string, n = 4, place?: string, name?: string): string[] {
+  const here = (r: QA) => !place || r.place === place || (!r.place && !!name && r.q.toLowerCase().includes(name.toLowerCase()))
+  return st.qa.filter(r => r.product === product && here(r) && r.up >= r.down).sort((a, b) => b.asks + b.up * 2 - (a.asks + a.up * 2)).slice(0, n).map(r => r.q)
 }
 
 /* ---------- learning from quotes and RFQs ---------- */

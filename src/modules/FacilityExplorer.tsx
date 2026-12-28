@@ -576,6 +576,7 @@ export default function FacilityExplorer() {
           <div className="row"><button onClick={save}>{saved ? '✓ ' + t.saved : t.save}</button><button className="primary" onClick={() => ask(lang === 'ar' ? `ما فرص المعدات الكهربائية في ${T(f.n)}، ولماذا؟` : `What are the electrical product opportunities in the ${T(f.n)}, and why?`)}>{t.ask}</button></div>
         </>}
         {f && s && <>
+          <h3 className="fx-step"><span>1</span>{lang === 'ar' ? 'نظرة عامة' : 'Overview'}</h3>
           <h3><Icon k={s.shape} size={26} /> {T(s.n)}</h3>
           <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
           <p>{T(s.d)}</p>
@@ -598,13 +599,19 @@ export default function FacilityExplorer() {
         </>}
       </div>
       {f && <PageAI ov={!!s} inline={!!s || !FAC_CH[f.id]} focus={s ? { key: 'sk:' + f.id + ':' + s.id, title: `${T(s.n)} · ${T(f.n)}`, sec: 'og', href: `#og/learn?f=${encodeURIComponent(f.id)}`, kind: 'skid', text: analyse(f, s).map(p => `${T(p.h)}: ${T(p.v)}`).join('\n') } : { key: 'f:' + f.id, title: T(f.n), sec: 'og', href: `#og/learn?f=${encodeURIComponent(f.id)}`, kind: 'facility', text: f.d.map(x => T(x)).join('\n') }} />}
-      {f && !s && <h3 className="fx-step fx-ask-h"><span>2</span>{lang === 'ar' ? `اسأل عن ${T(f.n)}` : `Ask about the ${T(f.n)}`}</h3>}
-      <Teacher ctxKey="facilities" resetKey={fac ?? 'chain'} handoffProduct="fac" barHost={barHost} lecture={lecture} clean={cleanFac} onView={applyView} onSubtitle={setSubtitle}
+      {f && <h3 className="fx-step fx-ask-h"><span>2</span>{lang === 'ar' ? `اسأل عن ${T((s ?? f).n)}` : `Ask about the ${T((s ?? f).n)}`}</h3>}
+      <Teacher ctxKey="facilities" resetKey={fac ?? 'chain'} place={s && fac ? `${fac}:${s.id}` : (fac ?? 'chain')} placeName={(s ?? f)?.n[0].split(' (')[0]} handoffProduct="fac" barHost={barHost} lecture={lecture} clean={cleanFac} onView={applyView} onSubtitle={setSubtitle}
         lectureLabel={f ? t.facLecture : t.lecture} askPh={t.ph}
         turns={(q, step, web, history, extra) => facTurns({ lang, q, step, web, history, extra, view })}
         suggest={lang === 'ar'
           ? ['ما الفرق بين معمل فصل الغاز ومعمل معالجة الغاز؟', 'لماذا تحتاج المصفاة معدات IIC؟', 'أين أجد أكبر عدد من محطات التحكم المحلية في مزرعة الخزانات؟', 'ما المعدات الكهربائية في محطة الضغط؟']
           : ['What is the difference between a GOSP and a gas plant?', 'Why does a refinery need IIC equipment?', 'Where are most of the LCS in a tank farm?', 'Which electrical items does a compressor station need?']} />
+      {f && s && FAC_CH[f.id] && <section className="dcard fx-deep">
+        <h3 className="fx-step"><span>3</span>{lang === 'ar' ? `بعمق: ${T(s.n)}` : `In depth: ${T(s.n)}`}</h3>
+        <p className="note">{lang === 'ar' ? `فصول ${T(f.n)} التي تشرح هذه الوحدة.` : `The chapters of the ${T(f.n)} that explain this unit.`}</p>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={'f:' + f.id} ids={FAC_CH[f.id]} focus={s.n[0]} place={s.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
+          empty={<p className="note">{lang === 'ar' ? `لا يوجد بعد فصل خاص بهذه الوحدة في «بعمق» الخاص بـ${T(f.n)}؛ ارجع إلى المنشأة لقراءة فصولها كلها.` : `The ${T(f.n)}'s In depth has no chapter on this unit yet; go back to the facility to read all its chapters.`}</p>} /></Suspense>
+      </section>}
       {f && !s && FAC_CH[f.id] && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{lang === 'ar' ? `بعمق: ${T(f.n)}` : `In depth: the ${T(f.n)}`}</h3>
         <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={'f:' + f.id} ids={FAC_CH[f.id]} parts={FAC_PARTS[f.id]} place={f.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>

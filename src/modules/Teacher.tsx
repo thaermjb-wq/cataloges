@@ -103,6 +103,8 @@ export type TurnsFn = (q: string, step: 'local' | 'web', allowWebNext: boolean, 
 // the lecture and the prompt, how to read a view, and how to show it.
 export type TeacherProps = {
   ctxKey: string                 // memory key: product key or lesson id
+  place?: string                 // the page the questions belong to (default: resetKey)
+  placeName?: string             // the page's name, to recognise older questions
   resetKey: string               // a change ends the running lecture (unless the teacher caused it)
   lecture: () => Seg[]
   turns: TurnsFn
@@ -111,7 +113,7 @@ export type TeacherProps = {
   willReset?: (v: AnyView) => boolean
   onSubtitle: (s: string) => void
   onSeg?: (i: number, kind: 'lecture' | 'answer') => void
-  suggest: string[]
+  suggest?: string[]             // no longer shown: the Ask box only answers what is asked
   tools?: boolean
   handoffProduct?: string        // the lab takes RFQ and quote handoffs for this product
   barHost?: HTMLElement | null   // the transport bar sits next to the illustration
@@ -121,7 +123,7 @@ export type TeacherProps = {
 
 let nextId = 1
 
-export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onView, willReset, onSubtitle, onSeg, suggest, tools = true, handoffProduct, barHost, lectureLabel, askPh }: TeacherProps) {
+export default function Teacher({ ctxKey, resetKey, place, placeName, lecture, turns, clean, onView, willReset, onSubtitle, onSeg, tools = true, handoffProduct, barHost, lectureLabel, askPh }: TeacherProps) {
   const { lang } = useLang()
   const t = TX[lang]
   const [sample, setSample] = useState<SampleFn | null>(null)
@@ -272,7 +274,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
         const tiers = r.tiers.length ? r.tiers : (['training'] as Tier[])
         if (sources.length && !tiers.includes('web')) tiers.push('web')
         patch(id, { status: 'done', segs: r.segs, tiers, sources, next: r.next })
-        if (r.segs.length) learnQA({ q: question, a: r.segs.map(s => plain(s.text)).join('\n\n'), product: ctxKey, lang, tiers, sources }).then(mem => { if (mem) patch(id, { mem }) }).catch(() => {})
+        if (r.segs.length) learnQA({ q: question, a: r.segs.map(s => plain(s.text)).join('\n\n'), product: ctxKey, place: place ?? resetKey, lang, tiers, sources }).then(mem => { if (mem) patch(id, { mem }) }).catch(() => {})
         history.current = [...history.current, { q: question, a: r.segs.map(s => plain(s.text)).join('\n') }].slice(-6)
         setPres({ id, kind: 'answer', segs: r.segs }); setIdx(0); setPlaying(true)
         return 'done' as const
@@ -309,7 +311,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
       if (!segs.length) segs.push({ text: t.errs.other })
       const tiers: Tier[] = ['resources']
       patch(id, { status: 'done', segs, tiers, agent: 'Claude', sources: reply.web, next: reply.next, figs: reply.figs, anim: reply.anim, map: reply.map, short: reply.short, sections: reply.sections, links: reply.links, pns: reply.pns.filter(p => p.st !== 'unknown') })
-      learnQA({ q: label + (fs.length ? ` [${fs.map(f => f.name).join(', ')}]` : ''), a: segs.map(s => plain(s.text)).join('\n\n'), product: ctxKey, lang, tiers, sources: [] }).then(mem => { if (mem) patch(id, { mem }) }).catch(() => {})
+      learnQA({ q: label + (fs.length ? ` [${fs.map(f => f.name).join(', ')}]` : ''), a: segs.map(s => plain(s.text)).join('\n\n'), product: ctxKey, place: place ?? resetKey, lang, tiers, sources: [] }).then(mem => { if (mem) patch(id, { mem }) }).catch(() => {})
       history.current = [...history.current, { q: label, a: reply.answer }].slice(-6)
       setPres({ id, kind: 'answer', segs }); setIdx(0); setPlaying(true)
     } catch (e) {
@@ -374,7 +376,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
       setXpMsg(t.xpDone(ENGINEER[f.sec][lang === 'ar' ? 1 : 0]))
     } catch (e) { sentN.current = 0; setXpMsg((lang === 'ar' ? 'تعذر الإرسال: ' : 'Could not send: ') + String((e as Error)?.message ?? e).slice(0, 160)) } finally { setSaving(false) }
   }
-  const asked = askedBefore(ctxKey).filter(x => !chat.some(e => e.q === x))
+  const asked = askedBefore(ctxKey, 4, place ?? resetKey, placeName).filter(x => !chat.some(e => e.q === x))
   const cur = chat.find(e => e.id === pres?.id)
   const thinking = chat.some(e => e.status === 'thinking' || e.status === 'web' || e.status === 'writing')
 
@@ -393,7 +395,7 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
       </div>
         return barHost ? createPortal(bar, barHost) : bar })()}
 
-      {pres && (
+      {pres && (() => { const board = (
         <ol className="board">
           {pres.kind === 'answer' && cur && <li className="qline">{cur.q}{cur.files?.length ? <span className="note"> 📎 {cur.files.join(', ')}</span> : null}</li>}
           {cur?.status === 'thinking' && <li className="wait">{cur.files?.length ? t.reading : t.thinking}</li>}
@@ -413,7 +415,8 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
           {pres.kind === 'answer' && cur?.status === 'done' && !!cur.links?.length && <li className="tiers">{lang === 'ar' ? 'تعمّق في دراسته' : 'Study it further'}: {cur.links.map(l => <a key={l.id} className="chip" href={l.href}>{l.t}</a>)}</li>}
           {pres.kind === 'answer' && cur && cur.sources.length > 0 && <li className="srcs">{t.sources}: {cur.sources.map((s, i) => <a key={i} href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a>)}</li>}
         </ol>
-      )}
+        ) // the lecture's script plays beside its bar (in the Overview); only answers show in the Ask layer
+        return pres.kind === 'lecture' && barHost ? createPortal(<div className="lec-board">{board}</div>, barHost) : board })()}
 
       <div className="askbox">
         <label htmlFor="askq">{t.ask}</label>
@@ -434,7 +437,6 @@ export default function Teacher({ ctxKey, resetKey, lecture, turns, clean, onVie
           {!!files.length && <div className="chips ask-files">{files.map((f, i) => <span className="chip" key={i}>{f.type.startsWith('image/') ? '🖼' : '📄'} {f.name} <button type="button" className="agd-x" aria-label={t.rm} onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button></span>)}</div>}
         </form>
         {webOK && <label className="chk"><input type="checkbox" checked={useWeb} onChange={e => setUseWeb(e.target.checked)} /> {t.web}</label>}
-        {aiState !== 'loading' && <div className="sugg"><span>{t.suggest}</span>{(chat[0]?.next?.length ? chat[0].next : suggest).map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
         {aiState === 'on' && asked.length > 0 && <div className="sugg"><span>{t.askedHere}</span>{asked.map(s => <button key={s} type="button" disabled={thinking} onClick={() => ask(s)}>{s}</button>)}</div>}
         <p className="note">{t.legend}</p>
         {aiState === 'on' && done.length > 0 && <div className="cc-xp tch-xp">

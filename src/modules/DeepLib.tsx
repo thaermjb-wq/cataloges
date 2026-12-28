@@ -5,6 +5,7 @@ import type React from 'react'
 import { DEEP, deepFor, SOURCES, type DeepChapter, type Track } from '../content/deep'
 
 const deepIds = (ids: string[]) => ids.map(id => DEEP.find(c => c.id === id)).filter((c): c is (typeof DEEP)[number] => !!c)
+import { focusChapters } from '../lib/focusCh'
 import { saveMap } from '../lib/maps'
 import { useLang } from '../i18n'
 import DeepFig from './DeepFigs'
@@ -111,13 +112,13 @@ function useHold(onHold: (k: string) => void) {
 // In depth for one place only: its chapters as layers (1, 2, 3 …); inside a chapter every idea is a light box,
 // and a long press on a box offers "Ask about this" for exactly that idea.
 // agentKey: the page whose section agent may have extended these chapters (the same key as its "Ask Claude")
-export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, agentKey }: { ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void; chapters?: DeepChapter[]; jump?: { id: string; n: number }; agentKey?: string }) {
+export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, agentKey, focus, empty }: { focus?: string; empty?: React.ReactNode; ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void; chapters?: DeepChapter[]; jump?: { id: string; n: number }; agentKey?: string }) {
   const { lang } = useLang()
   const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
-  const base = useMemo(() => chapters ?? deepIds(ids), [ids.join(), chapters]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (agentKey) setDeepList(agentKey, base.map(c => ({ id: c.id, t: T(c.t), s: OUTLINE[c.id]?.p.map(x => T(x.h)) }))) }, [agentKey, base, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => { const b = chapters ?? deepIds(ids); return focus ? focusChapters(b, focus) : b }, [ids.join(), chapters, focus]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (agentKey && !focus) setDeepList(agentKey, base.map(c => ({ id: c.id, t: T(c.t), s: OUTLINE[c.id]?.p.map(x => T(x.h)) }))) }, [agentKey, base, lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const u = useAgentPage(agentKey)
-  const { all, parts } = useMemo(() => mergeAgent(base, parts0, u, lang), [base, parts0, u, lang])
+  const { all, parts } = useMemo(() => mergeAgent(base, focus ? undefined : parts0, u, lang), [base, parts0, u, lang, focus])
   const [open, setOpen] = useState(0)
   const [part, setPart] = useState(0)
   const [pop, setPop] = useState<string | null>(null)
@@ -127,7 +128,7 @@ export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, a
   const inPart = (id: string) => !parts || q.trim() !== '' || partOf(id) === part
   const goCh = (i: number) => { setOpen(i); setPart(Math.max(0, partOf(all[i].id))); setPop(null) }
   const match = (x: (typeof all)[number]) => { const t = q.trim().toLowerCase(); return !t || [x.t, x.lead, ...x.p].some(y => T(y).toLowerCase().includes(t)) }
-  useEffect(() => { setOpen(0); setPart(0); setPop(null) }, [ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setOpen(0); setPart(0); setPop(null) }, [ids.join(), focus]) // eslint-disable-line react-hooks/exhaustive-deps
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!jump) return
@@ -140,7 +141,7 @@ export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, a
     const tm = window.setTimeout(() => document.addEventListener('pointerdown', off), 0)
     return () => { window.clearTimeout(tm); document.removeEventListener('pointerdown', off) }
   }, [pop])
-  if (!all.length) return null
+  if (!all.length) return <>{empty ?? null}</>
   const c = all[Math.min(open, all.length - 1)]
   // a paragraph is cut at its sentences; a short sentence stays with the next one
   const cut = (s: string) => s.split(/(?<=[.!?؟])\s+(?=\S)/).reduce<string[]>((a, x) => { if (a.length && a[a.length - 1].length < 70) a[a.length - 1] += ' ' + x; else a.push(x); return a }, [])

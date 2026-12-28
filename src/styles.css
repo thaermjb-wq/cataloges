@@ -2232,3 +2232,6 @@ code.pn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 /* soft amber glow behind the header logo */
 .top .brand{position:relative;isolation:isolate}
 .top .brand::before{content:"";position:absolute;inset:-12px -22px;z-index:-1;border-radius:999px;pointer-events:none;background:radial-gradient(closest-side,light-dark(rgba(234,160,67,.34),rgba(234,160,67,.22)),light-dark(rgba(234,160,67,.14),rgba(234,160,67,.08)) 62%,transparent)}
+/* the lecture's script sits under its bar in the Overview, scrolling on its own */
+.lec-board{max-height:46vh;overflow:auto;margin:6px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.lec-board .board{margin:0}
