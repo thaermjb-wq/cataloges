@@ -52,7 +52,7 @@ export type Update = { id: string; target: string; agent: AgentId; title: string
 export type MPath = { k: 'like' | 'retrofit' | 'new' | 'other'; pn: string; what: string; evid: string; st: 'ok' | 'family' | 'unknown'; gaps: string[] }
 export type MAvail = { item: string; st: string; lead?: string; date: string; src: string }
 export type MXref = { brand: string; from: string; to: string; how: 'tool' | 'specs' | 'catalogue'; date: string; note?: string }
-export type MCase = { xref?: MXref[]; id: string; at: number; lang: 'en' | 'ar'; title: string; sec: 'og' | 'ex' | 'tray'; target: string; href: string; inquiry: string; asked: string; installed: string; status: 'current' | 'obsolete' | 'superseded' | 'third-party' | 'unknown'; statusEvid: string; avail: MAvail[]; paths: MPath[]; match: string[]; flags: string[]; lessons: string[]; claude: string[]; portal: string[]; turns: XTurn[]; state: 'draft' | 'kept' | 'sent'; sentAt?: number; xp?: string }
+export type MCase = { also?: string[]; xref?: MXref[]; id: string; at: number; lang: 'en' | 'ar'; title: string; sec: 'og' | 'ex' | 'tray'; target: string; href: string; inquiry: string; asked: string; installed: string; status: 'current' | 'obsolete' | 'superseded' | 'third-party' | 'unknown'; statusEvid: string; avail: MAvail[]; paths: MPath[]; match: string[]; flags: string[]; lessons: string[]; claude: string[]; portal: string[]; turns: XTurn[]; state: 'draft' | 'kept' | 'sent'; sentAt?: number; xp?: string }
 export type MemState = { mode: 'loading' | 'shared' | 'local'; mr: MCase[]; qa: QA[]; ql: QuoteLesson[]; res: Resource[]; inq: Inquiry[]; ag: AgentNote[]; rh: RfqRec[]; ar: AgentRun[]; xp: Experience[]; up: Update[]; mp: MProject[]; mh: Hunt[]; ml: Lesson[]; mb: Brief[]; ma: Atlas[]; mc: Chapter[]; err?: string; stale?: boolean; got?: Partial<Record<'mp' | 'mh' | 'ma' | 'mc', number>> }
 
 const COL = { mr: 'rfq_cases', qa: 'mem_qa', ql: 'mem_ql', res: 'mem_res', inq: 'mem_inq', ag: 'agent_notes', rh: 'rfq_history', ar: 'agent_runs', xp: 'agent_experience', up: 'academy_updates', mp: 'market_projects', mh: 'radar_hunts', ml: 'market_lessons', mb: 'market_briefs', ma: 'market_atlas', mc: 'market_chapters' } as const
@@ -86,9 +86,10 @@ const clean: { [K in Kind]: (id: string, d: Record<string, unknown>) => MemState
     return { id, at: N(d.at), lang: L(d.lang), title: S(d.title, 200), sec: (['og', 'ex', 'tray'].includes(String(d.sec)) ? d.sec : 'ex') as MCase['sec'], target: S(d.target, 160), href: S(d.href, 300), inquiry: S(d.inquiry, 4000), asked: S(d.asked, 600), installed: S(d.installed, 800),
       status: (['current', 'obsolete', 'superseded', 'third-party', 'unknown'].includes(String(d.status)) ? d.status : 'unknown') as MCase['status'], statusEvid: S(d.statusEvid, 600),
       avail: arr(d.avail, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.item === 'string' ? { item: S(o.item, 200), st: S(o.st, 60), lead: S(o.lead, 80) || undefined, date: S(o.date, 20), src: S(o.src, 200) } : null }, 12),
-      paths: arr(d.paths, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.what === 'string' ? { k: (['like', 'retrofit', 'new', 'other'].includes(String(o.k)) ? o.k : 'other') as MPath['k'], pn: S(o.pn, 60), what: S(o.what, 400), evid: S(o.evid, 300), st: (['ok', 'family'].includes(String(o.st)) ? o.st : 'unknown') as MPath['st'], gaps: ss(o.gaps, 300, 8) } : null }, 8),
+      paths: arr(d.paths, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.what === 'string' ? { k: (['like', 'retrofit', 'new', 'other'].includes(String(o.k)) ? o.k : 'other') as MPath['k'], pn: S(o.pn, 60), what: S(o.what, 900), evid: S(o.evid, 300), st: (['ok', 'family'].includes(String(o.st)) ? o.st : 'unknown') as MPath['st'], gaps: ss(o.gaps, 300, 8) } : null }, 8),
       match: ss(d.match, 300, 14), flags: ss(d.flags, 400, 12), lessons: ss(d.lessons, 600, 12), claude: ss(d.claude, 600, 10), portal: ss(d.portal, 300, 20),
       turns: arr(d.turns, x => { const o = x as XTurn; return o && typeof o.t === 'string' ? { r: o.r === 'u' ? 'u' : 'c', t: o.t.slice(0, 6000) } as XTurn : null }, 30),
+      also: arr(d.also, x => (typeof x === 'string' && x.startsWith('p:') ? x.slice(0, 120) : null), 8),
       xref: arr(d.xref, x => { const o = (x ?? {}) as Record<string, unknown>; return typeof o.from === 'string' && typeof o.to === 'string' ? { brand: S(o.brand, 40), from: S(o.from, 60), to: S(o.to, 60), how: (['tool', 'specs', 'catalogue'].includes(String(o.how)) ? o.how : 'tool') as MXref['how'], date: S(o.date, 20), note: S(o.note, 300) || undefined } : null }, 20),
       state: (['draft', 'kept', 'sent'].includes(String(d.state)) ? d.state : 'draft') as MCase['state'], sentAt: N(d.sentAt) || undefined, xp: S(d.xp, 40) || undefined }
   },
@@ -506,6 +507,6 @@ export function casesFor(text: string, n = 6): MCase[] {
     .map(c => ({ c, s: [...new Set(tokens(`${c.title} ${c.asked} ${c.installed} ${c.paths.map(p => p.pn + ' ' + p.what).join(' ')} ${(c.xref ?? []).map(x => x.from + ' ' + x.to).join(' ')}`))].filter(w => q.has(w) && !GENERIC.has(w) && w.length >= 4 && !/^\d+$/.test(w)).length }))
     .filter(x => x.s >= 3).sort((a, b) => b.s - a.s).slice(0, n).map(x => x.c)
 }
-export const casesOf = (target: string) => st.mr.filter(c => c.target === target && c.state !== 'draft')
+export const casesOf = (target: string) => st.mr.filter(c => (c.target === target || (c.also ?? []).includes(target)) && c.state !== 'draft')
 /** competitor part numbers already cross-referenced in kept cases */
 export const knownXrefs = () => st.mr.filter(c => c.state !== 'draft').flatMap(c => (c.xref ?? []).map(x => ({ ...x, case: c.id })))

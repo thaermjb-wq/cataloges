@@ -18,7 +18,7 @@ import { submitExperience } from './claude'
 export type LRow = { t: string; pn: string; pr: string; v: string; e: string; note?: string }
 export type LGen = { id: string; n: [string, string]; lamp: string; data: [string, string][]; src: string; rows: LRow[]; rsrc: string }
 export type LKit = { t: string; k4: string; k57: string; for: string }
-export type LFam = { name: string; intro: [string, string]; gens: LGen[]; kits: { h: [string, string]; src: string; rows: LKit[]; rule: [string, string] }; acc: { h: [string, string]; src: string; rows: LRow[] }; match: [string, string][] }
+export type LFam = { name: string; intro: [string, string]; gens: LGen[]; kits?: { h: [string, string]; src: string; rows: LKit[]; rule: [string, string] }; acc?: { h: [string, string]; src: string; rows: LRow[] }; match: [string, string][] }
 let regP: Promise<Record<string, LFam>> | null = null
 export const loadRegister = (): Promise<Record<string, LFam>> => (regP ??= fetch('eaton/lifecycle.json').then(r => (r.ok ? r.json() as Promise<Record<string, LFam>> : {})).catch(() => ({})))
 
@@ -36,7 +36,7 @@ export async function registerHits(text: string): Promise<RegHit[]> {
   for (const [k, f] of Object.entries(reg)) {
     const famHit = /ELLK|ELLM/.test(T) || [...words].some(w => f.name.toLowerCase().includes(w) && w.length > 4)
     for (const g of f.gens) for (const r of g.rows) if (T.includes(r.pn) || (famHit && tokensHit(r.t, words) >= 3)) out.push({ fam: k, name: f.name, where: g.n[0], t: r.t, pn: r.pn, src: g.rsrc })
-    for (const r of f.kits.rows) for (const pn of [r.k4, r.k57]) if (T.includes(pn) || (famHit && /module|retrofit|led/.test(text.toLowerCase()) && tokensHit(r.t, words) >= 3)) out.push({ fam: k, name: f.name, where: f.kits.h[0], t: `${r.t} (${pn === r.k4 ? '4000 K' : '5700 K'})`, pn, src: f.kits.src })
+    for (const r of f.kits?.rows ?? []) for (const pn of [r.k4, r.k57]) if (T.includes(pn) || (famHit && /module|retrofit|led/.test(text.toLowerCase()) && tokensHit(r.t, words) >= 3)) out.push({ fam: k, name: f.name, where: f.kits!.h[0], t: `${r.t} (${pn === r.k4 ? '4000 K' : '5700 K'})`, pn, src: f.kits!.src })
     if (famHit && !out.some(h => h.fam === k)) out.push({ fam: k, name: f.name, where: 'family', t: f.name, pn: '', src: f.gens.map(g => g.src).join(' · ') })
   }
   return out.slice(0, 30)
@@ -47,8 +47,8 @@ export async function registerPns(): Promise<Map<string, string>> {
   const reg = await loadRegister(), m = new Map<string, string>()
   for (const f of Object.values(reg)) {
     for (const g of f.gens) for (const r of g.rows) m.set(r.pn, `${r.t} · ${g.rsrc}`)
-    for (const r of f.kits.rows) { m.set(r.k4, `${r.t}, 4000 K · ${f.kits.src}`); m.set(r.k57, `${r.t}, 5700 K · ${f.kits.src}`) }
-    for (const r of f.acc.rows) m.set(r.pn, `${r.t} · ${f.acc.src}`)
+    if (f.kits) for (const r of f.kits.rows) { m.set(r.k4, `${r.t}, 4000 K · ${f.kits!.src}`); m.set(r.k57, `${r.t}, 5700 K · ${f.kits!.src}`) }
+    if (f.acc) for (const r of f.acc.rows) m.set(r.pn, `${r.t} · ${f.acc!.src}`)
   }
   return m
 }
@@ -107,7 +107,7 @@ export type Draft = Omit<MCase, 'id' | 'at'> & { answer: string; questions: stri
 export async function investigate(sample: SampleFn, o: { inquiry: string; lang: 'en' | 'ar'; portal: Portal; turns: XTurn[]; q?: string; images?: Blob[]; web?: boolean; signal?: AbortSignal; prev?: Draft | null }): Promise<Draft> {
   const reg = await loadRegister()
   const fams = [...new Set(o.portal.reg.map(h => h.fam))]
-  const regText = fams.map(k => { const f = reg[k]; return `== ${f.name} (page key p:${k}) ==\n${f.intro[0]}\n` + f.gens.map(g => `-- ${g.n[0]}: lamp ${g.lamp}\n${g.data.map(d => d.join(': ')).join('\n')}\nOrder numbers (${g.rsrc}):\n${g.rows.map(r => `${r.pn} | ${r.t} | ${r.v} | ${r.e}`).join('\n')}`).join('\n') + `\n-- ${f.kits.h[0]} (${f.kits.src}):\n${f.kits.rows.map(r => `${r.t}: 4000 K ${r.k4}, 5700 K ${r.k57} (${r.for})`).join('\n')}\nRule: ${f.kits.rule[0]}\n-- What must match when replacing:\n${f.match.map(m => m.join(': ')).join('\n')}` }).join('\n\n')
+  const regText = fams.map(k => { const f = reg[k]; return `== ${f.name} (page key p:${k}) ==\n${f.intro[0]}\n` + f.gens.map(g => `-- ${g.n[0]}: lamp ${g.lamp}\n${g.data.map(d => d.join(': ')).join('\n')}\nOrder numbers (${g.rsrc}):\n${g.rows.map(r => `${r.pn} | ${r.t} | ${r.v} | ${r.e}`).join('\n')}`).join('\n') + (f.kits ? `\n-- ${f.kits.h[0]} (${f.kits.src}):\n${f.kits.rows.map(r => `${r.t}: 4000 K ${r.k4}, 5700 K ${r.k57} (${r.for})`).join('\n')}\nRule: ${f.kits.rule[0]}` : '') + `\n-- What must match when replacing:\n${f.match.map(m => m.join(': ')).join('\n')}` }).join('\n\n')
   const past = o.portal.cases.map(c => `- ${c.title}: asked ${c.asked}; installed ${c.installed}; status ${c.status} (${c.statusEvid}); paths ${c.paths.map(p => `${p.k} ${p.pn} ${p.what}`).join(' / ')}; lessons ${c.lessons.join(' | ')}`).join('\n')
   const approved = memory().ag.filter(n => n.agent === 'ae' && n.status === 'ok').slice(0, 25).map(n => `- ${n.target}: ${n.text}`).join('\n')
   const prompt = `You are the application engineer of Ex Academy for commercial offers and technical support of explosion-protected products. Most inquiries are MRO (maintenance): the customer asks for an old model or a spare part that may be obsolete, and your job is the replacement solution.
@@ -117,6 +117,10 @@ Rules you never break:
 - Never keep customer names, people, e-mails, phone numbers or prices in any field.
 - Safety-critical rules and certification statements are flagged for a person to confirm.
 - Write every text field in ${o.lang === 'ar' ? 'Arabic' : 'English'}; keep order numbers, markings and model designations as printed.
+
+DESCRIPTION-ONLY ITEMS (no make or part number given): read every line for wattage, lumens, mounting (flood, handrail, pole, suspended, wall), wiring (loop-in/loop-out = through wiring, twin-ended), diffuser, IP, the hazardous-area class (zone, gas group, T-class) and the quantity. Pick the catalogue model whose rated wattage/lumens is the nearest at or above the asked value (state the ratio), check the Ex marking covers the asked zone, gas group and T-class (a Zone 1 / IIC / T4 marking covers a Zone 2 / IIB / T3 request), and check each mounting or wiring word against the catalogue versions (for example a pole-mounting variant, twin-ended through wiring). Name every part of the line the chosen code does not cover (glands, mounting brackets, "control accessories") as a gap. Identical lines with different quantities are flagged to confirm.
+SOURCING: when the inquiry names no make or origin, the most economical portal range that meets the spec comes first (for lighting the APAC ranges such as VLL and HFL, supplied FCA factory China); the premium European CEAG range is the alternative, offered when the spec or the customer asks for it. Say which is which; never give prices.
+Use "also" for the other product pages a multi-line case concerns.
 
 How you work: first the portal (below: the lifecycle register built from the catalogues, the academy's catalogue codes, the cases you solved before), then your own wider experience as Claude${o.web ? ' and the web' : ''} for what the portal does not cover (label that in "claude"). Read the inquiry like an experienced engineer: what exactly is asked, what is installed on site (from lamp, cap, wattage, colour code, entries, model text), contradictions, whether the asked item is the supplier's at all, then give the replacement paths: like-for-like (only if still offered), retrofit (keep the housing), new current product — each with what still has to match.
 
@@ -150,10 +154,10 @@ PORTAL — academy knowledge:
 ${o.portal.kb.slice(0, 5000) || '(none)'}
 ${o.images?.length ? `\n${o.images.length} image(s) attached (the inquiry, an offer or catalogue pages): read them carefully.` : ''}
 
-Reply as JSON: {"title": "short case title, no customer", "answer": "your reading for the user: plain text, short paragraphs", "asked": "what is asked, exactly", "installed": "what is installed on site and how you know (with confidence)", "status": "current" | "obsolete" | "superseded" | "third-party" | "unknown", "statusEvid": "where the status comes from (the user's file/words), or what to confirm", "avail": [{"item": "...", "st": "as reported, e.g. Active / discontinued", "lead": "as reported or ''", "date": "YYYY-MM-DD of the report", "src": "which file/words"}], "paths": [{"k": "like" | "retrofit" | "new" | "other", "pn": "order number from the portal or ''", "what": "what it is and why it fits", "evid": "register source page", "gaps": ["what must still be confirmed or differs from the installed item"]}], "match": ["what was checked to match: size, entries, emergency, colour, marking ..."], "flags": ["contradictions, quantities, colour, emergency system, eligibility ..."], "questions": ["what to ask the customer"], "lessons": ["general, reusable lessons for the section manager and for next time: lifecycle (old → new), replacement rules, how to recognise this inquiry. No customer, no price"], "claude": ["what comes from your general experience or the web and is NOT in the portal: to verify"], "xref": [{"brand": "competitor", "from": "competitor part number", "to": "our equivalent", "how": "tool" | "specs" | "catalogue", "date": "YYYY-MM-DD of the source", "note": "where it came from"}], "sec": "ex" | "tray" | "og", "target": "the page key of the product (from the register heading, e.g. p:light:ellk) or ''"}`
+Reply as JSON: {"title": "short case title, no customer", "answer": "your reading for the user: plain text, short paragraphs", "asked": "what is asked, exactly", "installed": "what is installed on site and how you know (with confidence)", "status": "current" | "obsolete" | "superseded" | "third-party" | "unknown", "statusEvid": "where the status comes from (the user's file/words), or what to confirm", "avail": [{"item": "...", "st": "as reported, e.g. Active / discontinued", "lead": "as reported or ''", "date": "YYYY-MM-DD of the report", "src": "which file/words"}], "paths": [{"k": "like" | "retrofit" | "new" | "other", "pn": "order number from the portal or ''", "what": "what it is and why it fits", "evid": "register source page", "gaps": ["what must still be confirmed or differs from the installed item"]}], "match": ["what was checked to match: size, entries, emergency, colour, marking ..."], "flags": ["contradictions, quantities, colour, emergency system, eligibility ..."], "questions": ["what to ask the customer"], "lessons": ["general, reusable lessons for the section manager and for next time: lifecycle (old → new), replacement rules, how to recognise this inquiry. No customer, no price"], "claude": ["what comes from your general experience or the web and is NOT in the portal: to verify"], "also": ["p:<other page key>"], "xref": [{"brand": "competitor", "from": "competitor part number", "to": "our equivalent", "how": "tool" | "specs" | "catalogue", "date": "YYYY-MM-DD of the source", "note": "where it came from"}], "sec": "ex" | "tray" | "og", "target": "the page key of the product (from the register heading, e.g. p:light:ellk) or ''"}`
   const v = (await sample.json(prompt, { signal: o.signal, modelTier: 'default', ...(o.images?.length ? { images: o.images } : {}), ...(o.web ? { webSearch: true } : {}) })) as Record<string, unknown>
   const regPn = await registerPns()
-  const raw: MPath[] = A(v.paths).map(x => { const p = (x ?? {}) as Record<string, unknown>; return { k: (['like', 'retrofit', 'new', 'other'].includes(S(p.k)) ? S(p.k) : 'other') as MPath['k'], pn: S(p.pn, 60).trim(), what: scrubCase(S(p.what, 400)), evid: S(p.evid, 300), st: 'unknown' as MPath['st'], gaps: SS(p.gaps, 300, 8) } }).filter(p => p.what).slice(0, 6)
+  const raw: MPath[] = A(v.paths).map(x => { const p = (x ?? {}) as Record<string, unknown>; return { k: (['like', 'retrofit', 'new', 'other'].includes(S(p.k)) ? S(p.k) : 'other') as MPath['k'], pn: S(p.pn, 60).trim(), what: scrubCase(S(p.what, 900)), evid: S(p.evid, 300), st: 'unknown' as MPath['st'], gaps: SS(p.gaps, 300, 8) } }).filter(p => p.what).slice(0, 6)
   // a part number counts only if the portal has it: the register, or the academy's catalogue codes
   const chk = await checkPns(raw.map(p => p.pn).filter(Boolean))
   const paths = raw.map(p => { if (!p.pn) return p; const r = regPn.get(norm(p.pn)); if (r) return { ...p, st: 'ok' as const, evid: p.evid || r }; const c = chk.find(x => x.pn === p.pn); return { ...p, st: (c?.st ?? 'unknown') as MPath['st'], evid: c?.where ?? p.evid } })
@@ -167,6 +171,7 @@ Reply as JSON: {"title": "short case title, no customer", "answer": "your readin
     status: (['current', 'obsolete', 'superseded', 'third-party', 'unknown'].includes(S(v.status)) ? S(v.status) : 'unknown') as MCase['status'], statusEvid: scrubCase(S(v.statusEvid, 600)),
     avail: A(v.avail).map(x => { const a = (x ?? {}) as Record<string, unknown>; return { item: scrubCase(S(a.item, 200)), st: S(a.st, 60), lead: S(a.lead, 80) || undefined, date: S(a.date, 20), src: scrubCase(S(a.src, 200)) } }).filter(a => a.item && a.st).slice(0, 10),
     paths, match: SS(v.match, 300, 14), flags: SS(v.flags, 400, 12), lessons: SS(v.lessons, 600, 12), claude: SS(v.claude, 600, 10), portal: o.portal.lines.slice(0, 20),
+    also: A(v.also).map(x => S(x, 120)).filter(x => x.startsWith('p:') && x !== target).slice(0, 6),
     xref: A(v.xref).map(x => { const r = (x ?? {}) as Record<string, unknown>; return { brand: S(r.brand, 40), from: S(r.from, 60).trim(), to: S(r.to, 60).trim(), how: (['tool', 'specs', 'catalogue'].includes(S(r.how)) ? S(r.how) : 'specs') as MXref['how'], date: S(r.date, 20), note: scrubCase(S(r.note, 300)) || undefined } }).filter(x => x.from && x.to).slice(0, 10),
     turns: o.turns, state: 'draft', answer: scrubCase(S(v.answer, 6000)), questions: SS(v.questions, 300, 8),
   }

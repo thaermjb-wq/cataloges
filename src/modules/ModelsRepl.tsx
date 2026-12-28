@@ -13,7 +13,7 @@ export default function ModelsRepl({ k, ar }: { k: string; ar: boolean }) {
   const [f, setF] = useState<LFam | null | undefined>(undefined)
   const mem = useMemory()
   useEffect(() => { loadRegister().then(r => setF(r[k] ?? null)) }, [k])
-  const cases = mem.mr.filter(c => c.target === 'p:' + k && c.state !== 'draft')
+  const cases = mem.mr.filter(c => (c.target === 'p:' + k || (c.also ?? []).includes('p:' + k)) && c.state !== 'draft')
   if (!f && !cases.length) return null
   const T = (en: string, a: string) => (ar ? a : en)
   return <section className="card mrp" id="models-repl">
@@ -28,16 +28,17 @@ export default function ModelsRepl({ k, ar }: { k: string; ar: boolean }) {
         <small className="mrp-src">{T('Source', 'المصدر')}: {g.rsrc}</small>
       </details></li>)}</ol>}
     {f && <>
+      {f.kits && <>
       <h4>{f.kits.h[ar ? 1 : 0]}</h4>
       <p className="mrp-rule">{f.kits.rule[ar ? 1 : 0]}</p>
       <table className="mrp-t"><thead><tr><th>{T('Module', 'الوحدة')}</th><th>4000 K</th><th>5700 K</th><th>{T('For', 'لـ')}</th></tr></thead>
         <tbody>{f.kits.rows.map(r => <tr key={r.k57}><td dir="ltr">{r.t}</td><td dir="ltr"><code>{r.k4}</code></td><td dir="ltr"><code>{r.k57}</code></td><td dir="ltr">{r.for}</td></tr>)}</tbody></table>
-      <small className="mrp-src">{T('Source', 'المصدر')}: {f.kits.src}</small>
+      <small className="mrp-src">{T('Source', 'المصدر')}: {f.kits.src}</small></>}
       <h4>{T('What must match when replacing', 'ما يجب أن يتطابق عند الاستبدال')}</h4>
       <ul className="mrp-match">{f.match.map(([a, b]) => <li key={a}><b>{a}:</b> <span dir="ltr">{b}</span></li>)}</ul>
-      <details><summary>{f.acc.h[ar ? 1 : 0]}</summary>
+      {f.acc && <details><summary>{f.acc.h[ar ? 1 : 0]}</summary>
         <table className="mrp-t"><tbody>{f.acc.rows.map(r => <tr key={r.pn}><td dir="ltr"><code>{r.pr}</code></td><td dir="ltr">{r.t}</td></tr>)}</tbody></table>
-        <small className="mrp-src">{T('Source', 'المصدر')}: {f.acc.src}</small></details>
+        <small className="mrp-src">{T('Source', 'المصدر')}: {f.acc.src}</small></details>}
     </>}
     <h4>{T('Learned from RFQs', 'ما تعلمناه من الطلبات')} <small>({cases.length})</small></h4>
     {!cases.length && <p className="note">{T('No RFQ case for this product yet. Cases the application engineer keeps for it appear here.', 'لا توجد حالة طلب لهذا المنتج بعد. تظهر هنا الحالات التي يحفظها مهندس التطبيقات.')}</p>}
