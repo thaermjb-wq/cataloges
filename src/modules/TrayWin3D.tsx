@@ -4,6 +4,7 @@
 //               apart into its pieces with their names. Every catalogue number is a B-Line number from the register.
 //   ItemWin:    one catalogue item, assembled or taken apart, with each piece named and numbered.
 // The geometry comes from the tray kit, whose sizes are taken from the B-Line catalogue tables.
+import { useElReport } from '../lib/elPick'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
@@ -197,6 +198,8 @@ export function ItemWin({ def, fin, lang, title, note, pn, extra }: { def: ItemD
   const vis = (id: string) => step ? order.indexOf(id) < step : only && sel ? id === sel : true
   const cp = pcs.find(p => p.id === cur) ?? null, role = cp ? roleOf(cp) : null
   useEffect(() => { setStep(0); setOnly(false); setSel(null) }, [def.key])
+  const sp = !step && sel ? pcs.find(p => p.id === sel) ?? null : null, spRole = sp ? roleOf(sp) : null
+  useElReport(sp ? { key: def.key + sp.id, name: sp.n[0], desc: spRole ? L(spRole) : undefined, pn: pnOf(sp) || undefined } : null)
   const anim = (to: number) => { const from = ex, t0 = performance.now(); const f = () => { const u = Math.min(1, (performance.now() - t0) / 1200); setEx(from + (to - from) * u); if (u < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }
   return <div className="tw3 tw3-item">
     <Canvas camera={{ fov: 36, position: [1, 0.8, 1.4] }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true, antialias: true }} onPointerMissed={() => setSel(null)}>

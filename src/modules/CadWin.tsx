@@ -4,6 +4,7 @@
 // plane along side, front or top), tap a part (or pick it in the list) to see its name and role, show only that
 // part, and step-by-step assembly in the order the parts go on. The parts are the bodies of the 3D Builds model;
 // bodies with the same name (screws[0], screws[1] …) form one group.
+import { useElReport } from '../lib/elPick'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as THREE from 'three'
@@ -185,6 +186,7 @@ export default function CadWin({ url, title, note, view = [1, 0.7, 1.3], height,
   const nm = (g: Group | string) => { const k = typeof g === 'string' ? g : g.g, n = typeof g === 'string' ? groups.find(x => x.g === k)?.n ?? 1 : g.n; return partInfo(k, fm).n[li] + (n > 1 ? ' ×' + n : '') }
   const cur = step != null && step > 0 ? order[step - 1] : pick
   const info = cur ? partInfo(cur, fm) : null
+  useElReport(pick && step == null ? { key: url + pick, name: partInfo(pick, fm).n[0], desc: partInfo(pick, fm).d?.[0] } : null)
   const pickG = (g: string | null) => { setStep(null); setPick(g); if (!g) setOnly(false) }
   const startSteps = () => { setPick(null); setOnly(false); setEx(0); setStep(1) }
   const tools = box && <div className="cadw-tools">

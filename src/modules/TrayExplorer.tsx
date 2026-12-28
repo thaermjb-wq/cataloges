@@ -19,6 +19,8 @@ import Teacher from './Teacher'
 import TrayOptions, { type Pick } from './TrayOptions'
 import { SAMPLE } from '../lib/trayLayout'
 const ChannelRoute = lazy(() => import('./ChannelRoute'))
+const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
+import { deepFor } from '../content/deep'
 
 const MM = 0.001
 const ProjectWin = lazy(() => import('./TrayWin3D').then(m => ({ default: m.ProjectWin })))
@@ -462,6 +464,7 @@ export default function TrayExplorer() {
       </div>
       <aside className="tx-side">
         <div className="dcard" aria-live="polite">
+          <h3 className="fx-step"><span>1</span>{lang === 'ar' ? 'نظرة عامة' : 'Overview'}</h3>
           {!D && <>
             <h3>{t.overview}</h3>
             <p>{t.overviewD}</p>
@@ -490,11 +493,22 @@ export default function TrayExplorer() {
             <div className="row bsx"><AddBS shot={() => v3d.current} item={() => ({ kind: 'product', title: (K ? L(K.n) : L(D.n)).replace(PNTAIL, ''), pn: K?.pn ?? pnOf(D.id) ?? undefined, text: [K ? L(K.d) : L(D.d), ...(D.facts ?? []).map(([en, ar, val]) => `${lang === 'ar' ? ar : en}: ${val}`), ...(D.rules ?? []).map(r => '• ' + L(r))].join('\n') })} /><button onClick={back}>{lang === 'ar' ? '→' : '←'} {t.back}</button><button className="primary" onClick={() => ask(K ? L(K.n) : L(D.n), K ? `${D.id}.${K.id}` : D.id)}>{t.ask}</button></div>
           </>}
         </div>
+        <h3 className="fx-step fx-ask-h tx-ask-h"><span>2</span>{lang === 'ar' ? `اسأل عن ${D ? (D ? L(D.n).replace(PNTAIL, '') : '') : 'مسار حامل الكابلات'}` : `Ask about ${D ? 'the ' + (D ? L(D.n).replace(PNTAIL, '') : '') : 'the cable tray route'}`}</h3>
         <Teacher ctxKey="tray3d" resetKey={JSON.stringify(spec)} handoffProduct="ctsys" barHost={barHost} lecture={lecture} turns={turns} clean={clean}
-          onView={applyView} onSubtitle={setSubtitle} lectureLabel={t.tour} askPh={t.ph}
-          suggest={lang === 'ar'
-            ? ['لماذا تكون الوصلة عند ربع البحر؟', 'أين أضع الدعامات حول الانحناء الأفقي؟', 'كيف أختار نصف قطر القطع الخاصة؟', 'لماذا نحتاج وصلات ربط عند وصلة التمدد؟']
-            : ['Why is the splice at a quarter of the span?', 'Where do the supports go around a horizontal bend?', 'How do I choose the fitting radius?', 'Why does an expansion joint need bonding jumpers?']} />
+          place={D ? `${bsys}:${D.id}` : `${bsys}:route`} placeName={D ? D.n[0].replace(PNTAIL, '') : 'route'}
+          onView={applyView} onSubtitle={setSubtitle} lectureLabel={t.tour} askPh={t.ph} />
+        {D ? <section className="dcard fx-deep">
+          <h3 className="fx-step"><span>3</span>{lang === 'ar' ? `بعمق: ${(D ? L(D.n).replace(PNTAIL, '') : '')}` : `In depth: ${(D ? L(D.n).replace(PNTAIL, '') : '')}`}</h3>
+          <p className="note">{lang === 'ar' ? (D.grp === 'equip' ? 'فصول منتجات Ex التي تشرح هذا الجزء.' : 'فصول حوامل الكابلات التي تشرح هذا الجزء.') : (D.grp === 'equip' ? 'The Ex product chapters that explain this part.' : 'The cable tray chapters that explain this part.')}</p>
+          <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={[]} chapters={deepFor(D.grp === 'equip' ? 'ex' : 'tray')} focus={D.n[0].replace(PNTAIL, '')} place={[D.n[0].replace(PNTAIL, ''), D.n[1].replace(PNTAIL, '')]}
+            onAsk={q => { setHandoff({ view: { product: 'ctsys', focus: [D.id] }, question: q, context: JSON.stringify({ part: L(D.n), spec }) }); document.querySelector('.tx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
+            empty={<p className="note">{lang === 'ar' ? 'لا يوجد بعد فصل خاص بهذا الجزء؛ فصول حوامل الكابلات كلها في «بعمق» أسفل الصفحة.' : 'No chapter covers this part yet; all the cable tray chapters are in In depth further down the page.'}</p>} /></Suspense>
+        </section>
+          : <section className="dcard fx-deep">
+            <h3 className="fx-step"><span>3</span>{lang === 'ar' ? 'بعمق: منظومة حوامل الكابلات' : 'In depth: the cable tray system'}</h3>
+            <p className="note">{lang === 'ar' ? 'المسار مبني من خطوط منتجات الكتالوج أدناه؛ فصولها «بعمق» في نهاية الصفحة. اضغط أي جزء في النموذج لترى فصوله هنا.' : 'The route is built from the catalogue product lines below; their In depth chapters are at the end of the page. Tap any part in the model to see its own chapters here.'}</p>
+            <button className="linkish" onClick={() => { const e = [...document.querySelectorAll('.tpx .fx-deep')].pop(); e?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{lang === 'ar' ? 'إلى فصول «بعمق» ↓' : 'Go to the In depth chapters ↓'}</button>
+          </section>}
       </aside>
     </div>
   )

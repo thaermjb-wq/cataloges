@@ -21,6 +21,8 @@ import type { AnyView } from '../lib/teacher'
 import type { Piece } from '../lib/trayKit'
 import Teacher from './Teacher'
 import PageAI, { AgentOv } from './PageAI'
+import { ElPick, type El } from '../lib/elPick'
+import { deepFor } from '../content/deep'
 
 import type { OKey } from '../lib/okeys'
 import { ETYPES } from '../content/eng'
@@ -137,6 +139,8 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
   const [req, setReq] = useState<Req>({ mat: '', w: '' })
   const [subtitle, setSubtitle] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
+  const [el, setEl] = useState<El | null>(null) // the piece tapped in the family's 3D window
+  useEffect(() => { setEl(null) }, [fx])
   const [rows] = useState<Record<string, Row[]>>({}) // lines now live in the one RFQ section
   const [ksel, setKsel] = useState<Record<string, KSel>>({})
   const [rsel, setRsel] = useState<Record<string, RSel>>({})
@@ -388,7 +392,8 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
     return { k: g.k, n: g.n, d: g.d, c: g.c, names: ss.map(s => s.title), stats: [[ss.reduce((a, s) => a + s.fams.length, 0), [t.fams, t.fams]], [ss.reduce((a, s) => a + s.fams.reduce((b, f) => b + f.v.length, 0), 0), [t.nos, t.nos]]],
       go: [`${ss.length} product lines, open →`, `${ss.length} خطوط منتجات، افتح ←`], kids: <div className="vc-row px-grid">{ss.map(sysCard)}</div> } })
   const own = !(layer === 1 && win1)
-  return <>{!own && win1}<div className="tx fx px tpx">
+  const elName = el ? el.name.replace(/\s*[×x]\s*\d+$/, '') : ''
+  return <ElPick.Provider value={layer === 3 ? setEl : null}>{!own && win1}<div className="tx fx px tpx">
     <div className="tx-main">
       {own && <div className="stagewrap">
         <div className={'v3d tx-v3d px-ill' + (is3d ? ' tw3-on' : '')}>
@@ -433,7 +438,14 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
           <p>{S.fams.length} {t.fams} · {S.fams.reduce((a, f) => a + f.v.length, 0)} {t.nos}</p>
           <div className="kids">{kindsOf(S).map(k => <button key={k} onClick={() => document.getElementById('tpxk-' + k)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(KIND_CODE[k])} · {S.fams.filter(f => f.k === k).length}</button>)}</div>
         </>}
-        {layer === 3 && F && <>
+        {layer === 3 && F && el && <>
+          <p className="grp">{F.n}</p>
+          <h3>{elName}</h3>
+          {el.desc && <p>{el.desc}</p>}
+          {el.pn && <p className="pn">{ar ? 'رقم الكتالوج' : 'Catalogue number'} <code dir="ltr">{el.pn}</code></p>}
+          <div className="row"><button onClick={() => setEl(null)}>{ar ? '→' : '←'} {ar ? `العودة إلى ${F.n.slice(0, 30)}` : `Back to ${F.n.slice(0, 30)}`}</button></div>
+        </>}
+        {layer === 3 && F && !el && <>
           <h3>{F.n}</h3>{badge(F)}{fit(F)}
           <AgentOv k={'tf:' + F.x}>{KIND_TX[F.k] && <p>{T(KIND_TX[F.k].d)}</p>}</AgentOv>
           <PageAI inline={!chapters.length} focus={{ key: 'tf:' + F.x, title: F.n, sec: 'tray', href: `#tray/learn?f=${encodeURIComponent(F.x)}`, kind: 'B-Line product family', text: [KIND_TX[F.k] ? T(KIND_TX[F.k].d) : '', `Catalogue page ${F.p}`, 'Catalogue numbers: ' + F.v.slice(0, 60).map(v => v.filter(Boolean).join(' ')).join('; ')].join('\n') }} />
@@ -457,16 +469,25 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
         </>}
         <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}{own && <button className="primary" onClick={() => { ask(F ? (ar ? `اشرح ${F.n}: ما وظيفته في المنظومة، وكيف أقرأ رقم الكتالوج، وكيف أختاره من الطلب؟` : `Explain ${F.n}: what it does in the system, how to read its catalogue number, and how I select it from an inquiry.`) : S ? (ar ? `اشرح خط ${S.title} وأنواع مكوناته.` : `Explain the ${S.title} line and its component kinds.`) : (ar ? 'اشرح خطوط حوامل الكابلات ومتى يُستخدم كل منها.' : 'Explain the cable tray product lines and when each is used.')); toAsk() }}>{t.ask}</button>}</div>
       </div>
-      {own && <><h3 className="fx-step fx-ask-h tpx-ask-h"><span>2</span>{t.ask}{F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : ''}</h3>
-      <Teacher ctxKey="trayprod" resetKey={(sy ?? '') + ':' + (fx ?? '')} handoffProduct="trayprod" barHost={barHost} lecture={lecture} clean={cleanProd} onView={applyView} onSubtitle={setSubtitle}
+      {!own && <><h3 className="fx-step"><span>2</span>{t.ask}</h3>
+        <p className="note">{ar ? 'اسأل عن المنظومة أو أي جزء منها في مربع «اسأل» تحت نافذة المسار.' : 'Ask about the system, or any part of it, in the Ask box under the route window.'} <button className="linkish" onClick={() => document.querySelector('.tx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{ar ? 'إلى «اسأل» ↑' : 'Go to Ask ↑'}</button></p></>}
+      {own && <><h3 className="fx-step fx-ask-h tpx-ask-h"><span>2</span>{t.ask}{F && el ? `: ${elName}` : F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : ''}</h3>
+      <Teacher ctxKey="trayprod" resetKey={(sy ?? '') + ':' + (fx ?? '')} place={(sy ?? '') + ':' + (fx ?? '') + (F && el ? ':' + el.key : '')} placeName={F && el ? elName : F ? F.n.slice(0, 30) : S?.title} handoffProduct="trayprod" barHost={barHost} lecture={lecture} clean={cleanProd} onView={applyView} onSubtitle={setSubtitle}
         lectureLabel={ar ? 'محاضرة هذه الطبقة' : 'Lecture on this layer'} askPh={ar ? 'اسأل عن هذا الخط أو المنتج…' : 'Ask about this line or product…'}
         turns={(q, step, web, history, extra) => prodTurns({ lang, q, step, web, history, extra, view, ctx, intro: `You are the lecturer of "Cable tray" in an academy for engineers who sell cable tray systems. The learner explores one manufacturer's cable tray catalogue in three layers: the product lines, one line with its component kinds, and one product family. The screen shows ${F ? 'one product family' : S ? 'one product line' : 'all product lines'}. Answer only from that catalogue.` })}
         suggest={ar ? ['متى أختار الحامل السلمي ومتى الحوضي؟', 'كيف أقرأ رقم المقطع المستقيم؟', 'ما الفرق بين المجلفن مسبقًا والمجلفن بعد التصنيع؟', 'متى أحتاج وصلة تمدد؟']
           : ['Ladder or solid bottom: when to use each?', 'How do I read a straight section number?', 'Pre-galvanized or galvanized after fabrication?', 'When do I need an expansion splice?']} /></>}
-      {chapters.length > 0 && <section className="dcard fx-deep">
+      {F && el && chapters.length > 0 && <section className="dcard fx-deep">
+        <h3 className="fx-step"><span>3</span>{t.deep}: {elName}</h3>
+        <p className="note">{ar ? 'فصول حوامل الكابلات التي تشرح هذا الجزء.' : 'The cable tray chapters that explain this part.'}</p>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers ids={[]} chapters={[...chapters, ...deepFor('tray').filter(c => !chapters.some(x => x.id === c.id))]} focus={elName} place={[elName, elName]}
+          onAsk={q => { ask(q); document.querySelector('.tpx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
+          empty={<p className="note">{ar ? 'لا يوجد بعد فصل خاص بهذا الجزء؛ ارجع إلى العائلة لقراءة فصولها كلها.' : 'No chapter covers this part yet; go back to the family to read all its chapters.'}</p>} /></Suspense>
+      </section>}
+      {!(F && el) && chapters.length > 0 && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{t.deep}{F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : `: ${t.sys}`}</h3>
         <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={F ? 'tf:' + F.x : S ? 'ts:' + S.id : undefined} ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
       </section>}
     </aside>
-  </div></>
+  </div></ElPick.Provider>
 }

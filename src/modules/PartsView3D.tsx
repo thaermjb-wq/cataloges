@@ -6,6 +6,7 @@ import { OrbitControls } from '@react-three/drei'
 import { useTheme } from '../lib/theme'
 import { CamDirector, CutPlane, ProceduralModel, Studio, type Ctl, type ViewProps } from './Lab3D'
 import type { Part } from '../content/products3d'
+import { useElReport } from '../lib/elPick'
 
 export type View3DText = { assemble: string; disassemble: string; exploded: string; cut: string; labels: string; cat: string; approx: string; ph?: [string, string, string] }
 export const V3D_TX: Record<'en' | 'ar', View3DText> = {
@@ -28,6 +29,7 @@ export default function PartsView3D({ parts, fitKey, t, tag, list = true, onOpen
   const view: ViewProps = { parts, ctl, sel, labels, focus, notes: {}, onPick: setSel, onStep: setCap,
     stepText: (dir, k, n, names) => `${dir > 0 ? t.assemble : t.disassemble} ${k}/${n}: ${names.slice(0, 2).map(x => x.split(': ').pop()).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`, onAnimEnd: e => { setExplode(e); setTimeout(() => setCap(''), 1500) } }
   const s = sel >= 0 ? parts[sel] : null
+  useElReport(s ? { key: s.node, name: s.name, desc: s.desc, pn: s.pn, cat: s.src === 'cat' } : null)
   return <>
     <div className="stagewrap"><div className={'v3d' + (tall ? ' v3d-tall' : '')}>
       <Canvas camera={{ fov: 38 }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true, localClippingEnabled: true, antialias: true }} onPointerMissed={() => setSel(-1)}>

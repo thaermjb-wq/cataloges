@@ -36,6 +36,8 @@ const OrderCode = lazy(() => import('./OrderCode'))
 import EngOverview from './EngOverview'
 import ThreeBoard, { type Three } from './ThreeBoard'
 import AddBS from './AddBS'
+import { ElPick, type El } from '../lib/elPick'
+import { deepFor } from '../content/deep'
 const CadWin = lazy(() => import('./CadWin'))
 import { FAM_CAD, CAD_SET } from '../content/cad3d'
 const PartsView3D = lazy(() => import('./PartsView3D'))
@@ -145,6 +147,9 @@ export default function ProductExplorer() {
   const [subtitle, setSubtitle] = useState('')
   const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
   const [liveHost, setLiveHost] = useState<HTMLDivElement | null>(null)
+  // the part tapped in the product's 3D window: the three layers then follow it
+  const [el, setEl] = useState<El | null>(null)
+  useEffect(() => { setEl(null) }, [pr])
   const [rows] = useState<Record<string, Row[]>>({}) // lines now live in the one RFQ section
   const [cfg, setCfg] = useState<Record<string, ExSel | null>>({})
   const [sz, setSz] = useState<Record<string, SizeSel | null>>({})
@@ -507,7 +512,8 @@ export default function ProductExplorer() {
     {rfqLink}
   </section>
 
-  return <div className="tx fx px">
+  const elName = el ? el.name.replace(/\s*[×x]\s*\d+$/, '') : ''
+  return <ElPick.Provider value={layer === 3 ? setEl : null}><div className="tx fx px">
     <div className="tx-main">
       <div className="stagewrap">
         <div className="v3d tx-v3d px-ill">
@@ -595,7 +601,15 @@ export default function ProductExplorer() {
           <h4>{ar ? 'المجموعات' : 'Groups'}</h4><div className="kids">{blocks(stage).map(b => { const n = b.gs.reduce((a, g) => a + g.refs.length, 0); return <button key={b.key} onClick={() => b.cat ? go(stage.id, null, b.key) : document.getElementById('pxg-' + stage.id + '-' + b.key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(b.cat ?? b.gs[0].n)} {n ? `· ${n}` : ''}</button> })}</div>
           <p className="note">{T(STAGE_TX[stage.id]?.next ?? ['', ''])}</p>
         </>}
-        {layer === 3 && P && <>
+        {layer === 3 && P && el && <>
+          <p className="grp">{P.name}</p>
+          <h3>{elName}</h3>
+          {el.desc && <p>{el.desc}</p>}
+          {el.pn && <p className="pn">{ar ? 'رقم القطعة' : 'Part number'} <code dir="ltr">{el.pn}</code></p>}
+          <p className="note">{el.cat ? (ar ? 'المقاس من الكتالوج.' : 'Size from the catalogue.') : (ar ? 'جزء داخلي: تركيب نموذجي، المقاس تقريبي.' : 'Inner part: typical construction, size approximate.')}</p>
+          <div className="row"><button onClick={() => setEl(null)}>{ar ? '→' : '←'} {ar ? `العودة إلى ${P.name.split(/[:(]/)[0]}` : `Back to ${P.name.split(/[:(]/)[0]}`}</button></div>
+        </>}
+        {layer === 3 && P && !el && <>
           <h3>{P.name}</h3><ZoneBadge m={P.m} ar={ar} />{fit(P.m)}
           <ProdOverview ov={ovE} ar={ar} agentKey={'p:' + P.ref} title={P.name} mark={P.m.mark} fallback={eType ? <p>{T(eType.purpose)}</p> : null} facts={<>
             <tr><th>{t.where}</th><td>{pStage ? T(pStage.n) : ''}{G ? ' › ' + T(G.n) : ''}</td></tr>
@@ -619,16 +633,23 @@ export default function ProductExplorer() {
         {layer === 3 && P && <div className="row bsx"><AddBS shot={() => document.querySelector('main canvas')?.parentElement ?? null} item={() => ({ kind: 'product', title: P.name, pn: oKey ? oKey.ex.split('(')[0].trim() : undefined, text: [famText?.sum, famText?.where ? (ar ? 'الاستخدام: ' : 'Used: ') + famText.where : '', (ar ? 'العلامة' : 'Marking') + ' | ' + (P.m.mark ?? (ar ? 'للتأكيد' : 'confirm')), P.m.dust ? (ar ? 'الغبار' : 'Dust') + ' | ' + P.m.dust : '', P.m.nec ? 'NEC | ' + P.m.nec : '', P.m.amb ? (ar ? 'الحرارة المحيطة' : 'Ambient') + ' | ' + P.m.amb : '', (ar ? 'المصدر' : 'Source') + ' | ' + (P.docs || '—')].filter(Boolean).join('\n'), status: P.m.mark && !P.m.zt && !P.m.typo ? 'verified' : 'assumption' })} /></div>}
         <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}<button className="primary" onClick={() => { ask(P ? (ar ? `اشرح ${P.name}: أين يُستخدم، وما علامته ومناطقه، وكيف أختاره من الطلب؟` : `Explain ${P.name}: where it is used, its marking and zones, and how I select it from an inquiry.`) : blk ? (ar ? `اشرح ${placeName}: الفرق، وأين يُستخدم كل نوع، وكيف أختار من الطلب.` : `Explain ${placeName}: the differences, where each is used and how I select from an inquiry.`) : stage ? (ar ? `اشرح مرحلة ${T(stage.n)} ومجموعاتها والمنتجات فيها.` : `Explain the ${T(stage.n)} stage, its groups and the products in it.`) : (ar ? 'اشرح المنظومة الكهربائية من التغذية إلى الموقع وأين تقع منتجات Ex.' : 'Explain the electrical system from the supply to the field and where the Ex products sit.')); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{t.ask}</button></div>
       </div>
-      <h3 className="fx-step fx-ask-h px-ask-h"><span>2</span>{t.ask}{P ? `: ${P.name.split(/[:(]/)[0]}` : blk ? `: ${placeName}` : stage ? `: ${T(stage.n)}` : ''}</h3>
-      <Teacher ctxKey="exprod" resetKey={(st ?? '') + ':' + (pr ?? '') + ':' + (blk ? cg : '')} handoffProduct="exprod" barHost={barHost} lecture={lecture} clean={cleanProd} onView={applyView} onSubtitle={setSubtitle}
+      <h3 className="fx-step fx-ask-h px-ask-h"><span>2</span>{t.ask}{P && el ? `: ${elName}` : P ? `: ${P.name.split(/[:(]/)[0]}` : blk ? `: ${placeName}` : stage ? `: ${T(stage.n)}` : ''}</h3>
+      <Teacher ctxKey="exprod" resetKey={(st ?? '') + ':' + (pr ?? '') + ':' + (blk ? cg : '')} place={(st ?? '') + ':' + (pr ?? '') + ':' + (blk ? cg : '') + (P && el ? ':' + el.key : '')} placeName={P && el ? elName : P ? P.name.split(/[:(]/)[0].trim() : undefined} handoffProduct="exprod" barHost={barHost} lecture={lecture} clean={cleanProd} onView={applyView} onSubtitle={setSubtitle}
         lectureLabel={ar ? 'محاضرة هذه الطبقة' : 'Lecture on this layer'} askPh={ar ? 'اسأل عن هذا المنتج أو المرحلة…' : 'Ask about this product or stage…'}
         turns={(q, step, web, history, extra) => prodTurns({ lang, q, step, web, history, extra, view, ctx })}
         suggest={ar ? ['ما الفرق بين لوحة Ex e ولوحة Ex d؟', 'كيف أختار محطة التحكم المحلية لمضخة في المنطقة 1 IIC؟', 'ماذا تعني T4 لوحدة إنارة؟', 'أي جلند لصندوق Ex d؟']
           : ['Ex e board or Ex d board: what is the difference?', 'How do I pick a local control station for a pump in Zone 1 IIC?', 'What does T4 mean for a light fitting?', 'Which gland for an Ex d box?']} />
-      {chapters && chapters.length > 0 && <section className="dcard fx-deep">
+      {P && el && chapters && chapters.length > 0 && <section className="dcard fx-deep">
+        <h3 className="fx-step"><span>3</span>{t.deep}: {elName}</h3>
+        <p className="note">{ar ? 'فصول هذا المنتج ومكتبة منتجات Ex التي تشرح هذا الجزء.' : 'The chapters of this product and of the Ex products library that explain this part.'}</p>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={'p:' + P.ref} ids={chapters.map(c => c.id + ':' + (pr ?? ''))} chapters={[...chapters, ...deepFor('ex').filter(c => !chapters.some(x => x.id === c.id))]} focus={elName} place={[elName, elName]}
+          onAsk={q => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
+          empty={<p className="note">{ar ? 'لا يوجد بعد فصل خاص بهذا الجزء؛ ارجع إلى المنتج لقراءة فصوله كلها.' : 'No chapter covers this part yet; go back to the product to read all its chapters.'}</p>} /></Suspense>
+      </section>}
+      {!(P && el) && chapters && chapters.length > 0 && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{t.deep}{P ? `: ${P.name.split(/[:(]/)[0]}` : blk ? `: ${placeName}` : stage ? `: ${T(stage.n)}` : `: ${t.sys}`}</h3>
         <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={P ? 'p:' + P.ref : blk && stage ? 'cg:' + stage.id + '.' + cg : stage ? 'st:' + stage.id : undefined} ids={chapters.map(c => c.id + ':' + (pr ?? (blk ? cg : st) ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: jump.id === 'code' ? 'e-code' : chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={P ? [P.name, P.name] : stage ? stage.n : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); document.querySelector('.px-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
       </section>}
     </aside>
-  </div>
+  </div></ElPick.Provider>
 }
