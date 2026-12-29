@@ -17,14 +17,16 @@ import Icon from './Icon'
 import Teacher from './Teacher'
 import PageAI, { AgentOv } from './PageAI'
 import OvAdds, { OvReg } from './OvAdds'
-import { SecFig, TopicMap } from './AnsLesson'
+import { SecFig } from './AnsLesson'
 import { FAC_OWN, ON_CHAIN, ZONES_PIC } from '../content/ovPics'
 import { analyse, analyseFacility } from '../content/facilities/analysis'
-import { FAC_CH, FAC_PARTS } from '../content/deep/fac'
+import { FAC_CH } from '../content/deep/fac'
 import { PhotoFig, PhotoOverlay, facPhoto, skidPhoto } from './Photo'
 const CadWin = lazy(() => import('./CadWin'))
 import { cadFor } from '../content/cad3d'
-const DeepLayers = lazy(() => import('./DeepLib').then(m => ({ default: m.DeepLayers })))
+const FacOv = lazy(() => import('./FacStructUI').then(m => ({ default: m.FacOv })))
+const FacDeep = lazy(() => import('./FacStructUI').then(m => ({ default: m.FacDeep })))
+import { QS } from '../content/structure'
 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 type Tx = [string, string]
@@ -476,6 +478,11 @@ export default function FacilityExplorer() {
   }, [])
   const lecture = () => facilityLecture(lang, fac ?? undefined).map(x => ({ text: x.text, view: { focus: toFocus(x.view) } }))
   const ask = (q: string) => setHandoff({ view: { product: 'fac', focus: toFocus(view) }, question: q, context: '' })
+  // the structured Overview opens an In depth chapter, or hands one of its answers to Ask
+  const [deepJump, setDeepJump] = useState<{ id: string; n: number } | undefined>(undefined)
+  const deepRef = useRef<HTMLElement>(null)
+  const readDeep = (id: string) => { setDeepJump(j => ({ id, n: (j?.n ?? 0) + 1 })); deepRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+  const askHere = (q: string) => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   const save = () => { if (!f) return; saveMap(T(f.n), facilityMap(f, lang), 'Oil & Gas Academy'); setSaved(T(f.n)) }
   const tot = f ? facTotals(f) : null
   const prodLink = (k: It) => productHash(ITEMS[k].prod, k)
@@ -533,41 +540,27 @@ export default function FacilityExplorer() {
           <h3 className="fx-step"><span>1</span>{lang === 'ar' ? 'نظرة عامة' : 'Overview'}</h3>
           <h3>{T(f.n)}</h3>
           <p className="note">{T(SEG[f.seg].n)} · {f.gas !== '—' ? `${f.gas} ${f.t}` : T(ZONE_TX.safe)}</p>
-          {(() => { const ar = lang === 'ar', fromF = FACILITIES.filter(x => x.feeds.includes(f.id)), its = IT_ORDER.filter(k => tot[k])
-            const parts = [
-              ...(f.feeds.length || fromF.length ? [{ k: 'chain', h: ar ? 'موقعها في السلسلة' : 'Where it sits in the chain', points: [...fromF.map(x => T(x.n)), ...f.feeds.map(id => T(FAC[id].n))].slice(0, 4), pic: !!ON_CHAIN[f.id] }] : []),
-              { k: 'skids', h: t.skids, points: f.skids.slice(0, 3).map(x => T(x.n)), pic: !!FAC_OWN[f.id] },
-              { k: 'area', h: t.area, points: [f.gas !== '—' ? `${f.gas} ${f.t}` : T(ZONE_TX.safe)], pic: f.gas !== '—' },
-              { k: 'env', h: t.env, points: [] },
-              ...(its.length ? [{ k: 'items', h: t.items, points: [...its].sort((a, b) => (tot[b] ?? 0) - (tot[a] ?? 0)).slice(0, 3).map(k => `${tot[k]} ${T(ITEMS[k].n)}`) }] : []),
-              ...(f.opp.length ? [{ k: 'opp', h: t.opp, points: [] }] : []),
-              { k: 'all', h: ar ? 'المنشأة كلها: 20 نقطة' : 'The whole facility: the 20 points', points: [] },
-            ]
-            return <><OvReg k={'f:' + f.id} parts={parts.map(x => ({ k: x.k, h: x.h }))} />
-              <TopicMap title={T(f.n)} lang={lang} branches={parts.map(x => ({ h: x.h, points: x.points, pic: x.pic, at: 'fxo-' + x.k }))} /></> })()}
+          <OvReg k={'f:' + f.id} parts={QS.map(q => ({ k: q.k, h: q.s[0] }))} />
           <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
           {EQ_OF[f.id] && <a className="tx-banner" href={`#og/equip?p=${EQ_OF[f.id]}`}><b>{t.assemble}</b><span>{t.assembleSub}</span><i>→</i></a>}
           <AgentOv k={'f:' + f.id}>{f.d.slice(0, 2).map((p, i) => <p key={i}>{T(p)}</p>)}</AgentOv>
-          <span id="fxo-chain" className="fxo-a" />
-          {f.feeds.length > 0 && <p><b>{t.feeds}:</b> {f.feeds.map(id => <button key={id} className="linkish" onClick={() => go(id)}>{T(FAC[id].n)}</button>)}</p>}
-          {FACILITIES.some(x => x.feeds.includes(f.id)) && <p><b>{t.from}:</b> {FACILITIES.filter(x => x.feeds.includes(f.id)).map(x => <button key={x.id} className="linkish" onClick={() => go(x.id)}>{T(x.n)}</button>)}</p>}
-          {ON_CHAIN[f.id] && <SecFig s={{ fig: 's.chain', parts: ON_CHAIN[f.id], look: lang === 'ar' ? `موقع ${T(f.n)} على سلسلة القيمة من الحقل إلى التصدير.` : `Where the ${T(f.n)} sits on the value chain from field to export.` }} lang={lang} />}
-          <OvAdds k={'f:' + f.id} part="chain" />
-          <h4 id="fxo-skids">{t.skids}</h4>
-          <div className="kids">{f.skids.map(x => <button key={x.id} onClick={() => setSkid(x.id)}><Icon k={x.shape} size={18} /> {T(x.n)}{skidCount(x) > 1 ? ` ×${skidCount(x)}` : ''}</button>)}</div>
-          {FAC_OWN[f.id] && <SecFig s={{ ...FAC_OWN[f.id], look: T(FAC_OWN[f.id].look) }} lang={lang} />}
-          <OvAdds k={'f:' + f.id} part="skids" />
-          <h4 id="fxo-area">{t.area}</h4><p>{T(f.area)}</p>
-          {f.gas !== '—' && <SecFig s={{ ...ZONES_PIC, look: T(ZONES_PIC.look) }} lang={lang} />}
-          <OvAdds k={'f:' + f.id} part="area" />
-          <h4 id="fxo-env">{t.env}</h4><p>{T(f.env)}</p>
-          <OvAdds k={'f:' + f.id} part="env" />
-          <h4 id="fxo-items">{t.items}</h4>
-          <ul className="fx-items">{IT_ORDER.filter(k => tot[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{tot[k]}</b><span>{T(ITEMS[k].n)}</span></button></li>)}</ul>
-          <OvAdds k={'f:' + f.id} part="items" />
-          <h4 id="fxo-opp">{t.opp}</h4><ul className="rules">{f.opp.map((o, i) => <li key={i}>{T(o)}</li>)}</ul>
-          <OvAdds k={'f:' + f.id} part="opp" />
-          <OvAdds k={'f:' + f.id} known={['chain', 'skids', 'area', 'env', 'items', 'opp', 'all']} />
+          <Suspense fallback={<p className="note">…</p>}><FacOv f={f} lang={lang} onRead={readDeep} onAsk={askHere} extra={{
+            interact: <>{f.feeds.length > 0 && <p><b>{t.feeds}:</b> {f.feeds.map(id => <button key={id} className="linkish" onClick={() => go(id)}>{T(FAC[id].n)}</button>)}</p>}
+              {FACILITIES.some(x => x.feeds.includes(f.id)) && <p><b>{t.from}:</b> {FACILITIES.filter(x => x.feeds.includes(f.id)).map(x => <button key={x.id} className="linkish" onClick={() => go(x.id)}>{T(x.n)}</button>)}</p>}
+              <OvAdds k={'f:' + f.id} part="interact" /></>,
+            serves: <>{ON_CHAIN[f.id] && <SecFig s={{ fig: 's.chain', parts: ON_CHAIN[f.id], look: lang === 'ar' ? `موقع ${T(f.n)} على سلسلة القيمة من الحقل إلى التصدير.` : `Where the ${T(f.n)} sits on the value chain from field to export.` }} lang={lang} />}
+              <OvAdds k={'f:' + f.id} part="chain" /><OvAdds k={'f:' + f.id} part="serves" /></>,
+            units: <><div className="kids">{f.skids.map(x => <button key={x.id} onClick={() => setSkid(x.id)}><Icon k={x.shape} size={18} /> {T(x.n)}{skidCount(x) > 1 ? ` ×${skidCount(x)}` : ''}</button>)}</div>
+              {FAC_OWN[f.id] && <SecFig s={{ ...FAC_OWN[f.id], look: T(FAC_OWN[f.id].look) }} lang={lang} />}
+              <OvAdds k={'f:' + f.id} part="skids" /><OvAdds k={'f:' + f.id} part="units" /></>,
+            zones: <>{f.gas !== '—' && <SecFig s={{ ...ZONES_PIC, look: T(ZONES_PIC.look) }} lang={lang} />}<OvAdds k={'f:' + f.id} part="area" /><OvAdds k={'f:' + f.id} part="zones" /></>,
+            specs: <><OvAdds k={'f:' + f.id} part="env" /><OvAdds k={'f:' + f.id} part="specs" /></>,
+            prods: <><ul className="fx-items">{IT_ORDER.filter(k => tot[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{tot[k]}</b><span>{T(ITEMS[k].n)}</span></button></li>)}</ul>
+              <OvAdds k={'f:' + f.id} part="items" /><OvAdds k={'f:' + f.id} part="prods" /></>,
+            size: <>{f.opp.length > 2 && <ul className="rules">{f.opp.slice(2).map((o, i) => <li key={i}>{T(o)}</li>)}</ul>}<OvAdds k={'f:' + f.id} part="opp" /><OvAdds k={'f:' + f.id} part="size" /></>,
+            ...Object.fromEntries((['why', 'found', 'hist', 'parts', 'works', 'links', 'inout', 'where', 'whyprod', 'install', 'newtech'] as const).map(k => [k, <OvAdds key={k} k={'f:' + f.id} part={k} />])),
+          }} /></Suspense>
+          <OvAdds k={'f:' + f.id} known={[...QS.map(q => q.k), 'chain', 'skids', 'area', 'env', 'items', 'opp', 'all']} />
           <span id="fxo-all" className="fxo-a" />
           <details className="fx-20 fx-20f"><summary>{lang === 'ar' ? 'المنشأة كلها: 20 نقطة' : 'The whole facility: the 20 points'}</summary>
             <ol className="fx-20l">{analyseFacility(f).map(p => <li key={p.k}><b>{T(p.h)}</b><span>{T(p.v)}</span></li>)}</ol>
@@ -579,16 +572,19 @@ export default function FacilityExplorer() {
           <h3 className="fx-step"><span>1</span>{lang === 'ar' ? 'نظرة عامة' : 'Overview'}</h3>
           <h3><Icon k={s.shape} size={26} /> {T(s.n)}</h3>
           <PhotoFig k={phKey} lang={lang} onOpen={() => setPhotoOn(true)} />
-          <p>{T(s.d)}</p>
           {(() => { const cm = cadFor(s.shape, s.n[0]); return cm && <Suspense fallback={<p className="note">…</p>}><CadWin key={cm.url} url={cm.url} title={T(cm.t)} note={T(cm.note)} view={cm.view} /></Suspense> })()}
-          <table className="facts"><tbody>
+          <OvReg k={'sk:' + f.id + ':' + s.id} parts={QS.map(q => ({ k: q.k, h: q.s[0] }))} />
+          <Suspense fallback={<p className="note">…</p>}><FacOv f={f} s={s} lang={lang} onRead={readDeep} onAsk={askHere} extra={{
+            units: <>{s.x && <p className="tp-count"><b>{t.x}:</b> {T(s.x)}</p>}</>,
+            zones: <><table className="facts"><tbody>
             <tr><th>{t.where}</th><td>{T(LOC_TX[s.loc])}</td></tr>
             <tr><th>{t.zone}</th><td>{T(ZONE_TX[s.zone])}{s.zone !== 'safe' ? ` · ${s.gas ?? f.gas} ${s.t ?? f.t}` : ''}</td></tr>
             <tr><th>{lang === 'ar' ? 'العدد' : 'How many'}</th><td>{skidCount(s)} {t.count}</td></tr>
-          </tbody></table>
-          {s.x && <p className="tp-count"><b>{t.x}:</b> {T(s.x)}</p>}
-          <h4>{t.needs}</h4>
-          <ul className="fx-items">{IT_ORDER.filter(k => s.items[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{s.items[k]}</b><span>{itemName(k, lang, s.zone === 'safe')}<small>{ITEMS[k].ex}</small></span></button>{prodLink(k) && <a className="fx-go" href={prodLink(k)!}>{t.learn} →</a>}</li>)}</ul>
+          </tbody></table></>,
+            prods: <><ul className="fx-items">{IT_ORDER.filter(k => s.items[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{s.items[k]}</b><span>{itemName(k, lang, s.zone === 'safe')}<small>{ITEMS[k].ex}</small></span></button>{prodLink(k) && <a className="fx-go" href={prodLink(k)!}>{t.learn} →</a>}</li>)}</ul></>,
+            ...Object.fromEntries(QS.map(q => q.k).filter(k => !['units', 'zones', 'prods'].includes(k)).map(k => [k, <OvAdds key={k} k={'sk:' + f.id + ':' + s.id} part={k} />])),
+          }} /></Suspense>
+          <OvAdds k={'sk:' + f.id + ':' + s.id} known={QS.filter(q => !['units', 'zones', 'prods'].includes(q.k)).map(q => q.k)} />
           <details className="fx-20" open={open20} onToggle={e => setOpen20((e.target as HTMLDetailsElement).open)}>
             <summary>{lang === 'ar' ? 'التحليل الكامل: 20 نقطة' : 'Full analysis: the 20 points'}</summary>
             <ol className="fx-20l">{analyse(f, s).map(p => <li key={p.k}><b>{T(p.h)}</b><span>{T(p.v)}</span></li>)}</ol>
@@ -606,15 +602,9 @@ export default function FacilityExplorer() {
         suggest={lang === 'ar'
           ? ['ما الفرق بين معمل فصل الغاز ومعمل معالجة الغاز؟', 'لماذا تحتاج المصفاة معدات IIC؟', 'أين أجد أكبر عدد من محطات التحكم المحلية في مزرعة الخزانات؟', 'ما المعدات الكهربائية في محطة الضغط؟']
           : ['What is the difference between a GOSP and a gas plant?', 'Why does a refinery need IIC equipment?', 'Where are most of the LCS in a tank farm?', 'Which electrical items does a compressor station need?']} />
-      {f && s && FAC_CH[f.id] && <section className="dcard fx-deep">
-        <h3 className="fx-step"><span>3</span>{lang === 'ar' ? `بعمق: ${T(s.n)}` : `In depth: ${T(s.n)}`}</h3>
-        <p className="note">{lang === 'ar' ? `فصول ${T(f.n)} التي تشرح هذه الوحدة.` : `The chapters of the ${T(f.n)} that explain this unit.`}</p>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={'f:' + f.id} ids={FAC_CH[f.id]} focus={s.n[0]} place={s.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
-          empty={<p className="note">{lang === 'ar' ? `لا يوجد بعد فصل خاص بهذه الوحدة في «بعمق» الخاص بـ${T(f.n)}؛ ارجع إلى المنشأة لقراءة فصولها كلها.` : `The ${T(f.n)}'s In depth has no chapter on this unit yet; go back to the facility to read all its chapters.`}</p>} /></Suspense>
-      </section>}
-      {f && !s && FAC_CH[f.id] && <section className="dcard fx-deep">
-        <h3 className="fx-step"><span>3</span>{lang === 'ar' ? `بعمق: ${T(f.n)}` : `In depth: the ${T(f.n)}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={'f:' + f.id} ids={FAC_CH[f.id]} parts={FAC_PARTS[f.id]} place={f.n} onAsk={q => { ask(q); document.querySelector('.fx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} /></Suspense>
+      {f && FAC_CH[f.id] && <section className="dcard fx-deep" ref={deepRef}>
+        <h3 className="fx-step"><span>3</span>{s ? (lang === 'ar' ? `بعمق: ${T(s.n)}` : `In depth: ${T(s.n)}`) : (lang === 'ar' ? `بعمق: ${T(f.n)}` : `In depth: the ${T(f.n)}`)}</h3>
+        <Suspense fallback={<p className="note">…</p>}><FacDeep key={f.id + ':' + (s?.id ?? '')} f={f} s={s} jump={deepJump} onAsk={askHere} /></Suspense>
       </section>}
     </aside>
   </div>

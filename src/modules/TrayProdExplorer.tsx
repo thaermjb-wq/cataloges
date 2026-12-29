@@ -28,9 +28,10 @@ import type { OKey } from '../lib/okeys'
 import { ETYPES } from '../content/eng'
 import { docsChapter, engChapters } from './engChapters'
 const OrderCode = lazy(() => import('./OrderCode'))
-import EngOverview from './EngOverview'
 import OvAdds, { OvReg } from './OvAdds'
-import { SecFig, TopicMap } from './AnsLesson'
+import ProdOv from './ProdStructUI'
+import { QS } from '../content/structure'
+import { SecFig } from './AnsLesson'
 import { TRAY_KIND } from '../content/ovPics'
 import ThreeBoard, { type Three } from './ThreeBoard'
 import AddBS from './AddBS'
@@ -271,6 +272,9 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
   const applyView = useCallback((v: AnyView) => { const pv = pFromFocus(v.focus ?? []); setSy(pv.st ?? null); setFx(pv.p ?? null) }, [])
   const ask = (q: string) => setHandoff({ view: { product: 'trayprod', focus: pToFocus(view) }, question: q, context: '' })
   const toAsk = () => document.querySelector('.tpx-ask-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  // the structured Overview: open an In depth chapter, or ask about one answer
+  const readDeep = (id: string) => { setJump(j => ({ id, n: (j?.n ?? 0) + 1 })); const d = document.querySelectorAll('.tpx .fx-deep'); d[d.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+  const askOv = (q: string) => { ask(q); toAsk() }
   const lecture = () => {
     if (F) return [{ text: `${F.n}. ${T(KIND_TX[F.k]?.d ?? ['', ''])}`, view: { focus: pToFocus(view) } }, { text: T(KIND_TX[F.k]?.role ?? ['', '']), view: { focus: pToFocus(view) } }]
     if (S) return kindsOf(S).map(k => ({ text: `${T(KIND_CODE[k])}: ${T(KIND_TX[k]?.d ?? ['', ''])}`, view: { focus: ['st:' + S.id] } }))
@@ -430,13 +434,15 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
           <h3>{t.sys}</h3>
           <p>{ar ? 'خطوط المنتجات في كتالوج حوامل الكابلات مرتبة حسب ما يُصنع منه الحامل: سلمي وحوضي، سلكي، قنوات، ثم التثبيت وإيقاف الحريق. كل خط يُبنى من نفس السلسلة: دعامات، مقاطع مستقيمة، قطع خاصة، وصلات، أغطية وحواجز، مخارج، تأريض، مثبتات وعتاد.' : 'The product lines of the cable tray catalogue, grouped by what the tray is made as: ladder and trough, wire basket, channel, then cable fixing and fire stopping. Every line is built from the same chain: supports, straight sections, fittings, splices, covers and barriers, drop-outs, earthing, hold-downs and hardware.'}</p>
           <p className="note">{ar ? 'كل عائلة ورقم كتالوج ومقاس وصفحة على البطاقات من سجل كتالوج B-Line؛ ما لا يذكره السجل يظهر «للتأكيد».' : 'Every family, catalogue number, size and page on the cards comes from the B-Line catalogue register; what the register does not state shows as "confirm".'}</p>
+          <ProdOv ty={ETYPES.tray} name={['The cable tray system', 'منظومة حوامل الكابلات']} line={systems.map(x => [x.title, x.title] as Tx)} chapters={chapters} lang={lang} onRead={readDeep} onAsk={askOv} idp="so-tsys" />
         </>}
         {layer === 2 && S && <>
           <h3>{S.title}</h3>{sysBadge(S)}
           <AgentOv k={'ts:' + S.id}><p>{T(CAT_TX[S.cat].d)}</p></AgentOv>
           <PageAI inline={!chapters.length} focus={{ key: 'ts:' + S.id, title: S.title, sec: 'tray', href: `#tray/learn?sy=${encodeURIComponent(S.id)}`, kind: 'B-Line product line', text: T(CAT_TX[S.cat].d) + '\nFamilies: ' + S.fams.map(f => f.n).join('; ') }} />
           <p>{S.fams.length} {t.fams} · {S.fams.reduce((a, f) => a + f.v.length, 0)} {t.nos}</p>
-          <div className="kids">{kindsOf(S).map(k => <button key={k} onClick={() => document.getElementById('tpxk-' + k)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(KIND_CODE[k])} · {S.fams.filter(f => f.k === k).length}</button>)}</div>
+<ProdOv ty={ETYPES.tray} name={[S.title, S.title]} line={S.fams.map(x => [x.n, x.n] as Tx)} chapters={chapters} lang={lang} onRead={readDeep} onAsk={askOv} idp={'so-ts-' + S.id}
+            extra={{ prods: <><div className="kids">{kindsOf(S).map(k => <button key={k} onClick={() => document.getElementById('tpxk-' + k)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{T(KIND_CODE[k])} · {S.fams.filter(f => f.k === k).length}</button>)}</div><OvAdds k={'ts:' + S.id} part="prods" /></> }} />
         </>}
         {layer === 3 && F && el && <>
           <p className="grp">{F.n}</p>
@@ -450,13 +456,10 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
           <AgentOv k={'tf:' + F.x}>{KIND_TX[F.k] && <p>{T(KIND_TX[F.k].d)}</p>}</AgentOv>
           <PageAI inline={!chapters.length} focus={{ key: 'tf:' + F.x, title: F.n, sec: 'tray', href: `#tray/learn?f=${encodeURIComponent(F.x)}`, kind: 'B-Line product family', text: [KIND_TX[F.k] ? T(KIND_TX[F.k].d) : '', `Catalogue page ${F.p}`, 'Catalogue numbers: ' + F.v.slice(0, 60).map(v => v.filter(Boolean).join(' ')).join('; ')].join('\n') }} />
           {TRAY_KIND[F.k] && <SecFig s={{ ...TRAY_KIND[F.k], look: T(TRAY_KIND[F.k].look) }} lang={lang} />}
-          {(() => { const parts = [{ k: 'eng', h: ar ? 'نظرة هندسية' : 'The engineering in brief', points: ar ? ['الغرض', 'مبدأ العمل', 'التركيب'] : ['Purpose', 'Working principle', 'Construction'] }, { k: 'data', h: ar ? 'من الكتالوج' : 'From the catalogue', points: [T(KIND_CODE[F.k] ?? ['', '']), SYSTEMS[F.s]].filter(Boolean) }]
-            return <><OvReg k={'tf:' + F.x} parts={parts} /><TopicMap title={F.n} lang={lang} branches={parts.map(x => ({ ...x, at: 'tpo-' + x.k }))} /></> })()}
-          <span id="tpo-eng" className="fxo-a" />
-          <EngOverview ty={ETYPES.tray} ar={ar} tray />
-          <OvAdds k={'tf:' + F.x} part="eng" />
-          <span id="tpo-data" className="fxo-a" />
-          <table className="facts"><tbody>
+          <OvReg k={'tf:' + F.x} parts={QS.map(q => ({ k: q.k, h: q.s[0] }))} />
+          <ProdOv ty={ETYPES.tray} name={[F.n, F.n]} chapters={chapters} lang={lang} onRead={readDeep} onAsk={askOv} idp={'so-tf-' + F.x} extra={{
+            parts: <OvAdds k={'tf:' + F.x} part="eng" />,
+            prods: <><table className="facts"><tbody>
             <tr><th>{t.kind}</th><td>{T(KIND_CODE[F.k] ?? ['', ''])}</td></tr>
             <tr><th>{ar ? 'الخط' : 'Line'}</th><td>{SYSTEMS[F.s]}</td></tr>
             <tr><th>{t.page}</th><td>{F.p}</td></tr>
@@ -465,7 +468,8 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
             {finsOf(F, K).length > 0 && <tr><th>{t.fin}</th><td>{finsOf(F, K).join(', ')}</td></tr>}
           </tbody></table>
           {F.f.filter(l => l.length > 24 && !/Fastest shipped/.test(l)).slice(0, 3).map((l, i) => <p key={i} className="note">{l}</p>)}
-          <OvAdds k={'tf:' + F.x} part="data" /><OvAdds k={'tf:' + F.x} known={['eng', 'data']} />
+            <OvAdds k={'tf:' + F.x} part="data" /></> }} />
+          <OvAdds k={'tf:' + F.x} known={['eng', 'data', 'parts', 'prods']} />
         </>}
         <div className="row">{layer > 1 && <button onClick={back}>{ar ? '→' : '←'} {t.back}</button>}{own && <button className="primary" onClick={() => { ask(F ? (ar ? `اشرح ${F.n}: ما وظيفته في المنظومة، وكيف أقرأ رقم الكتالوج، وكيف أختاره من الطلب؟` : `Explain ${F.n}: what it does in the system, how to read its catalogue number, and how I select it from an inquiry.`) : S ? (ar ? `اشرح خط ${S.title} وأنواع مكوناته.` : `Explain the ${S.title} line and its component kinds.`) : (ar ? 'اشرح خطوط حوامل الكابلات ومتى يُستخدم كل منها.' : 'Explain the cable tray product lines and when each is used.')); toAsk() }}>{t.ask}</button>}</div>
       </div>
@@ -486,7 +490,7 @@ export default function TrayProdExplorer({ win1 }: { win1?: ReactNode } = {}) {
       </section>}
       {!(F && el) && chapters.length > 0 && <section className="dcard fx-deep">
         <h3 className="fx-step"><span>3</span>{t.deep}{F ? `: ${F.n.slice(0, 30)}` : S ? `: ${S.title}` : `: ${t.sys}`}</h3>
-        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={F ? 'tf:' + F.x : S ? 'ts:' + S.id : undefined} ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: chapters.find(c => /^e[123]-/.test(c.id) && c.id.slice(3) === jump.id)?.id ?? '', n: jump.n }} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
+        <Suspense fallback={<p className="note">…</p>}><DeepLayers agentKey={F ? 'tf:' + F.x : S ? 'ts:' + S.id : undefined} ids={chapters.map(c => c.id + ':' + (fx ?? sy ?? ''))} chapters={chapters} parts={parts} jump={jump && { id: chapters.find(c => c.id === jump.id || (/^e[123]-/.test(c.id) && c.id.slice(3) === jump.id))?.id ?? '', n: jump.n }} place={F ? [F.n, F.n] : S ? [S.title, S.title] : [TT.en.sys, TT.ar.sys]} onAsk={q => { ask(q); toAsk() }} /></Suspense>
       </section>}
     </aside>
   </div></ElPick.Provider>

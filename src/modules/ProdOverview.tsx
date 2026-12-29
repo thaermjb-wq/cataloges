@@ -5,7 +5,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { AgentOv } from './PageAI'
 import OvAdds, { OvReg } from './OvAdds'
-import { SecFig, TopicMap } from './AnsLesson'
+import { SecFig } from './AnsLesson'
+import ProdOv from './ProdStructUI'
+import { QS } from '../content/structure'
+import type { EType } from '../content/eng'
+import type { DeepChapter } from '../content/deep'
 import { conceptParts, markParts } from '../content/ovPics'
 
 type Tx = [string, string]
@@ -22,32 +26,27 @@ export function useOv(ref?: string): OvEntry | undefined {
 
 // facts: the verified rows the page already holds (marking, zones, ambient, source) — they join "At a glance"
 // title and mark: the range's name and its verified Ex marking, for the map and the two pictures that explain it
-export default function ProdOverview({ ov, ar, agentKey, fallback, facts, title, mark }: { ov?: OvEntry; ar: boolean; agentKey: string; fallback: ReactNode; facts: ReactNode; title?: string; mark?: string }) {
+export default function ProdOverview({ ov, ar, agentKey, fallback, facts, title, mark, ty, chapters, onRead, onAsk }: { ov?: OvEntry; ar: boolean; agentKey: string; fallback: ReactNode; facts: ReactNode; title?: string; mark?: string
+  ty?: EType | null; chapters?: DeepChapter[]; onRead: (id: string) => void; onAsk: (q: string) => void }) {
   const T = (x: Tx) => (ar ? x[1] : x[0])
   const lang = ar ? 'ar' : 'en'
-  const m = mark ?? '', cp = conceptParts(m)
-  const parts = [
-    ...(ov?.types.length ? [{ k: 'range', h: ar ? 'أنواع هذه المجموعة' : 'The range', points: ov.types.slice(0, 3).map(x => T(x.n)) }] : []),
-    { k: 'glance', h: ar ? 'نظرة سريعة' : 'At a glance', points: m ? [m.split(/\s+/).slice(0, 3).join(' ')] : [], pic: !!m },
-    ...(ov?.choose.length ? [{ k: 'choose', h: ar ? 'كيف تختار' : 'How to choose', points: [ar ? `${ov.choose.length} خطوات` : `${ov.choose.length} steps`] }] : []),
-    ...(ov && T(ov.tip) ? [{ k: 'tip', h: ar ? 'تذكّر' : 'Remember', points: [] }] : []),
-  ]
+  const m = mark ?? '', cp = conceptParts(m), id = (k: string) => `pov-${agentKey.replace(/\W/g, '_')}-${k}`
+  // the owner's structure: each of the range's own pieces sits in the question it answers
   return <div className="pov">
-    <OvReg k={agentKey} parts={parts.map(x => ({ k: x.k, h: x.h }))} />
+    <OvReg k={agentKey} parts={[...QS.map(q => ({ k: q.k, h: q.s[0] })), { k: 'range', h: ar ? 'أنواع هذه المجموعة' : 'The range' }, { k: 'glance', h: ar ? 'نظرة سريعة' : 'At a glance' }, { k: 'choose', h: ar ? 'كيف تختار' : 'How to choose' }]} />
     <AgentOv k={agentKey}>{ov ? <p className="pov-intro">{T(ov.intro)}</p> : fallback}</AgentOv>
-    {cp.length > 0 && <SecFig s={{ fig: 's.concepts', parts: cp, look: ar ? 'طريقة الحماية التي تذكرها علامة هذا المنتج: الرسم يشير إليها.' : 'The protection method this product\'s marking names: the drawing points at it.' }} lang={lang} />}
-    <TopicMap title={title ?? ''} lang={lang} branches={parts.map(x => ({ h: x.h, points: x.points, pic: 'pic' in x ? x.pic : false, at: `pov-${agentKey.replace(/\W/g, '_')}-${x.k}` }))} />
-    {!!ov?.types.length && <><h4 id={`pov-${agentKey.replace(/\W/g, '_')}-range`}>{ar ? 'أنواع هذه المجموعة' : 'The range'}</h4>
-      <div className="pov-types">{ov.types.map((x, i) => <div key={i} className="pov-type"><b>{T(x.n)}</b><span>{T(x.d)}</span></div>)}</div><OvAdds k={agentKey} part="range" /></>}
-    <h4 id={`pov-${agentKey.replace(/\W/g, '_')}-glance`}>{ar ? 'نظرة سريعة' : 'At a glance'}</h4>
-    <table className="facts pov-glance"><tbody>
-      {ov?.glance.map((g, i) => <tr key={i}><th>{T(g.k)}</th><td dir="auto">{g.v}</td></tr>)}
-      {facts}
-    </tbody></table>
-    {m && <SecFig s={{ fig: 's.marking', parts: markParts(m), look: ar ? 'كيف تُقرأ علامة مثل علامة هذا المنتج: يشير الرسم إلى الأجزاء الموجودة فيها.' : 'How to read a marking like this product\'s: the drawing points at the parts it also has.' }} lang={lang} />}
-    <OvAdds k={agentKey} part="glance" />
-    {!!ov?.choose.length && <><h4 id={`pov-${agentKey.replace(/\W/g, '_')}-choose`}>{ar ? 'كيف تختار' : 'How to choose'}</h4><ol className="pov-choose">{ov.choose.map((c, i) => <li key={i}>{T(c)}</li>)}</ol><OvAdds k={agentKey} part="choose" /></>}
-    <OvAdds k={agentKey} known={['range', 'glance', 'choose', 'tip']} />
-    {ov && T(ov.tip) && <p id={`pov-${agentKey.replace(/\W/g, '_')}-tip`} className="pov-tip"><b>{ar ? 'تذكّر: ' : 'Remember: '}</b>{T(ov.tip)}</p>}
+    <ProdOv ty={ty ?? null} name={[title ?? '', title ?? '']} chapters={chapters} lang={lang} onRead={onRead} onAsk={onAsk} idp={id('so')} extra={{
+      prods: <>{!!ov?.types.length && <><h4 id={id('range')}>{ar ? 'أنواع هذه المجموعة' : 'The range'}</h4>
+        <div className="pov-types">{ov.types.map((x, i) => <div key={i} className="pov-type"><b>{T(x.n)}</b><span>{T(x.d)}</span></div>)}</div></>}<OvAdds k={agentKey} part="range" /><OvAdds k={agentKey} part="prods" /></>,
+      zones: <>{cp.length > 0 && <SecFig s={{ fig: 's.concepts', parts: cp, look: ar ? 'طريقة الحماية التي تذكرها علامة هذا المنتج: الرسم يشير إليها.' : 'The protection method this product\'s marking names: the drawing points to it.' }} lang={lang} />}
+        <h4 id={id('glance')}>{ar ? 'نظرة سريعة' : 'At a glance'}</h4>
+        <table className="facts pov-glance"><tbody>{ov?.glance.map((g, i) => <tr key={i}><th>{T(g.k)}</th><td dir="auto">{g.v}</td></tr>)}{facts}</tbody></table>
+        {m && <SecFig s={{ fig: 's.marking', parts: markParts(m), look: ar ? 'كيف تُقرأ علامة مثل علامة هذا المنتج: يشير الرسم إلى الأجزاء الموجودة فيها.' : 'How to read a marking like this product\'s: the drawing points to the parts it has.' }} lang={lang} />}
+        <OvAdds k={agentKey} part="glance" /><OvAdds k={agentKey} part="zones" /></>,
+      specs: <>{!!ov?.choose.length && <><h4 id={id('choose')}>{ar ? 'كيف تختار' : 'How to choose'}</h4><ol className="pov-choose">{ov.choose.map((c, i) => <li key={i}>{T(c)}</li>)}</ol></>}
+        {ov && T(ov.tip) && <p id={id('tip')} className="pov-tip"><b>{ar ? 'تذكّر: ' : 'Remember: '}</b>{T(ov.tip)}</p>}<OvAdds k={agentKey} part="choose" /><OvAdds k={agentKey} part="specs" /></>,
+      ...Object.fromEntries(QS.map(q => q.k).filter(k => !['prods', 'zones', 'specs'].includes(k)).map(k => [k, <OvAdds key={k} k={agentKey} part={k} />])),
+    }} />
+    <OvAdds k={agentKey} known={['range', 'glance', 'choose', 'tip', ...QS.map(q => q.k)]} />
   </div>
 }
