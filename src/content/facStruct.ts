@@ -10,7 +10,7 @@ import { FAC_CH } from './deep/fac'
 import { SHAPE_HIST } from './facilities/shapeHist'
 import { PART_N, QS, facChQ, facChAlso, qIndex, type QK } from './structure'
 
-export type QAns = { k: QK; text: Tx[]; chs: string[] }
+export type QAns = { k: QK; text: Tx[]; chs: string[]; figs?: { f: import('./deep').Fig; look: Tx }[] }
 export type Struct = { chapters: DeepChapter[]; parts: { n: Tx; ids: string[] }[]; qOf: Record<string, QK>; ans: QAns[] }
 
 const tx = (en: string, ar: string): Tx => [en, ar]
@@ -77,7 +77,17 @@ export function facStruct(f: Facility): Struct | null {
   const chapters = [...all].sort((a, b) => order(a) - order(b))
   const parts = PART_N.map((n, i) => ({ n, ids: chapters.filter(c => QS[qIndex(qOf[c.id])].part === i).map(c => c.id) }))
   const chsFor = (k: QK) => chapters.filter(c => qOf[c.id] === k || facChAlso(c.id).includes(k) || (k === 'found' && c.id === 'ln-why')).map(c => c.id)
-  const lead = (k: QK) => { const ids = chsFor(k), pick = k === 'works' ? ids.find(id => !/-(safe|4)$/.test(id)) ?? ids[0] : ids[0]; return pick ? [chapters.find(c => c.id === pick)!.lead] : [] }
+  // a section's explanation: the chapter's one-line summary, then the opening of its first paragraph
+  const sents = (t: string, n: number) => t.split(/(?<=[.!?؟])\s+/).slice(0, n).join(' ')
+  const lead = (k: QK): Tx[] => {
+    const ids = chsFor(k), pick = k === 'works' ? ids.find(id => !/-(safe|4)$/.test(id)) ?? ids[0] : k === 'found' ? ids.find(id => /-hist$/.test(id)) ?? ids[0] : ids[0]
+    const c = pick ? chapters.find(x => x.id === pick) : undefined
+    if (!c) return []
+    const p0 = (k === 'hist' && /^Where (\w+ )*found:/i.test(c.p[0]?.[0] ?? '') ? c.p[1] : c.p[0]) ?? ['', '']
+    if (k === 'found' && /^Where (\w+ )*found:/i.test(p0[0])) return [tx(sents(p0[0].replace(/^Where (\w+ )*found:\s*/i, ''), 3).replace(/^./, m => m.toUpperCase()), sents(p0[1].replace(/^[^:]{0,30}:\s*/, ''), 3))]
+    const more = tx(sents(p0[0], 2), sents(p0[1], 2))
+    return more[0] && !more[0].startsWith(c.lead[0].slice(0, 40)) ? [c.lead, more] : [c.lead]
+  }
   const feeds = f.feeds.map(fname).filter((x): x is Tx => !!x), from = FACILITIES.filter(x => x.feeds.includes(f.id)).map(x => x.n)
   const ans: QAns[] = QS.map(({ k }) => {
     const t: Tx[] = [...lead(k)]

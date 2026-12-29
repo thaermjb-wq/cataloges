@@ -45,8 +45,7 @@ export default function ProdOverview({ ov, ar, agentKey, fallback, facts, title,
         <OvAdds k={agentKey} part="glance" /><OvAdds k={agentKey} part="zones" /></>,
       specs: <>{!!ov?.choose.length && <><h4 id={id('choose')}>{ar ? 'كيف تختار' : 'How to choose'}</h4><ol className="pov-choose">{ov.choose.map((c, i) => <li key={i}>{T(c)}</li>)}</ol></>}
         {ov && T(ov.tip) && <p id={id('tip')} className="pov-tip"><b>{ar ? 'تذكّر: ' : 'Remember: '}</b>{T(ov.tip)}</p>}<OvAdds k={agentKey} part="choose" /><OvAdds k={agentKey} part="specs" /></>,
-      ...Object.fromEntries(QS.map(q => q.k).filter(k => !['prods', 'zones', 'specs'].includes(k)).map(k => [k, <OvAdds key={k} k={agentKey} part={k} />])),
-    }} />
+    }} adds={k => ['prods', 'zones', 'specs'].includes(k) ? null : <OvAdds k={agentKey} part={k} />} />
     <OvAdds k={agentKey} known={['range', 'glance', 'choose', 'tip', ...QS.map(q => q.k)]} />
   </div>
 }

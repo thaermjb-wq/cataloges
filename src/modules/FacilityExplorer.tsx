@@ -558,8 +558,7 @@ export default function FacilityExplorer() {
             prods: <><ul className="fx-items">{IT_ORDER.filter(k => tot[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{tot[k]}</b><span>{T(ITEMS[k].n)}</span></button></li>)}</ul>
               <OvAdds k={'f:' + f.id} part="items" /><OvAdds k={'f:' + f.id} part="prods" /></>,
             size: <>{f.opp.length > 2 && <ul className="rules">{f.opp.slice(2).map((o, i) => <li key={i}>{T(o)}</li>)}</ul>}<OvAdds k={'f:' + f.id} part="opp" /><OvAdds k={'f:' + f.id} part="size" /></>,
-            ...Object.fromEntries((['why', 'found', 'hist', 'parts', 'works', 'links', 'inout', 'where', 'whyprod', 'install', 'newtech'] as const).map(k => [k, <OvAdds key={k} k={'f:' + f.id} part={k} />])),
-          }} /></Suspense>
+          }} adds={k => ['why', 'found', 'hist', 'parts', 'works', 'links', 'inout', 'where', 'whyprod', 'install', 'newtech'].includes(k) ? <OvAdds k={'f:' + f.id} part={k} /> : null} /></Suspense>
           <OvAdds k={'f:' + f.id} known={[...QS.map(q => q.k), 'chain', 'skids', 'area', 'env', 'items', 'opp', 'all']} />
           <span id="fxo-all" className="fxo-a" />
           <details className="fx-20 fx-20f"><summary>{lang === 'ar' ? 'المنشأة كلها: 20 نقطة' : 'The whole facility: the 20 points'}</summary>
@@ -582,8 +581,7 @@ export default function FacilityExplorer() {
             <tr><th>{lang === 'ar' ? 'العدد' : 'How many'}</th><td>{skidCount(s)} {t.count}</td></tr>
           </tbody></table></>,
             prods: <><ul className="fx-items">{IT_ORDER.filter(k => s.items[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{s.items[k]}</b><span>{itemName(k, lang, s.zone === 'safe')}<small>{ITEMS[k].ex}</small></span></button>{prodLink(k) && <a className="fx-go" href={prodLink(k)!}>{t.learn} →</a>}</li>)}</ul></>,
-            ...Object.fromEntries(QS.map(q => q.k).filter(k => !['units', 'zones', 'prods'].includes(k)).map(k => [k, <OvAdds key={k} k={'sk:' + f.id + ':' + s.id} part={k} />])),
-          }} /></Suspense>
+          }} adds={k => ['units', 'zones', 'prods'].includes(k) ? null : <OvAdds k={'sk:' + f.id + ':' + s.id} part={k} />} /></Suspense>
           <OvAdds k={'sk:' + f.id + ':' + s.id} known={QS.filter(q => !['units', 'zones', 'prods'].includes(q.k)).map(q => q.k)} />
           <details className="fx-20" open={open20} onToggle={e => setOpen20((e.target as HTMLDetailsElement).open)}>
             <summary>{lang === 'ar' ? 'التحليل الكامل: 20 نقطة' : 'Full analysis: the 20 points'}</summary>

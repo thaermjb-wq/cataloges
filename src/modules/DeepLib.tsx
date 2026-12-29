@@ -7,7 +7,7 @@ import { DEEP, deepFor, SOURCES, type DeepChapter, type Track } from '../content
 const deepIds = (ids: string[]) => ids.map(id => DEEP.find(c => c.id === id)).filter((c): c is (typeof DEEP)[number] => !!c)
 import { focusChapters } from '../lib/focusCh'
 import { useHold } from '../lib/hold'
-import { QOF, type QK } from '../content/structure'
+import { OUTLINE } from '../lib/outline'
 import { saveMap } from '../lib/maps'
 import { useLang } from '../i18n'
 import DeepFig from './DeepFigs'
@@ -20,9 +20,6 @@ import { TopicMap, branchColor, type TBranch } from './AnsLesson'
 
 // each chapter's reading outline (content/deep/outline): a heading and key words per paragraph, and the picture that
 // shows a paragraph (the chapter's own diagram, or a drawing pointing at the parts the paragraph explains)
-type OP = { h: [string, string]; k: [string, string][]; fig?: string; parts?: string[]; look?: [string, string] }
-type Outline = { p: OP[]; fig?: { at: number; look: [string, string] } }
-const OUTLINE: Record<string, Outline> = Object.assign({}, ...Object.values(import.meta.glob('../content/deep/outline/*.json', { eager: true, import: 'default' })) as Record<string, Outline>[])
 
 const NAME: Record<Track, [string, string]> = {
   og: ['Oil and gas in depth', 'النفط والغاز بعمق'],
@@ -101,7 +98,7 @@ export default function DeepLib({ track }: { track: Track }) {
 // In depth for one place only: its chapters as layers (1, 2, 3 …); inside a chapter every idea is a light box,
 // and a long press on a box offers "Ask about this" for exactly that idea.
 // agentKey: the page whose section agent may have extended these chapters (the same key as its "Ask Claude")
-export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, agentKey, focus, empty, qOf }: { qOf?: Record<string, QK>; focus?: string; empty?: React.ReactNode; ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void; chapters?: DeepChapter[]; jump?: { id: string; n: number }; agentKey?: string }) {
+export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, agentKey, focus, empty }: { focus?: string; empty?: React.ReactNode; ids: string[]; parts?: { n: [string, string]; ids: string[] }[]; place: [string, string]; onAsk: (q: string) => void; chapters?: DeepChapter[]; jump?: { id: string; n: number }; agentKey?: string }) {
   const { lang } = useLang()
   const T = (x: [string, string]) => (lang === 'ar' ? x[1] : x[0])
   const base = useMemo(() => { const b = chapters ?? deepIds(ids); return focus ? focusChapters(b, focus) : b }, [ids.join(), chapters, focus]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -173,9 +170,8 @@ export function DeepLayers({ ids, parts: parts0, place, onAsk, chapters, jump, a
     </div>}
     <input className="dl-q" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={lang === 'ar' ? 'ابحث في الفصول…' : 'Search the chapters…'} aria-label={lang === 'ar' ? 'بحث' : 'Search'} />
     <div className="dl-tabs" role="tablist" aria-label={lang === 'ar' ? 'الفصول' : 'Chapters'}>
-      {all.map((x, i) => match(x) && inPart(x.id) && <Fragment key={x.id}><button role="tab" aria-selected={i === open} className={i === open ? 'on' : ''} title={T(x.t)} onClick={() => goCh(i)}><span>{i + 1}</span><em>{qOf?.[x.id] && <small className="dl-tq">{T(QOF[qOf[x.id]].s)}</small>}{T(x.t)}</em></button></Fragment>)}
+      {all.map((x, i) => match(x) && inPart(x.id) && <Fragment key={x.id}><button role="tab" aria-selected={i === open} className={i === open ? 'on' : ''} title={T(x.t)} onClick={() => goCh(i)}><span>{i + 1}</span><em>{T(x.t)}</em></button></Fragment>)}
     </div>
-    {qOf?.[c.id] && <p className="dl-qa">{lang === 'ar' ? 'يجيب عن: ' : 'Answers: '}{T(QOF[qOf[c.id]].q)}</p>}
     <h4 className="dl-h">{T(c.t)}</h4>
     <div className="bsx"><AddBS label={lang === 'ar' ? '＋ الفصل إلى العصف الذهني' : '＋ Chapter to Brainstorm'} item={() => ({ kind: 'deep', title: T(c.t), text: [T(c.lead), ...c.p.map(x => T(x)), ...(c.facts ? ['', T(c.facts.h[0]) + ' | ' + T(c.facts.h[1]), ...c.facts.rows.map(r => T(r[0]) + ' | ' + T(r[1]))] : [])].join('\n'), status: c.confirm ? 'assumption' : 'verified' })} /></div>
     {c.confirm && <p className="deep-cf">{lang === 'ar' ? 'يحتاج تأكيدًا: ملخص تعليمي لقواعد السلامة، يتحقق منه مهندس مؤهل مقابل الإصدار الحالي من IEC 60079 أو NEC/CEC.' : 'To confirm: a teaching summary of safety rules; a competent engineer checks it against the current IEC 60079 or NEC/CEC.'}</p>}

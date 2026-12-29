@@ -57,5 +57,8 @@ export function prodAns({ ty, items, chapters = [], name, line }: { ty: EType | 
       `العدد النموذجي لكل منشأة من سجل الأكاديمية: ${byFac.map(x => `${x.f.n[1]} ${x.n}`).join('، ')}. المنطق: العدد لكل وحدة × عدد الوحدات؛ ومخططات المشروع تعطي الكمية الفعلية.`)] : [],
   }
   void name
-  return QS.map(({ k }) => ({ k, text: A[k].filter(x => x && x[0]), chs: chs(k) }))
+  // each characteristic's drawing sits with the explanation of how products are chosen, the first ones with why
+  const withFig = chars.filter(c => c.fig)
+  const F: Partial<Record<QK, typeof withFig>> = { whyprod: withFig.slice(0, 2), specs: withFig.slice(2, 5) }
+  return QS.map(({ k }) => ({ k, text: A[k].filter(x => x && x[0]), chs: chs(k), figs: F[k]?.map(c => ({ f: c.fig!, look: c.n })) }))
 }

@@ -23,15 +23,15 @@ function structOf(f: Facility, s?: Skid | null): Struct | null {
   return cache.get(key) ?? null
 }
 
-export function FacOv({ f, s, lang, onRead, onAsk, extra }: { f: Facility; s?: Skid | null; lang: 'en' | 'ar'; onRead: (id: string) => void; onAsk: (q: string) => void; extra?: Partial<Record<QK, ReactNode>> }) {
+export function FacOv({ f, s, lang, onRead, onAsk, extra, adds }: { f: Facility; s?: Skid | null; lang: 'en' | 'ar'; onRead: (id: string) => void; onAsk: (q: string) => void; extra?: Partial<Record<QK, ReactNode>>; adds?: (k: QK) => ReactNode }) {
   const st = structOf(f, s)
   if (!st) return null
   const n = (s ?? f).n
-  return <StructOverview title={lang === 'ar' ? n[1] : n[0]} ans={st.ans} chapters={st.chapters} lang={lang} onRead={onRead} onAsk={onAsk} extra={extra} idp={'so-' + f.id + (s ? '-' + s.id : '')} />
+  return <StructOverview title={lang === 'ar' ? n[1] : n[0]} ans={st.ans} chapters={st.chapters} lang={lang} onRead={onRead} onAsk={onAsk} extra={extra} adds={adds} idp={'so-' + f.id + (s ? '-' + s.id : '')} />
 }
 
 export function FacDeep({ f, s, onAsk, jump }: { f: Facility; s?: Skid | null; onAsk: (q: string) => void; jump?: { id: string; n: number } }) {
   const st = structOf(f, s)
   if (!st) return null
-  return <DeepLayers agentKey={s ? undefined : 'f:' + f.id} ids={st.chapters.map(c => c.id)} chapters={st.chapters} parts={st.parts} qOf={st.qOf} place={(s ?? f).n} onAsk={onAsk} jump={jump} />
+  return <DeepLayers agentKey={s ? undefined : 'f:' + f.id} ids={st.chapters.map(c => c.id)} chapters={st.chapters} parts={st.parts} place={(s ?? f).n} onAsk={onAsk} jump={jump} />
 }
