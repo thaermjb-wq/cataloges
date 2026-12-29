@@ -7,6 +7,7 @@ import { FACILITIES, IT_ORDER, ITEMS, LOC_TX, ZONE_TX, itemName, skidCount, facT
 import { analyse, POINT_NAMES } from './facilities/analysis'
 import { DEEP, type DeepChapter, type Tx } from './deep'
 import { FAC_CH } from './deep/fac'
+import { COMP, compOf } from './deep/fac/comp'
 import { SHAPE_HIST } from './facilities/shapeHist'
 import { PART_N, QS, facChQ, facChAlso, qIndex, type QK } from './structure'
 
@@ -72,7 +73,10 @@ export function facStruct(f: Facility): Struct | null {
   gen.push(prodsCh(f))
   gen.forEach(c => { qOf[c.id] = c.id.endsWith('-units') ? 'units' : c.id.endsWith('-links') ? 'links' : c.id.endsWith('-works') ? 'works' : 'prods' })
   // in question order; inside one question the written order is kept
-  const all = [...written, ...gen]
+  // every unit's own deep chapter, in the facility's unit order: what each component is, how it works and connects
+  const comps = f.skids.map(s => compOf(f.id, s.id)).filter((c): c is NonNullable<typeof c> => !!c)
+  comps.forEach(c => { qOf[c.id] = 'parts' })
+  const all = [...written, ...comps, ...gen]
   const order = (c: DeepChapter) => qIndex(qOf[c.id]) * 1000 + all.indexOf(c)
   const chapters = [...all].sort((a, b) => order(a) - order(b))
   const parts = PART_N.map((n, i) => ({ n, ids: chapters.filter(c => QS[qIndex(qOf[c.id])].part === i).map(c => c.id) }))
@@ -112,9 +116,13 @@ const UNIT_Q: [QK, number[]][] = [['why', [1]], ['interact', [3]], ['parts', [8]
   ['units', [9]], ['inout', [7]], ['where', [6]], ['serves', [2]],
   ['prods', [11]], ['whyprod', [12, 13]], ['install', [16]], ['zones', [14, 15]], ['specs', [17]], ['newtech', [20]], ['size', [18, 19]]]
 
+// the unit's own deep chapter gives the Overview its opening sentences, paragraph by paragraph
+const CC_P: Partial<Record<QK, number>> = { why: 0, parts: 1, works: 2, links: 3, serves: 4, where: 5, prods: 6 }
+const two = (t: string) => t.split(/(?<=[.!?؟])\s+/).slice(0, 2).join(' ')
 export function unitStruct(f: Facility, s: Skid, related: DeepChapter[]): Struct {
   const pts = analyse(f, s), P = (k: number) => pts.find(p => p.k === k)!
-  const sh = SHAPE_HIST[s.shape]
+  // the generic 'skid' shape stands for many different units: its text would describe a frame, not the unit
+  const sh = s.shape === 'skid' && compOf(f.id, s.id) ? undefined : SHAPE_HIST[s.shape]
   const own: DeepChapter[] = []
   const qOf: Record<string, QK> = {}
   const add = (k: QK, c: DeepChapter) => { own.push(c); qOf[c.id] = k }
@@ -129,6 +137,8 @@ export function unitStruct(f: Facility, s: Skid, related: DeepChapter[]): Struct
         : tx('', ''),
       k === 'prods' && itemsOf(s, false).length ? { h: [['Item', 'البند'], ['Typical count', 'العدد النموذجي']], rows: IT_ORDER.filter(x => s.items[x]).map(x => [ITEMS[x as It].n, tx(String(s.items[x]), String(s.items[x]))] as [Tx, Tx]) } : undefined))
   }
+  const cc = compOf(f.id, s.id)
+  if (cc) { own.unshift(cc); qOf[cc.id] = 'why' }
   related.forEach(c => { if (!qOf[c.id]) qOf[c.id] = facChQ(c.id) })
   const all = [...own, ...related.filter(c => !own.includes(c))]
   const order = (c: DeepChapter) => qIndex(qOf[c.id]) * 1000 + all.indexOf(c)
@@ -139,12 +149,13 @@ export function unitStruct(f: Facility, s: Skid, related: DeepChapter[]): Struct
     const t: Tx[] = []
     if (k === 'found') t.push(...(sh?.found[0] ? [sh.found] : []))
     else if (k === 'hist') { if (sh?.hist[0]) t.push(sh.hist) }
+    else if (cc && CC_P[k] !== undefined) { const x = cc.p[CC_P[k]!]; if (x) t.push(tx(two(x[0]), two(x[1]))) }
     else { const pair = UNIT_Q.find(x => x[0] === k); if (pair) t.push(...pair[1].map(n => tx(first(P(n).v[0]), first(P(n).v[1])))) }
-    if (k === 'why' && !t.some(x => x[0].startsWith(first(s.d[0])))) t.unshift(s.d)
+    if (k === 'why' && !cc && !t.some(x => x[0].startsWith(first(s.d[0])))) t.unshift(s.d)
     if (k === 'prods' && itemsOf(s, false).length) t.push(tx(`Typical here: ${itemsOf(s, false).join(', ')}${skidCount(s) > 1 ? `, on each of ${skidCount(s)}` : ''}.`, `النموذجي هنا: ${itemsOf(s, true).join('، ')}${skidCount(s) > 1 ? `، لكل واحدة من ${skidCount(s)}` : ''}.`))
     const seen = new Set<string>(); const tt = t.filter(x => x[0] && !seen.has(x[0]) && !!seen.add(x[0]))
     return { k, text: tt, chs: k === 'found' ? chapters.filter(c => qOf[c.id] === 'hist').map(c => c.id) : chs }
   })
   return { chapters, parts, qOf, ans }
 }
-export { POINT_NAMES }
+export { POINT_NAMES, COMP }

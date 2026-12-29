@@ -17,9 +17,10 @@ import { OFFPROD } from './offprod'
 import { OFFLQ } from './offlq'
 import { GOSP } from './gosp'
 import { FAC_HIST } from './hist'
+import { COMP } from './comp'
 
 // In depth for each facility, read on that facility's page in the 3D explorer
-export const DEEP_FAC: DeepChapter[] = [...FAC_HIST, ...WELLPAD, ...WELLPAD_PARTS, ...WELLPAD_MORE, ...MANIFOLD, ...GOSP, ...WHP, ...OFFSHORE, ...OFFPROD, ...OFFLQ, ...GASPLANT, ...PIPELINE, ...TANKFARM, ...JETTY, ...LNG, ...REFINERY, ...PETCHEM, ...POWER]
+export const DEEP_FAC: DeepChapter[] = [...FAC_HIST, ...COMP, ...WELLPAD, ...WELLPAD_PARTS, ...WELLPAD_MORE, ...MANIFOLD, ...GOSP, ...WHP, ...OFFSHORE, ...OFFPROD, ...OFFLQ, ...GASPLANT, ...PIPELINE, ...TANKFARM, ...JETTY, ...LNG, ...REFINERY, ...PETCHEM, ...POWER]
 
 // Every facility's in depth follows the same three parts of the subject template:
 // 1 overview and fundamental understanding, 2 facilities and infrastructure,
