@@ -36,14 +36,14 @@ export default function ProdOverview({ ov, ar, agentKey, fallback, facts, title,
     <OvReg k={agentKey} parts={[...QS.map(q => ({ k: q.k, h: q.s[0] })), { k: 'range', h: ar ? 'أنواع هذه المجموعة' : 'The range' }, { k: 'glance', h: ar ? 'نظرة سريعة' : 'At a glance' }, { k: 'choose', h: ar ? 'كيف تختار' : 'How to choose' }]} />
     <AgentOv k={agentKey}>{ov ? <p className="pov-intro">{T(ov.intro)}</p> : fallback}</AgentOv>
     <ProdOv ty={ty ?? null} name={[title ?? '', title ?? '']} chapters={chapters} lang={lang} onRead={onRead} onAsk={onAsk} idp={id('so')} extra={{
-      prods: <>{!!ov?.types.length && <><h4 id={id('range')}>{ar ? 'أنواع هذه المجموعة' : 'The range'}</h4>
+      prods: <>{!!ov?.types.length && <><span id={id('range')} className="fxo-a" />
         <div className="pov-types">{ov.types.map((x, i) => <div key={i} className="pov-type"><b>{T(x.n)}</b><span>{T(x.d)}</span></div>)}</div></>}<OvAdds k={agentKey} part="range" /><OvAdds k={agentKey} part="prods" /></>,
       zones: <>{cp.length > 0 && <SecFig s={{ fig: 's.concepts', parts: cp, look: ar ? 'طريقة الحماية التي تذكرها علامة هذا المنتج: الرسم يشير إليها.' : 'The protection method this product\'s marking names: the drawing points to it.' }} lang={lang} />}
-        <h4 id={id('glance')}>{ar ? 'نظرة سريعة' : 'At a glance'}</h4>
+        <span id={id('glance')} className="fxo-a" />
         <table className="facts pov-glance"><tbody>{ov?.glance.map((g, i) => <tr key={i}><th>{T(g.k)}</th><td dir="auto">{g.v}</td></tr>)}{facts}</tbody></table>
         {m && <SecFig s={{ fig: 's.marking', parts: markParts(m), look: ar ? 'كيف تُقرأ علامة مثل علامة هذا المنتج: يشير الرسم إلى الأجزاء الموجودة فيها.' : 'How to read a marking like this product\'s: the drawing points to the parts it has.' }} lang={lang} />}
         <OvAdds k={agentKey} part="glance" /><OvAdds k={agentKey} part="zones" /></>,
-      specs: <>{!!ov?.choose.length && <><h4 id={id('choose')}>{ar ? 'كيف تختار' : 'How to choose'}</h4><ol className="pov-choose">{ov.choose.map((c, i) => <li key={i}>{T(c)}</li>)}</ol></>}
+      specs: <>{!!ov?.choose.length && <><span id={id('choose')} className="fxo-a" /><ol className="pov-choose">{ov.choose.map((c, i) => <li key={i}>{T(c)}</li>)}</ol></>}
         {ov && T(ov.tip) && <p id={id('tip')} className="pov-tip"><b>{ar ? 'تذكّر: ' : 'Remember: '}</b>{T(ov.tip)}</p>}<OvAdds k={agentKey} part="choose" /><OvAdds k={agentKey} part="specs" /></>,
     }} adds={k => ['prods', 'zones', 'specs'].includes(k) ? null : <OvAdds k={agentKey} part={k} />} />
     <OvAdds k={agentKey} known={['range', 'glance', 'choose', 'tip', ...QS.map(q => q.k)]} />

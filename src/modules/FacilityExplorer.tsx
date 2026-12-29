@@ -575,11 +575,12 @@ export default function FacilityExplorer() {
           <OvReg k={'sk:' + f.id + ':' + s.id} parts={QS.map(q => ({ k: q.k, h: q.s[0] }))} />
           <Suspense fallback={<p className="note">…</p>}><FacOv f={f} s={s} lang={lang} onRead={readDeep} onAsk={askHere} extra={{
             units: <>{s.x && <p className="tp-count"><b>{t.x}:</b> {T(s.x)}</p>}</>,
+            where: <>{FAC_OWN[f.id] && <SecFig s={{ ...FAC_OWN[f.id], look: T(FAC_OWN[f.id].look) }} lang={lang} />}</>,
             zones: <><table className="facts"><tbody>
             <tr><th>{t.where}</th><td>{T(LOC_TX[s.loc])}</td></tr>
             <tr><th>{t.zone}</th><td>{T(ZONE_TX[s.zone])}{s.zone !== 'safe' ? ` · ${s.gas ?? f.gas} ${s.t ?? f.t}` : ''}</td></tr>
             <tr><th>{lang === 'ar' ? 'العدد' : 'How many'}</th><td>{skidCount(s)} {t.count}</td></tr>
-          </tbody></table></>,
+          </tbody></table>{(s.zone !== 'safe') && <SecFig s={{ ...ZONES_PIC, look: T(ZONES_PIC.look) }} lang={lang} />}</>,
             prods: <><ul className="fx-items">{IT_ORDER.filter(k => s.items[k]).map(k => <li key={k}><button className={hi.has(k) ? 'on' : ''} onClick={() => toggle(k)}><Icon k={k} size={22} /><b>{s.items[k]}</b><span>{itemName(k, lang, s.zone === 'safe')}<small>{ITEMS[k].ex}</small></span></button>{prodLink(k) && <a className="fx-go" href={prodLink(k)!}>{t.learn} →</a>}</li>)}</ul></>,
           }} adds={k => ['units', 'zones', 'prods'].includes(k) ? null : <OvAdds k={'sk:' + f.id + ':' + s.id} part={k} />} /></Suspense>
           <OvAdds k={'sk:' + f.id + ':' + s.id} known={QS.filter(q => !['units', 'zones', 'prods'].includes(q.k)).map(q => q.k)} />

@@ -16,13 +16,11 @@ import DeepFig from './DeepFigs'
 
 // section titles: plain topic headings, in the sequence of the structure
 export const TOPIC: Record<QK, Tx> = {
-  why: ['What it is and why it exists', 'ما هو ولماذا يوجد'], found: ['Where it is found', 'أين يوجد'], hist: ['How it evolved', 'كيف تطور'],
-  parts: ['What it is made of', 'مما يتكون'], works: ['How it works', 'كيف يعمل'], interact: ['Its place among the other facilities', 'موقعه بين المنشآت الأخرى'],
-  links: ['How its parts connect', 'كيف ترتبط أجزاؤه'], units: ['The units, area by area', 'الوحدات، منطقة منطقة'], inout: ['Indoors and outdoors', 'داخل المباني وخارجها'],
-  where: ['Where each part sits, and why', 'أين يقع كل جزء، ولماذا'], serves: ['How it serves the others', 'كيف يخدم غيره'],
-  prods: ['The electrical products it needs', 'المنتجات الكهربائية التي يحتاجها'], whyprod: ['Why each product is there', 'لماذا يوجد كل منتج'], install: ['Where they are installed', 'أين تُركّب'],
-  zones: ['Hazardous areas and protection', 'المناطق الخطرة والحماية'], specs: ['What drives the selection', 'ما الذي يحدد الاختيار'], newtech: ['New technology', 'التقنيات الجديدة'],
-  size: ['The size of the opportunity', 'حجم الفرصة'],
+  why: ['Purpose', 'الغرض'], found: ['Locations', 'أماكن الوجود'], hist: ['History', 'التاريخ'], parts: ['Components', 'المكونات'], works: ['Operation', 'التشغيل'],
+  interact: ['Interfaces', 'الواجهات'], links: ['Connections', 'الترابط'], units: ['Units by area', 'الوحدات حسب المنطقة'], inout: ['Indoor and outdoor', 'داخلي وخارجي'],
+  where: ['Layout', 'التخطيط'], serves: ['Services to others', 'الخدمات للغير'], prods: ['Products', 'المنتجات'], whyprod: ['Functions', 'الوظائف'],
+  install: ['Installation', 'التركيب'], zones: ['Hazardous areas', 'المناطق الخطرة'], specs: ['Selection', 'الاختيار'], newtech: ['New technology', 'التقنيات الجديدة'],
+  size: ['Opportunity', 'الفرصة'],
 }
 const PART_C = ['#e8590c', '#2f7fd8', '#2e9e5b']
 
@@ -55,16 +53,15 @@ export default function StructOverview({ title, ans, chapters, lang, onRead, onA
     <TopicMap title={title} lang={lang} branches={parts.map((p, i) => ({ h: T(p.n), points: p.ks.map(k => TT(k)), at: `${idp}-p${i}` }))} />
     {parts.map((p, i) => <section key={i} className="ls-sec so-part" style={{ ['--c' as string]: PART_C[PART_N.indexOf(p.n)] }}>
       <h3 id={`${idp}-p${i}`} className="so-ph">{T(p.n)}</h3>
-      {p.ks.map(k => { const a = byK[k], text = a?.text.map(T).filter(Boolean) ?? [], first = a?.chs.find(id => chapters.some(c => c.id === id))
-        const own = extra?.[k], pic = own ? null : picOf(k)
+      {p.ks.map(k => { const a = byK[k], text = a?.text.map(T).filter(Boolean) ?? [], own = extra?.[k], pic = own ? null : picOf(k)
         return <div key={k} className="so-t">
-          <h4>{TT(k)}</h4>
-          {text.length > 0 && <div className={'so-a' + (pop === k ? ' on' : '')} tabIndex={0} {...hold(k)}>{text.map((t, j) => <p key={j}>{t}</p>)}
-            {pop === k && <span className="dl-pop" role="menu"><button role="menuitem" className="primary" onClick={() => { setPop(null); onAsk(ar ? `في ${title}، ${TT(k)}: اشرح بالتفصيل «${text.join(' ')}»` : `In the ${title}, ${TT(k).toLowerCase()}: explain in detail "${text.join(' ')}"`) }}>{ar ? 'اسأل عن هذا' : 'Ask about this'}</button></span>}
+          {text.length > 0 && <div className={'so-a' + (pop === k ? ' on' : '')} tabIndex={0} {...hold(k)}><p>{text.join(' ')}</p>
+            {pop === k && <span className="dl-pop" role="menu"><button role="menuitem" className="primary" onClick={() => { setPop(null); onAsk(ar ? `في ${title} (${TT(k)}): اشرح بالتفصيل «${text.join(' ')}»` : `In the ${title} (${TT(k).toLowerCase()}): explain in detail "${text.join(' ')}"`) }}>{ar ? 'اسأل عن هذا' : 'Ask about this'}</button></span>}
           </div>}
           {own}{pic}{a?.figs?.map(g => <figure key={g.f} className="ls-fig"><DeepFig f={g.f} /><figcaption>👁 {T(g.look)}</figcaption></figure>)}{adds?.(k)}
-          {first && <button className="linkish so-more" onClick={() => onRead(first)}>{ar ? 'المزيد في «بعمق» ›' : 'More in In depth ›'}</button>}
         </div> })}
+      {(() => { const first = p.ks.flatMap(k => byK[k]?.chs ?? []).find(id => chapters.some(c => c.id === id))
+        return first && <button className="linkish so-more" onClick={() => onRead(first)}>{ar ? `اقرأ «${T(p.n)}» في «بعمق» ›` : `Read ${T(p.n).toLowerCase()} in In depth ›`}</button> })()}
     </section>)}
   </div>
 }

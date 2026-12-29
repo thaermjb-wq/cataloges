@@ -137,7 +137,7 @@ export function unitStruct(f: Facility, s: Skid, related: DeepChapter[]): Struct
   const ans: QAns[] = QS.map(({ k }) => {
     const chs = chapters.filter(c => qOf[c.id] === k).map(c => c.id)
     const t: Tx[] = []
-    if (k === 'found') t.push(...(sh?.found[0] ? [sh.found] : []), tx(`In this academy: the ${f.n[0]}, ${LOC_TX[s.loc][0].toLowerCase()}.`, `في هذه الأكاديمية: ${f.n[1]}، ${LOC_TX[s.loc][1]}.`))
+    if (k === 'found') t.push(...(sh?.found[0] ? [sh.found] : []))
     else if (k === 'hist') { if (sh?.hist[0]) t.push(sh.hist) }
     else { const pair = UNIT_Q.find(x => x[0] === k); if (pair) t.push(...pair[1].map(n => tx(first(P(n).v[0]), first(P(n).v[1])))) }
     if (k === 'why' && !t.some(x => x[0].startsWith(first(s.d[0])))) t.unshift(s.d)

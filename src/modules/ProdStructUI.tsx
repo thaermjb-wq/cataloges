@@ -9,10 +9,8 @@ import StructOverview from './StructOverview'
 
 // headings worded for a product rather than a facility; the sequence stays the owner's
 const PTOPIC: Partial<Record<QK, Tx>> = {
-  interact: ['How it fits into the electrical system', 'كيف يندمج في المنظومة الكهربائية'], links: ['How its characteristics work together', 'كيف تعمل خصائصه معًا'],
-  units: ['The units that use it', 'الوحدات التي تستخدمه'], inout: ['Indoors and outdoors', 'داخل المباني وخارجها'], where: ['Where it sits on site', 'أين يقع في الموقع'],
-  serves: ['Its job on site', 'وظيفته في الموقع'], prods: ['The range', 'التشكيلة'], whyprod: ['Why each option exists', 'لماذا يوجد كل خيار'],
-  install: ['How it is installed', 'كيف يُركّب'], specs: ['How to choose it', 'كيف تختاره'],
+  interact: ['Place in the electrical system', 'الموقع في المنظومة الكهربائية'], links: ['Characteristics', 'الخصائص'], units: ['Units that use it', 'الوحدات المستخدمة'],
+  serves: ['Job on site', 'الوظيفة في الموقع'], prods: ['The range', 'التشكيلة'], whyprod: ['Options', 'الخيارات'],
 }
 
 export default function ProdOv({ ty, items, chapters, name, line, lang, onRead, onAsk, extra, adds, idp }: {
